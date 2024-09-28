@@ -19,10 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.model.Transaction
+import com.example.bingwahybrid.data.models.Transaction
 
 @Composable
 fun TransactionItem(transaction: Transaction) {
@@ -31,14 +32,14 @@ fun TransactionItem(transaction: Transaction) {
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
+            .padding(4.dp)
     ) {
         Column(
             modifier = Modifier.weight(2f)
         ) {
              Box(
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(48.dp)
                     .background(MaterialTheme.colorScheme.inversePrimary, CircleShape)
             ){
                  val icon = when (transaction.status) {
@@ -46,11 +47,17 @@ fun TransactionItem(transaction: Transaction) {
                      TransactionStatus.PENDING -> Icons.Filled.HourglassEmpty
                      TransactionStatus.FAILED -> Icons.Filled.Refresh
                  }
-                 Icon(
-                     imageVector = icon,
-                     contentDescription = null,
-                     modifier = Modifier.align(Alignment.Center)
-                 )
+                 val iconColor = when (transaction.status) {
+                    TransactionStatus.SUCCESS -> Color.Green
+                    TransactionStatus.PENDING -> Color.Yellow
+                    TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
+                 }
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.Center),
+                    tint = iconColor
+                )
              }
         }
         Column(
@@ -90,7 +97,7 @@ fun TransactionItemPreview() {
             offerName = "1 GB for 24 hours",
             time = "12:00 PM",
             amount = 99,
-            status = TransactionStatus.SUCCESS
+            status = TransactionStatus.FAILED
         )
     )
 }

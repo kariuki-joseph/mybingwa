@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.model
+package com.example.bingwahybrid.data.models
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
 

@@ -2,7 +2,7 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.model.Transaction
+import com.example.bingwahybrid.data.models.Transaction
 
 class TransactionsViewModel : ViewModel() {
     val transactions = listOf(

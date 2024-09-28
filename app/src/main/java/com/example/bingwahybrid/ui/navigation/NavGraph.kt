@@ -6,13 +6,15 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.services.TransactionService
 import com.example.bingwahybrid.ui.screens.HomeScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
 import com.example.bingwahybrid.ui.screens.SimSetup
-import com.example.bingwahybrid.ui.viewmodel.TransactionsViewModel
+import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 
 @Composable
 fun NavGraph(
@@ -62,7 +64,7 @@ fun NavGraph(
         composable("home") {
             HomeScreen(
                 modifier = Modifier,
-                transactionsViewModel = TransactionsViewModel()
+                 viewModel = HomeViewModel(TransactionRepository(transactionService = TransactionService()))
             )
         }
     }

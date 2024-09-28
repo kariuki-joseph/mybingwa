@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.service.sms
+package com.example.bingwahybrid.services
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -6,7 +6,6 @@ import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
 import android.telephony.SubscriptionManager
-import android.util.Log
 
 class SmsReceiver() : BroadcastReceiver() {
     private var listener: SmsListener? = null
