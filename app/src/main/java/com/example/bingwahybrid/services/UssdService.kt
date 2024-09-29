@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.service.ussd
+package com.example.bingwahybrid.services
 
 import android.content.Context
 import android.content.Intent
