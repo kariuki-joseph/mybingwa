@@ -19,28 +19,24 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.bingwahybrid.ui.viewmodel.EditOfferViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditOfferBottomSheet(
-    onUpdateOffer: (String, String, String, Int) -> Unit,
+    viewModel: EditOfferViewModel,
     onDismiss: () -> Unit
 ) {
-    var ussdCode by remember { mutableStateOf("") }
-    var offerName by remember { mutableStateOf("") }
-    var validity by remember { mutableStateOf("Midnight") }
-    var price by remember { mutableIntStateOf(0) }
-
-    val validityOptions = listOf("Midnight", "Daily", "Weekly", "Monthly")
+    val ussdCode by viewModel.ussdCode.collectAsState()
+    val offerName by viewModel.offerName.collectAsState()
+    val validity by viewModel.validity.collectAsState()
+    val price by viewModel.price.collectAsState()
+    val validityOptions = viewModel.validityOptions
 
     ModalBottomSheet(
         onDismissRequest = onDismiss
@@ -64,17 +60,16 @@ fun EditOfferBottomSheet(
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-
             OutlinedTextField(
                 value = ussdCode,
-                onValueChange = { ussdCode = it },
+                onValueChange = { viewModel.updateUssdCode(it) },
                 label = { Text("USSD Code") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = offerName,
-                onValueChange = { offerName = it },
+                onValueChange = { viewModel.updateOfferName(it) },
                 label = { Text("Offer Name") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -85,7 +80,7 @@ fun EditOfferBottomSheet(
             ) {
                 OutlinedTextField(
                     value = validity,
-                    onValueChange = { validity = it },
+                    onValueChange = { viewModel.updateValidity(it) },
                     label = { Text("Validity") },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = false) },
                     modifier = Modifier.fillMaxWidth()
@@ -98,7 +93,7 @@ fun EditOfferBottomSheet(
                     validityOptions.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(option) },
-                            onClick = { validity = option }
+                            onClick = { viewModel.updateValidity(option) }
 
                         )
                     }
@@ -107,7 +102,7 @@ fun EditOfferBottomSheet(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = price.toString(),
-                onValueChange = { price = it.toInt() },
+                onValueChange = { viewModel.updatePrice(it.toInt()) },
                 label = { Text("Price") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -116,7 +111,7 @@ fun EditOfferBottomSheet(
             CustomButton(
                 primary = true,
                 onClick = {
-                    onUpdateOffer(ussdCode, offerName, validity, price)
+                    viewModel.updateOffer()
                     onDismiss()
                 },
                 text = "Update",
@@ -124,10 +119,4 @@ fun EditOfferBottomSheet(
             )
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun EditOfferBottomSheetPreview() {
-    EditOfferBottomSheet(onUpdateOffer = { _, _, _, _ -> }, onDismiss = { })
 }
