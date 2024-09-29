@@ -28,13 +28,16 @@ import com.example.bingwahybrid.ui.navigation.NavGraph
 import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 import com.example.bingwahybrid.ui.viewmodel.HomeViewModelFactory
 import com.example.compose.BingwaHybridTheme
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var database: AppDatabase
     private lateinit var smsReceiver: SmsReceiver
-    private lateinit var database: AppDatabase
     private lateinit var homeViewModel: HomeViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
