@@ -1,0 +1,33 @@
+package com.example.bingwahybrid.data
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.example.bingwahybrid.data.dao.*
+import com.example.bingwahybrid.data.models.*
+
+@Database(entities = [Customer::class, Offer::class, Transaction::class, UnmatchedTransaction::class], version = 1, exportSchema = false)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun customerDao(): CustomerDao
+    abstract fun offerDao(): OfferDao
+    abstract fun transactionDao(): TransactionDao
+    abstract fun unmatchedTransactionDao(): UnmatchedTransactionDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getInstance(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "bingwa_hybrid_database"
+                ).build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}

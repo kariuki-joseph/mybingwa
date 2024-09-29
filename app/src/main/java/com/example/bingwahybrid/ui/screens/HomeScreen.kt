@@ -1,20 +1,33 @@
 package com.example.bingwahybrid.ui.screens
 
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.*
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.data.repository.TransactionRepository
-import com.example.bingwahybrid.services.TransactionService
-import com.example.bingwahybrid.ui.components.*
+import com.example.bingwahybrid.ui.components.CustomTopAppBar
+import com.example.bingwahybrid.ui.components.FilterChips
+import com.example.bingwahybrid.ui.components.NavigationDrawerItem
+import com.example.bingwahybrid.ui.components.StatisticsBox
+import com.example.bingwahybrid.ui.components.TransactionList
 import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.launch
 
@@ -23,7 +36,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel
 ) {
-    val transactions = viewModel.transactions.collectAsState().value
+    val transactions = viewModel.transactionsWithDetails.collectAsState().value
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val items = listOf(
@@ -90,5 +103,5 @@ fun HomeScreen(
 @Preview(showBackground = true)
 @Composable
 fun PreviewHomeScreen() {
-    HomeScreen(viewModel = HomeViewModel(TransactionRepository(TransactionService())))
+//    HomeScreen(viewModel = HomeViewModel(TransactionRepository()))
 }

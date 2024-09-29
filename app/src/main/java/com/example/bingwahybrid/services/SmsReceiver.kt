@@ -5,24 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
-import android.telephony.SubscriptionManager
 
-class SmsReceiver() : BroadcastReceiver() {
-    private var listener: SmsListener? = null
-    private var subscriptionManager: SubscriptionManager? = null
-
-    constructor(listener: SmsListener, context: Context) : this() {
-        this.listener = listener
-        this.subscriptionManager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
-    }
+class SmsReceiver(private val smsListener: SmsListener) : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == "android.provider.Telephony.SMS_RECEIVED") {
-            readSms(intent, context)
+            decodeSms(intent)
         }
     }
 
-    private fun readSms(intent: Intent, context: Context) {
+    private fun decodeSms(intent: Intent) {
         val bundle: Bundle? = intent.extras
         if (bundle != null) {
             val pdus = bundle["pdus"] as? Array<*>
@@ -31,7 +23,7 @@ class SmsReceiver() : BroadcastReceiver() {
                     val smsMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
                     val sender = smsMessage.displayOriginatingAddress
                     val messageBody = smsMessage.displayMessageBody
-                    listener?.onMessageReceived(sender, messageBody, 0)
+                    smsListener.onMessageReceived(sender, messageBody, 0)
                 }
             }
         }

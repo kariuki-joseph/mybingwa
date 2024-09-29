@@ -24,9 +24,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.Transaction
+import com.example.bingwahybrid.data.models.TransactionWithDetails
 
 @Composable
-fun TransactionItem(transaction: Transaction) {
+fun TransactionItem(transaction: TransactionWithDetails) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -42,12 +43,12 @@ fun TransactionItem(transaction: Transaction) {
                     .size(48.dp)
                     .background(MaterialTheme.colorScheme.inversePrimary, CircleShape)
             ){
-                 val icon = when (transaction.status) {
+                 val icon = when (transaction.transaction.status) {
                      TransactionStatus.SUCCESS -> Icons.Filled.Check
                      TransactionStatus.PENDING -> Icons.Filled.HourglassEmpty
                      TransactionStatus.FAILED -> Icons.Filled.Refresh
                  }
-                 val iconColor = when (transaction.status) {
+                 val iconColor = when (transaction.transaction.status) {
                     TransactionStatus.SUCCESS -> Color.Green
                     TransactionStatus.PENDING -> Color.Yellow
                     TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
@@ -63,41 +64,26 @@ fun TransactionItem(transaction: Transaction) {
         Column(
             modifier = Modifier.weight(3f)
         ) {
-            Text(text = transaction.customerName, style = MaterialTheme.typography.bodyLarge.copy(
+            Text(text = transaction.customer.name, style = MaterialTheme.typography.bodyLarge.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             ))
-            Text(text = transaction.offerName, style = MaterialTheme.typography.titleSmall)
+            Text(text = transaction.offer.name, style = MaterialTheme.typography.titleSmall)
         }
         Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Dot(transaction.status)
+            Dot(transaction.transaction.status)
         }
         Column(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.weight(3f)
         ) {
-            Text(text = transaction.time, style = MaterialTheme.typography.bodySmall.copy(
+            Text(text = transaction.transaction.time, style = MaterialTheme.typography.bodySmall.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 )
-            Text(text = "Ksh. ${transaction.amount}", style = MaterialTheme.typography.titleSmall)
+            Text(text = "Ksh. ${transaction.offer.price}", style = MaterialTheme.typography.titleSmall)
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun TransactionItemPreview() {
-    TransactionItem(
-        Transaction(
-            id = 1,
-            customerName = "John Doe",
-            offerName = "1 GB for 24 hours",
-            time = "12:00 PM",
-            amount = 99,
-            status = TransactionStatus.FAILED
-        )
-    )
 }

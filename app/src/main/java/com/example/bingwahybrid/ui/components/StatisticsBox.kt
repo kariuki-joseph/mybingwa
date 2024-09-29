@@ -18,7 +18,7 @@ fun StatisticsBox(label: String, value: String) {
     Box(
         modifier = Modifier
             .width(150.dp)
-            .height(40.dp)
+            .height(54.dp)
             .background(MaterialTheme.colorScheme.inversePrimary, RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {

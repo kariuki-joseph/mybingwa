@@ -8,10 +8,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.data.models.Transaction
+import com.example.bingwahybrid.data.models.TransactionWithDetails
 
 @Composable
-fun TransactionList(transactions: List<Transaction>) {
+fun TransactionList(transactions: List<TransactionWithDetails>) {
     LazyColumn(
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.fillMaxSize()
