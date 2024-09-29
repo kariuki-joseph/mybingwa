@@ -3,8 +3,14 @@ package com.example.bingwahybrid.di
 import android.app.Application
 import androidx.room.Room
 import com.example.bingwahybrid.data.AppDatabase
+import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
+import com.example.bingwahybrid.data.dao.TransactionDao
+import com.example.bingwahybrid.data.dao.UnmatchedTransactionDao
+import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
+import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.data.repository.UnmatchedTransactionRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -23,14 +29,49 @@ object AppModule {
             .build()
     }
 
+    // DAOs
     @Provides
     fun provideOfferDao(db: AppDatabase): OfferDao {
         return db.offerDao()
     }
 
     @Provides
+    fun provideTransactionDao(db: AppDatabase): TransactionDao {
+        return db.transactionDao()
+    }
+
+    @Provides
+    fun provideCustomerDao(db: AppDatabase): CustomerDao {
+        return db.customerDao()
+    }
+
+    @Provides
+    fun providesUnmatchedTransactionDao(db: AppDatabase): UnmatchedTransactionDao {
+        return db.unmatchedTransactionDao()
+    }
+
+    // Repositories
+    @Provides
     @Singleton
-    fun provideOfferRepository(offerDao: OfferDao): OfferRepository {
-        return OfferRepository(offerDao)
+    fun provideOfferRepository(db: AppDatabase): OfferRepository {
+        return OfferRepository(db.offerDao())
+    }
+
+    @Provides
+    @Singleton
+    fun provideTransactionRepository(db: AppDatabase): TransactionRepository {
+        return TransactionRepository(db.transactionDao())
+    }
+
+    @Provides
+    @Singleton
+    fun provideCustomerRepository(db: AppDatabase): CustomerRepository {
+        return CustomerRepository(db.customerDao())
+    }
+
+    @Provides
+    @Singleton
+    fun provideUnmatchedTransactionRepository(db: AppDatabase): UnmatchedTransactionRepository {
+        return UnmatchedTransactionRepository(db.unmatchedTransactionDao())
     }
 }

@@ -6,7 +6,7 @@ import android.net.Uri
 import android.telephony.TelephonyManager
 import android.util.Log
 
-class UssdService (private val context: Context): UssdInterface {
+class UssdInterfaceImpl (private val context: Context): UssdInterface {
     companion object {
         private const val TAG = "UssdService"
     }

@@ -6,7 +6,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
 
-class SmsReceiver(private val smsListener: SmsListener) : BroadcastReceiver() {
+class SmsReceiver : BroadcastReceiver() {
+    private var smsListener: SmsListener? = null
+
+    fun setMessageListener(smsListener: SmsListener) {
+        this.smsListener = smsListener
+    }
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == "android.provider.Telephony.SMS_RECEIVED") {
@@ -23,7 +28,7 @@ class SmsReceiver(private val smsListener: SmsListener) : BroadcastReceiver() {
                     val smsMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
                     val sender = smsMessage.displayOriginatingAddress
                     val messageBody = smsMessage.displayMessageBody
-                    smsListener.onMessageReceived(sender, messageBody, 0)
+                    smsListener?.onMessageReceived(sender, messageBody, 0)
                 }
             }
         }

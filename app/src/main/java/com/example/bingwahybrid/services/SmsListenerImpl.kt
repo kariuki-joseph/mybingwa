@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class SmsService @Inject constructor(
+class SmsListenerImpl @Inject constructor(
     private val viewModel: HomeViewModel,
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,

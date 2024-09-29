@@ -9,13 +9,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,11 +25,12 @@ import com.example.bingwahybrid.ui.components.NavigationDrawerItem
 import com.example.bingwahybrid.ui.components.OfferItem
 import com.example.bingwahybrid.ui.components.OfferScreenAppBar
 import com.example.bingwahybrid.ui.components.OfferScreenFilterChips
+import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
 import kotlinx.coroutines.launch
 
 @Composable
 fun OffersScreen(
-    offers: List<Offer>,
+    viewModel: OffersViewModel,
     onAllClick: () -> Unit,
     onDataClick: () -> Unit,
     onAirtimeClick: () -> Unit,
@@ -44,6 +45,8 @@ fun OffersScreen(
         NavigationDrawerItem("Offers", Icons.Filled.LocalOffer),
         NavigationDrawerItem("Profile", Icons.Filled.Person),
     )
+
+    val offers = viewModel.offers.collectAsState().value
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -93,27 +96,5 @@ fun OffersScreen(
                 }
             )
         }
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun OffersScreenPreview() {
-    val sampleOffers = listOf(
-        Offer(id = 1, name = "1.5GB for 3hrs", price = 100, ussdCode = "*123*1#", validity = "30 days"),
-        Offer(id = 2, name = "500MB for 1hr", price = 50, ussdCode = "*123*2#", validity = "7 days"),
-        Offer(id = 3, name = "2GB for 24hrs", price = 200, ussdCode = "*123*3#", validity = "1 day"),
-        Offer(id = 4, name = "5GB for 7 days", price = 500, ussdCode = "*123*4#", validity = "7 days"),
-        Offer(id = 5, name = "10GB for 30 days", price = 1000, ussdCode = "*123*5#", validity = "30 days"),
-        Offer(id = 6, name = "20GB for 30 days", price = 2000, ussdCode = "*123*6#", validity = "30 days"),
-    )
-
-    OffersScreen(
-        offers = sampleOffers,
-        onAllClick = { /* Preview action */ },
-        onDataClick = { /* Preview action */ },
-        onAirtimeClick = { /* Preview action */ },
-        onEditClick = { /* Preview action */ },
-        onAddClick = { /* Preview action */ }
     )
 }
