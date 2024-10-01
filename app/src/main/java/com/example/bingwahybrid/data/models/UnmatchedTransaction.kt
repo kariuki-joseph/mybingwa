@@ -5,7 +5,8 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "unmatched_transactions")
 data class UnmatchedTransaction(
-    @PrimaryKey val id: Int,
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
     val customerId: Int,
     val amount: Int,
     val time: String,

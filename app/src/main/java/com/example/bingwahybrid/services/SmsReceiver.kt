@@ -8,6 +8,7 @@ import android.telephony.SmsMessage
 
 class SmsReceiver : BroadcastReceiver() {
     private var smsListener: SmsListener? = null
+    private val messageParts = mutableMapOf<String, StringBuilder>()
 
     fun setMessageListener(smsListener: SmsListener) {
         this.smsListener = smsListener
@@ -24,12 +25,32 @@ class SmsReceiver : BroadcastReceiver() {
         if (bundle != null) {
             val pdus = bundle["pdus"] as? Array<*>
             if (pdus != null) {
-                for (i in pdus.indices) {
-                    val smsMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
-                    val sender = smsMessage.displayOriginatingAddress
-                    val messageBody = smsMessage.displayMessageBody
-                    smsListener?.onMessageReceived(messageBody, sender, 0)
+                // Extract sender information from the first PDU
+                val smsMessage = SmsMessage.createFromPdu(pdus[0] as ByteArray)
+                val sender = smsMessage.displayOriginatingAddress
+                val timestamp = smsMessage.timestampMillis
+                val messageId = "$sender-$timestamp" // Unique key based on sender and timestamp
+
+                // Initialize StringBuilder for this messageId if not already present
+                if (!messageParts.containsKey(messageId)) {
+                    messageParts[messageId] = StringBuilder()
                 }
+
+                // Iterate through all PDUs and append the message bodies
+                for (i in pdus.indices) {
+                    val partMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
+                    val messageBody = partMessage.displayMessageBody
+
+                    // Append message body to the StringBuilder
+                    messageParts[messageId]?.append(messageBody)
+                }
+
+                // After processing all parts, send the complete message
+                val fullMessage = messageParts[messageId].toString()
+                smsListener?.onMessageReceived(fullMessage, sender, 0)
+
+                // Clean up the message parts map for this messageId
+                messageParts.remove(messageId)
             }
         }
     }
