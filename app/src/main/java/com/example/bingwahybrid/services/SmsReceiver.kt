@@ -28,7 +28,7 @@ class SmsReceiver : BroadcastReceiver() {
                     val smsMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
                     val sender = smsMessage.displayOriginatingAddress
                     val messageBody = smsMessage.displayMessageBody
-                    smsListener?.onMessageReceived(sender, messageBody, 0)
+                    smsListener?.onMessageReceived(messageBody, sender, 0)
                 }
             }
         }

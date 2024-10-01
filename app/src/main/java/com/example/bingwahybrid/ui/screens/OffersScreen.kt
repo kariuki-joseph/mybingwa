@@ -18,9 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.ui.components.NavigationDrawerItem
 import com.example.bingwahybrid.ui.components.OfferItem
 import com.example.bingwahybrid.ui.components.OfferScreenAppBar
@@ -31,11 +29,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun OffersScreen(
     viewModel: OffersViewModel,
-    onAllClick: () -> Unit,
-    onDataClick: () -> Unit,
-    onAirtimeClick: () -> Unit,
-    onEditClick: (Offer) -> Unit,
-    onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -68,7 +61,7 @@ fun OffersScreen(
         content = {
             Scaffold(
                 topBar = {
-                    OfferScreenAppBar(onAddClick = onAddClick)
+                    OfferScreenAppBar(onAddClick = viewModel::onAddClick)
                 },
                 content = { innerPadding ->
                     Column(
@@ -78,9 +71,9 @@ fun OffersScreen(
                             .padding(vertical = 1.dp, horizontal = 8.dp)
                     ) {
                         OfferScreenFilterChips(
-                            onAllClick = onAllClick,
-                            onDataClick = onDataClick,
-                            onAirtimeClick = onAirtimeClick
+                            onAllClick = viewModel::onAllClick,
+                            onDataClick = viewModel::onDataClick,
+                            onAirtimeClick = viewModel::onAirtimeClick
                         )
                         LazyColumn(
                             modifier = modifier.padding(8.dp)
@@ -88,7 +81,7 @@ fun OffersScreen(
                             items(offers) { offer ->
                                 OfferItem(
                                     offer = offer,
-                                    onEditClick = { onEditClick(offer) }
+                                    onEditClick = { viewModel.onEditClick(offer) }
                                 )
                             }
                         }

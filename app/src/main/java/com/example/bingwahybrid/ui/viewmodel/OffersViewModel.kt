@@ -40,4 +40,24 @@ class OffersViewModel @Inject constructor(
             loadOffers()
         }
     }
+
+    fun onAllClick() {
+        // Handle All click
+    }
+
+    fun onDataClick() {
+        // Handle Data click
+    }
+
+    fun onAirtimeClick() {
+        // Handle Airtime click
+    }
+
+    fun onEditClick(offer: Offer) {
+        // Handle Edit click
+    }
+
+    fun onAddClick() {
+        // Handle Add click
+    }
 }

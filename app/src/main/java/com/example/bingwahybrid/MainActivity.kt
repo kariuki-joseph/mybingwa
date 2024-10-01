@@ -10,6 +10,7 @@ import android.provider.Telephony
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,6 +22,7 @@ import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.services.SmsReceiver
 import com.example.bingwahybrid.services.SmsListenerImpl
 import com.example.bingwahybrid.ui.navigation.NavGraph
+import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 import com.example.compose.BingwaHybridTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -30,6 +32,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var database: AppDatabase
     @Inject lateinit var smsListener: SmsListenerImpl
     private val smsReceiver: SmsReceiver = SmsReceiver()
+    private val homeViewModel: HomeViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,12 +48,13 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     val navController = rememberNavController()
-                    NavGraph(navController = navController, database = database)
+                    NavGraph(navController = navController)
                 }
             }
         }
 
         // Initialize SmsService and pass it as the listener to SmsReceiver
+        smsListener.setViewModel(homeViewModel)
         smsReceiver.setMessageListener(smsListener)
         registerReceiver(smsReceiver, IntentFilter("android.provider.Telephony.SMS_RECEIVED"))
 

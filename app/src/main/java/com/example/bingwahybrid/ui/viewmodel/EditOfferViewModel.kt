@@ -11,7 +11,9 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class EditOfferViewModel @Inject constructor(private val offerRepository: OfferRepository) : ViewModel() {
+class EditOfferViewModel @Inject constructor(
+    private val offerRepository: OfferRepository
+) : ViewModel() {
     private val _originalOffer = MutableStateFlow<Offer>(Offer(0, "", "", 0, ""))
     val originalOffer: StateFlow<Offer> = _originalOffer
 

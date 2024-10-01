@@ -28,7 +28,6 @@ class HomeViewModel @Inject constructor (
     val selectedChip: StateFlow<String> = _selectedChip
 
     init {
-        createInitialOffers()
         loadTransactions()
         loadTransactionsWithDetails()
     }
@@ -45,10 +44,6 @@ class HomeViewModel @Inject constructor (
         }
     }
 
-    fun setInitialTransactions(transactions: List<Transaction>) {
-        _transactions.value = transactions
-    }
-
     fun addTransaction(transaction: Transaction) {
         viewModelScope.launch {
             transactionRepository.insertTransaction(transaction)
@@ -61,23 +56,5 @@ class HomeViewModel @Inject constructor (
 
     fun onChipSelected(chip: String) {
         _selectedChip.value = chip
-    }
-
-    // create initial offers if db has no offers
-    private fun createInitialOffers() {
-        viewModelScope.launch {
-            val offers = offerRepository.getAllOffers()
-            if (offers.isEmpty()) {
-                val defaultOffers = listOf(
-                    Offer(id = 0, name = "Offer 1", ussdCode = "*123#", price = 1, validity = "1 day"),
-                    Offer(id = 0, name = "Offer 9", ussdCode = "*124#", price = 9, validity = "7 days"),
-                    Offer(id = 0, name = "Offer 10", ussdCode = "*125#", price = 10, validity = "30 days")
-                )
-
-                for (offer in defaultOffers) {
-                    offerRepository.insertOffer(offer)
-                }
-            }
-        }
     }
 }
