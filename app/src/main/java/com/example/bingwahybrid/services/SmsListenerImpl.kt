@@ -7,6 +7,7 @@ import com.example.bingwahybrid.data.models.UnmatchedTransaction
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.UnmatchedTransactionRepository
+import com.example.bingwahybrid.exceptions.InvalidMessageFormatException
 import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,39 +33,46 @@ class SmsListenerImpl @Inject constructor(
     }
 
     private fun processMessage(messageBody: String) {
-        val senderName = extractSenderName(messageBody)
-        val phoneNumber = extractPhoneNumber(messageBody)
-        val amount = extractAmount(messageBody)
+        try {
+            checkValidMessage(messageBody)
 
-        CoroutineScope(Dispatchers.IO).launch {
-            var customer = customerRepository.getCustomerById(phoneNumber.hashCode())
-            if (customer == null) {
-                customer = Customer(id = phoneNumber.hashCode(), name = senderName, phone = phoneNumber)
-                customerRepository.insertCustomer(customer)
-            }
+            val senderName = extractSenderName(messageBody)
+            val phoneNumber = extractPhoneNumber(messageBody)
+            val amount = extractAmount(messageBody)
 
-            val offer = offerRepository.getOfferByPrice(amount)
-            if (offer == null) {
-                val unmatchedTransaction = UnmatchedTransaction(
+            CoroutineScope(Dispatchers.IO).launch {
+                var customer = customerRepository.getCustomerById(phoneNumber.hashCode())
+                if (customer == null) {
+                    customer = Customer(id = phoneNumber.hashCode(), name = senderName, phone = phoneNumber)
+                    customerRepository.insertCustomer(customer)
+                }
+
+                val offer = offerRepository.getOfferByPrice(amount)
+                if (offer == null) {
+                    val unmatchedTransaction = UnmatchedTransaction(
+                        customerId = customer.id,
+                        amount = amount,
+                        time = System.currentTimeMillis().toString(),
+                        mpesaMessage = messageBody
+                    )
+                    unmatchedTransactionRepository.insertUnmatchedTransaction(unmatchedTransaction)
+                    return@launch
+                }
+
+                val transaction = Transaction(
                     id = System.currentTimeMillis().toInt(),
                     customerId = customer.id,
-                    amount = amount,
+                    offerId = offer.id,
                     time = System.currentTimeMillis().toString(),
-                    mpesaMessage = messageBody
+                    mpesaMessage = messageBody,
+                    status = TransactionStatus.SUCCESS
                 )
-                unmatchedTransactionRepository.insertUnmatchedTransaction(unmatchedTransaction)
-                return@launch
+                viewModel?.addTransaction(transaction)
             }
-
-            val transaction = Transaction(
-                id = System.currentTimeMillis().toInt(),
-                customerId = customer.id,
-                offerId = offer.id,
-                time = System.currentTimeMillis().toString(),
-                mpesaMessage = messageBody,
-                status = TransactionStatus.SUCCESS
-            )
-            viewModel?.addTransaction(transaction)
+        } catch (e: InvalidMessageFormatException) {
+            println("Error: ${e.message}")
+        } catch (e: Exception) {
+            println("An unexpected error occurred: ${e.message}")
         }
     }
 
@@ -84,5 +92,12 @@ class SmsListenerImpl @Inject constructor(
         val regex = "Ksh(\\d+\\.\\d{2})".toRegex()
         val matchResult = regex.find(messageBody)
         return matchResult?.groups?.get(1)?.value?.toDouble()?.toInt() ?: 0
+    }
+
+    @Throws(InvalidMessageFormatException::class)
+    private fun checkValidMessage(messageBody: String) {
+        val regex = "\\w{10} Confirmed".toRegex()
+        regex.find(messageBody)
+            ?: throw InvalidMessageFormatException("Invalid message format: $messageBody")
     }
 }
