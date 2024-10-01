@@ -1,0 +1,63 @@
+package com.example.bingwahybrid.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.models.Offer
+import com.example.bingwahybrid.data.repository.OfferRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class OffersViewModel @Inject constructor(
+    private val offerRepository: OfferRepository
+): ViewModel() {
+    private val _offers = MutableStateFlow<List<Offer>>(emptyList())
+    val offers: StateFlow<List<Offer>> = _offers
+
+    init {
+        loadOffers()
+    }
+
+    private fun loadOffers(){
+        viewModelScope.launch {
+            _offers.value = offerRepository.getAllOffers()
+        }
+    }
+
+    fun deleteOffer(offer: Offer){
+        viewModelScope.launch {
+            offerRepository.deleteOfferById(offer.id)
+            loadOffers()
+        }
+    }
+
+    fun updateOffer(offer: Offer){
+        viewModelScope.launch {
+            offerRepository.updateOffer(offer)
+            loadOffers()
+        }
+    }
+
+    fun onAllClick() {
+        // Handle All click
+    }
+
+    fun onDataClick() {
+        // Handle Data click
+    }
+
+    fun onAirtimeClick() {
+        // Handle Airtime click
+    }
+
+    fun onEditClick(offer: Offer) {
+        // Handle Edit click
+    }
+
+    fun onAddClick() {
+        // Handle Add click
+    }
+}

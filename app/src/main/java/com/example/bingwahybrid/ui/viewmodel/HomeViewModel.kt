@@ -2,14 +2,22 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.data.models.Transaction
 import com.example.bingwahybrid.data.models.TransactionWithDetails
+import com.example.bingwahybrid.data.repository.OfferRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class HomeViewModel(private val transactionRepository: TransactionRepository): ViewModel() {
+@HiltViewModel
+class HomeViewModel @Inject constructor (
+    private val transactionRepository: TransactionRepository,
+    private val offerRepository: OfferRepository
+    ): ViewModel() {
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
     val transactions: StateFlow<List<Transaction>> = _transactions
 
@@ -34,10 +42,6 @@ class HomeViewModel(private val transactionRepository: TransactionRepository): V
         viewModelScope.launch {
             _transactionsWithDetails.value = transactionRepository.getTransactionsWithDetails()
         }
-    }
-
-    fun setInitialTransactions(transactions: List<Transaction>) {
-        _transactions.value = transactions
     }
 
     fun addTransaction(transaction: Transaction) {

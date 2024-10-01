@@ -1,14 +1,14 @@
 // NavGraph.kt
 package com.example.bingwahybrid.ui.navigation
 
+import HomeScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.bingwahybrid.data.AppDatabase
-import com.example.bingwahybrid.data.repository.TransactionRepository
-import com.example.bingwahybrid.ui.screens.HomeScreen
+import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.RegisterScreen
@@ -19,12 +19,8 @@ import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 @Composable
 fun NavGraph(
     navController: NavHostController,
-    modifier: Modifier = Modifier,
-    database: AppDatabase
+    modifier: Modifier = Modifier
 ) {
-    val transactionDao = database.transactionDao()
-    val transactionRepository = TransactionRepository(transactionDao)
-    val homeViewModel = HomeViewModel(transactionRepository)
     NavHost(
         navController = navController,
         startDestination = "onboarding-screen-1",
@@ -66,9 +62,17 @@ fun NavGraph(
             )
         }
         composable("home") {
+            val homeViewModel: HomeViewModel = hiltViewModel()
             HomeScreen(
                 modifier = Modifier,
-                 viewModel = homeViewModel
+                 viewModel = homeViewModel,
+                navController = navController
+            )
+        }
+        composable("offers") {
+            OffersScreen(
+                viewModel = hiltViewModel(),
+                modifier = Modifier
             )
         }
     }

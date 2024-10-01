@@ -20,7 +20,7 @@ fun NavigationDrawerItem(
 ) {
     Row(
         modifier = Modifier
-            .clickable(onClick = onClick)
+            .clickable { onClick() }
             .padding(16.dp)
     ) {
         Icon(imageVector = icon, contentDescription = null)

@@ -18,11 +18,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun CustomTopAppBar(onMenuClick: () -> Unit) {
+fun CustomTopAppBar(
+    onMenuClick: () -> Unit,
+    title: String = "Good Morning Sam"
+    ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, start = 12.dp, end = 12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -30,7 +33,7 @@ fun CustomTopAppBar(onMenuClick: () -> Unit) {
             Icon(Icons.Default.Menu, contentDescription = "Menu")
         }
         Text(
-            text = "Good Morning Sam",
+            text = title,
             style = MaterialTheme.typography.titleLarge
         )
         IconButton(onClick = { /* Handle notification click */ }) {
