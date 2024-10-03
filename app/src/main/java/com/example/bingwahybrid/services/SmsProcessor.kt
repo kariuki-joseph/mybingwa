@@ -12,20 +12,13 @@ import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-class SmsListenerImpl @Inject constructor(
+class SmsListenerImpl(
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
     private val unmatchedTransactionRepository: UnmatchedTransactionRepository,
-) : SmsListener {
-
-    private var viewModel: HomeViewModel? = null
-
-    fun setViewModel(viewModel: HomeViewModel) {
-        println("setting viewmodel to $viewModel")
-        this.viewModel = viewModel
-    }
+    private val smsListener: SmsListener
+) {
 
     override fun onMessageReceived(message: String, sender: String, subscriptionId: Int) {
         // print to the console
@@ -67,7 +60,8 @@ class SmsListenerImpl @Inject constructor(
                     mpesaMessage = messageBody,
                     status = TransactionStatus.SUCCESS
                 )
-                viewModel?.addTransaction(transaction)
+
+                viewModel.addTransaction(transaction)
             }
         } catch (e: InvalidMessageFormatException) {
             println("Error: ${e.message}")
