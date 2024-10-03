@@ -31,7 +31,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var database: AppDatabase
     @Inject lateinit var smsListener: SmsListenerImpl
-    private val smsReceiver: SmsReceiver = SmsReceiver()
+    private val smsReceiver = SmsReceiver()
     private val homeViewModel: HomeViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,7 +55,6 @@ class MainActivity : ComponentActivity() {
 
         // Initialize SmsService and pass it as the listener to SmsReceiver
         smsListener.setViewModel(homeViewModel)
-        smsReceiver.setMessageListener(smsListener)
         registerReceiver(smsReceiver, IntentFilter("android.provider.Telephony.SMS_RECEIVED"))
 
     }

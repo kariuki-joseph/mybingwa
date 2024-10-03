@@ -26,6 +26,7 @@ fun DrawerScaffoldScreen(
     val scope = rememberCoroutineScope()
     val items = listOf(
         DrawerItem.Home,
+        DrawerItem.Offers,
         DrawerItem.Settings,
         DrawerItem.Profile
     )
@@ -47,7 +48,7 @@ fun DrawerScaffoldScreen(
             Scaffold(
                 topBar = {
                     CustomTopAppBar(
-                        title = topBarTitle,
+                        title = topBarTitle.ifEmpty { "Bingwa" },
                         onMenuClick = { scope.launch { drawerState.open() } }
                     )
                 },

@@ -44,14 +44,18 @@ fun TransactionItem(transaction: TransactionWithDetails) {
                     .background(MaterialTheme.colorScheme.inversePrimary, CircleShape)
             ){
                  val icon = when (transaction.transaction.status) {
+                     TransactionStatus.SCHEDULED -> Icons.Filled.Refresh
+                     TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
                      TransactionStatus.SUCCESS -> Icons.Filled.Check
-                     TransactionStatus.PENDING -> Icons.Filled.HourglassEmpty
                      TransactionStatus.FAILED -> Icons.Filled.Refresh
+
                  }
                  val iconColor = when (transaction.transaction.status) {
+                     TransactionStatus.SCHEDULED -> Color.Blue
+                     TransactionStatus.PROCESSING -> Color.Yellow
                     TransactionStatus.SUCCESS -> Color.Green
-                    TransactionStatus.PENDING -> Color.Yellow
                     TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
+
                  }
                 Icon(
                     imageVector = icon,

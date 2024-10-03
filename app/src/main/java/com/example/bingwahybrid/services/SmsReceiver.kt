@@ -7,12 +7,7 @@ import android.os.Bundle
 import android.telephony.SmsMessage
 
 class SmsReceiver : BroadcastReceiver() {
-    private var smsListener: SmsListener? = null
     private val messageParts = mutableMapOf<String, StringBuilder>()
-
-    fun setMessageListener(smsListener: SmsListener) {
-        this.smsListener = smsListener
-    }
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == "android.provider.Telephony.SMS_RECEIVED") {
@@ -47,7 +42,6 @@ class SmsReceiver : BroadcastReceiver() {
 
                 // After processing all parts, send the complete message
                 val fullMessage = messageParts[messageId].toString()
-                smsListener?.onMessageReceived(fullMessage, sender, 0)
 
                 // Clean up the message parts map for this messageId
                 messageParts.remove(messageId)

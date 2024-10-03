@@ -11,6 +11,8 @@ import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.data.repository.UnmatchedTransactionRepository
+import com.example.bingwahybrid.services.SmsListener
+import com.example.bingwahybrid.services.SmsListenerImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

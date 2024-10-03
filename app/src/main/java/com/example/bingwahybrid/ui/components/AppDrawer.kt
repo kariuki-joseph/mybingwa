@@ -33,12 +33,16 @@ fun handleDrawerItemClick(
         is DrawerItem.Home -> {
             navController.navigate("home") // Navigate to Home Screen
         }
-        is DrawerItem.Settings -> {
+        is DrawerItem.Offers -> {
             navController.navigate("offers") // Navigate to Offers Screen
+        }
+        is DrawerItem.Settings -> {
+            navController.navigate("settings") // Navigate to Offers Screen
         }
         is DrawerItem.Profile -> {
             navController.navigate("profile") // Navigate to Profile Screen
         }
+
     }
     // Close the drawer after navigation
     closeDrawer()
