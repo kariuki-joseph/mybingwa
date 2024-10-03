@@ -17,12 +17,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.ui.viewmodel.AddOfferViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddOfferBottomSheet(
-    viewModel: AddOfferViewModel,
+    viewModel: AddOfferViewModel = hiltViewModel(),
     onDismiss: () -> Unit
 ) {
     val ussdCode by viewModel.ussdCode.collectAsState()
@@ -81,7 +82,7 @@ fun AddOfferBottomSheet(
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
                 value = price.toString(),
-                onValueChange = { viewModel.updatePrice(it.toInt()) },
+                onValueChange = { viewModel.updatePrice(it) },
                 label = { Text("Price") },
                 modifier = Modifier.fillMaxWidth()
             )

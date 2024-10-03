@@ -14,6 +14,7 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
     }
 
     suspend fun getTransactionsWithDetails(): List<TransactionWithDetails> {
+        println("getTransactionsWithDetails query running...")
         return transactionDao.getTransactionsWithDetails()
     }
 }

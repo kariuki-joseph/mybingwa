@@ -23,6 +23,7 @@ class SmsListenerImpl @Inject constructor(
     private var viewModel: HomeViewModel? = null
 
     fun setViewModel(viewModel: HomeViewModel) {
+        println("setting viewmodel to $viewModel")
         this.viewModel = viewModel
     }
 
@@ -60,7 +61,6 @@ class SmsListenerImpl @Inject constructor(
                 }
 
                 val transaction = Transaction(
-                    id = System.currentTimeMillis().toInt(),
                     customerId = customer.id,
                     offerId = offer.id,
                     time = System.currentTimeMillis().toString(),

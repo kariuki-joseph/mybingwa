@@ -14,11 +14,12 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
 
 @Composable
 fun Dot(
-    transactionStatus: TransactionStatus = TransactionStatus.PENDING
+    transactionStatus: TransactionStatus = TransactionStatus.PROCESSING
     ) {
     val color = when (transactionStatus) {
+        TransactionStatus.SCHEDULED -> Color.Blue
+        TransactionStatus.PROCESSING -> Color.Yellow
         TransactionStatus.SUCCESS -> Color.Green
-        TransactionStatus.PENDING -> Color.Yellow
         TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
     }
     Box(

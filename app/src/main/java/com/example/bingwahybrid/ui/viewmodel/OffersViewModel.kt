@@ -17,6 +17,9 @@ class OffersViewModel @Inject constructor(
     private val _offers = MutableStateFlow<List<Offer>>(emptyList())
     val offers: StateFlow<List<Offer>> = _offers
 
+    private val _isAddOffer = MutableStateFlow(false)
+    val isAddOffer: StateFlow<Boolean> = _isAddOffer
+
     init {
         loadOffers()
     }
@@ -58,6 +61,10 @@ class OffersViewModel @Inject constructor(
     }
 
     fun onAddClick() {
-        // Handle Add click
+        _isAddOffer.value = true
+    }
+
+    fun onCloseAddOffer() {
+        _isAddOffer.value = false
     }
 }

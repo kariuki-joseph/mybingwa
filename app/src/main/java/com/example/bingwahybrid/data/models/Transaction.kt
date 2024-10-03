@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.models
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
@@ -17,10 +18,12 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
     ]
 )
 data class Transaction(
-    @PrimaryKey val id: Int,
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
     val customerId: Int,
     val offerId: Int,
     val time: String,
     val mpesaMessage: String,
+    @ColumnInfo(defaultValue = "PENDING")
     val status: TransactionStatus
 )

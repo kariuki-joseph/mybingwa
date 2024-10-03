@@ -25,8 +25,8 @@ class AddOfferViewModel @Inject constructor(
     private val _validity = MutableStateFlow("Midnight")
     val validity: StateFlow<String> = _validity
 
-    private val _price = MutableStateFlow(0)
-    val price: StateFlow<Int> = _price
+    private val _price = MutableStateFlow("")
+    val price: StateFlow<String> = _price
 
     fun updateUssdCode(ussdCode: String) {
         _ussdCode.value = ussdCode
@@ -40,15 +40,15 @@ class AddOfferViewModel @Inject constructor(
         _validity.value = validity
     }
 
-    fun updatePrice(price: Int) {
+    fun updatePrice(price: String) {
         _price.value = price
     }
 
     fun saveOffer() {
         viewModelScope.launch {
             try {
-                val offerId = price.value.toString().hashCode()
-                val offer = Offer(offerId, ussdCode.value, offerName.value, price.value, validity.value)
+                val offerId = price.value.hashCode()
+                val offer = Offer(id=offerId,  name = offerName.value, ussdCode = ussdCode.value, price =  price.value.toInt(), validity = validity.value)
                 offerRepository.insertOffer(offer)
             } catch (e: Exception) {
                 // Handle the exception, e.g., log it or show a message to the user

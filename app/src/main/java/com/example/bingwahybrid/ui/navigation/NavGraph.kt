@@ -23,7 +23,7 @@ fun NavGraph(
 ) {
     NavHost(
         navController = navController,
-        startDestination = "onboarding-screen-1",
+        startDestination = "home",
         modifier = modifier
     ) {
         composable("onboarding-screen-1") {
@@ -62,17 +62,15 @@ fun NavGraph(
             )
         }
         composable("home") {
-            val homeViewModel: HomeViewModel = hiltViewModel()
             HomeScreen(
                 modifier = Modifier,
-                 viewModel = homeViewModel,
                 navController = navController
             )
         }
         composable("offers") {
             OffersScreen(
-                viewModel = hiltViewModel(),
-                modifier = Modifier
+                modifier = Modifier,
+                navController = navController
             )
         }
     }
