@@ -16,10 +16,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.data.enums.OfferAction
 import com.example.bingwahybrid.ui.components.AddOfferBottomSheet
 import com.example.bingwahybrid.ui.components.OfferItem
 import com.example.bingwahybrid.ui.components.OfferScreenFilterChips
@@ -31,8 +31,8 @@ fun OffersScreen(
     modifier: Modifier = Modifier
 ) {
     val viewModel: OffersViewModel = hiltViewModel()
-    val offers = viewModel.offers.collectAsState().value
-    val isAddOffer = viewModel.isAddOffer.collectAsState().value
+    val offers = viewModel.filteredOffers.collectAsState().value
+    val selectedAction = viewModel.selectedAction.collectAsState().value
 
     DrawerScaffoldScreen(
         navController = navController,
@@ -49,21 +49,17 @@ fun OffersScreen(
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = viewModel::onAddClick) {
+                IconButton(onClick = { viewModel.setAction(OfferAction.ACTION_ADD_NEW) } ) {
                     Icon(
                         Icons.Filled.AddBox,
                         contentDescription = "Add",
-                        modifier = Modifier.padding(8.dp)
-                            .size(48.dp)
+                        modifier = Modifier.padding(4.dp)
+                            .size(96.dp)
                     )
                 }
             }
 
-            OfferScreenFilterChips(
-                onAllClick = viewModel::onAllClick,
-                onDataClick = viewModel::onDataClick,
-                onAirtimeClick = viewModel::onAirtimeClick
-            )
+            OfferScreenFilterChips()
             LazyColumn(
                 modifier = modifier.padding(8.dp)
             ) {
@@ -77,9 +73,7 @@ fun OffersScreen(
         }
     }
 
-    if (isAddOffer){
-        AddOfferBottomSheet(
-            onDismiss = viewModel::onCloseAddOffer
-        )
+    if (selectedAction == OfferAction.ACTION_ADD_NEW) {
+        AddOfferBottomSheet()
     }
 }
