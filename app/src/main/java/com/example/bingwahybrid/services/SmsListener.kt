@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.services
 
+import com.example.bingwahybrid.data.models.TransactionDetails
+
 interface SmsListener {
-    fun onMessageReceived(message: String, sender: String, subscriptionId: Int)
+    fun onMessageReceived(transaction: TransactionDetails)
 }

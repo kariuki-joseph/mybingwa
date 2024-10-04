@@ -2,7 +2,7 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.models.Offer
+import com.example.bingwahybrid.data.models.OfferEntity
 import com.example.bingwahybrid.data.repository.OfferRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,8 +14,8 @@ import javax.inject.Inject
 class EditOfferViewModel @Inject constructor(
     private val offerRepository: OfferRepository
 ) : ViewModel() {
-    private val _originalOffer = MutableStateFlow<Offer>(Offer(0, "", "", 0, ""))
-    val originalOffer: StateFlow<Offer> = _originalOffer
+    private val _originalOffer = MutableStateFlow<OfferEntity>(OfferEntity(0, "", "", 0, ""))
+    val originalOffer: StateFlow<OfferEntity> = _originalOffer
 
     val validityOptions = listOf("Midnight", "Daily", "Weekly", "Monthly")
 
@@ -47,7 +47,7 @@ class EditOfferViewModel @Inject constructor(
         _price.value = price
     }
 
-    fun setOfferToEdit(offer: Offer){
+    fun setOfferToEdit(offer: OfferEntity){
         _originalOffer.value = offer
 
         _ussdCode.value = offer.ussdCode
@@ -60,7 +60,7 @@ class EditOfferViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val offerId = _originalOffer.value.id
-                val offer = Offer(offerId, ussdCode.value, offerName.value, price.value, validity.value)
+                val offer = OfferEntity(offerId, ussdCode.value, offerName.value, price.value, validity.value)
                 offerRepository.updateOffer(offer)
             } catch (e: Exception) {
                 // Handle the exception, e.g., log it or show a message to the user

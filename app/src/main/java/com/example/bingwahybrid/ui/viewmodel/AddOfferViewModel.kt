@@ -2,7 +2,7 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.models.Offer
+import com.example.bingwahybrid.data.models.OfferEntity
 import com.example.bingwahybrid.data.repository.OfferRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,7 +48,7 @@ class AddOfferViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val offerId = price.value.hashCode()
-                val offer = Offer(id=offerId,  name = offerName.value, ussdCode = ussdCode.value, price =  price.value.toInt(), validity = validity.value)
+                val offer = OfferEntity(id=offerId,  name = offerName.value, ussdCode = ussdCode.value, price =  price.value.toInt(), validity = validity.value)
                 offerRepository.insertOffer(offer)
             } catch (e: Exception) {
                 // Handle the exception, e.g., log it or show a message to the user

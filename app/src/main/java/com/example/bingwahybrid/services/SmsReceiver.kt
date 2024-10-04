@@ -5,8 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
+    @Inject lateinit var smsProcessor: SmsProcessor
     private val messageParts = mutableMapOf<String, StringBuilder>()
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -45,6 +49,8 @@ class SmsReceiver : BroadcastReceiver() {
 
                 // Clean up the message parts map for this messageId
                 messageParts.remove(messageId)
+                // Process the full message
+                smsProcessor.processMessage(fullMessage, sender, 0)
             }
         }
     }
