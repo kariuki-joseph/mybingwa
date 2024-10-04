@@ -19,12 +19,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.data.models.OfferEntity
 
 @Composable
 fun OfferItem(
-    offer: OfferEntity,
-    onEditClick: (OfferEntity) -> Unit,
+    offer: Offer,
+    onEditClick: (Offer) -> Unit,
 ) {
     Card(
         modifier = Modifier
@@ -52,7 +54,7 @@ fun OfferItem(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit",
                     modifier = Modifier
-                        .size(24.dp)
+                        .size(96.dp)
                         .padding(8.dp)
                         .clickable { onEditClick(offer) }
                 )
@@ -70,7 +72,8 @@ fun OfferItemPreview() {
             name = "1.5GB for 3hrs",
             price = 100,
             ussdCode = "*123*1#",
-            validity = "30 days"
+            validity = "30 days",
+            type = OfferType.VOICE
         ),
         onEditClick = { /* Preview action */ }
     )
