@@ -4,7 +4,6 @@ import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.models.Transaction
 import com.example.bingwahybrid.data.models.TransactionDetails
 import com.example.bingwahybrid.data.models.TransactionEntity
-import com.example.bingwahybrid.data.models.UnmatchedTransactionEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -17,11 +16,7 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
     }
 
     suspend fun insertTransaction(transaction: Transaction) {
-        when (transaction) {
-            is TransactionEntity -> transactionDao.insert(transaction)
-            is UnmatchedTransactionEntity -> transactionDao.insert(transaction)
-            else -> throw IllegalArgumentException("Unknown transaction type")
-        }
+        transactionDao.insert(transaction as TransactionEntity)
     }
 
     suspend fun getTransactionsWithDetails(): List<TransactionDetails> {

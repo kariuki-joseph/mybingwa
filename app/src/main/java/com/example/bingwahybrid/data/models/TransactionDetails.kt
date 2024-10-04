@@ -6,7 +6,7 @@ interface TransactionDetails {
     val transactionId: Int
     val customerName: String
     val offerName: String
-    val offerPrice: Int
+    val price: Int
     val status: TransactionStatus
     val time: Long
 }

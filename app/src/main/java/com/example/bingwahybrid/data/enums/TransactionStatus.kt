@@ -4,5 +4,6 @@ enum class TransactionStatus {
     PROCESSING,
     SCHEDULED,
     SUCCESS,
-    FAILED
+    FAILED,
+    UNMATCHED
 }

@@ -10,7 +10,7 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
     tableName = "transactions",
     foreignKeys = [
         ForeignKey(entity = CustomerEntity::class, parentColumns = ["id"], childColumns = ["customerId"]),
-        ForeignKey(entity = OfferEntity::class, parentColumns = ["id"], childColumns = ["offerId"])
+        ForeignKey(entity = OfferEntity::class, parentColumns = ["id"], childColumns = ["offerId"], onDelete = ForeignKey.SET_NULL)
     ],
     indices = [
         androidx.room.Index(value = ["customerId"]),
@@ -21,9 +21,10 @@ data class TransactionEntity(
     @PrimaryKey(autoGenerate = true)
     override val id: Int = 0,
     override val customerId: Int,
-    override val offerId: Int,
-    override val time: Long,
+    override val offerId: Int? = null,
+    override val amount : Int,
     override val mpesaMessage: String,
+    override val time: Long,
     @ColumnInfo(defaultValue = "PENDING")
-    override val status: TransactionStatus
+    override val status: TransactionStatus,
 ) : Transaction

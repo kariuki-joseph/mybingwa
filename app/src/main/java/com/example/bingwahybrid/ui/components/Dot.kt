@@ -21,6 +21,7 @@ fun Dot(
         TransactionStatus.PROCESSING -> Color.Yellow
         TransactionStatus.SUCCESS -> Color.Green
         TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
+        TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
     }
     Box(
         modifier = Modifier
