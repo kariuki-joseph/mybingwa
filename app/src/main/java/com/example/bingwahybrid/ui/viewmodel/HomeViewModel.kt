@@ -23,19 +23,21 @@ class HomeViewModel @Inject constructor(
 
     init {
         loadTransactionsWithDetails()
+        observeTransactions()
     }
 
-    fun observeSmsTransactions(smsViewModel: SmsViewModel) {
-        smsViewModel.transactions.observeForever { newTransactions ->
-            println("New transactions received: $newTransactions")
-            _transactions.value += newTransactions
-        }
-    }
 
     private fun loadTransactionsWithDetails() {
         viewModelScope.launch {
-            println("Getting transactions from Database running...")
             _transactions.value = transactionRepository.getTransactionsWithDetails()
+        }
+    }
+
+    private fun observeTransactions() {
+        viewModelScope.launch {
+            transactionRepository.transactions.collect {
+                _transactions.value = it
+            }
         }
     }
 

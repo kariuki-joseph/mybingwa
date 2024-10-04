@@ -68,8 +68,8 @@ object AppModule {
     // Sms Listener
     @Provides
     @Singleton
-    fun provideSmsListener(): SmsListener {
-        return SmsViewModel()
+    fun provideSmsListener(transactionRepository: TransactionRepository): SmsListener {
+        return SmsViewModel(transactionRepository)
     }
 
 
