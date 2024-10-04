@@ -2,17 +2,36 @@ package com.example.bingwahybrid.data.models
 
 import androidx.room.Embedded
 import androidx.room.Relation
+import com.example.bingwahybrid.data.enums.TransactionStatus
 
 data class TransactionWithDetails(
-    @Embedded val transaction: Transaction,
+    @Embedded val transaction: TransactionEntity,
     @Relation(
         parentColumn = "customerId",
         entityColumn = "id"
     )
-    val customer: Customer,
+    val customer: CustomerEntity,
     @Relation(
         parentColumn = "offerId",
         entityColumn = "id"
     )
-    val offer: Offer
-)
+    val offer: OfferEntity
+): TransactionDetails {
+    override val transactionId: Int
+        get() = transaction.id
+
+    override val customerName: String
+        get() = customer.name
+
+    override val offerName: String
+        get() = offer.name
+
+    override val offerPrice: Int
+        get() = offer.price
+
+    override val status: TransactionStatus
+        get() = transaction.status
+
+    override val time: Long
+        get() = transaction.time
+}

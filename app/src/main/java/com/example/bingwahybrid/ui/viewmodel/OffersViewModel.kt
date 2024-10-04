@@ -2,7 +2,7 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.models.Offer
+import com.example.bingwahybrid.data.models.OfferEntity
 import com.example.bingwahybrid.data.repository.OfferRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,8 +14,8 @@ import javax.inject.Inject
 class OffersViewModel @Inject constructor(
     private val offerRepository: OfferRepository
 ): ViewModel() {
-    private val _offers = MutableStateFlow<List<Offer>>(emptyList())
-    val offers: StateFlow<List<Offer>> = _offers
+    private val _offers = MutableStateFlow<List<OfferEntity>>(emptyList())
+    val offers: StateFlow<List<OfferEntity>> = _offers
 
     private val _isAddOffer = MutableStateFlow(false)
     val isAddOffer: StateFlow<Boolean> = _isAddOffer
@@ -30,14 +30,14 @@ class OffersViewModel @Inject constructor(
         }
     }
 
-    fun deleteOffer(offer: Offer){
+    fun deleteOffer(offer: OfferEntity){
         viewModelScope.launch {
             offerRepository.deleteOfferById(offer.id)
             loadOffers()
         }
     }
 
-    fun updateOffer(offer: Offer){
+    fun updateOffer(offer: OfferEntity){
         viewModelScope.launch {
             offerRepository.updateOffer(offer)
             loadOffers()
@@ -56,7 +56,7 @@ class OffersViewModel @Inject constructor(
         // Handle Airtime click
     }
 
-    fun onEditClick(offer: Offer) {
+    fun onEditClick(offer: OfferEntity) {
         // Handle Edit click
     }
 

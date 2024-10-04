@@ -6,13 +6,12 @@ import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
 import com.example.bingwahybrid.data.dao.TransactionDao
-import com.example.bingwahybrid.data.dao.UnmatchedTransactionDao
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
-import com.example.bingwahybrid.data.repository.UnmatchedTransactionRepository
 import com.example.bingwahybrid.services.SmsListener
-import com.example.bingwahybrid.services.SmsListenerImpl
+import com.example.bingwahybrid.services.SmsProcessor
+import com.example.bingwahybrid.ui.viewmodel.SmsViewModel
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -47,11 +46,6 @@ object AppModule {
         return db.customerDao()
     }
 
-    @Provides
-    fun providesUnmatchedTransactionDao(db: AppDatabase): UnmatchedTransactionDao {
-        return db.unmatchedTransactionDao()
-    }
-
     // Repositories
     @Provides
     @Singleton
@@ -71,9 +65,27 @@ object AppModule {
         return CustomerRepository(db.customerDao())
     }
 
+    // Sms Listener
     @Provides
     @Singleton
-    fun provideUnmatchedTransactionRepository(db: AppDatabase): UnmatchedTransactionRepository {
-        return UnmatchedTransactionRepository(db.unmatchedTransactionDao())
+    fun provideSmsListener(): SmsListener {
+        return SmsViewModel()
+    }
+
+
+    @Provides
+    @Singleton
+    fun provideSmsProcessor(
+        customerRepository: CustomerRepository,
+        offerRepository: OfferRepository,
+        transactionRepository: TransactionRepository,
+        smsListener: SmsListener
+    ): SmsProcessor {
+        return SmsProcessor(
+            customerRepository,
+            offerRepository,
+            transactionRepository,
+            smsListener
+        )
     }
 }

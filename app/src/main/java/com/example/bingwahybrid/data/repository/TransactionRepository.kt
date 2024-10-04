@@ -2,7 +2,9 @@ package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.models.Transaction
-import com.example.bingwahybrid.data.models.TransactionWithDetails
+import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.data.models.TransactionEntity
+import com.example.bingwahybrid.data.models.UnmatchedTransactionEntity
 
 class TransactionRepository(private val transactionDao: TransactionDao) {
     suspend fun getAllTransactions(): List<Transaction> {
@@ -10,11 +12,14 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
     }
 
     suspend fun insertTransaction(transaction: Transaction) {
-        transactionDao.insert(transaction)
+        when (transaction) {
+            is TransactionEntity -> transactionDao.insert(transaction)
+            is UnmatchedTransactionEntity -> transactionDao.insert(transaction)
+            else -> throw IllegalArgumentException("Unknown transaction type")
+        }
     }
 
-    suspend fun getTransactionsWithDetails(): List<TransactionWithDetails> {
-        println("getTransactionsWithDetails query running...")
+    suspend fun getTransactionsWithDetails(): List<TransactionDetails> {
         return transactionDao.getTransactionsWithDetails()
     }
 }
