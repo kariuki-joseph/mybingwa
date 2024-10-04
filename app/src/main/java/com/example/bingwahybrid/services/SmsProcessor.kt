@@ -105,7 +105,7 @@ class SmsProcessor @Inject constructor(
        return TransactionUIModel(
             transactionId = transaction.id,
             customerName = customer.name,
-            offerName = offer?.name ?: "Unknown",
+            offerName = offer?.name ?: "Invalid Offer",
             offerPrice = offer?.price ?: 0,
             status = transaction.status,
             time = transaction.time
