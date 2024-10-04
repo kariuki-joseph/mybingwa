@@ -2,14 +2,13 @@ package com.example.bingwahybrid.services
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.CustomerEntity
-import com.example.bingwahybrid.data.models.OfferEntity
-import com.example.bingwahybrid.data.models.TransactionEntity
 import com.example.bingwahybrid.data.models.MpesaMessage
+import com.example.bingwahybrid.data.models.OfferEntity
 import com.example.bingwahybrid.data.models.SmsMessage
 import com.example.bingwahybrid.data.models.Transaction
 import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.data.models.TransactionEntity
 import com.example.bingwahybrid.data.models.TransactionUIModel
-import com.example.bingwahybrid.data.models.UnmatchedTransactionEntity
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
@@ -79,22 +78,14 @@ class SmsProcessor @Inject constructor(
     }
 
     private fun createTransaction(customer: CustomerEntity, offer: OfferEntity?, sms: SmsMessage): Transaction {
-        return if (offer != null) {
-             TransactionEntity(
-                customerId = customer.id,
-                offerId = offer.id,
-                time = System.currentTimeMillis(),
-                mpesaMessage = sms.message,
-                status = TransactionStatus.SUCCESS
-            )
-        } else {
-            UnmatchedTransactionEntity(
-                customerId = customer.id,
-                amount = sms.amount,
-                time = System.currentTimeMillis(),
-                mpesaMessage = sms.message
-            )
-        }
+        return TransactionEntity(
+            customerId = customer.id,
+            offerId = offer?.id,
+            amount = sms.amount,
+            time = System.currentTimeMillis(),
+            mpesaMessage = sms.message,
+            status = if(offer == null) TransactionStatus.UNMATCHED else TransactionStatus.PROCESSING,
+        )
     }
 
     private suspend fun saveTransaction(transaction: Transaction) {
@@ -106,7 +97,7 @@ class SmsProcessor @Inject constructor(
             transactionId = transaction.id,
             customerName = customer.name,
             offerName = offer?.name ?: "Invalid Offer",
-            offerPrice = offer?.price ?: 0,
+            price = offer?.price ?: 0,
             status = transaction.status,
             time = transaction.time
         )

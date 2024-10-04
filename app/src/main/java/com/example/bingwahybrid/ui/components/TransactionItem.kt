@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,15 +47,17 @@ fun TransactionItem(transaction: TransactionDetails) {
                      TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
                      TransactionStatus.SUCCESS -> Icons.Filled.Check
                      TransactionStatus.FAILED -> Icons.Filled.Refresh
+                     TransactionStatus.UNMATCHED -> Icons.Filled.Info
 
                  }
                  val iconColor = when (transaction.status) {
                      TransactionStatus.SCHEDULED -> Color.Blue
                      TransactionStatus.PROCESSING -> Color.Yellow
-                    TransactionStatus.SUCCESS -> Color.Green
-                    TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
-
+                     TransactionStatus.SUCCESS -> Color.Green
+                     TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
+                     TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
                  }
+
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
@@ -85,7 +88,7 @@ fun TransactionItem(transaction: TransactionDetails) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 )
-            Text(text = "Ksh. ${transaction.offerPrice}", style = MaterialTheme.typography.titleSmall)
+            Text(text = "Ksh. ${transaction.price}", style = MaterialTheme.typography.titleSmall)
         }
     }
 }

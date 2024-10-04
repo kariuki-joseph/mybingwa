@@ -6,7 +6,7 @@ data class TransactionUIModel(
     override val transactionId: Int,
     override val customerName: String,
     override val offerName: String,
-    override val offerPrice: Int,
+    override val price: Int,
     override val status: TransactionStatus,
     override val time: Long
 ): TransactionDetails
