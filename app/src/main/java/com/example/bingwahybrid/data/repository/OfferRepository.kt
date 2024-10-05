@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.dao.OfferDao
+import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.data.models.OfferEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -10,11 +11,11 @@ class OfferRepository(private val offerDao: OfferDao) {
         offerDao.insert(offer)
     }
 
-    suspend fun getOfferByPrice(price: Int): OfferEntity? {
+    suspend fun getOfferByPrice(price: Int): Offer? {
         return offerDao.getOfferById(price.toString().hashCode())
     }
 
-    suspend fun getAllOffers(): Flow<List<OfferEntity>> {
+    suspend fun getAllOffers(): Flow<List<Offer>> {
         return flow { emit(offerDao.getAllOffers()) }
     }
 
@@ -22,7 +23,7 @@ class OfferRepository(private val offerDao: OfferDao) {
         offerDao.deleteOfferById(id)
     }
 
-    suspend fun updateOffer(offer: OfferEntity) {
+    suspend fun updateOffer(offer: Offer) {
         offerDao.update(offer.id, offer.ussdCode, offer.name, offer.price, offer.validity)
     }
 }

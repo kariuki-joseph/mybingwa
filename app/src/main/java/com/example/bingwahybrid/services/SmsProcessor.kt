@@ -3,6 +3,7 @@ package com.example.bingwahybrid.services
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.CustomerEntity
 import com.example.bingwahybrid.data.models.MpesaMessage
+import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.data.models.OfferEntity
 import com.example.bingwahybrid.data.models.SmsMessage
 import com.example.bingwahybrid.data.models.Transaction
@@ -77,7 +78,7 @@ class SmsProcessor @Inject constructor(
         }
     }
 
-    private fun createTransaction(customer: CustomerEntity, offer: OfferEntity?, sms: SmsMessage): Transaction {
+    private fun createTransaction(customer: CustomerEntity, offer: Offer?, sms: SmsMessage): Transaction {
         return TransactionEntity(
             customerId = customer.id,
             offerId = offer?.id,
@@ -92,7 +93,7 @@ class SmsProcessor @Inject constructor(
         transactionRepository.insertTransaction(transaction)
     }
 
-    private fun createTransactionUIModel(customer: CustomerEntity, offer: OfferEntity?, transaction: Transaction): TransactionDetails {
+    private fun createTransactionUIModel(customer: CustomerEntity, offer: Offer?, transaction: Transaction): TransactionDetails {
        return TransactionUIModel(
             transactionId = transaction.id,
             customerName = customer.name,

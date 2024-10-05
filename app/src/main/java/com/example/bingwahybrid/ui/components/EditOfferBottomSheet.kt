@@ -1,45 +1,29 @@
 package com.example.bingwahybrid.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.ui.viewmodel.EditOfferViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditOfferBottomSheet(
-    viewModel: EditOfferViewModel,
-    onDismiss: () -> Unit
+    viewModel: OffersViewModel = hiltViewModel()
 ) {
-    val ussdCode by viewModel.ussdCode.collectAsState()
-    val offerName by viewModel.offerName.collectAsState()
-    val validity by viewModel.validity.collectAsState()
-    val price by viewModel.price.collectAsState()
+    val offerDetails by viewModel.offerDetails.collectAsState()
     val validityOptions = viewModel.validityOptions
+    val expanded by viewModel.expanded.collectAsState()
 
     ModalBottomSheet(
-        onDismissRequest = onDismiss
+        onDismissRequest = { viewModel.onDismissEditOffer() },
     ) {
         Column(
             modifier = Modifier
@@ -52,7 +36,7 @@ fun EditOfferBottomSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Edit Offer")
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = { viewModel.onDismissEditOffer() }) {
                     Icon(
                         imageVector = Icons.Outlined.Delete,
                         contentDescription = "Close"
@@ -61,48 +45,47 @@ fun EditOfferBottomSheet(
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = ussdCode,
-                onValueChange = { viewModel.updateUssdCode(it) },
+                value = offerDetails.ussdCode,
+                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
                 label = { Text("USSD Code") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = offerName,
-                onValueChange = { viewModel.updateOfferName(it) },
+                value = offerDetails.offerName,
+                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(offerName = it)) },
                 label = { Text("Offer Name") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             ExposedDropdownMenuBox(
-                expanded = false,
-                onExpandedChange = { },
+                expanded = expanded,
+                onExpandedChange = { viewModel.updateExpanded(it) },
             ) {
                 OutlinedTextField(
-                    value = validity,
-                    onValueChange = { viewModel.updateValidity(it) },
+                    value = offerDetails.validity,
+                    onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(validity = it)) },
                     label = { Text("Validity") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = false) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                     modifier = Modifier.fillMaxWidth()
                 )
                 ExposedDropdownMenu(
-                    expanded = false,
-                    onDismissRequest = { },
+                    expanded = expanded,
+                    onDismissRequest = { viewModel.updateExpanded(false) },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     validityOptions.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(option) },
-                            onClick = { viewModel.updateValidity(option) }
-
+                            onClick = { viewModel.updateOfferDetails(offerDetails.copy(validity = option)) }
                         )
                     }
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = price.toString(),
-                onValueChange = { viewModel.updatePrice(it.toInt()) },
+                value = offerDetails.price,
+                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it)) },
                 label = { Text("Price") },
                 modifier = Modifier.fillMaxWidth()
             )
@@ -112,7 +95,6 @@ fun EditOfferBottomSheet(
                 primary = true,
                 onClick = {
                     viewModel.updateOffer()
-                    onDismiss()
                 },
                 text = "Update",
                 modifier = Modifier.fillMaxWidth()
