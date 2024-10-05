@@ -32,7 +32,6 @@ class OffersViewModel @Inject constructor(
     val selectedAction: StateFlow<OfferAction?> = _selectedAction
 
     private val _selectedOffer = MutableStateFlow<Offer?>(null)
-    val selectedOffer: StateFlow<Offer?> = _selectedOffer
 
     private val _offerDetails = MutableStateFlow(OfferDetails())
     val offerDetails: StateFlow<OfferDetails> = _offerDetails
@@ -50,6 +49,7 @@ class OffersViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+
     init {
         getAllOffers()
     }
@@ -66,12 +66,18 @@ class OffersViewModel @Inject constructor(
         _selectedOfferType.value = offerType
     }
 
-    fun setAction(action: OfferAction){
+    fun setAction(action: OfferAction?){
         _selectedAction.value = action
     }
 
     fun onEditClick(offer: Offer) {
         _selectedOffer.value = offer
+        _offerDetails.value = OfferDetails(
+            ussdCode = offer.ussdCode,
+            offerName = offer.name,
+            validity = offer.validity,
+            price = offer.price.toString()
+        )
         setAction(OfferAction.ACTION_EDIT)
     }
 
@@ -81,11 +87,6 @@ class OffersViewModel @Inject constructor(
 
     fun updateExpanded(isExpanded: Boolean) {
         _expanded.value = isExpanded
-    }
-
-    fun onDismissAddOffer() {
-        _selectedAction.value = null
-        clearOfferFields()
     }
 
     fun saveOffer() {
@@ -104,7 +105,40 @@ class OffersViewModel @Inject constructor(
         }
     }
 
+    fun updateOffer() {
+        val updatedOffer = _selectedOffer.value?.let {
+            OfferEntity(
+                id = it.id,
+                name = _offerDetails.value.offerName,
+                ussdCode = _offerDetails.value.ussdCode,
+                price = _offerDetails.value.price.toIntOrNull() ?: 0,
+                validity = _offerDetails.value.validity,
+                type = it.type
+            )
+        }
+        updatedOffer?.let {
+            viewModelScope.launch {
+                offerRepository.updateOffer(it)
+                getAllOffers() // Refresh the offers list
+                onDismissAddOffer() // Dismiss the edit offer sheet
+            }
+        }
+    }
+
+    fun onDismissAddOffer() {
+        _selectedAction.value = null
+        clearOfferFields()
+    }
+
+    fun onDismissEditOffer() {
+        _selectedOffer.value = null
+        setAction(null)
+        clearOfferFields()
+    }
+
     private fun clearOfferFields() {
         _offerDetails.value = OfferDetails()
     }
+
+
 }

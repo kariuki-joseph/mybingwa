@@ -21,6 +21,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.data.enums.OfferAction
 import com.example.bingwahybrid.ui.components.AddOfferBottomSheet
+import com.example.bingwahybrid.ui.components.EditOfferBottomSheet
 import com.example.bingwahybrid.ui.components.OfferItem
 import com.example.bingwahybrid.ui.components.OfferScreenFilterChips
 import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
@@ -75,5 +76,9 @@ fun OffersScreen(
 
     if (selectedAction == OfferAction.ACTION_ADD_NEW) {
         AddOfferBottomSheet()
+    }
+
+    if(selectedAction == OfferAction.ACTION_EDIT) {
+        EditOfferBottomSheet()
     }
 }
