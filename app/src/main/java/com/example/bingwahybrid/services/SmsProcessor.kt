@@ -4,12 +4,11 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.CustomerEntity
 import com.example.bingwahybrid.data.models.MpesaMessage
 import com.example.bingwahybrid.data.models.Offer
-import com.example.bingwahybrid.data.models.OfferEntity
 import com.example.bingwahybrid.data.models.SmsMessage
 import com.example.bingwahybrid.data.models.Transaction
 import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.data.models.TransactionDetailsImpl
 import com.example.bingwahybrid.data.models.TransactionEntity
-import com.example.bingwahybrid.data.models.TransactionUIModel
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
@@ -19,13 +18,15 @@ import com.example.bingwahybrid.exceptions.InvalidSubscriptionId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 class SmsProcessor @Inject constructor(
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
     private val transactionRepository: TransactionRepository,
-    private val smsListener: SmsListener
+    private val smsListener: SmsListener,
+    private val ussdInterface: UssdInterface,
 ) {
     fun processMessage(message: String, sender: String, subscriptionId: Int) {
         try {
@@ -33,7 +34,6 @@ class SmsProcessor @Inject constructor(
 
             val mpesaMessage = extractMessageDetails(message)
             CoroutineScope(Dispatchers.IO).launch {
-                println("Processing message inside a coroutine: $message")
                 handleTransaction(mpesaMessage)
             }
         } catch (e: InvalidMessageFormatException) {
@@ -46,9 +46,12 @@ class SmsProcessor @Inject constructor(
     private suspend fun handleTransaction(sms: SmsMessage) {
         val customer = getOrCreateCustomer(sms)
         val offer = offerRepository.getOfferByPrice(sms.amount)
-        val transaction = createTransaction( customer, offer, sms)
-        val transactionDetails = createTransactionUIModel(customer, offer, transaction)
+        val transaction = createTransaction(customer, offer, sms)
+        val transactionDetails = createTransactionDetails(customer, offer, transaction)
         smsListener.onMessageReceived(transactionDetails)
+        if (offer != null) {
+            ussdInterface.dialUssd(offer.ussdCode, sms.amount, transaction.id)
+        }
 
         saveTransaction(transaction)
     }
@@ -80,6 +83,7 @@ class SmsProcessor @Inject constructor(
 
     private fun createTransaction(customer: CustomerEntity, offer: Offer?, sms: SmsMessage): Transaction {
         return TransactionEntity(
+            id= UUID.randomUUID(),
             customerId = customer.id,
             offerId = offer?.id,
             amount = sms.amount,
@@ -90,15 +94,16 @@ class SmsProcessor @Inject constructor(
     }
 
     private suspend fun saveTransaction(transaction: Transaction) {
+        print("Saving transaction with TransactionId: ${transaction.id}")
         transactionRepository.insertTransaction(transaction)
     }
 
-    private fun createTransactionUIModel(customer: CustomerEntity, offer: Offer?, transaction: Transaction): TransactionDetails {
-       return TransactionUIModel(
+    private fun createTransactionDetails(customer: CustomerEntity, offer: Offer?, transaction: Transaction): TransactionDetails {
+       return TransactionDetailsImpl(
             transactionId = transaction.id,
             customerName = customer.name,
             offerName = offer?.name ?: "Invalid Offer",
-            price = offer?.price ?: 0,
+            price = offer?.price ?: transaction.amount,
             status = transaction.status,
             time = transaction.time
         )

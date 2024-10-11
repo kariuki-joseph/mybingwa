@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.models
 import androidx.room.Embedded
 import androidx.room.Relation
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import java.util.UUID
 
 data class TransactionWithDetails(
     @Embedded val transaction: TransactionEntity,
@@ -17,7 +18,7 @@ data class TransactionWithDetails(
     )
     val offer: OfferEntity?
 ): TransactionDetails {
-    override val transactionId: Int
+    override val transactionId: UUID
         get() = transaction.id
 
     override val customerName: String

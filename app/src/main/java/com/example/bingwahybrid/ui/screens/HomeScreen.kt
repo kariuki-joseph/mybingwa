@@ -1,3 +1,5 @@
+package com.example.bingwahybrid.ui.screens
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,7 +17,6 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.ui.components.FilterChips
 import com.example.bingwahybrid.ui.components.StatisticsBox
 import com.example.bingwahybrid.ui.components.TransactionList
-import com.example.bingwahybrid.ui.screens.DrawerScaffoldScreen
 import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 
 @Composable
@@ -43,7 +44,7 @@ fun HomeScreen(
            }
             FilterChips(viewModel = viewModel)
             Spacer(modifier = Modifier.height(16.dp))
-            TransactionList(transactions = transactions)
+            TransactionList(transactions = transactions.reversed())
         }
     }
 }

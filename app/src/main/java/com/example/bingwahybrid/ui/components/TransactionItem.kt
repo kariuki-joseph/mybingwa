@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.utils.formatTimeAgo
 
 @Composable
 fun TransactionItem(transaction: TransactionDetails) {
@@ -84,7 +85,7 @@ fun TransactionItem(transaction: TransactionDetails) {
             horizontalAlignment = Alignment.End,
             modifier = Modifier.weight(3f)
         ) {
-            Text(text = transaction.time.toString(), style = MaterialTheme.typography.bodySmall.copy(
+            Text(text = formatTimeAgo(transaction.time), style = MaterialTheme.typography.bodySmall.copy(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 )

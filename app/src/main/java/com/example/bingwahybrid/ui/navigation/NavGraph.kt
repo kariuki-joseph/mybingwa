@@ -1,20 +1,18 @@
 // NavGraph.kt
 package com.example.bingwahybrid.ui.navigation
 
-import HomeScreen
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.bingwahybrid.ui.screens.HomeScreen
 import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
 import com.example.bingwahybrid.ui.screens.SimSetup
-import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 
 @Composable
 fun NavGraph(

@@ -7,6 +7,7 @@ import com.example.bingwahybrid.data.models.TransactionDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -35,8 +36,8 @@ class HomeViewModel @Inject constructor(
 
     private fun observeTransactions() {
         viewModelScope.launch {
-            transactionRepository.transactions.collect {
-                _transactions.value = it
+            transactionRepository.transactions.collect { newTransactions ->
+               _transactions.value += newTransactions
             }
         }
     }
