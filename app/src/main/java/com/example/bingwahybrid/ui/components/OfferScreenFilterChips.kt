@@ -38,9 +38,7 @@ fun OfferScreenFilterChips(
                     Icon(Icons.Outlined.Check, contentDescription = "Selected")
                 }
             },
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .background(if (selectedOffer == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+            modifier = Modifier.padding(end = 8.dp)
         )
         AssistChip(
             label = { Text("Data") },
@@ -48,9 +46,7 @@ fun OfferScreenFilterChips(
             leadingIcon = {
                 Icon(Icons.Outlined.Language, contentDescription = "Data")
             },
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .background(if (selectedOffer == OfferType.DATA) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+            modifier = Modifier.padding(end = 8.dp)
         )
         AssistChip(
             label = { Text("Airtime") },
@@ -58,9 +54,7 @@ fun OfferScreenFilterChips(
             leadingIcon = {
                 Icon(Icons.Outlined.PhoneInTalk, contentDescription = "Airtime")
             },
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .background(if (selectedOffer == OfferType.VOICE) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+            modifier = Modifier.padding(end = 8.dp)
         )
     }
 }

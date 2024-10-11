@@ -36,25 +36,35 @@ fun OfferItem(
         Column(
             modifier = Modifier.padding(8.dp)
         ) {
-            Text(
-                text = offer.name,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ){
+                Text(
+                    text = offer.name,
+                    style = MaterialTheme.typography.bodyLarge
+                )
 
+                Text(
+                    text = "KES ${offer.price}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "KES ${offer.price}",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "KES ${offer.ussdCode}",
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit",
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(64.dp)
                         .padding(8.dp)
                         .clickable { onEditClick(offer) }
                 )
@@ -72,7 +82,6 @@ fun OfferItemPreview() {
             name = "1.5GB for 3hrs",
             price = 100,
             ussdCode = "*123*1#",
-            validity = "30 days",
             type = OfferType.VOICE
         ),
         onEditClick = { /* Preview action */ }

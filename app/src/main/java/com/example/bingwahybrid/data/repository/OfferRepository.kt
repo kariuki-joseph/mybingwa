@@ -24,6 +24,6 @@ class OfferRepository(private val offerDao: OfferDao) {
     }
 
     suspend fun updateOffer(offer: Offer) {
-        offerDao.update(offer.id, offer.ussdCode, offer.name, offer.price, offer.validity)
+        offerDao.update(offer.id, offer.ussdCode, offer.name, offer.price)
     }
 }

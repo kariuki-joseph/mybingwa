@@ -7,6 +7,5 @@ interface Offer {
     val name: String
     val ussdCode: String
     val price: Int
-    val validity: String
     val type: OfferType
 }
