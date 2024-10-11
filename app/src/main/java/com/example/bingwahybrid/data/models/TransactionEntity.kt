@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import java.util.UUID
 
 @Entity(
     tableName = "transactions",
@@ -18,13 +19,13 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
     ]
 )
 data class TransactionEntity(
-    @PrimaryKey(autoGenerate = true)
-    override val id: Int = 0,
+    @PrimaryKey
+    override val id: UUID,
     override val customerId: Int,
     override val offerId: Int? = null,
     override val amount : Int,
     override val mpesaMessage: String,
     override val time: Long,
     @ColumnInfo(defaultValue = "PENDING")
-    override val status: TransactionStatus,
+    override var status: TransactionStatus,
 ) : Transaction

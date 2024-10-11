@@ -1,9 +1,10 @@
 package com.example.bingwahybrid.data.models
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import java.util.UUID
 
 interface TransactionDetails {
-    val transactionId: Int
+    val transactionId: UUID
     val customerName: String
     val offerName: String
     val price: Int

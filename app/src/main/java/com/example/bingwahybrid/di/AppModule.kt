@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.di
 
 import android.app.Application
+import android.content.Context
 import androidx.room.Room
 import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.data.dao.CustomerDao
@@ -11,6 +12,8 @@ import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.services.SmsListener
 import com.example.bingwahybrid.services.SmsProcessor
+import com.example.bingwahybrid.services.UssdInterface
+import com.example.bingwahybrid.services.UssdInterfaceImpl
 import com.example.bingwahybrid.ui.viewmodel.SmsViewModel
 import dagger.Module
 import dagger.Provides
@@ -30,8 +33,14 @@ object AppModule {
             .build()
     }
 
-    // DAOs
     @Provides
+    @Singleton
+    fun provideContext(app: Application): Context {
+        return app.applicationContext
+    }
+
+    // DAOs
+    @Provides   
     fun provideOfferDao(db: AppDatabase): OfferDao {
         return db.offerDao()
     }
@@ -79,13 +88,22 @@ object AppModule {
         customerRepository: CustomerRepository,
         offerRepository: OfferRepository,
         transactionRepository: TransactionRepository,
-        smsListener: SmsListener
+        smsListener: SmsListener,
+        ussdInterface: UssdInterface
     ): SmsProcessor {
         return SmsProcessor(
             customerRepository,
             offerRepository,
             transactionRepository,
-            smsListener
+            smsListener,
+            ussdInterface
         )
+    }
+
+    // USSD Interface
+    @Provides
+    @Singleton
+    fun provideUssdInterface(context: Context, transactionRepository: TransactionRepository): UssdInterface {
+        return UssdInterfaceImpl(context, transactionRepository)
     }
 }

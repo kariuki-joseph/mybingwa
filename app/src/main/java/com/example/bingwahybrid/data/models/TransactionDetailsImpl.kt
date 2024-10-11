@@ -1,9 +1,10 @@
 package com.example.bingwahybrid.data.models
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import java.util.UUID
 
-data class TransactionUIModel(
-    override val transactionId: Int,
+data class TransactionDetailsImpl(
+    override val transactionId: UUID,
     override val customerName: String,
     override val offerName: String,
     override val price: Int,

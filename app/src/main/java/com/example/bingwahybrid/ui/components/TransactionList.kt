@@ -16,7 +16,7 @@ fun TransactionList(transactions: List<TransactionDetails>) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(transactions) { transaction ->
+        items(transactions, key={ it.transactionId.toString() }) { transaction ->
             TransactionItem(transaction)
         }
     }
