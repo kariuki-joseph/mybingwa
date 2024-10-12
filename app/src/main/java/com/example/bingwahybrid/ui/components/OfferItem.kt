@@ -57,14 +57,16 @@ fun OfferItem(
             ) {
                 Text(
                     text = "KES ${offer.ussdCode}",
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.alignByBaseline()
                 )
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit",
                     modifier = Modifier
-                        .size(32.dp)
+                        .size(48.dp)
                         .padding(8.dp)
+                        .alignByBaseline()
                         .clickable { onEditClick(offer) }
                 )
             }

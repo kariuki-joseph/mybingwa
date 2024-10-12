@@ -27,8 +27,7 @@ fun NavigationDrawerItem(
         Text(
             text = label,
             modifier = Modifier
-                .padding(start = 16.dp)
-                .weight(1f)
+                .padding(start = 16.dp, end = 16.dp)
         )
     }
 }

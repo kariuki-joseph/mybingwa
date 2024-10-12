@@ -29,7 +29,7 @@ fun HomeScreen(
 
     DrawerScaffoldScreen(
         navController = navController,
-        topBarTitle = "Good Morning, Sam"
+        topBarTitle = "Good Morning, Tony"
     ) {
         val transactions by viewModel.transactions.collectAsState()
 
