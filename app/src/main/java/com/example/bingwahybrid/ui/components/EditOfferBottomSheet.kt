@@ -28,7 +28,7 @@ fun EditOfferBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(top=4.dp, start=16.dp, end = 16.dp, bottom=16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -56,18 +56,18 @@ fun EditOfferBottomSheet(
                 value = offerDetails.ussdCode,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
                 label = { Text("USSD Code") },
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = offerDetails.price.toString(),
-                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it.toInt())) },
+                value = offerDetails.price,
+                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it)) },
                 label = { Text("Price") },
                 keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             CustomButton(
                 primary = true,

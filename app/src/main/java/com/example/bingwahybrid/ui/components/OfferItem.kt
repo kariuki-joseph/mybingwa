@@ -31,12 +31,11 @@ fun OfferItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
     ) {
         Column(
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
-            Row(
+            Row(                                                                    
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ){
@@ -64,7 +63,7 @@ fun OfferItem(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit",
                     modifier = Modifier
-                        .size(64.dp)
+                        .size(32.dp)
                         .padding(8.dp)
                         .clickable { onEditClick(offer) }
                 )
@@ -78,7 +77,7 @@ fun OfferItem(
 fun OfferItemPreview() {
     OfferItem(
         offer = OfferEntity(
-            id= 1,
+            id = 1,
             name = "1.5GB for 3hrs",
             price = 100,
             ussdCode = "*123*1#",

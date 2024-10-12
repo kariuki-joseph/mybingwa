@@ -30,6 +30,7 @@ import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
 fun OffersScreen(
     navController: NavHostController,
     modifier: Modifier = Modifier
+        .padding(vertical=8.dp, horizontal=16.dp)
 ) {
     val viewModel: OffersViewModel = hiltViewModel()
     val offers = viewModel.filteredOffers.collectAsState().value
@@ -42,11 +43,10 @@ fun OffersScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .padding(vertical = 1.dp, horizontal = 8.dp)
         ) {
             // Add Offer Icon
             Row(
-                modifier = Modifier
+                modifier = modifier
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
@@ -61,9 +61,7 @@ fun OffersScreen(
             }
 
             OfferScreenFilterChips()
-            LazyColumn(
-                modifier = modifier.padding(8.dp)
-            ) {
+            LazyColumn {
                 items(offers) { offer ->
                     OfferItem(
                         offer = offer,

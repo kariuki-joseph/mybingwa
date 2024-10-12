@@ -70,7 +70,7 @@ class OffersViewModel @Inject constructor(
         _offerDetails.value = OfferDetails(
             ussdCode = offer.ussdCode,
             offerName = offer.name,
-            price = offer.price
+            price = offer.price.toString()
         )
         setAction(OfferAction.ACTION_EDIT)
     }
@@ -84,7 +84,7 @@ class OffersViewModel @Inject constructor(
             id = offerDetails.value.price.hashCode(),
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
-            price = _offerDetails.value.price,
+            price = _offerDetails.value.price.toIntOrNull() ?: 0,
             type = _selectedOfferType.value ?: OfferType.DATA
         )
         viewModelScope.launch {
@@ -101,7 +101,7 @@ class OffersViewModel @Inject constructor(
                 id = it.id,
                 name = _offerDetails.value.offerName,
                 ussdCode = _offerDetails.value.ussdCode,
-                price = _offerDetails.value.price,
+                price = _offerDetails.value.price.toIntOrNull() ?: 0,
                 type = it.type
             )
         }

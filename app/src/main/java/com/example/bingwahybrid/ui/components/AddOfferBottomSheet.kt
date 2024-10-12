@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,7 +32,7 @@ fun AddOfferBottomSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(top=4.dp, start=16.dp, end = 16.dp, bottom=16.dp)
         ) {
             OutlinedTextField(
                 value = offerDetails.offerName,
@@ -47,19 +44,19 @@ fun AddOfferBottomSheet(
             OutlinedTextField(
                 value = offerDetails.ussdCode,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone),
                 label = { Text("USSD Code") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = offerDetails.price.toString(),
-                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it.toInt())) },
+                value = offerDetails.price,
+                onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it)) },
                 keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                 label = { Text("Price") },
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             CustomButton(
                 primary = true,
                 onClick = { viewModel.saveOffer() },

@@ -24,6 +24,11 @@ fun NavigationDrawerItem(
             .padding(16.dp)
     ) {
         Icon(imageVector = icon, contentDescription = null)
-        Text(text = label, modifier = Modifier.padding(start = 16.dp))
+        Text(
+            text = label,
+            modifier = Modifier
+                .padding(start = 16.dp)
+                .weight(1f)
+        )
     }
 }
