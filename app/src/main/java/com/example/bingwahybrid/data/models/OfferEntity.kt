@@ -11,7 +11,6 @@ data class OfferEntity(
     override val name: String,
     override val ussdCode: String,
     override val price: Int,
-    override val validity: String,
     @ColumnInfo(defaultValue = "VOICE")
     override val type: OfferType
 ): Offer

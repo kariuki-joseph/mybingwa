@@ -36,11 +36,6 @@ class OffersViewModel @Inject constructor(
     private val _offerDetails = MutableStateFlow(OfferDetails())
     val offerDetails: StateFlow<OfferDetails> = _offerDetails
 
-    private val _expanded = MutableStateFlow(false)
-    val expanded: StateFlow<Boolean> = _expanded
-
-    val validityOptions = listOf("1 day", "7 days", "30 days")
-
     val filteredOffers: StateFlow<List<Offer>> = _selectedOfferType.map { selectedType ->
         if (selectedType == null) {
             _offers.value
@@ -75,7 +70,6 @@ class OffersViewModel @Inject constructor(
         _offerDetails.value = OfferDetails(
             ussdCode = offer.ussdCode,
             offerName = offer.name,
-            validity = offer.validity,
             price = offer.price.toString()
         )
         setAction(OfferAction.ACTION_EDIT)
@@ -85,23 +79,19 @@ class OffersViewModel @Inject constructor(
         _offerDetails.value = newDetails
     }
 
-    fun updateExpanded(isExpanded: Boolean) {
-        _expanded.value = isExpanded
-    }
-
     fun saveOffer() {
         val newOffer = OfferEntity(
             id = offerDetails.value.price.hashCode(),
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
-            validity = _offerDetails.value.validity,
-            type = _selectedOfferType.value ?: OfferType.DATA // Default to DATA if not selected
+            type = _selectedOfferType.value ?: OfferType.DATA
         )
         viewModelScope.launch {
             offerRepository.insertOffer(newOffer)
             getAllOffers() // Refresh the offers list
             onDismissAddOffer() // Dismiss the add offer sheet
+            onSelectOffer(_selectedOfferType.value) // re-apply the filter
         }
     }
 
@@ -112,7 +102,6 @@ class OffersViewModel @Inject constructor(
                 name = _offerDetails.value.offerName,
                 ussdCode = _offerDetails.value.ussdCode,
                 price = _offerDetails.value.price.toIntOrNull() ?: 0,
-                validity = _offerDetails.value.validity,
                 type = it.type
             )
         }
@@ -140,5 +129,14 @@ class OffersViewModel @Inject constructor(
         _offerDetails.value = OfferDetails()
     }
 
+    fun deleteOffer(){
+        _selectedOffer.value?.let {
+            viewModelScope.launch {
+                offerRepository.deleteOfferById(it.id)
+                getAllOffers() // Refresh the offers list
+                onDismissEditOffer() // Dismiss the edit offer sheet
+            }
+        }
+    }
 
 }

@@ -23,13 +23,12 @@ import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
 
 @Composable
 fun OfferScreenFilterChips(
-    viewModel: OffersViewModel = hiltViewModel()
+    viewModel: OffersViewModel = hiltViewModel(),
+    modifier: Modifier = Modifier
+        .padding(vertical = 8.dp, horizontal = 16.dp)
 ) {
     val selectedOffer = viewModel.selectedOfferType.collectAsState().value
-    Row(
-        modifier = Modifier
-            .padding(top = 16.dp),
-    ) {
+    Row {
         AssistChip(
             label = { Text("All") },
             onClick = { viewModel.onSelectOffer(null) },
@@ -38,9 +37,7 @@ fun OfferScreenFilterChips(
                     Icon(Icons.Outlined.Check, contentDescription = "Selected")
                 }
             },
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .background(if (selectedOffer == null) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+            modifier = Modifier.padding(end = 8.dp)
         )
         AssistChip(
             label = { Text("Data") },
@@ -48,9 +45,7 @@ fun OfferScreenFilterChips(
             leadingIcon = {
                 Icon(Icons.Outlined.Language, contentDescription = "Data")
             },
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .background(if (selectedOffer == OfferType.DATA) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+            modifier = Modifier.padding(end = 8.dp)
         )
         AssistChip(
             label = { Text("Airtime") },
@@ -58,9 +53,7 @@ fun OfferScreenFilterChips(
             leadingIcon = {
                 Icon(Icons.Outlined.PhoneInTalk, contentDescription = "Airtime")
             },
-            modifier = Modifier
-                .padding(end = 8.dp)
-                .background(if (selectedOffer == OfferType.VOICE) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent)
+            modifier = Modifier.padding(end = 8.dp)
         )
     }
 }

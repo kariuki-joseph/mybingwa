@@ -22,6 +22,6 @@ interface OfferDao {
     @Query("DELETE FROM offers WHERE id = :id")
     suspend fun deleteOfferById(id: Int)
 
-    @Query("UPDATE offers SET ussdCode = :ussdCode, name = :offerName, price = :price, validity = :validity WHERE id = :id")
-    suspend fun update(id: Int, ussdCode: String, offerName: String, price: Int, validity: String)
+    @Query("UPDATE offers SET ussdCode = :ussdCode, name = :offerName, price = :price WHERE id = :id")
+    suspend fun update(id: Int, ussdCode: String, offerName: String, price: Int)
 }

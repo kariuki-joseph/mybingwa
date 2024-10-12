@@ -31,30 +31,39 @@ fun OfferItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
     ) {
         Column(
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
-            Text(
-                text = offer.name,
-                style = MaterialTheme.typography.bodyLarge
-            )
+            Row(                                                                    
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ){
+                Text(
+                    text = offer.name,
+                    style = MaterialTheme.typography.bodyLarge
+                )
 
+                Text(
+                    text = "KES ${offer.price}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "KES ${offer.price}",
-                    style = MaterialTheme.typography.titleMedium
+                    text = "KES ${offer.ussdCode}",
+                    style = MaterialTheme.typography.bodySmall
                 )
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit",
                     modifier = Modifier
-                        .size(96.dp)
+                        .size(32.dp)
                         .padding(8.dp)
                         .clickable { onEditClick(offer) }
                 )
@@ -68,11 +77,10 @@ fun OfferItem(
 fun OfferItemPreview() {
     OfferItem(
         offer = OfferEntity(
-            id= 1,
+            id = 1,
             name = "1.5GB for 3hrs",
             price = 100,
             ussdCode = "*123*1#",
-            validity = "30 days",
             type = OfferType.VOICE
         ),
         onEditClick = { /* Preview action */ }
