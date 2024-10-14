@@ -14,12 +14,12 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 
-class UssdInterfaceImpl @Inject constructor(
+class UssdProcessor @Inject constructor(
     private val context: Context,
     private val transactionRepository: TransactionRepository
 ): UssdInterface {
     companion object {
-        private const val TAG = "UssdService"
+        private const val TAG = "UssdProcessor"
     }
 
     private val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
@@ -31,7 +31,7 @@ class UssdInterfaceImpl @Inject constructor(
             context.startActivity(intent)
 
             CoroutineScope(Dispatchers.IO).launch {
-                delay(45000) // Delay for 45 seconds
+                delay(4500) // Delay for 4 seconds
                 updateTransactionStatus(transactionId, TransactionStatus.SUCCESS) // Replace with the new status
             }
         } catch (e: Exception) {

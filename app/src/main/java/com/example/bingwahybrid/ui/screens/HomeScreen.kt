@@ -32,7 +32,7 @@ fun HomeScreen(
         topBarTitle = "Good Morning, Tony"
     ) {
         val transactions by viewModel.transactions.collectAsState()
-
+        
         Column {
             Row(
                 modifier = modifier

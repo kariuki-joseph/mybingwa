@@ -13,7 +13,7 @@ import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.services.SmsListener
 import com.example.bingwahybrid.services.SmsProcessor
 import com.example.bingwahybrid.services.UssdInterface
-import com.example.bingwahybrid.services.UssdInterfaceImpl
+import com.example.bingwahybrid.services.UssdProcessor
 import com.example.bingwahybrid.ui.viewmodel.SmsViewModel
 import dagger.Module
 import dagger.Provides
@@ -104,6 +104,6 @@ object AppModule {
     @Provides
     @Singleton
     fun provideUssdInterface(context: Context, transactionRepository: TransactionRepository): UssdInterface {
-        return UssdInterfaceImpl(context, transactionRepository)
+        return UssdProcessor(context, transactionRepository)
     }
 }
