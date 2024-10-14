@@ -1,26 +1,26 @@
-package com.example.bingwahybrid.data.models
+package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.SettingKey
-import com.example.bingwahybrid.data.repository.SettingRepository
+import com.example.bingwahybrid.data.repository.PrefsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
-    private val settingRepository: SettingRepository
+class PreferencesViewModel @Inject constructor(
+    private val prefsRepository: PrefsRepository
 ): ViewModel() {
     fun saveSetting(key: SettingKey, value: String) {
         viewModelScope.launch {
-            settingRepository.setSetting(key, value)
+            prefsRepository.setSetting(key, value)
         }
     }
 
     fun loadSetting(key: SettingKey, onResult: (String?) -> Unit) {
         viewModelScope.launch {
-            val value = settingRepository.getSetting(key)
+            val value = prefsRepository.getSetting(key)
             onResult(value)
         }
     }

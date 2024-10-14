@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.data.models
 
-import com.example.bingwahybrid.data.enums.SettingKey
+import com.example.bingwahybrid.data.enums.PrefKey
 
 interface Setting {
-    val key: SettingKey
+    val key: PrefKey
     val value: String
 }
