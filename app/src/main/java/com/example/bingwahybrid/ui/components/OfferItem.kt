@@ -64,7 +64,7 @@ fun OfferItem(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "Edit",
                     modifier = Modifier
-                        .size(48.dp)
+                        .size(42.dp)
                         .padding(8.dp)
                         .alignByBaseline()
                         .clickable { onEditClick(offer) }

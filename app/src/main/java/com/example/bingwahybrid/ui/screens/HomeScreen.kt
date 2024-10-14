@@ -44,7 +44,7 @@ fun HomeScreen(
            }
             FilterChips(viewModel = viewModel)
             Spacer(modifier = Modifier.height(16.dp))
-            TransactionList(transactions = transactions.reversed())
+            TransactionList(transactions = transactions)
         }
     }
 }

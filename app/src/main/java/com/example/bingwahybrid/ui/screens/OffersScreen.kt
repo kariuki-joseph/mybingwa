@@ -71,7 +71,7 @@ fun OffersScreen(
                         offer = offer,
                         onEditClick = { viewModel.onEditClick(offer) }
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }

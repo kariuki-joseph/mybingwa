@@ -47,6 +47,8 @@ class OffersViewModel @Inject constructor(
 
     init {
         getAllOffers()
+        // init the selected offer type to the first one
+        _selectedOfferType.value = OfferType.entries.first()
     }
 
     private fun getAllOffers(){

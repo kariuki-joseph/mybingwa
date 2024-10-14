@@ -16,31 +16,21 @@ class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository
 ) : ViewModel() {
 
-    private val _transactions = MutableStateFlow<List<TransactionDetails>>(emptyList())
-    val transactions: StateFlow<List<TransactionDetails>> = _transactions
+    val transactions: StateFlow<List<TransactionDetails>> = transactionRepository.transactions
 
     private val _selectedChip = MutableStateFlow("All")
     val selectedChip: StateFlow<String> = _selectedChip
 
     init {
         loadTransactionsWithDetails()
-        observeTransactions()
     }
-
 
     private fun loadTransactionsWithDetails() {
         viewModelScope.launch {
-            _transactions.value = transactionRepository.getTransactionsWithDetails()
+          transactionRepository.getTransactionsWithDetails()
         }
     }
 
-    private fun observeTransactions() {
-        viewModelScope.launch {
-            transactionRepository.transactions.collect { newTransactions ->
-               _transactions.value += newTransactions
-            }
-        }
-    }
 
     fun onChipSelected(chip: String) {
         _selectedChip.value = chip
