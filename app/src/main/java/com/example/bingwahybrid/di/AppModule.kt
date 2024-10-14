@@ -6,9 +6,11 @@ import androidx.room.Room
 import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
+import com.example.bingwahybrid.data.dao.SettingDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
+import com.example.bingwahybrid.data.repository.SettingRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.services.SmsListener
 import com.example.bingwahybrid.services.SmsProcessor
@@ -40,7 +42,7 @@ object AppModule {
     }
 
     // DAOs
-    @Provides   
+    @Provides
     fun provideOfferDao(db: AppDatabase): OfferDao {
         return db.offerDao()
     }
@@ -53,6 +55,11 @@ object AppModule {
     @Provides
     fun provideCustomerDao(db: AppDatabase): CustomerDao {
         return db.customerDao()
+    }
+
+    @Provides
+    fun provideSettingDao(db: AppDatabase): SettingDao {
+        return db.settingDao()
     }
 
     // Repositories
@@ -72,6 +79,12 @@ object AppModule {
     @Singleton
     fun provideCustomerRepository(db: AppDatabase): CustomerRepository {
         return CustomerRepository(db.customerDao())
+    }
+
+    @Provides
+    @Singleton
+    fun providesSettingRepository(db: AppDatabase): SettingRepository {
+        return SettingRepository(db.settingDao())
     }
 
     // Sms Listener

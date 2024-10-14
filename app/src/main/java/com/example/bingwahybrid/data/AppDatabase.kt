@@ -7,11 +7,12 @@ import androidx.room.RoomDatabase
 import com.example.bingwahybrid.data.dao.*
 import com.example.bingwahybrid.data.models.*
 
-@Database(entities = [CustomerEntity::class, OfferEntity::class, TransactionEntity::class], version = 1, exportSchema = false)
+@Database(entities = [CustomerEntity::class, OfferEntity::class, TransactionEntity::class, SettingEntity::class], version = 1, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun customerDao(): CustomerDao
     abstract fun offerDao(): OfferDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun settingDao(): SettingDao
 
     companion object {
         @Volatile

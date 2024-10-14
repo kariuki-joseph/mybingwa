@@ -18,29 +18,29 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
         return transactionDao.insert(transaction as TransactionEntity)
     }
 
-    suspend fun getTransactionsWithDetails(): List<TransactionDetails> {
-        val transactionsWithDetails = transactionDao.getTransactionsWithDetails()
-            .map { transactionWithDetails ->
-                TransactionDetailsImpl(
-                    transactionId = transactionWithDetails.transaction.id,
-                    customerName = transactionWithDetails.customer.name,
-                    offerName = transactionWithDetails.offer?.name ?: "Invalid Offer",
-                    price = transactionWithDetails.transaction.amount,
-                    status = transactionWithDetails.transaction.status,
-                    time = transactionWithDetails.transaction.time
-                )
-            }
-        return transactionsWithDetails
-    }
+    suspend fun getTransactionsWithDetails() {
+    val transactionsWithDetails = transactionDao.getTransactionsWithDetails()
+        .map { transactionWithDetails ->
+            TransactionDetailsImpl(
+                transactionId = transactionWithDetails.transaction.id,
+                customerName = transactionWithDetails.customer.name,
+                offerName = transactionWithDetails.offer?.name ?: "Invalid Offer",
+                price = transactionWithDetails.transaction.amount,
+                status = transactionWithDetails.transaction.status,
+                time = transactionWithDetails.transaction.time
+            )
+        }
+    _transactions.value = transactionsWithDetails
+}
 
     fun addTransaction(transaction: TransactionDetails) {
-        println("Adding transaction: $transaction")
         val transactionDetailsImpl = transaction as TransactionDetailsImpl
         val currentTransactions = _transactions.value.toMutableList()
 
         // Check if the transaction ID already exists
         if (currentTransactions.none { it.transactionId == transactionDetailsImpl.transactionId }) {
-            _transactions.value = listOf(transactionDetailsImpl) + currentTransactions
+            currentTransactions.add(transactionDetailsImpl)
+            _transactions.value = currentTransactions
         }
     }
 

@@ -32,7 +32,7 @@ fun HomeScreen(
         topBarTitle = "Good Morning, Tony"
     ) {
         val transactions by viewModel.transactions.collectAsState()
-        
+
         Column {
             Row(
                 modifier = modifier
@@ -44,7 +44,7 @@ fun HomeScreen(
            }
             FilterChips(viewModel = viewModel)
             Spacer(modifier = Modifier.height(16.dp))
-            TransactionList(transactions = transactions.reversed())
+            TransactionList(transactions = transactions)
         }
     }
 }

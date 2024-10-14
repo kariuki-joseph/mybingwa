@@ -27,11 +27,11 @@ import com.example.bingwahybrid.data.models.TransactionDetails
 import com.example.bingwahybrid.utils.formatTimeAgo
 
 @Composable
-fun TransactionItem(transaction: TransactionDetails) {
+fun TransactionItem(transaction: TransactionDetails, modifier: Modifier = Modifier) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(4.dp)
     ) {
