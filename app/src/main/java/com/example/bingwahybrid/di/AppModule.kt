@@ -6,11 +6,12 @@ import androidx.room.Room
 import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
-import com.example.bingwahybrid.data.dao.SettingDao
+import com.example.bingwahybrid.data.dao.PrefsDao
 import com.example.bingwahybrid.data.dao.TransactionDao
+import com.example.bingwahybrid.data.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.OfferRepository
-import com.example.bingwahybrid.data.repository.SettingRepository
+import com.example.bingwahybrid.data.repository.PrefsRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.services.SmsListener
 import com.example.bingwahybrid.services.SmsProcessor
@@ -41,6 +42,13 @@ object AppModule {
         return app.applicationContext
     }
 
+
+    @Provides
+    @Singleton
+    fun provideSharedPrefsManager(context: Context): SharedPrefsManager {
+        return SharedPrefsManager(context)
+    }
+
     // DAOs
     @Provides
     fun provideOfferDao(db: AppDatabase): OfferDao {
@@ -58,8 +66,8 @@ object AppModule {
     }
 
     @Provides
-    fun provideSettingDao(db: AppDatabase): SettingDao {
-        return db.settingDao()
+    fun provideSettingDao(db: AppDatabase): PrefsDao {
+        return db.prefDao()
     }
 
     // Repositories
@@ -83,8 +91,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providesSettingRepository(db: AppDatabase): SettingRepository {
-        return SettingRepository(db.settingDao())
+    fun providesSettingRepository(db: AppDatabase, sharedPrefsManager: SharedPrefsManager): PrefsRepository {
+        return PrefsRepository(db.prefDao(), sharedPrefsManager)
     }
 
     // Sms Listener

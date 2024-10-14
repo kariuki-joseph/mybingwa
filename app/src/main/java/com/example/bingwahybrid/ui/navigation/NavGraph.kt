@@ -3,14 +3,11 @@ package com.example.bingwahybrid.ui.navigation
 
 import android.content.Context
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.bingwahybrid.data.enums.SettingKey
-import com.example.bingwahybrid.data.models.SettingsViewModel
 import com.example.bingwahybrid.ui.screens.HomeScreen
 import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
@@ -18,6 +15,7 @@ import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
 import com.example.bingwahybrid.ui.screens.SimSetup
+import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
 
 @Composable
 fun NavGraph(
@@ -25,23 +23,16 @@ fun NavGraph(
     modifier: Modifier = Modifier,
     context: Context
 ) {
-    val settingsViewModel: SettingsViewModel = hiltViewModel()
-
-    LaunchedEffect(Unit) {
-        settingsViewModel.loadSetting(SettingKey.KEY_ONBOARDED) { onboarded ->
-            if (onboarded == "true") {
-                navController.navigate("home") {
-                    popUpTo("onboarding-screen-1") { inclusive = true }
-                }
-            } else {
-                navController.navigate("onboarding-screen-1")
-            }
-        }
+    val prefsViewModel: PrefsViewModel = hiltViewModel()
+    val startDestination = if (prefsViewModel.isOnboardingCompleted()) {
+        "home"
+    } else {
+        "onboarding-screen-1"
     }
 
     NavHost(
         navController = navController,
-        startDestination = "onboarding-screen-1",
+        startDestination = startDestination,
         modifier = modifier
     ) {
         composable("onboarding-screen-1") {
@@ -54,6 +45,7 @@ fun NavGraph(
         composable("onboarding-screen-2") {
             OnBoardingScreen2(
                 onNext = {
+                    prefsViewModel.setOnboardingCompleted()
                     navController.navigate("create-account")
                 }
             )

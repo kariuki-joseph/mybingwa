@@ -1,20 +1,22 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.dao.PrefsDao
-import com.example.bingwahybrid.data.enums.SettingKey
-import com.example.bingwahybrid.data.models.SettingEntity
+import com.example.bingwahybrid.data.enums.PrefKey
+import com.example.bingwahybrid.data.preferences.SharedPrefsManager
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class PreferencesRepository @Inject constructor(
-    private val prefsDao: PrefsDao
+class PrefsRepository @Inject constructor(
+    private val prefsDao: PrefsDao,
+    private val sharedPrefsManager: SharedPrefsManager
 ) {
-    suspend fun setSetting(key: SettingKey, value: String) {
-        prefsDao.insert(SettingEntity(key, value))
+
+    fun setOnBoardingCompleted() {
+        sharedPrefsManager.set<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, true)
     }
 
-    suspend fun getSetting(key: SettingKey): String {
-        return prefsDao.getSetting(key.name)?.value ?: ""
+    fun isOnBoardingCompleted(): Boolean {
+        return sharedPrefsManager.get<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, false)
     }
 }

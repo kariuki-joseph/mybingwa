@@ -4,13 +4,13 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import com.example.bingwahybrid.data.models.SettingEntity
+import com.example.bingwahybrid.data.models.PrefEntity
 
 @Dao
-interface SettingDao {
+interface PrefsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(setting: SettingEntity)
+    suspend fun insert(setting: PrefEntity)
 
-    @Query("SELECT * FROM settings WHERE `key` = :key LIMIT 1")
-    suspend fun getSetting(key: String): SettingEntity?
+    @Query("SELECT * FROM preferences WHERE `key` = :key LIMIT 1")
+    suspend fun getSetting(key: String): PrefEntity?
 }

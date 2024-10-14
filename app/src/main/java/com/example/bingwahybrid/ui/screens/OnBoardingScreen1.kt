@@ -17,11 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bingwahybrid.data.models.SettingsViewModel
 import com.example.bingwahybrid.ui.components.CustomButton
+import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
 
 @Composable
-fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         content = { innerPadding ->

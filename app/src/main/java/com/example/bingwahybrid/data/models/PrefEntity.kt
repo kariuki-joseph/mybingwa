@@ -4,8 +4,8 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.example.bingwahybrid.data.enums.PrefKey
 
-@Entity(tableName = "settings")
-data class PrefsEntity(
+@Entity(tableName = "preferences")
+data class PrefEntity(
     @PrimaryKey override val key: PrefKey,
     override val value: String
 ): Pref
