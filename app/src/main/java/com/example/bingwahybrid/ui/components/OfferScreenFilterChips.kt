@@ -27,21 +27,17 @@ fun OfferScreenFilterChips(
     modifier: Modifier = Modifier
         .padding(vertical = 8.dp, horizontal = 16.dp)
 ) {
-    val selectedOffer = viewModel.selectedOfferType.collectAsState().value
     Row {
         AssistChip(
             label = { Text("All") },
-            onClick = { viewModel.onSelectOffer(null) },
+            onClick = {  },
             leadingIcon = {
-                if(selectedOffer == null){
-                    Icon(Icons.Outlined.Check, contentDescription = "Selected")
-                }
             },
             modifier = Modifier.padding(end = 8.dp)
         )
         AssistChip(
             label = { Text("Data") },
-            onClick = { viewModel.onSelectOffer(OfferType.DATA) },
+            onClick = {  },
             leadingIcon = {
                 Icon(Icons.Outlined.Language, contentDescription = "Data")
             },
@@ -49,7 +45,7 @@ fun OfferScreenFilterChips(
         )
         AssistChip(
             label = { Text("Airtime") },
-            onClick = { viewModel.onSelectOffer(OfferType.VOICE) },
+            onClick = {  },
             leadingIcon = {
                 Icon(Icons.Outlined.PhoneInTalk, contentDescription = "Airtime")
             },

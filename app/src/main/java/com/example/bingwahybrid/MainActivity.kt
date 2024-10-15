@@ -3,7 +3,6 @@ package com.example.bingwahybrid
 
 import android.app.Activity
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.provider.Telephony
@@ -11,18 +10,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.data.AppDatabase
-import com.example.bingwahybrid.services.SmsReceiver
 import com.example.bingwahybrid.services.SmsProcessor
+import com.example.bingwahybrid.ui.components.GlobalSnackbarHost
 import com.example.bingwahybrid.ui.navigation.NavGraph
-import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 import com.example.compose.BingwaHybridTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -31,7 +30,6 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var database: AppDatabase
     @Inject lateinit var smsListener: SmsProcessor
-    private val smsReceiver = SmsReceiver()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -42,12 +40,17 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             BingwaHybridTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    val navController = rememberNavController()
-                    NavGraph(navController = navController, context = this)
+                Scaffold(
+                    snackbarHost = { GlobalSnackbarHost() }
+                ) { innerPadding ->
+                    Surface(
+                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        color = MaterialTheme.colorScheme.background,
+
+                        ) {
+                        val navController = rememberNavController()
+                        NavGraph(navController = navController, context = this)
+                    }
                 }
             }
         }
