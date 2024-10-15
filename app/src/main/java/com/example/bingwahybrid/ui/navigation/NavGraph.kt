@@ -8,6 +8,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.bingwahybrid.ui.screens.AddOfferScreen
+import com.example.bingwahybrid.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.ui.screens.HomeScreen
 import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
@@ -82,6 +84,24 @@ fun NavGraph(
                 modifier = Modifier,
                 navController = navController
             )
+        }
+        composable("offers/new") {
+            AddOfferScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable("offers/edit/{offerId}") {
+            val offerId = it.arguments?.getString("offerId")
+            offerId?.toIntOrNull()?.let { id ->
+                EditOfferScreen(
+                    offerId = id,
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     }
 }

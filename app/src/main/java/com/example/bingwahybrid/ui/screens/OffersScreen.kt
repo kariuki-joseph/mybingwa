@@ -22,9 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.data.enums.OfferAction
-import com.example.bingwahybrid.ui.components.AddOfferBottomSheet
-import com.example.bingwahybrid.ui.components.EditOfferBottomSheet
 import com.example.bingwahybrid.ui.components.OfferItem
 import com.example.bingwahybrid.ui.components.OfferScreenFilterChips
 import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
@@ -37,8 +34,7 @@ fun OffersScreen(
 ) {
 
     val viewModel: OffersViewModel = hiltViewModel()
-    val offers by viewModel.filteredOffers.collectAsState()
-    val selectedAction by viewModel.selectedAction.collectAsState()
+    val offers by viewModel.offers.collectAsState()
 
     DrawerScaffoldScreen(
         navController = navController,
@@ -54,7 +50,7 @@ fun OffersScreen(
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = { viewModel.setAction(OfferAction.ACTION_ADD_NEW) } ) {
+                IconButton(onClick = { navController.navigate("offers/new") } ) {
                     Icon(
                         Icons.Filled.AddBox,
                         contentDescription = "Add",
@@ -65,23 +61,19 @@ fun OffersScreen(
             }
 
             OfferScreenFilterChips()
+            Spacer(modifier = Modifier.height(8.dp))
+
             LazyColumn {
                 items(offers) { offer ->
                     OfferItem(
                         offer = offer,
-                        onEditClick = { viewModel.onEditClick(offer) }
+                        onEditClick = {
+                            navController.navigate("offers/edit/${offer.id}")
+                        }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
-    }
-
-    if (selectedAction == OfferAction.ACTION_ADD_NEW) {
-        AddOfferBottomSheet()
-    }
-
-    if(selectedAction == OfferAction.ACTION_EDIT) {
-        EditOfferBottomSheet()
     }
 }

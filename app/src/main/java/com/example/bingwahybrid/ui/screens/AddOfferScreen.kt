@@ -1,38 +1,61 @@
-package com.example.bingwahybrid.ui.components
+package com.example.bingwahybrid.ui.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.bingwahybrid.ui.components.CustomButton
 import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
+import com.example.bingwahybrid.utils.NavigationEvent
+import com.example.bingwahybrid.utils.NavigationManager
+import com.example.bingwahybrid.utils.SnackbarManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddOfferBottomSheet(
-    viewModel: OffersViewModel = hiltViewModel(),
-) {
+fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltViewModel()) {
+    val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()
+    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val navigationEvent by NavigationManager.navigationEvent.collectAsState()
 
-    ModalBottomSheet(
-        onDismissRequest = { viewModel.onDismissAddOffer() },
-    ) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Add New Offer") },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(top=4.dp, start=16.dp, end = 16.dp, bottom=16.dp)
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(16.dp)
         ) {
             OutlinedTextField(
                 value = offerDetails.offerName,
@@ -56,13 +79,34 @@ fun AddOfferBottomSheet(
                 label = { Text("Price") },
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
             CustomButton(
                 primary = true,
                 onClick = { viewModel.saveOffer() },
                 text = "Add Offer",
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+
+    LaunchedEffect(snackbarMessage) {
+        println("Snackbar message has changed: $snackbarMessage")
+        snackbarMessage?.let {
+            println("Showing snackbar: $it")
+            SnackbarManager.showMessage(scope, it)
+        }
+    }
+
+    // observe navigation event
+    LaunchedEffect(navigationEvent) {
+        navigationEvent?.let {
+            when(it){
+                is NavigationEvent.Back -> onBackClick()
+                is NavigationEvent.To -> {
+                    // navigate to the specified route
+                }
+            }
+            NavigationManager.resetNavigationEvent()
         }
     }
 }
