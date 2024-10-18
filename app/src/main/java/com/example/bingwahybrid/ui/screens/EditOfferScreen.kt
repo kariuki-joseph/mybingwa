@@ -104,7 +104,6 @@ fun EditOfferScreen(
             OutlinedTextField(
                 value = offerDetails.ussdCode,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone),
                 label = { Text("USSD Code") },
                 modifier = Modifier.fillMaxWidth()
             )
