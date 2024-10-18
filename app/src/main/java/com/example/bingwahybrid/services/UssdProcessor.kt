@@ -36,9 +36,15 @@ class UssdProcessor @Inject constructor(
         "Subscription", "phone", "com.android.phone.DialingMode", "simSlot", "slot_id",
         "simId", "simnum", "phone_type", "slotId", "slotIdx")
 
-    override fun dialUssd(ussdCode: String, amount: Int, transactionId: UUID): CompletableFuture<String>? {
+    override fun dialUssd(ussdCode: String, receiverPhone: String, amount: Int, transactionId: UUID): CompletableFuture<String>? {
         val useDefault = false
         val simSlot = 0
+
+        // Replace ussd code with the phone if if there is a BH text inside
+        if(ussdCode.contains("BH")) {
+            ussdCode.replace("BH", receiverPhone)
+        }
+
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             println("Dialing USSD using newer versions")
             showToast(context, "Dialing USSD using newer versions")
@@ -115,7 +121,7 @@ class UssdProcessor @Inject constructor(
         try {
             val useDefault = false
             val intent = Intent(if (isTelephonyEnabled()) Intent.ACTION_CALL else Intent.ACTION_VIEW)
-            intent.data = Uri.parse("tel:${Uri.encode(ussdCode)}")
+
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
             if(!useDefault){

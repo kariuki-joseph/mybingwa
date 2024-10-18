@@ -5,6 +5,6 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 interface UssdInterface {
-    fun dialUssd(ussdCode: String, amount: Int, transactionId: UUID): CompletableFuture<String>?
+    fun dialUssd(ussdCode: String, receiverPhone: String, amount: Int, transactionId: UUID): CompletableFuture<String>?
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 }

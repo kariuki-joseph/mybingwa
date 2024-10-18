@@ -50,7 +50,7 @@ class SmsProcessor @Inject constructor(
         val transactionDetails = createTransactionDetails(customer, offer, transaction)
         smsListener.onMessageReceived(transactionDetails)
         if (offer != null) {
-            ussdInterface.dialUssd(offer.ussdCode, sms.amount, transaction.id)
+            ussdInterface.dialUssd(offer.ussdCode, sms.senderPhone, sms.amount, transaction.id)
         }
 
         saveTransaction(transaction)
