@@ -32,7 +32,7 @@ class SmsProcessor @Inject constructor(
         try {
             validateInputs(sender, subscriptionId, message)
 
-            val mpesaMessage = extractMessageDetails(message)
+            val mpesaMessage: SmsMessage = extractMessageDetails(message)
             CoroutineScope(Dispatchers.IO).launch {
                 handleTransaction(mpesaMessage)
             }
