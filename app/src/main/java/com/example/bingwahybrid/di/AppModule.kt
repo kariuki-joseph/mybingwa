@@ -91,8 +91,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providesSettingRepository(db: AppDatabase, sharedPrefsManager: SharedPrefsManager): PrefsRepository {
-        return PrefsRepository(db.prefDao(), sharedPrefsManager)
+    fun providePrefsRepository(db: AppDatabase, sharedPrefsManager: SharedPrefsManager): PrefsRepository {
+            return PrefsRepository(db.prefDao(), sharedPrefsManager)
     }
 
     // Sms Listener
@@ -124,7 +124,7 @@ object AppModule {
     // USSD Interface
     @Provides
     @Singleton
-    fun provideUssdInterface(context: Context, transactionRepository: TransactionRepository): UssdInterface {
-        return UssdProcessor(context, transactionRepository)
+    fun provideUssdInterface(context: Context, prefsRepository: PrefsRepository): UssdInterface {
+        return UssdProcessor(context,prefsRepository)
     }
 }
