@@ -19,4 +19,29 @@ class PrefsRepository @Inject constructor(
     fun isOnBoardingCompleted(): Boolean {
         return sharedPrefsManager.get<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, false)
     }
+
+    fun setUssdSimSlot(slot: Int) {
+        sharedPrefsManager.set<Int>(PrefKey.USSD_SIM_SLOT.name, slot)
+    }
+
+    fun getUssdSimSlot(): Int {
+        return sharedPrefsManager.get<Int>(PrefKey.USSD_SIM_SLOT.name, 1)
+    }
+
+    fun addPaymentsSimSlot(slot: Int) {
+        val slots = getPaymentsSimSlots().toMutableList()
+        if (!slots.contains(slot)) {
+            slots.add(slot)
+            sharedPrefsManager.set<String>(PrefKey.PAYMENTS_SIM_SLOTS.name, slots.joinToString(","))
+        }
+    }
+
+    fun getPaymentsSimSlots(): List<Int> {
+        val slotsString = sharedPrefsManager.get<String>(PrefKey.PAYMENTS_SIM_SLOTS.name, "")
+        return if (slotsString.isEmpty()) {
+            emptyList()
+        } else {
+            slotsString.split(",").map { it.toInt() }
+        }
+    }
 }
