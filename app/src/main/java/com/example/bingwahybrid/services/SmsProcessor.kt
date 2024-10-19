@@ -50,6 +50,7 @@ class SmsProcessor @Inject constructor(
         val transactionDetails = createTransactionDetails(customer, offer, transaction)
         smsListener.onMessageReceived(transactionDetails)
         if (offer != null) {
+            // Schedule the work in a work manager
             ussdInterface.dialUssd(offer.ussdCode, sms.senderPhone, sms.amount, transaction.id)
         }
 
