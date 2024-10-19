@@ -6,7 +6,6 @@ import android.content.Context
 import android.telephony.SubscriptionInfo
 import android.telephony.SubscriptionManager
 import android.util.Log
-import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
@@ -85,7 +84,6 @@ class UssdProcessor @Inject constructor(
         // schedule work
         CoroutineScope(Dispatchers.IO).launch {
             Log.d(TAG, "Enqueuing work")
-            Toast.makeText(context, "Enqueueing work: $formattedUssd", Toast.LENGTH_LONG).show()
             WorkManager.getInstance(context)
                 .beginWith(ussdWork)
                 .then(databaseUpdateWork)
