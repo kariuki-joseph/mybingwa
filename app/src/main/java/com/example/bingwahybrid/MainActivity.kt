@@ -34,8 +34,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        requestSmsPermissions(this)
-        requestCallPermissions(this)
+        requestPermissions(this)
 
         enableEdgeToEdge()
         setContent {
@@ -46,7 +45,6 @@ class MainActivity : ComponentActivity() {
                     Surface(
                         modifier = Modifier.fillMaxSize().padding(innerPadding),
                         color = MaterialTheme.colorScheme.background,
-
                         ) {
                         val navController = rememberNavController()
                         NavGraph(navController = navController, context = this)
@@ -56,41 +54,25 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // Request necessary permissions
-    private fun requestCallPermissions(activity: Activity) {
-        if (ContextCompat.checkSelfPermission(activity, android.Manifest.permission.CALL_PHONE)
-            != PackageManager.PERMISSION_GRANTED) {
-            val permissions = arrayOf(
-                android.Manifest.permission.CALL_PHONE,
-                android.Manifest.permission.READ_SMS,
-                android.Manifest.permission.READ_PHONE_STATE
-            )
+    private fun requestPermissions(activity: Activity) {
+        val permissions = arrayOf(
+            android.Manifest.permission.CALL_PHONE,
+            android.Manifest.permission.READ_PHONE_STATE,
+            android.Manifest.permission.READ_SMS,
+            android.Manifest.permission.RECEIVE_SMS,
+            android.Manifest.permission.SEND_SMS
+        )
+
+        if (permissions.any { ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED }) {
             ActivityCompat.requestPermissions(activity, permissions, 0)
         }
-    }
 
-    private fun requestSmsPermissions(activity: Activity) {
         // Change default SMS app
         if (Telephony.Sms.getDefaultSmsPackage(activity) != packageName) {
             val intent = Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
             intent.putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, packageName)
             startActivity(intent)
         }
-
-        // Request SMS permissions
-        if (ContextCompat.checkSelfPermission(activity, android.Manifest.permission.RECEIVE_SMS)
-            != PackageManager.PERMISSION_GRANTED) {
-
-            ActivityCompat.requestPermissions(activity, arrayOf(
-                android.Manifest.permission.RECEIVE_SMS,
-                android.Manifest.permission.SEND_SMS,
-                android.Manifest.permission.READ_SMS
-            ), 2)
-        }
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-//        unregisterReceiver(smsReceiver)
-    }
 }

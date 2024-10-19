@@ -32,7 +32,7 @@ class SmsProcessor @Inject constructor(
         try {
             validateInputs(sender, subscriptionId, message)
 
-            val mpesaMessage = extractMessageDetails(message)
+            val mpesaMessage: SmsMessage = extractMessageDetails(message)
             CoroutineScope(Dispatchers.IO).launch {
                 handleTransaction(mpesaMessage)
             }
@@ -50,7 +50,8 @@ class SmsProcessor @Inject constructor(
         val transactionDetails = createTransactionDetails(customer, offer, transaction)
         smsListener.onMessageReceived(transactionDetails)
         if (offer != null) {
-            ussdInterface.dialUssd(offer.ussdCode, sms.amount, transaction.id)
+            // Schedule the work in a work manager
+            ussdInterface.dialUssd(offer.ussdCode, sms.senderPhone, sms.amount, transaction.id)
         }
 
         saveTransaction(transaction)

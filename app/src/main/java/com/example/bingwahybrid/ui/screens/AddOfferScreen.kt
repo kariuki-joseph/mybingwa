@@ -22,6 +22,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -67,8 +68,8 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
             OutlinedTextField(
                 value = offerDetails.ussdCode,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
-                keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Phone),
-                label = { Text("USSD Code") },
+                label = { Text("USSD Code e.g. *188*6*1*BH*1#") },
+                keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Characters),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -76,7 +77,7 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
                 value = offerDetails.price,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it)) },
                 keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                label = { Text("Price") },
+                label = { Text("Price e.g. 20") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(16.dp))
