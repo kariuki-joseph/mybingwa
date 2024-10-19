@@ -1,27 +1,31 @@
 package com.example.bingwahybrid.workers
-
 import android.content.Context
 import android.util.Log
-import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.di.WorkerEntryPoint
 import com.example.bingwahybrid.utils.Constants
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedInject
+import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private const val TAG = "DatabaseUpdateWorker"
 
-@HiltWorker
-class DatabaseUpdateWorker @AssistedInject constructor (
-    @Assisted context: Context,
-    @Assisted workerParams: WorkerParameters,
-    private val transactionRepository: TransactionRepository
+class DatabaseUpdateWorker(
+    context: Context,
+    workerParams: WorkerParameters,
 ): CoroutineWorker(context, workerParams) {
+
+    private var transactionRepository: TransactionRepository
+
+    init {
+        val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
+        transactionRepository = entryPoint.transactionRepository()
+    }
+
     override suspend fun doWork(): Result {
         val transactionId = inputData.getString(Constants.KEY_TRANSACTION_ID) ?: ""
 

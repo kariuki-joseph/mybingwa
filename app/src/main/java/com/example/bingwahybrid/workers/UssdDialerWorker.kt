@@ -22,7 +22,10 @@ import java.util.concurrent.CompletableFuture
 
 private const val TAG = "UssdWorker"
 
-class UssdDialerWorker(context: Context, workerParams: WorkerParameters): CoroutineWorker(context, workerParams) {
+class UssdDialerWorker(
+    context: Context,
+    workerParams: WorkerParameters
+): CoroutineWorker(context, workerParams) {
     private val simSlotName = arrayOf("extra_asus_dial_use_dualsim",
         "com.android.phone.extra.slot", "slot", "simslot", "sim_slot", "subscription",
         "Subscription", "phone", "com.android.phone.DialingMode", "simSlot", "slot_id",
