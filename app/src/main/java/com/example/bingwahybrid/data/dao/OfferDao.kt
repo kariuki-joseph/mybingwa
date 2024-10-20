@@ -17,8 +17,11 @@ interface OfferDao {
     @Query("SELECT * FROM offers")
     suspend fun getAllOffers(): List<OfferEntity>
 
+    @Query("SELECT * FROM offers WHERE price = :price")
+    suspend fun getOfferByPrice(price: Int): OfferEntity?
+
     @Query("SELECT * FROM offers WHERE id = :id")
-    suspend fun getOfferById(id: Int): OfferEntity?
+    suspend fun getOfferById(id: UUID): OfferEntity?
 
     @Query("DELETE FROM offers WHERE id = :id")
     suspend fun deleteOfferById(id: UUID)

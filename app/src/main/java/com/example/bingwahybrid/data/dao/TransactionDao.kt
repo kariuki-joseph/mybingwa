@@ -23,9 +23,14 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions")
     suspend fun getTransactionsWithDetails(): List<TransactionWithDetails>
 
+    @androidx.room.Transaction
+    @Query("SELECT * FROM transactions WHERE id = :transactionId")
+    suspend fun getTransactionsWithDetailsById(transactionId: UUID): TransactionWithDetails??
+
     @Query("SELECT * FROM transactions WHERE status = 'UNMATCHED'")
     suspend fun getUnmatchedTransactions(): List<TransactionEntity>
 
     @Update
     suspend fun update(transaction: TransactionEntity)
+
 }

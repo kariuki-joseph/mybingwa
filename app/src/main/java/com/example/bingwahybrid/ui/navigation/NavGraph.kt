@@ -17,6 +17,7 @@ import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SettingsScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
 import com.example.bingwahybrid.ui.screens.SimSetup
+import com.example.bingwahybrid.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
 import java.util.UUID
 
@@ -107,6 +108,16 @@ fun NavGraph(
             SettingsScreen(
                 navController = navController
             )
+        }
+
+        composable("transactions/{transactionId}") {
+            val transactionId = it.arguments?.getString("transactionId")
+            transactionId?.let { id ->
+                TransactionDetailsScreen(
+                    transactionId = UUID.fromString(id),
+                    navController = navController
+                )
+            }
         }
     }
 }
