@@ -80,7 +80,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideTransactionRepository(db: AppDatabase): TransactionRepository {
-        return TransactionRepository(db.transactionDao())
+        return TransactionRepository(db.transactionDao(), db.customerDao(), db.offerDao())
     }
 
     @Provides

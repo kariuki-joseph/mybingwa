@@ -3,14 +3,8 @@ package com.example.bingwahybrid.data.repository
 import com.example.bingwahybrid.data.dao.OfferDao
 import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.data.models.OfferEntity
-import com.example.bingwahybrid.data.models.Transaction
-import com.example.bingwahybrid.data.models.TransactionDetails
-import com.example.bingwahybrid.data.models.TransactionDetailsImpl
-import com.example.bingwahybrid.data.models.TransactionEntity
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
 import java.util.UUID
 
 class OfferRepository(private val offerDao: OfferDao) {
@@ -22,7 +16,7 @@ class OfferRepository(private val offerDao: OfferDao) {
     }
 
     suspend fun getOfferByPrice(price: Int): Offer? {
-        return offerDao.getOfferById(price.toString().hashCode())
+        return offerDao.getOfferByPrice(price)
     }
 
     suspend fun getAllOffers() {

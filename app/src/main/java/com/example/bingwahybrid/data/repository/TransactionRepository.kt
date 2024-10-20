@@ -1,7 +1,11 @@
 package com.example.bingwahybrid.data.repository
 
+import com.example.bingwahybrid.data.dao.CustomerDao
+import com.example.bingwahybrid.data.dao.OfferDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.data.models.CustomerEntity
+import com.example.bingwahybrid.data.models.Offer
 import com.example.bingwahybrid.data.models.Transaction
 import com.example.bingwahybrid.data.models.TransactionDetails
 import com.example.bingwahybrid.data.models.TransactionDetailsImpl
@@ -10,7 +14,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
-class TransactionRepository(private val transactionDao: TransactionDao) {
+class TransactionRepository(
+    private val transactionDao: TransactionDao,
+    private val customerDao: CustomerDao,
+    private val offerDao: OfferDao
+) {
     private val _transactions = MutableStateFlow<List<TransactionDetailsImpl>>(emptyList())
     val transactions: StateFlow<List<TransactionDetails>> get() = _transactions
 
@@ -72,6 +80,28 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
                     transactionDetailsImpl
                 }
             }
+        }
+    }
+
+    suspend fun getTransactionWithDetailsById(transactionId: UUID): TransactionDetails? {
+        return transactionDao.getTransactionsWithDetailsById(transactionId)
+    }
+
+    suspend fun getCustomerByTransactionId(transactionId: UUID): CustomerEntity? {
+        val transaction = transactionDao.getTransactionById(transactionId)
+        return transaction?.let {
+            customerDao.getCustomerById(it.customerId)
+        }
+    }
+
+    suspend fun getTransactionById(transactionId: UUID): Transaction? {
+        return transactionDao.getTransactionById(transactionId)
+    }
+
+    suspend fun getOfferByTransactionId(transactionId: UUID): Offer? {
+        val transaction = transactionDao.getTransactionById(transactionId)
+        return transaction?.let {
+            it.offerId?.let { it1 -> offerDao.getOfferById(it1) }
         }
     }
 }
