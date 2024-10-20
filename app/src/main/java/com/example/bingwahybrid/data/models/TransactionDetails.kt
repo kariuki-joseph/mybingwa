@@ -8,6 +8,7 @@ interface TransactionDetails {
     val customerName: String
     val offerName: String
     val price: Int
+    val responseMessage: String
     val status: TransactionStatus
     val time: Long
 }

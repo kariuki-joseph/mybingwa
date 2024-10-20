@@ -6,9 +6,10 @@ import java.util.UUID
 interface Transaction {
     val id: UUID
     val customerId: Int
-    val offerId: Int?
+    val offerId: UUID?
     val amount: Int
     val time: Long
     val mpesaMessage: String
+    val responseMessage: String
     val status: TransactionStatus
 }

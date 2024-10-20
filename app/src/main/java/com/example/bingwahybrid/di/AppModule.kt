@@ -91,8 +91,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePrefsRepository(db: AppDatabase, sharedPrefsManager: SharedPrefsManager): PrefsRepository {
-            return PrefsRepository(db.prefDao(), sharedPrefsManager)
+    fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager): PrefsRepository {
+            return PrefsRepository(sharedPrefsManager)
     }
 
     // Sms Listener

@@ -8,6 +8,7 @@ data class TransactionDetailsImpl(
     override val customerName: String,
     override val offerName: String,
     override val price: Int,
+    override val responseMessage: String,
     override val status: TransactionStatus,
-    override val time: Long
+    override val time: Long,
 ): TransactionDetails

@@ -26,6 +26,7 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
                 customerName = transactionWithDetails.customer.name,
                 offerName = transactionWithDetails.offer?.name ?: "Invalid Offer",
                 price = transactionWithDetails.transaction.amount,
+                responseMessage = transactionWithDetails.transaction.responseMessage,
                 status = transactionWithDetails.transaction.status,
                 time = transactionWithDetails.transaction.time
             )
@@ -52,6 +53,21 @@ class TransactionRepository(private val transactionDao: TransactionDao) {
             _transactions.value = _transactions.value.map { transactionDetailsImpl ->
                 if (transactionDetailsImpl.transactionId == transactionId) {
                     transactionDetailsImpl.copy(status = status)
+                } else {
+                    transactionDetailsImpl
+                }
+            }
+        }
+    }
+
+    suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String) {
+        val transaction = transactionDao.getTransactionById(transactionId)
+        transaction?.let {
+            it.responseMessage = responseMessage
+            transactionDao.update(it)
+            _transactions.value = _transactions.value.map { transactionDetailsImpl ->
+                if (transactionDetailsImpl.transactionId == transactionId) {
+                    transactionDetailsImpl.copy(responseMessage = responseMessage)
                 } else {
                     transactionDetailsImpl
                 }

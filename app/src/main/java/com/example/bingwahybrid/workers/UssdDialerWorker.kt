@@ -40,8 +40,6 @@ class UssdDialerWorker(
             return@withContext try {
                 if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     Log.d(TAG, "Dialing USSD using newer versions")
-                    // wait for asynchronous result
-
                     val result = updatedUssdService(ussd, subscriptionId, transactionId).await()
                     result
                 } else {
@@ -51,7 +49,7 @@ class UssdDialerWorker(
                     val outputData = workDataOf(
                         Constants.KEY_TRANSACTION_ID to transactionId,
                         Constants.KEY_USSD_SUCCESS to true,
-                        Constants.KEY_USSD_RESPONSE to "USSD request sent"
+                        Constants.KEY_USSD_RESPONSE to "USSD request sent successfully"
                     )
                     Result.success(outputData) // For older versions, assume success
                 }
@@ -120,7 +118,13 @@ class UssdDialerWorker(
                     else -> "Unknown USSD Error"
                 }
                 Log.e(TAG, "Error: $errorMessage")
-                res.complete(Result.failure())
+
+                val outputData = workDataOf(
+                    Constants.KEY_TRANSACTION_ID to transactionId,
+                    Constants.KEY_USSD_SUCCESS to false,
+                    Constants.KEY_USSD_RESPONSE to errorMessage
+                )
+                res.complete(Result.failure(outputData))
             }
         )
 

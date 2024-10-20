@@ -16,8 +16,10 @@ data class TransactionWithDetails(
         parentColumn = "offerId",
         entityColumn = "id"
     )
-    val offer: OfferEntity?
+    val offer: OfferEntity?,
+
 ): TransactionDetails {
+
     override val transactionId: UUID
         get() = transaction.id
 
@@ -29,6 +31,9 @@ data class TransactionWithDetails(
 
     override val price: Int
         get() = transaction.amount
+
+    override val responseMessage: String
+        get() = transaction.responseMessage
 
     override val status: TransactionStatus
         get() = transaction.status

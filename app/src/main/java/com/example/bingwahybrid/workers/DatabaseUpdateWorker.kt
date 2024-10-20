@@ -28,13 +28,14 @@ class DatabaseUpdateWorker(
 
     override suspend fun doWork(): Result {
         val transactionId = inputData.getString(Constants.KEY_TRANSACTION_ID) ?: ""
-
         val success = inputData.getBoolean(Constants.KEY_USSD_SUCCESS, false)
+        val ussdResponse = inputData.getString(Constants.KEY_USSD_RESPONSE) ?: ""
 
         return withContext(Dispatchers.IO){
             try{
                 val status = if(success) TransactionStatus.SUCCESS else TransactionStatus.FAILED
                 transactionRepository.updateTransactionStatus(UUID.fromString(transactionId), status)
+                transactionRepository.updateTransactionResponse(UUID.fromString(transactionId), ussdResponse)
                 Log.d(TAG, "Successfully updated transactionId: $transactionId to status $status")
                 Result.success()
             } catch (throwable: Throwable){

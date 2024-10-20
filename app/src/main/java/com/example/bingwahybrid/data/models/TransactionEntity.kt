@@ -22,10 +22,12 @@ data class TransactionEntity(
     @PrimaryKey
     override val id: UUID,
     override val customerId: Int,
-    override val offerId: Int? = null,
+    override val offerId: UUID? = null,
     override val amount : Int,
     override val mpesaMessage: String,
     override val time: Long,
+    override var responseMessage: String = "",
     @ColumnInfo(defaultValue = "PENDING")
     override var status: TransactionStatus,
-) : Transaction
+
+    ) : Transaction
