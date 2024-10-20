@@ -1,11 +1,27 @@
 package com.example.bingwahybrid.ui.screens
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SimCard
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.ui.components.CustomButton
@@ -27,63 +43,81 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
             .padding(16.dp)
     ) {
         Text(
-            text = "Sim card slot setup",
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.SemiBold
-            ),
-            modifier = Modifier.padding(bottom = 16.dp)
+            text = "Sim Setup",
+            style = MaterialTheme.typography.headlineSmall,
         )
+        Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Choose sim card to receive payments?",
-            style = MaterialTheme.typography.bodyLarge,
+            text = "SIM to receive payments",
+            style = MaterialTheme.typography.titleMedium,
             modifier = Modifier
-                .padding(bottom = 8.dp)
                 .align(Alignment.Start)
                 .padding(start = 30.dp)
         )
         Row(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(bottom = 16.dp)
         ) {
-            Checkbox(
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
                 checked = selectedPaymentSim1,
                 onCheckedChange = { selectedPaymentSim1 = it }
             )
-            Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
-            Spacer(modifier = Modifier.width(16.dp))
-            Checkbox(
-                checked = selectedPaymentSim2,
-                onCheckedChange = { selectedPaymentSim2 = it }
-            )
-            Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
         }
 
-        Text(
-            text = "Choose sim card to run USSD?",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier
-                .padding(bottom = 8.dp)
-                .align(Alignment.Start)
-                .padding(start = 30.dp)
-        )
         Row(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(bottom = 16.dp)
         ) {
-            RadioButton(
-                selected = selectedUssdSim == 1,
-                onClick = { viewModel.setUssdSimSlot(1) }
-            )
-            Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
-            Spacer(modifier = Modifier.width(16.dp))
-            RadioButton(
-                selected = selectedUssdSim == 2,
-                onClick = { viewModel.setUssdSimSlot(2) }
-            )
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
             Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = selectedPaymentSim2,
+                onCheckedChange = { selectedPaymentSim2 = it }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Bingwa SIM (To run USSDs)",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .align(Alignment.Start)
+                .padding(start = 30.dp)
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = selectedUssdSim == 1,
+                onCheckedChange = {
+                    if (it) viewModel.setUssdSimSlot(1)
+                }
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = selectedUssdSim == 2,
+                onCheckedChange = {
+                    if (it) viewModel.setUssdSimSlot(2)
+                }
+            )
         }
 
         Spacer(modifier = Modifier.height(32.dp))
