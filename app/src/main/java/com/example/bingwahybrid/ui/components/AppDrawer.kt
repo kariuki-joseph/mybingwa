@@ -37,7 +37,7 @@ fun handleDrawerItemClick(
             navController.navigate("offers") // Navigate to Offers Screen
         }
         is DrawerItem.Settings -> {
-            navController.navigate("home") // Navigate to Offers Screen
+            navController.navigate("settings") // Navigate to Offers Screen
         }
         is DrawerItem.Profile -> {
             navController.navigate("home") // Navigate to Profile Screen

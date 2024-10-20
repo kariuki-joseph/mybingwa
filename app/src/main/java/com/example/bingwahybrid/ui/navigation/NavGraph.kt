@@ -14,6 +14,7 @@ import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.RegisterScreen
+import com.example.bingwahybrid.ui.screens.SettingsScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
 import com.example.bingwahybrid.ui.screens.SimSetup
 import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
@@ -101,6 +102,11 @@ fun NavGraph(
                     }
                 )
             }
+        }
+        composable("settings"){
+            SettingsScreen(
+                navController = navController
+            )
         }
     }
 }
