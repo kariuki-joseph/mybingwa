@@ -105,6 +105,7 @@ class SmsProcessor @Inject constructor(
             customerName = customer.name,
             offerName = offer?.name ?: "Invalid Offer",
             price = offer?.price ?: transaction.amount,
+            responseMessage = transaction.responseMessage,
             status = transaction.status,
             time = transaction.time
         )

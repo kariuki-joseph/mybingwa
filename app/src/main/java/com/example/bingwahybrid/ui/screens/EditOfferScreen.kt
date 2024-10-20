@@ -32,13 +32,14 @@ import com.example.bingwahybrid.ui.viewmodel.OffersViewModel
 import com.example.bingwahybrid.utils.NavigationEvent
 import com.example.bingwahybrid.utils.NavigationManager
 import com.example.bingwahybrid.utils.SnackbarManager
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditOfferScreen(
     onBackClick: () -> Unit,
     viewModel: OffersViewModel = hiltViewModel(),
-    offerId: Int,
+    offerId: UUID,
 ) {
     val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()
@@ -48,6 +49,7 @@ fun EditOfferScreen(
     LaunchedEffect(offerId) {
         viewModel.getOfferById(offerId)
     }
+
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             SnackbarManager.showMessage(scope, it)

@@ -1,7 +1,6 @@
 // NavGraph.kt
 package com.example.bingwahybrid.ui.navigation
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -18,12 +17,12 @@ import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
 import com.example.bingwahybrid.ui.screens.SimSetup
 import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
+import java.util.UUID
 
 @Composable
 fun NavGraph(
     navController: NavHostController,
-    modifier: Modifier = Modifier,
-    context: Context
+    modifier: Modifier = Modifier
 ) {
     val prefsViewModel: PrefsViewModel = hiltViewModel()
     val startDestination = if (prefsViewModel.isOnboardingCompleted()) {
@@ -94,9 +93,9 @@ fun NavGraph(
         }
         composable("offers/edit/{offerId}") {
             val offerId = it.arguments?.getString("offerId")
-            offerId?.toIntOrNull()?.let { id ->
+            offerId?.let { id ->
                 EditOfferScreen(
-                    offerId = id,
+                    offerId = UUID.fromString(id),
                     onBackClick = {
                         navController.popBackStack()
                     }

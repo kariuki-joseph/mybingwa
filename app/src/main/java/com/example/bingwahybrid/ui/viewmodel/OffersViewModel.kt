@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -43,7 +44,7 @@ class OffersViewModel @Inject constructor(
         }
     }
 
-    fun getOfferById(offerId: Int) {
+    fun getOfferById(offerId: UUID) {
         val offer = offers.value.find { it.id == offerId }
         _selectedOffer.value = offer
         offer?.let {
@@ -61,7 +62,7 @@ class OffersViewModel @Inject constructor(
 
     fun saveOffer() {
         val newOffer = OfferEntity(
-            id = offerDetails.value.price.hashCode(),
+            id = UUID.randomUUID(),
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
             price = _offerDetails.value.price.toIntOrNull() ?: 0,

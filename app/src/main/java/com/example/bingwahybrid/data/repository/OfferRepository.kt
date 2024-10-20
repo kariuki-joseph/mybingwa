@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
+import java.util.UUID
 
 class OfferRepository(private val offerDao: OfferDao) {
     private val _offers = MutableStateFlow<List<OfferEntity>>(emptyList())
@@ -29,7 +30,7 @@ class OfferRepository(private val offerDao: OfferDao) {
         _offers.value = offers
     }
 
-    suspend fun deleteOfferById(id: Int) {
+    suspend fun deleteOfferById(id: UUID) {
         offerDao.deleteOfferById(id)
         // delete from list too
         _offers.value = _offers.value.filter { it.id != id }
