@@ -127,8 +127,6 @@ class UssdDialerWorker(
                 res.complete(Result.failure(outputData))
             }
         )
-
-
         simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
         return res
     }

@@ -31,17 +31,21 @@ class OfferRepository(private val offerDao: OfferDao) {
     }
 
     suspend fun updateOffer(offer: Offer) {
-        offerDao.update(offer.id, offer.ussdCode, offer.name, offer.price)
-        // update in list too
+        val updatedOffer =  OfferEntity(
+            id = offer.id,
+            ussdCode = offer.ussdCode,
+            name = offer.name,
+            price = offer.price,
+            type = offer.type
+        )
+
+        if(offer is OfferEntity) {
+            offerDao.update(updatedOffer)
+        }
+
         _offers.value = _offers.value.map {
             if (it.id == offer.id) {
-                OfferEntity(
-                    id = offer.id,
-                    ussdCode = offer.ussdCode,
-                    name = offer.name,
-                    price = offer.price,
-                    type = offer.type
-                )
+                updatedOffer
             } else {
                 it
             }
