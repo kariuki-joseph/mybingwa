@@ -10,17 +10,28 @@ import com.example.bingwahybrid.data.dao.PrefsDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.repository.CustomerRepository
+import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepository
+import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.PrefsRepository
+import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepository
-import com.example.bingwahybrid.services.SmsListener
+import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.services.DefaultCustomerService
+import com.example.bingwahybrid.services.DefaultMessageExtractor
+import com.example.bingwahybrid.services.DefaultMessageValidator
+import com.example.bingwahybrid.services.DefaultTransactionService
 import com.example.bingwahybrid.services.SmsProcessor
 import com.example.bingwahybrid.services.UssdInterface
 import com.example.bingwahybrid.services.UssdProcessor
-import com.example.bingwahybrid.ui.viewmodel.SmsViewModel
+import com.example.bingwahybrid.services.interfaces.CustomerService
+import com.example.bingwahybrid.services.interfaces.MessageExtractor
+import com.example.bingwahybrid.services.interfaces.MessageValidator
+import com.example.bingwahybrid.services.interfaces.TransactionService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
@@ -38,14 +49,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideContext(app: Application): Context {
-        return app.applicationContext
-    }
-
-
-    @Provides
-    @Singleton
-    fun provideSharedPrefsManager(context: Context): SharedPrefsManager {
+    fun provideSharedPrefsManager(@ApplicationContext context: Context): SharedPrefsManager {
         return SharedPrefsManager(context)
     }
 
@@ -74,57 +78,76 @@ object AppModule {
     @Provides
     @Singleton
     fun provideOfferRepository(db: AppDatabase): OfferRepository {
-        return OfferRepository(db.offerDao())
+        return OfferRepositoryImpl(db.offerDao())
     }
 
     @Provides
     @Singleton
     fun provideTransactionRepository(db: AppDatabase): TransactionRepository {
-        return TransactionRepository(db.transactionDao(), db.customerDao(), db.offerDao())
+        return TransactionRepositoryImpl(db.transactionDao())
     }
 
     @Provides
     @Singleton
     fun provideCustomerRepository(db: AppDatabase): CustomerRepository {
-        return CustomerRepository(db.customerDao())
+        return CustomerRepositoryImpl(db.customerDao())
     }
 
     @Provides
     @Singleton
     fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager): PrefsRepository {
-            return PrefsRepository(sharedPrefsManager)
+            return PrefsRepositoryImpl(sharedPrefsManager)
     }
 
-    // Sms Listener
-    @Provides
-    @Singleton
-    fun provideSmsListener(transactionRepository: TransactionRepository): SmsListener {
-        return SmsViewModel(transactionRepository)
-    }
-
-
-    @Provides
-    @Singleton
-    fun provideSmsProcessor(
-        customerRepository: CustomerRepository,
-        offerRepository: OfferRepository,
-        transactionRepository: TransactionRepository,
-        smsListener: SmsListener,
-        ussdInterface: UssdInterface
-    ): SmsProcessor {
-        return SmsProcessor(
-            customerRepository,
-            offerRepository,
-            transactionRepository,
-            smsListener,
-            ussdInterface
-        )
-    }
 
     // USSD Interface
     @Provides
     @Singleton
-    fun provideUssdInterface(context: Context, prefsRepository: PrefsRepository): UssdInterface {
+    fun provideUssdInterface(@ApplicationContext context: Context, prefsRepository: PrefsRepository): UssdInterface {
         return UssdProcessor(context,prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideMessageValidator(): MessageValidator {
+        return DefaultMessageValidator()
+    }
+
+    @Provides
+    @Singleton
+    fun provideMessageExtractor(): MessageExtractor {
+        return DefaultMessageExtractor()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCustomerService(customerRepository: CustomerRepository): CustomerService {
+        return DefaultCustomerService(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTransactionService(transactionRepository: TransactionRepository): TransactionService {
+        return DefaultTransactionService(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSmsProcessor(
+        messageValidator: MessageValidator,
+        messageExtractor: MessageExtractor,
+        customerService: CustomerService,
+        transactionService: TransactionService,
+        offerRepository: OfferRepository,
+        ussdInterface: UssdInterface,
+    ): SmsProcessor {
+        return SmsProcessor(
+            messageValidator,
+            messageExtractor,
+            customerService,
+            transactionService,
+            offerRepository,
+            ussdInterface
+        )
     }
 }

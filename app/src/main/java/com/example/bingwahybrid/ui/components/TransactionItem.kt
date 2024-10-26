@@ -21,18 +21,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.data.models.TransactionDTO
 import com.example.bingwahybrid.utils.formatTimeAgo
 
 @Composable
 fun TransactionItem(
-    transaction: TransactionDetails,
+    transaction: TransactionDTO,
     modifier: Modifier = Modifier,
-    onClick: (TransactionDetails) -> Unit
+    onClick: (TransactionDTO) -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -45,26 +44,26 @@ fun TransactionItem(
         Column(
             modifier = Modifier.weight(2f)
         ) {
-             Box(
+            Box(
                 modifier = Modifier
                     .size(48.dp)
                     .background(MaterialTheme.colorScheme.inversePrimary, CircleShape)
-            ){
-                 val icon = when (transaction.status) {
-                     TransactionStatus.SCHEDULED -> Icons.Filled.Refresh
-                     TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
-                     TransactionStatus.SUCCESS -> Icons.Filled.Check
-                     TransactionStatus.FAILED -> Icons.Filled.Refresh
-                     TransactionStatus.UNMATCHED -> Icons.Filled.Info
+            ) {
+                val icon = when (transaction.transaction.status) {
+                    TransactionStatus.SCHEDULED -> Icons.Filled.Refresh
+                    TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
+                    TransactionStatus.SUCCESS -> Icons.Filled.Check
+                    TransactionStatus.FAILED -> Icons.Filled.Refresh
+                    TransactionStatus.UNMATCHED -> Icons.Filled.Info
 
-                 }
-                 val iconColor = when (transaction.status) {
-                     TransactionStatus.SCHEDULED -> Color.Blue
-                     TransactionStatus.PROCESSING -> Color.Yellow
-                     TransactionStatus.SUCCESS -> Color.Green
-                     TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
-                     TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
-                 }
+                }
+                val iconColor = when (transaction.transaction.status) {
+                    TransactionStatus.SCHEDULED -> Color.Blue
+                    TransactionStatus.PROCESSING -> Color.Yellow
+                    TransactionStatus.SUCCESS -> Color.Green
+                    TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
+                    TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
+                }
 
                 Icon(
                     imageVector = icon,
@@ -72,31 +71,43 @@ fun TransactionItem(
                     modifier = Modifier.align(Alignment.Center),
                     tint = iconColor
                 )
-             }
+            }
         }
         Column(
             modifier = Modifier.weight(3f)
         ) {
-            Text(text = transaction.customerName, style = MaterialTheme.typography.bodyLarge.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            ))
-            Text(text = transaction.offerName, style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = transaction.customer.name, style = MaterialTheme.typography.bodyLarge.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            )
+            transaction.offer?.let {
+                Text(
+                    text = it.name,
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
         }
         Column(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Dot(transaction.status)
+            Dot(transaction.transaction.status)
         }
         Column(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.weight(3f)
         ) {
-            Text(text = formatTimeAgo(transaction.time), style = MaterialTheme.typography.bodySmall.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            Text(
+                text = formatTimeAgo(transaction.transaction.time),
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                )
-            Text(text = "Ksh. ${transaction.price}", style = MaterialTheme.typography.titleSmall)
+            )
+            Text(
+                text = "Ksh. ${transaction.transaction.amount}",
+                style = MaterialTheme.typography.titleSmall
+            )
         }
     }
 }

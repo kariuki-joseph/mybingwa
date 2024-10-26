@@ -1,0 +1,63 @@
+package com.example.bingwahybrid.data.repository
+
+import com.example.bingwahybrid.data.dao.TransactionDao
+import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.data.models.Transaction
+import com.example.bingwahybrid.data.models.TransactionEntity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
+
+class TransactionRepositoryImpl(
+    private val transactionDao: TransactionDao,
+) : TransactionRepository {
+    private val _transactions = MutableStateFlow<List<TransactionEntity>>(emptyList())
+    override val transactions: StateFlow<List<Transaction>> get() = _transactions
+
+    override suspend fun addTransaction(transaction: Transaction) {
+        if (transaction is TransactionEntity) {
+            transactionDao.insert(transaction)
+            _transactions.value += transaction
+        }
+    }
+
+    override suspend fun getTransactions() {
+        val transactions = transactionDao.getTransactions()
+        _transactions.value = transactions
+    }
+
+    override suspend fun getTransactionById(transactionId: UUID): Transaction {
+        return transactionDao.getTransactionById(transactionId)
+    }
+
+    override suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus) {
+        val transaction: TransactionEntity = transactionDao.getTransactionById(transactionId)
+        transaction.let {
+            it.status = status
+            transactionDao.update(it)
+            _transactions.value = _transactions.value.map { transaction ->
+                if (transaction.id == transactionId) {
+                    transaction.copy(status = status)
+                } else {
+                    transaction
+                }
+            }
+        }
+    }
+
+    override suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String) {
+        val transaction = transactionDao.getTransactionById(transactionId)
+        transaction.let {
+            it.responseMessage = responseMessage
+            transactionDao.update(it)
+            _transactions.value = _transactions.value.map { transaction ->
+                if (transaction.id == transactionId) {
+                    transaction.copy(responseMessage = responseMessage)
+                } else {
+                    transaction
+                }
+            }
+        }
+    }
+
+}

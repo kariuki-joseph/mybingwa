@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 
 class SharedPrefsManager(context: Context) {
-    val sharedPreferences: SharedPreferences = context.getSharedPreferences("bingwa", Context.MODE_PRIVATE)
+    val sharedPreferences: SharedPreferences = context.getSharedPreferences("bingwa_prefs", Context.MODE_PRIVATE)
 
      inline fun <reified T> set(key: String, value: T) {
     with(sharedPreferences.edit()) {

@@ -23,7 +23,7 @@ import com.example.bingwahybrid.ui.viewmodel.HomeViewModel
 fun HomeScreen(
     navController: NavHostController,
     modifier: Modifier = Modifier
-        .padding(vertical=8.dp, horizontal=16.dp)
+        .padding(vertical = 8.dp, horizontal = 16.dp),
 ) {
     val viewModel: HomeViewModel = hiltViewModel()
 
@@ -36,16 +36,16 @@ fun HomeScreen(
         Column {
             Row(
                 modifier = modifier
-                   .fillMaxWidth(),
-               horizontalArrangement = Arrangement.SpaceBetween,
-           ) {
-               StatisticsBox(label = "Transactions", value = transactions.size.toString())
-               StatisticsBox(label = "Airtime Balance", value = "10,000")
-           }
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                StatisticsBox(label = "Transactions", value = transactions.size.toString())
+                StatisticsBox(label = "Airtime Balance", value = "10,000")
+            }
             FilterChips(viewModel = viewModel)
             Spacer(modifier = Modifier.height(16.dp))
             TransactionList(transactions = transactions, onTransactionClick = {
-                navController.navigate("transactions/${it.transactionId}")
+                navController.navigate("transactions/${it.transaction.id}")
             })
         }
     }

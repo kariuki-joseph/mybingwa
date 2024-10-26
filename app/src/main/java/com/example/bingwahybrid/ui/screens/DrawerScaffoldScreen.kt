@@ -11,7 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.data.models.DrawerItem
+import com.example.bingwahybrid.utils.DrawerItem
 import com.example.bingwahybrid.ui.components.AppDrawer
 import com.example.bingwahybrid.ui.components.CustomTopAppBar
 import kotlinx.coroutines.launch

@@ -2,10 +2,9 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.models.CustomerEntity
-import com.example.bingwahybrid.data.models.Offer
-import com.example.bingwahybrid.data.models.Transaction
-import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.data.models.TransactionDTO
+import com.example.bingwahybrid.data.repository.CustomerRepository
+import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,27 +16,25 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
-    private val transactionRepository: TransactionRepository
+    private val transactionRepository: TransactionRepository,
+    private val offerRepository: OfferRepository,
+    private val customerRepository: CustomerRepository,
 ) : ViewModel() {
 
-    private val _transactionDetails = MutableStateFlow<TransactionDetails?>(null)
-    val transactionDetails: StateFlow<TransactionDetails?> = _transactionDetails.asStateFlow()
-
-    private val _customer = MutableStateFlow<CustomerEntity?>(null)
-    val customer: StateFlow<CustomerEntity?> = _customer.asStateFlow()
-
-    private val _transaction = MutableStateFlow<Transaction?>(null)
-    val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
-
-    private val _offer = MutableStateFlow<Offer?>(null)
-    val offer: StateFlow<Offer?> = _offer.asStateFlow()
+    private val _transactionDetails = MutableStateFlow<TransactionDTO?>(null)
+    val transactionDetails: StateFlow<TransactionDTO?> = _transactionDetails.asStateFlow()
 
     fun loadTransactionDetails(transactionId: UUID) {
         viewModelScope.launch {
-            _transactionDetails.value = transactionRepository.getTransactionWithDetailsById(transactionId)
-            _customer.value = transactionRepository.getCustomerByTransactionId(transactionId)
-            _transaction.value = transactionRepository.getTransactionById(transactionId)
-            _offer.value = transactionRepository.getOfferByTransactionId(transactionId)
+            val transaction = transactionRepository.getTransactionById(transactionId)
+            val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
+            val customer = customerRepository.getCustomerById(transaction.customerId)
+
+            _transactionDetails.value = TransactionDTO(
+                transaction = transaction,
+                customer = customer!!,
+                offer = offer
+            )
         }
     }
 }

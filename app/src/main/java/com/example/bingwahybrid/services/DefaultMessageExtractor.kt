@@ -1,0 +1,31 @@
+package com.example.bingwahybrid.services
+
+import com.example.bingwahybrid.data.models.MpesaMessage
+import com.example.bingwahybrid.data.models.SmsMessage
+import com.example.bingwahybrid.services.interfaces.MessageExtractor
+
+class DefaultMessageExtractor : MessageExtractor {
+    override fun extractDetails(message: String): SmsMessage {
+        val senderName = extractSenderName(message)
+        val phoneNumber = extractPhoneNumber(message)
+        val amount = extractAmount(message)
+        return MpesaMessage(senderName, phoneNumber, amount, message)
+    }
+
+    private fun extractSenderName(message: String): String {
+        return extractWithRegex(message, "from (.+?) (\\d{10})", 1) ?: "Unknown"
+    }
+
+    private fun extractPhoneNumber(message: String): String {
+        return extractWithRegex(message, "(\\d{10})", 0) ?: "Unknown"
+    }
+
+    private fun extractAmount(message: String): Int {
+        return extractWithRegex(message, "Ksh(\\d+\\.\\d{2})", 1)?.toDouble()?.toInt() ?: 0
+    }
+
+    private fun extractWithRegex(message: String, pattern: String, group: Int): String? {
+        val regex = pattern.toRegex()
+        return regex.find(message)?.groups?.get(group)?.value
+    }
+}

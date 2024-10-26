@@ -5,7 +5,7 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "customers")
 data class CustomerEntity(
-    @PrimaryKey val id: Int,
-    val name: String,
-    val phone: String
-)
+    @PrimaryKey override val id: Int,
+    override val name: String,
+    override val phone: String
+): Customer

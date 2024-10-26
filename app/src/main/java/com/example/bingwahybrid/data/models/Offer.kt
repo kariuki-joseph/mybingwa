@@ -9,4 +9,5 @@ interface Offer {
     val ussdCode: String
     val price: Int
     val type: OfferType
+    suspend fun updateOffer(name: String, ussdCode: String, price: Int, type: OfferType)
 }
