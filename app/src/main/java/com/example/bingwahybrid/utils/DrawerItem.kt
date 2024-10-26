@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.models
+package com.example.bingwahybrid.utils
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Home

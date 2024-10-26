@@ -3,7 +3,7 @@ package com.example.bingwahybrid.ui.components
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.data.models.DrawerItem
+import com.example.bingwahybrid.utils.DrawerItem
 
 @Composable
 fun AppDrawer(

@@ -11,21 +11,17 @@ import com.example.bingwahybrid.utils.NavigationManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class OffersViewModel @Inject constructor(
-    private val offerRepository: OfferRepository
-): ViewModel() {
+    private val offerRepository: OfferRepository,
+) : ViewModel() {
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
-
 
     val offers: StateFlow<List<Offer>> = offerRepository.offers
 
@@ -38,7 +34,7 @@ class OffersViewModel @Inject constructor(
         getAllOffers()
     }
 
-    private fun getAllOffers(){
+    private fun getAllOffers() {
         viewModelScope.launch {
             offerRepository.getAllOffers()
         }
@@ -71,30 +67,28 @@ class OffersViewModel @Inject constructor(
 
         viewModelScope.launch {
             offerRepository.insertOffer(newOffer)
-            // show message
             _snackbarMessage.value = "Offer added successfully"
             clearOfferFields()
-            getAllOffers() // Refresh the offers list
         }
     }
 
     fun updateOffer() {
-        val updatedOffer = _selectedOffer.value?.let {
-            OfferEntity(
-                id = it.id,
-                name = _offerDetails.value.offerName,
-                ussdCode = _offerDetails.value.ussdCode,
-                price = _offerDetails.value.price.toIntOrNull() ?: 0,
-                type = it.type
-            )
-        }
-        updatedOffer?.let {
-            viewModelScope.launch {
-                offerRepository.updateOffer(it)
-                // show message
-                _snackbarMessage.value = "Offer updated successfully"
-                NavigationManager.back()
-                getAllOffers() // Refresh the offers list
+        viewModelScope.launch {
+            _selectedOffer.value.let {
+                if (it == null) return@launch
+                it.updateOffer(
+                    name = _offerDetails.value.offerName,
+                    ussdCode = _offerDetails.value.ussdCode,
+                    price = _offerDetails.value.price.toIntOrNull() ?: 0,
+                    type = it.type
+                )
+
+                viewModelScope.launch {
+                    offerRepository.updateOffer(it)
+                    _snackbarMessage.value = "Offer updated successfully"
+                    NavigationManager.back()
+                }
+                clearOfferFields()
             }
         }
     }
@@ -103,14 +97,12 @@ class OffersViewModel @Inject constructor(
         _offerDetails.value = OfferDetails()
     }
 
-    fun deleteOffer(){
+    fun deleteOffer() {
         _selectedOffer.value?.let {
             viewModelScope.launch {
-                offerRepository.deleteOfferById(it.id)
-                // show message
+                offerRepository.deleteOffer(it)
                 _snackbarMessage.value = "Offer deleted successfully"
                 NavigationManager.back()
-                getAllOffers() // Refresh the offers list
             }
         }
     }

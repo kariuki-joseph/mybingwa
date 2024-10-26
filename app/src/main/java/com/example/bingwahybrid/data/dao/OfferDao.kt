@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.example.bingwahybrid.data.models.OfferEntity
 import java.util.UUID
 
@@ -26,6 +27,6 @@ interface OfferDao {
     @Query("DELETE FROM offers WHERE id = :id")
     suspend fun deleteOfferById(id: UUID)
 
-    @Query("UPDATE offers SET ussdCode = :ussdCode, name = :offerName, price = :price WHERE id = :id")
-    suspend fun update(id: UUID, ussdCode: String, offerName: String, price: Int)
+    @Update
+    suspend fun update(offer: OfferEntity)
 }

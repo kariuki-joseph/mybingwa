@@ -1,14 +1,10 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.dao.CustomerDao
-import com.example.bingwahybrid.data.models.CustomerEntity
+import com.example.bingwahybrid.data.models.Customer
 
-class CustomerRepository(private val customerDao: CustomerDao) {
-    suspend fun getCustomerById(id: Int): CustomerEntity? {
-        return customerDao.getCustomerById(id)
-    }
+interface CustomerRepository {
 
-    suspend fun insertCustomer(customer: CustomerEntity) {
-        customerDao.insert(customer)
-    }
+    suspend fun insertCustomer(customer: Customer)
+
+    suspend fun getCustomerById(id: Int): Customer?
 }

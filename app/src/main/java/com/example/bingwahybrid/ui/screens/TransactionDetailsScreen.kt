@@ -34,9 +34,7 @@ fun TransactionDetailsScreen(
     }
 
     val transactionDetails by viewModel.transactionDetails.collectAsState()
-    val customer by viewModel.customer.collectAsState()
-    val transaction by viewModel.transaction.collectAsState()
-    val offer by viewModel.offer.collectAsState()
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -49,14 +47,10 @@ fun TransactionDetailsScreen(
             )
         }
     ) { paddingValues ->
-
-        if (transactionDetails != null && customer != null && transaction != null && offer != null) {
+        transactionDetails?.let { details ->
             InfoCard(
                 modifier = modifier.padding(paddingValues),
-                transactionDetails = transactionDetails!!,
-                customer = customer!!,
-                transaction = transaction!!,
-                offer = offer!!
+                transactionDTO = details
             )
         }
     }

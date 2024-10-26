@@ -27,7 +27,7 @@ data class TransactionEntity(
     override val mpesaMessage: String,
     override val time: Long,
     override var responseMessage: String = "",
-    @ColumnInfo(defaultValue = "PENDING")
+    @ColumnInfo(defaultValue = "SCHEDULED")
     override var status: TransactionStatus,
 
     ) : Transaction

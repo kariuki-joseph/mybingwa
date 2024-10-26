@@ -22,19 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bingwahybrid.data.models.CustomerEntity
-import com.example.bingwahybrid.data.models.Offer
-import com.example.bingwahybrid.data.models.Transaction
-import com.example.bingwahybrid.data.models.TransactionDetails
+import com.example.bingwahybrid.data.models.TransactionDTO
+import com.example.bingwahybrid.utils.formatDateTime
 
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
     onCopy: () -> Unit = {},
-    transactionDetails: TransactionDetails,
-    customer: CustomerEntity,
-    transaction: Transaction,
-    offer: Offer
+    transactionDTO: TransactionDTO
 ) {
     Card(
         modifier = modifier
@@ -49,7 +44,7 @@ fun InfoCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = customer.phone, style = MaterialTheme.typography.bodySmall,
+                        text = transactionDTO.customer.phone, style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(end = 8.dp)
                     )
                     Icon(
@@ -61,7 +56,7 @@ fun InfoCard(
                             }
                     )
                 }
-                Text(text = transactionDetails.time.toString(), style = MaterialTheme.typography.bodySmall)
+                Text(text = formatDateTime(transactionDTO.transaction.time), style = MaterialTheme.typography.bodySmall)
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -73,16 +68,18 @@ fun InfoCard(
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(text = "${offer.name} ", style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        text = "(${offer.ussdCode})", style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.sp
+                    transactionDTO.offer?.let { offer ->
+                        Text(text = "${offer.name} ", style = MaterialTheme.typography.bodySmall)
+                        Text(
+                            text = "(${offer.ussdCode})", style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp
+                            )
                         )
-                    )
+                    }
                 }
 
                 Text(
-                    text = "Ksh ${transactionDetails.price}", style = MaterialTheme.typography.bodySmall.copy(
+                    text = "Ksh ${transactionDTO.transaction.amount}", style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight(700)
                     )
                 )
@@ -92,13 +89,13 @@ fun InfoCard(
             Text(text = "Response", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(transactionDetails.responseMessage, style = MaterialTheme.typography.bodySmall)
+            Text(transactionDTO.transaction.responseMessage, style = MaterialTheme.typography.bodySmall)
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = "Mpesa Message", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = transaction.mpesaMessage,
+                text = transactionDTO.transaction.mpesaMessage,
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(8.dp))

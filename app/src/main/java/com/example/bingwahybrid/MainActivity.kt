@@ -66,13 +66,6 @@ class MainActivity : ComponentActivity() {
         if (permissions.any { ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED }) {
             ActivityCompat.requestPermissions(activity, permissions, 0)
         }
-
-        // Change default SMS app
-        if (Telephony.Sms.getDefaultSmsPackage(activity) != packageName) {
-            val intent = Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT)
-            intent.putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, packageName)
-            startActivity(intent)
-        }
     }
 
 }

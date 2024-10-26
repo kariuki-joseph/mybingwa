@@ -20,3 +20,15 @@ fun formatTimeAgo(timeInMillis: Long): String {
         }
     }
 }
+
+fun formatTime(timeInMillis: Long): String {
+    val date = Date(timeInMillis)
+    val formatter = SimpleDateFormat("hh:mm a", Locale.getDefault())
+    return formatter.format(date)
+}
+
+fun formatDateTime(timeInMillis: Long): String {
+    val date = Date(timeInMillis)
+    val formatter = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.getDefault())
+    return formatter.format(date)
+}

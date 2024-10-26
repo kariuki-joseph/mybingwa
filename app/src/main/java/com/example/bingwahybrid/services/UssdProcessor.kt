@@ -15,7 +15,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.example.bingwahybrid.data.repository.PrefsRepository
 import com.example.bingwahybrid.utils.Constants
-import com.example.bingwahybrid.workers.DatabaseUpdateWorker
+import com.example.bingwahybrid.utils.WorkConfig
 import com.example.bingwahybrid.workers.UssdDialerWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,16 +29,15 @@ private const val TAG = "UssdProcessor"
 class UssdProcessor @Inject constructor(
     private val context: Context,
     private val prefsRepository: PrefsRepository,
-): UssdInterface {
+) : UssdInterface {
 
-    override fun dialUssd(ussdCode: String, receiverPhone: String, amount: Int, transactionId: UUID){
-        // Replace ussd code with the phone if if there is a BH text inside
-        var formattedUssd = ussdCode
-        if(ussdCode.contains("BH")) {
-            formattedUssd  = ussdCode.replace("BH", receiverPhone)
-        }
-
-        Log.d(TAG, "Dialing USSD code: $formattedUssd")
+    override fun dialUssd(
+        ussdCode: String,
+        receiverPhone: String,
+        amount: Int,
+        transactionId: UUID,
+    ) {
+        val formattedUssd = formatUssdCode(ussdCode, receiverPhone)
 
         if (!hasCallPermissions()) {
             Log.d(TAG, "Call Permissions not granted")
@@ -52,32 +51,20 @@ class UssdProcessor @Inject constructor(
             return
         }
 
-        // get subscriptionId for dialing ussd
-        val simSlot = prefsRepository.getUssdSimSlot()
-        val subscriptionId = getSubscriptionIdForSimSlot(context, simSlot)
-        if(subscriptionId == null) {
-            Log.e(TAG, "Invalid subscription id for dialing USSD")
-            return
-        }
-
         // schedule work using WorkManager
         // work data
         val workData: Data = workDataOf(
             Constants.KEY_TRANSACTION_ID to transactionId.toString(),
             Constants.KEY_USSD to formattedUssd,
-            Constants.KEY_SUBSCRIPTION_ID to subscriptionId
+            Constants.KEY_SUBSCRIPTION_ID to getSubscriptionId()
         )
 
         // work to dial ussd
+        val delay = WorkConfig.delayForTime(0, 2)
         val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>()
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
             .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
             .setInputData(workData)
-            .addTag(transactionId.toString())
-            .build()
-
-        // work to update transaction status to database
-        val databaseUpdateWork = OneTimeWorkRequestBuilder<DatabaseUpdateWorker>()
-            .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
             .addTag(transactionId.toString())
             .build()
 
@@ -86,44 +73,85 @@ class UssdProcessor @Inject constructor(
             Log.d(TAG, "Enqueuing work")
             WorkManager.getInstance(context)
                 .beginWith(ussdWork)
-                .then(databaseUpdateWork)
                 .enqueue()
+
         }
     }
 
     private fun hasCallPermissions(): Boolean {
-        return ContextCompat.checkSelfPermission(context, android.Manifest.permission.CALL_PHONE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        return ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.CALL_PHONE
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
     private fun requestCallPermissions() {
-        if (!ActivityCompat.shouldShowRequestPermissionRationale(context as Activity, android.Manifest.permission.CALL_PHONE)) {
-            ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.CALL_PHONE), 1)
+        if (!ActivityCompat.shouldShowRequestPermissionRationale(
+                context as Activity,
+                android.Manifest.permission.CALL_PHONE
+            )
+        ) {
+            ActivityCompat.requestPermissions(
+                context,
+                arrayOf(android.Manifest.permission.CALL_PHONE),
+                1
+            )
         }
     }
 
     private fun hasReadPhoneStatePermissions(): Boolean {
-        return ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_PHONE_STATE) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        return ContextCompat.checkSelfPermission(
+            context,
+            android.Manifest.permission.READ_PHONE_STATE
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
     }
 
     private fun requestReadPhoneStatePermissions() {
-        if (ActivityCompat.shouldShowRequestPermissionRationale(context as Activity, android.Manifest.permission.READ_PHONE_STATE)) {
+        if (ActivityCompat.shouldShowRequestPermissionRationale(
+                context as Activity,
+                android.Manifest.permission.READ_PHONE_STATE
+            )
+        ) {
             println("Permission to read phone state is required")
         } else {
-            ActivityCompat.requestPermissions(context, arrayOf(android.Manifest.permission.READ_PHONE_STATE), 1)
+            ActivityCompat.requestPermissions(
+                context,
+                arrayOf(android.Manifest.permission.READ_PHONE_STATE),
+                1
+            )
         }
     }
 
     // get subscriptionId for a certain sim slot
     @SuppressLint("MissingPermission")
-    private fun getSubscriptionIdForSimSlot(context: Context, simSlot: Int): Int? {
-        val simSlotIndex = simSlot-1
-        val subscriptionManager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+    private fun getSubscriptionIdForSimSlot(simSlot: Int): Int? {
+        val simSlotIndex = simSlot - 1
+        val subscriptionManager =
+            context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
         val activeSubscriptionInfoList = subscriptionManager.activeSubscriptionInfoList
-        if(simSlotIndex < 0 || simSlotIndex >= activeSubscriptionInfoList.size) {
+        if (simSlotIndex < 0 || simSlotIndex >= activeSubscriptionInfoList.size) {
             // invalid sim slot index
             return null
         }
         val subscriptionInfo: SubscriptionInfo = activeSubscriptionInfoList[simSlotIndex]
         return subscriptionInfo.subscriptionId
+    }
+
+
+    // Substitute instances of BH with the receiver phone number
+    private fun formatUssdCode(ussdCode: String, receiverPhone: String): String {
+        var formattedUssd = ussdCode
+        if (ussdCode.contains("BH")) {
+            formattedUssd = ussdCode.replace("BH", receiverPhone)
+        }
+        return formattedUssd
+    }
+
+    private fun getSubscriptionId(): Int {
+        // get subscriptionId for dialing ussd
+        val simSlot = prefsRepository.getUssdSimSlot()
+        val subscriptionId = getSubscriptionIdForSimSlot(simSlot)
+            ?: throw Exception("Invalid subscription id for dialing USSD")
+        return subscriptionId
     }
 }
