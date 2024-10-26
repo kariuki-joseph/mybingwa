@@ -45,11 +45,11 @@ fun RescheduleScreen(
     val calendar = Calendar.getInstance()
 
     Column(modifier = Modifier.padding(16.dp)) {
-        // Offer Spinner
+        // com.example.bingwahybrid.ui.screens.Offer Spinner
         var expanded by remember { mutableStateOf(false) }
         Box(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = selectedOffer?.name ?: "Select Offer",
+                text = selectedOffer?.name ?: "Select com.example.bingwahybrid.ui.screens.Offer",
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { expanded = true }
@@ -100,7 +100,7 @@ fun RescheduleScreen(
 
         // Reschedule Button
         Button(onClick = { viewModel.rescheduleOffer() }) {
-            Text(text = "Reschedule Offer")
+            Text(text = "Reschedule com.example.bingwahybrid.ui.screens.Offer")
         }
     }
 }

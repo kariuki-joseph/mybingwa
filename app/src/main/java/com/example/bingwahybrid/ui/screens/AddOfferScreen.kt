@@ -43,7 +43,7 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Add New Offer") },
+                title = { Text("Add New com.example.bingwahybrid.ui.screens.Offer") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -61,7 +61,7 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
             OutlinedTextField(
                 value = offerDetails.offerName,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(offerName = it)) },
-                label = { Text("Offer Name") },
+                label = { Text("com.example.bingwahybrid.ui.screens.Offer Name") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -84,7 +84,7 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
             CustomButton(
                 primary = true,
                 onClick = { viewModel.saveOffer() },
-                text = "Add Offer",
+                text = "Add com.example.bingwahybrid.ui.screens.Offer",
                 modifier = Modifier.fillMaxWidth()
             )
         }

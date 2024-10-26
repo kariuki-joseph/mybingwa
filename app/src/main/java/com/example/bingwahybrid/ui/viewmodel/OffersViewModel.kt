@@ -67,7 +67,7 @@ class OffersViewModel @Inject constructor(
 
         viewModelScope.launch {
             offerRepository.insertOffer(newOffer)
-            _snackbarMessage.value = "Offer added successfully"
+            _snackbarMessage.value = "com.example.bingwahybrid.ui.screens.Offer added successfully"
             clearOfferFields()
         }
     }
@@ -85,7 +85,7 @@ class OffersViewModel @Inject constructor(
 
                 viewModelScope.launch {
                     offerRepository.updateOffer(it)
-                    _snackbarMessage.value = "Offer updated successfully"
+                    _snackbarMessage.value = "com.example.bingwahybrid.ui.screens.Offer updated successfully"
                     NavigationManager.back()
                 }
                 clearOfferFields()
@@ -101,7 +101,7 @@ class OffersViewModel @Inject constructor(
         _selectedOffer.value?.let {
             viewModelScope.launch {
                 offerRepository.deleteOffer(it)
-                _snackbarMessage.value = "Offer deleted successfully"
+                _snackbarMessage.value = "com.example.bingwahybrid.ui.screens.Offer deleted successfully"
                 NavigationManager.back()
             }
         }

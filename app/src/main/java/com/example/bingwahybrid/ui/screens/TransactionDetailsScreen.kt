@@ -13,12 +13,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.ui.components.InfoCard
 import com.example.bingwahybrid.ui.viewmodel.TransactionDetailsViewModel
 import java.util.UUID
+
+import androidx.activity.compose.BackHandler
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +39,11 @@ fun TransactionDetailsScreen(
     }
 
     val transactionDetails by viewModel.transactionDetails.collectAsState()
+    var showRescheduleBottomSheet by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showRescheduleBottomSheet) {
+        showRescheduleBottomSheet = false
+    }
 
     Scaffold(
         topBar = {
@@ -53,8 +63,14 @@ fun TransactionDetailsScreen(
                 transactionDTO = details,
                 onCopy = { /*TODO*/ },
                 onRetry = { /*TODO*/ },
-                onReschedule = { /*TODO*/ }
+                onReschedule = { showRescheduleBottomSheet = true }
             )
         }
+    }
+
+    if (showRescheduleBottomSheet) {
+        RescheduleBottomSheet(
+            onDismiss = { showRescheduleBottomSheet = false }
+        )
     }
 }
