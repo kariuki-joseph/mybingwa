@@ -50,7 +50,10 @@ fun TransactionDetailsScreen(
         transactionDetails?.let { details ->
             InfoCard(
                 modifier = modifier.padding(paddingValues),
-                transactionDTO = details
+                transactionDTO = details,
+                onCopy = { /*TODO*/ },
+                onRetry = { /*TODO*/ },
+                onReschedule = { /*TODO*/ }
             )
         }
     }

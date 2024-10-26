@@ -22,14 +22,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.TransactionDTO
 import com.example.bingwahybrid.utils.formatDateTime
+import com.example.bingwahybrid.utils.getColorForTransactionStatus
 
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
-    onCopy: () -> Unit = {},
-    transactionDTO: TransactionDTO
+    onCopy: (phone: String) -> Unit = {},
+    transactionDTO: TransactionDTO,
+    onRetry: (transaction: TransactionDTO) -> Unit = {},
+    onReschedule: (transaction: TransactionDTO) -> Unit = {},
 ) {
     Card(
         modifier = modifier
@@ -44,19 +48,24 @@ fun InfoCard(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = transactionDTO.customer.phone, style = MaterialTheme.typography.bodySmall,
+                        text = transactionDTO.customer.phone,
+                        style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(end = 8.dp)
                     )
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
                         contentDescription = "Copy",
-                        modifier = Modifier.padding(end = 8.dp)
+                        modifier = Modifier
+                            .padding(end = 8.dp)
                             .clickable {
-                                onCopy()
+                                onCopy(transactionDTO.customer.phone)
                             }
                     )
                 }
-                Text(text = formatDateTime(transactionDTO.transaction.time), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    text = formatDateTime(transactionDTO.transaction.time),
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -71,7 +80,8 @@ fun InfoCard(
                     transactionDTO.offer?.let { offer ->
                         Text(text = "${offer.name} ", style = MaterialTheme.typography.bodySmall)
                         Text(
-                            text = "(${offer.ussdCode})", style = MaterialTheme.typography.bodySmall.copy(
+                            text = "(${offer.ussdCode})",
+                            style = MaterialTheme.typography.bodySmall.copy(
                                 fontSize = 11.sp
                             )
                         )
@@ -79,7 +89,8 @@ fun InfoCard(
                 }
 
                 Text(
-                    text = "Ksh ${transactionDTO.transaction.amount}", style = MaterialTheme.typography.bodySmall.copy(
+                    text = "Ksh ${transactionDTO.transaction.amount}",
+                    style = MaterialTheme.typography.bodySmall.copy(
                         fontWeight = FontWeight(700)
                     )
                 )
@@ -89,7 +100,12 @@ fun InfoCard(
             Text(text = "Response", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
-            Text(transactionDTO.transaction.responseMessage, style = MaterialTheme.typography.bodySmall)
+            Text(
+                transactionDTO.transaction.responseMessage,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = getColorForTransactionStatus(transactionDTO.transaction.status)
+                )
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = "Mpesa Message", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
@@ -99,13 +115,33 @@ fun InfoCard(
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { /* Handle reschedule action */ }) {
-                Text(
-                    text = "Reschedule",
-                    style = MaterialTheme.typography.labelLarge
-                )
+
+            when (transactionDTO.transaction.status) {
+                TransactionStatus.FAILED -> {
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onRetry(transactionDTO) }
+                    ) {
+                        Text(
+                            text = "Retry",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                TransactionStatus.UNMATCHED -> {
+                    OutlinedButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { onReschedule(transactionDTO) }
+                    ) {
+                        Text(
+                            text = "Reschedule",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+
+                else -> {}
             }
         }
     }
