@@ -56,6 +56,7 @@ fun EditOfferScreen(
             viewModel.resetSnackbarMessage()
         }
     }
+
     LaunchedEffect(navigationEvent) {
         navigationEvent?.let {
             when(it) {

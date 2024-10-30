@@ -21,11 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.models.TransactionDTO
 import com.example.bingwahybrid.utils.formatTimeAgo
+import com.example.bingwahybrid.utils.getColorForTransactionStatus
 
 @Composable
 fun TransactionItem(
@@ -57,13 +57,7 @@ fun TransactionItem(
                     TransactionStatus.UNMATCHED -> Icons.Filled.Info
 
                 }
-                val iconColor = when (transaction.transaction.status) {
-                    TransactionStatus.SCHEDULED -> Color.Blue
-                    TransactionStatus.PROCESSING -> Color.Yellow
-                    TransactionStatus.SUCCESS -> Color.Green
-                    TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
-                    TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
-                }
+                val iconColor = getColorForTransactionStatus(transaction.transaction.status)
 
                 Icon(
                     imageVector = icon,

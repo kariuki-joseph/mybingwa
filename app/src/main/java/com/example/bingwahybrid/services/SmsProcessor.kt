@@ -39,7 +39,7 @@ class SmsProcessor @Inject constructor(
         val offer = offerRepository.getOfferByPrice(sms.amount)
         val transaction = transactionService.createTransaction(customer, offer, sms)
         if (offer != null) {
-            ussdInterface.dialUssd(offer.ussdCode, sms.senderPhone, sms.amount, transaction.id)
+            ussdInterface.dialUssd(offer.ussdCode, sms.senderPhone, transaction.id)
         }
     }
 

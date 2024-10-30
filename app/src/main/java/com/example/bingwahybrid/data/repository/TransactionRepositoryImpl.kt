@@ -60,4 +60,9 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun deleteTransaction(id: UUID) {
+        transactionDao.deleteTransaction(id)
+        _transactions.value = _transactions.value.filter { it.id != id }
+    }
+
 }

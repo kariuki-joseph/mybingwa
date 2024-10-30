@@ -44,7 +44,7 @@ fun OffersScreen(
             modifier = modifier
                 .fillMaxSize()
         ) {
-            // Add Offer Icon
+            // Add com.example.bingwahybrid.ui.screens.Offer Icon
             Row(
                 modifier = modifier
                     .fillMaxWidth(),
