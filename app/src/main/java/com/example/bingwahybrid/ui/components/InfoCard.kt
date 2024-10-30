@@ -10,9 +10,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -34,6 +39,7 @@ fun InfoCard(
     transactionDTO: TransactionDTO,
     onRetry: (transaction: TransactionDTO) -> Unit = {},
     onReschedule: (transaction: TransactionDTO) -> Unit = {},
+    onDelete: (transaction: TransactionDTO) -> Unit = {},
 ) {
     Card(
         modifier = modifier
@@ -114,31 +120,23 @@ fun InfoCard(
                 text = transactionDTO.transaction.mpesaMessage,
                 style = MaterialTheme.typography.bodySmall
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
             when (transactionDTO.transaction.status) {
                 TransactionStatus.FAILED -> {
-                    OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onRetry(transactionDTO) }
-                    ) {
-                        Text(
-                            text = "Retry",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                    ActionButtons(
+                        onDelete = { onDelete(transactionDTO) },
+                        onReschedule = { onReschedule(transactionDTO) },
+                        onRetry = { onRetry(transactionDTO) }
+                    )
                 }
 
                 TransactionStatus.UNMATCHED -> {
-                    OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        onClick = { onReschedule(transactionDTO) }
-                    ) {
-                        Text(
-                            text = "Reschedule",
-                            style = MaterialTheme.typography.labelLarge
-                        )
-                    }
+                    ActionButtons(
+                        onDelete = { onDelete(transactionDTO) },
+                        onReschedule = { onReschedule(transactionDTO) },
+                        onRetry = { onRetry(transactionDTO) }
+                    )
                 }
 
                 else -> {}
@@ -146,3 +144,26 @@ fun InfoCard(
         }
     }
 }
+
+@Composable
+fun ActionButtons(
+    onDelete: () -> Unit = {},
+    onReschedule: () -> Unit = {},
+    onRetry: () -> Unit = {},
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly
+    ) {
+        IconButton(onClick = onDelete) {
+            Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
+        }
+        IconButton(onClick = onReschedule) {
+            Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
+        }
+        IconButton(onClick = onRetry) {
+            Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
+        }
+    }
+}
+

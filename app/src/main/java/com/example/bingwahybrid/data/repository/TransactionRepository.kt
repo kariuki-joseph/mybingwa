@@ -18,4 +18,6 @@ interface TransactionRepository {
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 
     suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)
+
+    suspend fun deleteTransaction(id: UUID)
 }

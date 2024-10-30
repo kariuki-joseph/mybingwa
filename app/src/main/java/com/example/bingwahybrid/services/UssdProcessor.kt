@@ -10,6 +10,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Data
+import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -34,7 +35,6 @@ class UssdProcessor @Inject constructor(
     override fun dialUssd(
         ussdCode: String,
         receiverPhone: String,
-        amount: Int,
         transactionId: UUID,
     ) {
         val formattedUssd = formatUssdCode(ussdCode, receiverPhone)
@@ -72,10 +72,59 @@ class UssdProcessor @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             Log.d(TAG, "Enqueuing work")
             WorkManager.getInstance(context)
+                .enqueueUniqueWork(
+                    transactionId.toString(),
+                    ExistingWorkPolicy.REPLACE,
+                    ussdWork
+                )
+        }
+    }
+
+    override fun dialUssd(
+        ussdCode: String,
+        receiverPhone: String,
+        transactionId: UUID,
+        time: Long,
+    ) {
+        val formattedUssd = formatUssdCode(ussdCode, receiverPhone)
+
+        if (!hasCallPermissions()) {
+            Log.d(TAG, "Call Permissions not granted")
+            requestCallPermissions()
+            return
+        }
+
+        if (!hasReadPhoneStatePermissions()) {
+            Log.d(TAG, "Read Phone State Permissions not granted")
+            requestReadPhoneStatePermissions()
+            return
+        }
+
+        // schedule work using WorkManager
+        // work data
+        val workData: Data = workDataOf(
+            Constants.KEY_TRANSACTION_ID to transactionId.toString(),
+            Constants.KEY_USSD to formattedUssd,
+            Constants.KEY_SUBSCRIPTION_ID to getSubscriptionId()
+        )
+
+        // work to dial ussd
+        val delay = time - System.currentTimeMillis()
+        val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>()
+            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 10, TimeUnit.SECONDS)
+            .setInputData(workData)
+            .addTag(transactionId.toString())
+            .build()
+
+        // schedule work
+        CoroutineScope(Dispatchers.IO).launch {
+            Log.d(TAG, "Enqueuing Scheduled work")
+            WorkManager.getInstance(context)
                 .beginWith(ussdWork)
                 .enqueue()
-
         }
+
     }
 
     private fun hasCallPermissions(): Boolean {

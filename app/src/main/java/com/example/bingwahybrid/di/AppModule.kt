@@ -41,7 +41,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideDatabase(app: Application) : AppDatabase {
+    fun provideDatabase(app: Application): AppDatabase {
         return Room.databaseBuilder(app, AppDatabase::class.java, "app_database")
             .fallbackToDestructiveMigration()
             .build()
@@ -96,15 +96,24 @@ object AppModule {
     @Provides
     @Singleton
     fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager): PrefsRepository {
-            return PrefsRepositoryImpl(sharedPrefsManager)
+        return PrefsRepositoryImpl(sharedPrefsManager)
     }
 
 
     // USSD Interface
     @Provides
     @Singleton
-    fun provideUssdInterface(@ApplicationContext context: Context, prefsRepository: PrefsRepository): UssdInterface {
-        return UssdProcessor(context,prefsRepository)
+    fun provideUssdInterface(
+        @ApplicationContext context: Context,
+        prefsRepository: PrefsRepository,
+        transactionRepository: TransactionRepository,
+        offerRepository: OfferRepository,
+        customerRepository: CustomerRepository,
+    ): UssdInterface {
+        return UssdProcessor(
+            context,
+            prefsRepository
+        )
     }
 
     @Provides

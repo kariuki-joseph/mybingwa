@@ -56,6 +56,7 @@ fun EditOfferScreen(
             viewModel.resetSnackbarMessage()
         }
     }
+
     LaunchedEffect(navigationEvent) {
         navigationEvent?.let {
             when(it) {
@@ -74,7 +75,7 @@ fun EditOfferScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Edit com.example.bingwahybrid.ui.screens.Offer") },
+                title = { Text("Edit Offer") },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -84,7 +85,7 @@ fun EditOfferScreen(
                     IconButton(onClick = { viewModel.deleteOffer() }) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
-                            contentDescription = "Delete com.example.bingwahybrid.ui.screens.Offer"
+                            contentDescription = "Delete Offer"
                         )
                     }
                 }
@@ -100,7 +101,7 @@ fun EditOfferScreen(
             OutlinedTextField(
                 value = offerDetails.offerName,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(offerName = it)) },
-                label = { Text("com.example.bingwahybrid.ui.screens.Offer Name") },
+                label = { Text("Offer Name") },
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
