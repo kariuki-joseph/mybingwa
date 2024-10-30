@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.models.SubscriptionItem
+import com.example.bingwahybrid.ui.components.SubscriptionItemComponent
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,23 +68,6 @@ fun SelectSubscriptionScreen(
             ) { Text("Continue") }
         }
     }
-}
-
-@Composable
-fun SubscriptionItemComponent(subscription: SubscriptionItem, onClick: (SubscriptionItem) -> Unit) {
-    Card(modifier = Modifier
-        .fillMaxWidth()
-        .clickable { onClick(subscription) }
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(subscription.name, style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("KES ${subscription.price} /-", style = MaterialTheme.typography.bodyLarge)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(subscription.description, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-
 }
 
 @Preview(showBackground = true)
