@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -37,7 +39,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -53,6 +58,8 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
     var amount by remember { mutableIntStateOf(1) }
     val mpesaNumber by remember { mutableStateOf("011662464") }
     var showConfirmationDialog by remember { mutableStateOf(false) }
+    var payViaStkPush by remember { mutableStateOf(false) }
+    val clipboardManager: ClipboardManager = LocalClipboardManager.current
 
     Scaffold(
         topBar = {
@@ -81,11 +88,13 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
                         .weight(1f)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clickable { payViaStkPush = true }
                     ) {
                         RadioButton(
-                            selected = true,
-                            onClick = { }
+                            selected = payViaStkPush,
+                            onClick = { payViaStkPush = true }
                         )
                         Text("STK Push")
                     }
@@ -95,38 +104,82 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
                         .weight(1f)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clickable { payViaStkPush = false }
                     ) {
                         RadioButton(
-                            selected = false,
-                            onClick = { }
+                            selected = !payViaStkPush,
+                            onClick = { payViaStkPush = false }
                         )
                         Text("Follow Instructions")
                     }
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = amount.toString(),
-                readOnly = true,
-                onValueChange = { amount = it.toInt() },
-                label = { Text("Amount") }
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
-                value = mpesaNumber,
-                onValueChange = { },
-                label = { Text("M-Pesa Number") }
-            )
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = {
-                    showConfirmationDialog = true
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Pay KES $amount")
+            if (payViaStkPush) {
+                OutlinedTextField(
+                    value = amount.toString(),
+                    readOnly = true,
+                    onValueChange = { amount = it.toInt() },
+                    label = { Text("Amount") }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                OutlinedTextField(
+                    value = mpesaNumber,
+                    onValueChange = { },
+                    label = { Text("M-Pesa Number") }
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+                Button(
+                    onClick = {
+                        showConfirmationDialog = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Pay KES $amount")
+                }
+            }
+            if (!payViaStkPush) {
+                Column {
+                    Text("Follow the instructions below to complete payment:")
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("1. Go to M-Pesa")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("2. Select Lipa na M-Pesa")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("3. Select Buy Goods and Services")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(text = buildAnnotatedString {
+                            append("4. Enter Till Number ")
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append("123456")
+                            }
+                        })
+                        IconButton(onClick = {
+                            clipboardManager.setText(AnnotatedString("123456"))
+                        }) {
+                            Icon(
+                                imageVector = Icons.Default.ContentCopy,
+                                contentDescription = "Copy Till Number"
+                            )
+                        }
+                    }
+                    Text(text = buildAnnotatedString {
+                        append("5. Enter amount ")
+                        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                            append("KES $amount")
+                        }
+                    })
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("6. Enter your M-Pesa PIN")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("7. Confirm the transaction")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("8. You will receive a confirmation SMS")
+                }
             }
         }
     }
@@ -198,10 +251,9 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
             }
         }
     }
-
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 private fun MakePaymentScreenPreview() {
     MakePaymentScreen(onBack = {})
