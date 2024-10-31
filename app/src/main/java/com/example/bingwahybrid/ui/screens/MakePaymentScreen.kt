@@ -53,12 +53,12 @@ import com.example.bingwahybrid.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
+fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
 
     var amount by remember { mutableIntStateOf(1) }
     val mpesaNumber by remember { mutableStateOf("011662464") }
     var showConfirmationDialog by remember { mutableStateOf(false) }
-    var payViaStkPush by remember { mutableStateOf(false) }
+    var payViaStkPush by remember { mutableStateOf(true) }
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
 
     Scaffold(
@@ -66,7 +66,7 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
             TopAppBar(
                 title = { Text("Make Payment") },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -256,5 +256,5 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun MakePaymentScreenPreview() {
-    MakePaymentScreen(onBack = {})
+    MakePaymentScreen(onBackClick = {})
 }

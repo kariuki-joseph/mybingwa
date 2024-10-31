@@ -3,13 +3,14 @@ package com.example.bingwahybrid.ui.components
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.utils.DrawerItem
+import com.example.bingwahybrid.ui.navigation.DrawerItem
+import com.example.bingwahybrid.ui.navigation.Route
 
 @Composable
 fun AppDrawer(
     items: List<DrawerItem>,
     navController: NavHostController,
-    closeDrawer: () -> Unit
+    closeDrawer: () -> Unit,
 ) {
     ModalDrawerSheet {
         items.forEach { item ->
@@ -27,20 +28,23 @@ fun AppDrawer(
 fun handleDrawerItemClick(
     drawerItem: DrawerItem,
     navController: NavHostController,
-    closeDrawer: () -> Unit
+    closeDrawer: () -> Unit,
 ) {
     when (drawerItem) {
         is DrawerItem.Home -> {
-            navController.navigate("home") // Navigate to Home Screen
+            navController.navigate(Route.Home.name)
         }
+
         is DrawerItem.Offers -> {
-            navController.navigate("offers") // Navigate to Offers Screen
+            navController.navigate(Route.Offers.name)
         }
+
         is DrawerItem.Settings -> {
-            navController.navigate("settings") // Navigate to Offers Screen
+            navController.navigate(Route.Settings.name)
         }
+
         is DrawerItem.Profile -> {
-            navController.navigate("home") // Navigate to Profile Screen
+            navController.navigate(Route.Profile.name)
         }
 
     }
