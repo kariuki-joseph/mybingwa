@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.filled.Subway
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -87,20 +88,19 @@ fun ProfileScreen(modifier: Modifier = Modifier, navController: NavHostControlle
                     textDecoration = TextDecoration.Underline
                 ),
                 modifier = Modifier
-                    .padding(4.dp)
                     .clickable {
                         navController?.navigate(Route.EditProfile.name)
-                    },
+                    }
+                    .padding(16.dp)
             )
             HorizontalDivider()
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             ProfileItem(
                 Icons.Outlined.Subscriptions,
                 "Subscription",
-                onClick = { NavigationManager.to(Route.MySubscription.name) })
-            Spacer(modifier = Modifier.height(24.dp))
+                onClick = { navController?.navigate(Route.MySubscription.name) }
+            )
             ProfileItem(Icons.Outlined.Link, "Site Link", onClick = {})
-            Spacer(modifier = Modifier.height(24.dp))
             ProfileItem(Icons.AutoMirrored.Outlined.Logout, "Logout", onClick = {})
         }
     }
@@ -109,19 +109,20 @@ fun ProfileScreen(modifier: Modifier = Modifier, navController: NavHostControlle
 @Composable
 fun ProfileItem(icon: ImageVector, title: String, onClick: () -> Unit) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(8.dp)
             .clickable { onClick() }
+            .padding(16.dp)
     ) {
         Icon(
             icon,
             contentDescription = title,
-            modifier = Modifier.size(24.dp)
         )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(title)
+        Text(
+            text = title,
+            modifier = Modifier
+                .padding(start = 16.dp)
+        )
     }
 }
 
