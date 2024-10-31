@@ -123,11 +123,7 @@ fun NavGraph(
             }
         }
         composable(Route.Profile.name) {
-            ProfileScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
+            ProfileScreen(navController = navController)
         }
         composable(Route.MySubscription.name) {
             MySubscriptionScreen(
