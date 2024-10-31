@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.ui.navigation.Route
+import com.example.bingwahybrid.utils.NavigationManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +82,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(2.dp))
             Row {
-                TextButton(onClick = { /*TODO*/ }) {
+                TextButton(onClick = { NavigationManager.to(Route.EditProfile.name) }) {
                     Text(
                         "Edit Profile", style = MaterialTheme.typography.bodyMedium.copy(
                             color = Color.Black,
@@ -92,9 +94,7 @@ fun ProfileScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
             }
             HorizontalDivider()
             Spacer(modifier = Modifier.height(12.dp))
-            ProfileItem(Icons.Outlined.SimCard, "Bingwa Sim Slot", onClick = {})
-            Spacer(modifier = Modifier.height(24.dp))
-            ProfileItem(Icons.Outlined.Subscriptions, "Subscription", onClick = {})
+            ProfileItem(Icons.Outlined.Subscriptions, "Subscription", onClick = { NavigationManager.to(Route.MySubscription.name) })
             Spacer(modifier = Modifier.height(24.dp))
             ProfileItem(Icons.Outlined.Link, "Site Link", onClick = {})
             Spacer(modifier = Modifier.height(24.dp))

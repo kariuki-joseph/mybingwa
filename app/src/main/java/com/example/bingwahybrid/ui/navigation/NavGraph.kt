@@ -9,10 +9,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.bingwahybrid.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.ui.screens.EditOfferScreen
+import com.example.bingwahybrid.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.ui.screens.HomeScreen
+import com.example.bingwahybrid.ui.screens.MakePaymentScreen
+import com.example.bingwahybrid.ui.screens.MySubscriptionScreen
 import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
+import com.example.bingwahybrid.ui.screens.ProfileScreen
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SettingsScreen
 import com.example.bingwahybrid.ui.screens.SetupPinScreen
@@ -24,13 +28,13 @@ import java.util.UUID
 @Composable
 fun NavGraph(
     navController: NavHostController,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     val prefsViewModel: PrefsViewModel = hiltViewModel()
     val startDestination = if (prefsViewModel.isOnboardingCompleted()) {
-        "home"
+        Route.Home.name
     } else {
-        "onboarding-screen-1"
+        Route.OnboardingScreen1.name
     }
 
     NavHost(
@@ -38,62 +42,62 @@ fun NavGraph(
         startDestination = startDestination,
         modifier = modifier
     ) {
-        composable("onboarding-screen-1") {
+        composable(Route.OnboardingScreen1.name) {
             OnBoardingScreen1(
                 onNext = {
-                    navController.navigate("onboarding-screen-2")
+                    navController.navigate(Route.OnboardingScreen2.name)
                 }
             )
         }
-        composable("onboarding-screen-2") {
+        composable(Route.OnboardingScreen2.name) {
             OnBoardingScreen2(
                 onNext = {
                     prefsViewModel.setOnboardingCompleted()
-                    navController.navigate("create-account")
+                    navController.navigate(Route.CreateAccount.name)
                 }
             )
         }
-        composable("create-account") {
+        composable(Route.CreateAccount.name) {
             RegisterScreen(
                 onRegister = {
-                    navController.navigate("setup-pin")
+                    navController.navigate(Route.SetupPin.name)
                 }
             )
         }
-        composable("setup-pin") {
+        composable(Route.SetupPin.name) {
             SetupPinScreen(
                 onPinSetup = {
-                    navController.navigate("setup-sim")
+                    navController.navigate(Route.SimSetup.name)
                 }
             )
         }
-        composable("setup-sim") {
+        composable(Route.SimSetup.name) {
             SimSetup(
                 onSimSetup = {
-                    navController.navigate("home")
+                    navController.navigate(Route.Home.name)
                 }
             )
         }
-        composable("home") {
+        composable(Route.Home.name) {
             HomeScreen(
                 modifier = Modifier,
                 navController = navController
             )
         }
-        composable("offers") {
+        composable(Route.Offers.name) {
             OffersScreen(
                 modifier = Modifier,
                 navController = navController
             )
         }
-        composable("offers/new") {
+        composable(Route.AddOffer.name) {
             AddOfferScreen(
                 onBackClick = {
                     navController.popBackStack()
                 }
             )
         }
-        composable("offers/edit/{offerId}") {
+        composable(Route.EditOffer.name) {
             val offerId = it.arguments?.getString("offerId")
             offerId?.let { id ->
                 EditOfferScreen(
@@ -104,13 +108,12 @@ fun NavGraph(
                 )
             }
         }
-        composable("settings"){
+        composable(Route.Settings.name) {
             SettingsScreen(
                 navController = navController
             )
         }
-
-        composable("transactions/{transactionId}") {
+        composable(Route.TransactionDetails.name) {
             val transactionId = it.arguments?.getString("transactionId")
             transactionId?.let { id ->
                 TransactionDetailsScreen(
@@ -118,6 +121,28 @@ fun NavGraph(
                     navController = navController
                 )
             }
+        }
+        composable(Route.Profile.name) {
+            ProfileScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Route.MySubscription.name) {
+            MySubscriptionScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+        composable(Route.PaymentScreen.name) {
+            MakePaymentScreen(
+                onBackClick = { navController.popBackStack() }
+            )
+        }
+        composable(Route.EditProfile.name) {
+            EditProfileScreen(
+                onBackClick = { navController.popBackStack() }
+            )
         }
     }
 }
