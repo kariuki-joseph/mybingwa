@@ -123,21 +123,14 @@ fun NavGraph(
             }
         }
         composable(Route.Profile.name) {
-            ProfileScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                }
-            )
+            ProfileScreen(navController = navController)
         }
         composable(Route.MySubscription.name) {
-            MySubscriptionScreen(
-                onBackClick = { navController.popBackStack() }
-            )
+            MySubscriptionScreen(navController = navController)
         }
-        composable(Route.PaymentScreen.name) {
-            MakePaymentScreen(
-                onBackClick = { navController.popBackStack() }
-            )
+        composable("${Route.PaymentScreen.name}/{amount}") {
+            val amount = it.arguments?.getString("amount")?.toInt() ?: 0
+            MakePaymentScreen(navController = navController, amount = amount)
         }
         composable(Route.EditProfile.name) {
             EditProfileScreen(

@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -8,24 +7,34 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.data.models.SubscriptionItem
+import com.example.bingwahybrid.data.models.Subscription
+import com.example.bingwahybrid.data.models.SubscriptionEntity
 import java.util.UUID
 
 @Composable
-fun SubscriptionItemComponent(subscription: SubscriptionItem, onClick: (SubscriptionItem) -> Unit, isActive: Boolean = false) {
-    Card(modifier = Modifier
-        .fillMaxWidth()
-        .clickable { onClick(subscription) }
-        .background(
-            if (isActive) MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.1f)
-            else MaterialTheme.colorScheme.surface
+fun SubscriptionItemComponent(
+    subscription: Subscription,
+    onClick: (Subscription) -> Unit,
+    isActive: Boolean = false,
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val lighterPrimaryColor = primaryColor.copy(alpha = 0.5f)
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick(subscription) },
+        colors = CardDefaults.cardColors(
+            containerColor = if (isActive) lighterPrimaryColor else MaterialTheme.colorScheme.surfaceVariant // Use surfaceVariant for contrast
         )
+
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(subscription.name, style = MaterialTheme.typography.titleMedium)
@@ -34,7 +43,9 @@ fun SubscriptionItemComponent(subscription: SubscriptionItem, onClick: (Subscrip
             Spacer(modifier = Modifier.height(8.dp))
             Text(subscription.description, style = MaterialTheme.typography.bodySmall)
         }
+
     }
+
 
 }
 
@@ -42,7 +53,7 @@ fun SubscriptionItemComponent(subscription: SubscriptionItem, onClick: (Subscrip
 @Composable
 private fun SubscriptionItemComponentPreview() {
     SubscriptionItemComponent(
-        subscription = SubscriptionItem(
+        subscription = SubscriptionEntity(
             id = UUID.randomUUID(),
             name = "Weekly Plan",
             price = 1000,

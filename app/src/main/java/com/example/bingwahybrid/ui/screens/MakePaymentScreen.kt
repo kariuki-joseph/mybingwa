@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,8 +33,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -46,27 +49,54 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.ui.components.PaymentSuccessDialog
+import com.example.bingwahybrid.ui.components.ValidatedTextField
+import com.example.bingwahybrid.ui.navigation.Route
+import com.example.bingwahybrid.ui.viewmodel.MakePaymentViewModel
+import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
-
-    var amount by remember { mutableIntStateOf(1) }
-    val mpesaNumber by remember { mutableStateOf("011662464") }
-    var showConfirmationDialog by remember { mutableStateOf(false) }
-    var payViaStkPush by remember { mutableStateOf(true) }
+fun MakePaymentScreen(
+    modifier: Modifier = Modifier,
+    navController: NavHostController? = null,
+    viewModel: MakePaymentViewModel = hiltViewModel(),
+    amount: Int,
+) {
+    val mpesaNumber by viewModel.mpesaNumber.collectAsState()
+    val showConfirmationDialog by viewModel.showConfirmationDialog.collectAsState()
+    val showStkSuccessDialog by viewModel.showStkSuccessDialog.collectAsState()
+    val payViaStkPush by viewModel.payViaStkPush.collectAsState()
     val clipboardManager: ClipboardManager = LocalClipboardManager.current
+    var isCopied by remember { mutableStateOf(false) }
+    val tillNumber = "123456"
+    val isLoading by viewModel.isLoading.collectAsState()
+    val mpesaTextFieldError by viewModel.mpesaTextFieldError.collectAsState()
+    val mpesaTextFieldErrorMessage by viewModel.mpesaTextFieldErrorMessage.collectAsState()
+
+    LaunchedEffect(amount) {
+        viewModel.setAmount(amount)
+    }
+    if (isCopied) {
+        LaunchedEffect(Unit) {
+            delay(1500)
+            isCopied = false
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Make Payment") },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = { navController?.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -82,7 +112,9 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
             Text("Pay with M-Pesa", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row {
+            Row(
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -90,11 +122,11 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clickable { payViaStkPush = true }
+                            .clickable { viewModel.onPayViaStkPushChanged(true) }
                     ) {
                         RadioButton(
                             selected = payViaStkPush,
-                            onClick = { payViaStkPush = true }
+                            onClick = { viewModel.onPayViaStkPushChanged(true) }
                         )
                         Text("STK Push")
                     }
@@ -106,11 +138,11 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clickable { payViaStkPush = false }
+                            .clickable { viewModel.onPayViaStkPushChanged(false) }
                     ) {
                         RadioButton(
                             selected = !payViaStkPush,
-                            onClick = { payViaStkPush = false }
+                            onClick = { viewModel.onPayViaStkPushChanged(false) }
                         )
                         Text("Follow Instructions")
                     }
@@ -122,20 +154,26 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                 OutlinedTextField(
                     value = amount.toString(),
                     readOnly = true,
-                    onValueChange = { amount = it.toInt() },
-                    label = { Text("Amount") }
+                    onValueChange = { },
+                    label = { Text("Amount") },
+                    modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                OutlinedTextField(
+                ValidatedTextField(
                     value = mpesaNumber,
-                    onValueChange = { },
-                    label = { Text("M-Pesa Number") }
+                    onValueChange = { viewModel.onMpesaNumberChanged(it) },
+                    label = "M-Pesa Number",
+                    isError = mpesaTextFieldError,
+                    errorMessage = mpesaTextFieldErrorMessage,
+                    keyboardType = KeyboardType.Phone,
+                    modifier = Modifier.fillMaxWidth()
                 )
-
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
                     onClick = {
-                        showConfirmationDialog = true
+                        if (viewModel.verifyInputs()) {
+                            viewModel.onShowConfirmationDialogChanged(true)
+                        }
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -155,14 +193,15 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                         Text(text = buildAnnotatedString {
                             append("4. Enter Till Number ")
                             withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("123456")
+                                append(tillNumber)
                             }
                         })
                         IconButton(onClick = {
-                            clipboardManager.setText(AnnotatedString("123456"))
+                            clipboardManager.setText(AnnotatedString(tillNumber))
+                            isCopied = true
                         }) {
                             Icon(
-                                imageVector = Icons.Default.ContentCopy,
+                                imageVector = if (isCopied) Icons.Filled.Check else Icons.Filled.ContentCopy,
                                 contentDescription = "Copy Till Number"
                             )
                         }
@@ -186,7 +225,7 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
 
     if (showConfirmationDialog) {
         BasicAlertDialog(
-            onDismissRequest = { showConfirmationDialog = false },
+            onDismissRequest = { viewModel.onShowConfirmationDialogChanged(false) },
         ) {
             Surface(
                 modifier = Modifier
@@ -198,8 +237,6 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                 Column(
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    Text("Confirm Payment", style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.fillMaxWidth()
@@ -231,7 +268,7 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                     Row {
                         TextButton(
                             onClick = {
-                                showConfirmationDialog = false
+                                viewModel.onShowConfirmationDialogChanged(false)
                             },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -240,21 +277,34 @@ fun MakePaymentScreen(modifier: Modifier = Modifier, onBackClick: () -> Unit) {
                         Spacer(modifier = Modifier.width(16.dp))
                         Button(
                             onClick = {
-                                showConfirmationDialog = false
+                                viewModel.sendStkPush()
                             },
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("Pay")
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text("Pay")
+                            }
                         }
                     }
                 }
             }
         }
     }
+
+    if (showStkSuccessDialog) {
+        PaymentSuccessDialog(onDismiss = {}, onFinishClick = {
+            viewModel.onShowStkStatusDialogChanged(false)
+            navController?.popBackStack(Route.Home.name, false)
+        })
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MakePaymentScreenPreview() {
-    MakePaymentScreen(onBackClick = {})
+    MakePaymentScreen(amount = 1)
 }

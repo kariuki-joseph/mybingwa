@@ -1,7 +1,11 @@
 package com.example.bingwahybrid.ui.components
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.ui.navigation.DrawerItem
 import com.example.bingwahybrid.ui.navigation.Route
@@ -12,7 +16,10 @@ fun AppDrawer(
     navController: NavHostController,
     closeDrawer: () -> Unit,
 ) {
-    ModalDrawerSheet {
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    ModalDrawerSheet(
+        modifier = Modifier.width(screenWidth/1.5f),
+    ) {
         items.forEach { item ->
             NavigationDrawerItem(
                 label = item.title,

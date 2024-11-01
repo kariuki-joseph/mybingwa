@@ -7,6 +7,7 @@ import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
 import com.example.bingwahybrid.data.dao.PrefsDao
+import com.example.bingwahybrid.data.dao.SubscriptionDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.repository.CustomerRepository
@@ -15,6 +16,8 @@ import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.PrefsRepository
 import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
+import com.example.bingwahybrid.data.repository.SubscriptionRepository
+import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.services.DefaultCustomerService
@@ -74,6 +77,11 @@ object AppModule {
         return db.prefDao()
     }
 
+    @Provides
+    fun provideSubscriptionDao(db: AppDatabase): SubscriptionDao {
+        return db.subscriptionDao()
+    }
+
     // Repositories
     @Provides
     @Singleton
@@ -97,6 +105,12 @@ object AppModule {
     @Singleton
     fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager): PrefsRepository {
         return PrefsRepositoryImpl(sharedPrefsManager)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubscriptionRepository(subscriptionDao: SubscriptionDao): SubscriptionRepository {
+        return SubscriptionRepositoryImpl(subscriptionDao)
     }
 
 
