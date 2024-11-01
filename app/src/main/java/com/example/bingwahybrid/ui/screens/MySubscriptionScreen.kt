@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
@@ -17,48 +16,29 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.data.models.SubscriptionItem
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
 import com.example.bingwahybrid.ui.components.SubscriptionItemComponent
 import com.example.bingwahybrid.ui.navigation.Route
-import com.example.bingwahybrid.utils.NavigationManager
-import java.util.UUID
+import com.example.bingwahybrid.ui.viewmodel.SubscriptionsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MySubscriptionScreen(
     modifier: Modifier = Modifier,
-    onBackClick: () -> Unit,
+    navController: NavHostController? = null,
+    viewModel: SubscriptionsViewModel = hiltViewModel(),
 ) {
-    val subscriptions: List<SubscriptionItem> = listOf(
-        SubscriptionItem(
-            id = UUID.randomUUID(),
-            name = "Daily Plan",
-            description = "",
-            price = 100
-        ),
-        SubscriptionItem(
-            id = UUID.randomUUID(),
-            name = "Weekly Plan",
-            description = "Save KES 300/-",
-            price = 200
-        ),
-        SubscriptionItem(
-            id = UUID.randomUUID(),
-            name = "Monthly Plan",
-            description = "Save KES 900/-",
-            price = 300
-        )
-    )
-
-    val hasPlan by remember { mutableStateOf(false) }
-    val activePlan = subscriptions.first()
-    val otherPlans = subscriptions.drop(1)
+    val subscriptions by viewModel.plans.collectAsState()
+    val activePlan by viewModel.activePlan.collectAsState()
+    val hasPlan = activePlan != null
+    val otherPlans = subscriptions.filter { it.id != activePlan?.id }
+    val chosenPlan by viewModel.chosenPlan.collectAsState()
 
     Scaffold(
         topBar = {
@@ -69,7 +49,7 @@ fun MySubscriptionScreen(
                     )
                 },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = { navController?.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -88,11 +68,14 @@ fun MySubscriptionScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            SubscriptionItemComponent(
-                subscription = activePlan,
-                onClick = {},
-                isActive = true
-            )
+            activePlan?.let {
+                SubscriptionItemComponent(
+                    subscription = it,
+                    onClick = {},
+                    isActive = true
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
             if (hasPlan) {
                 Text(
@@ -105,7 +88,8 @@ fun MySubscriptionScreen(
             otherPlans.forEach { subscription ->
                 SubscriptionItemComponent(
                     subscription = subscription,
-                    onClick = {}
+                    onClick = { viewModel.setChosenPlan(subscription) },
+                    isActive = chosenPlan?.id == subscription.id
                 )
                 Spacer(modifier = Modifier.height(16.dp))
             }
@@ -113,7 +97,9 @@ fun MySubscriptionScreen(
             Spacer(modifier = Modifier.height(24.dp))
             Button(
                 onClick = {
-                    NavigationManager.to(Route.PaymentScreen.name)
+                    chosenPlan?.let {
+                        navController?.navigate("${Route.PaymentScreen.name}/${it.price}")
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -128,5 +114,5 @@ fun MySubscriptionScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MySubscriptionScreenPreview() {
-    MySubscriptionScreen(onBackClick = {})
+    MySubscriptionScreen()
 }

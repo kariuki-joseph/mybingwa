@@ -1,0 +1,68 @@
+package com.example.bingwahybrid.data.repository
+
+import com.example.bingwahybrid.data.dao.SubscriptionDao
+import com.example.bingwahybrid.data.models.Subscription
+import com.example.bingwahybrid.data.models.SubscriptionEntity
+import java.util.UUID
+
+class SubscriptionRepositoryImpl(
+    private val subscriptionDao: SubscriptionDao,
+) : SubscriptionRepository {
+    override suspend fun getSubscriptionPlans(): List<Subscription> {
+        val subscriptions = subscriptionDao.getAllSubscriptions()
+        if (subscriptions.isEmpty() || subscriptions.size < 3) {
+            fakeSubscriptionPlans().forEach {
+                subscriptionDao.insert(it)
+            }
+        }
+        return subscriptionDao.getAllSubscriptions()
+    }
+
+    override suspend fun getActiveSubscriptionPlan(): Subscription? {
+        return subscriptionDao.getActiveSubscription()
+    }
+
+    override suspend fun setSubscriptionPlan(subscriptionPlan: Subscription) {
+        subscriptionDao.getActiveSubscription()?.let {
+            subscriptionDao.updateSubscriptionStatus(it.id, false)
+        }
+        subscriptionDao.getSubscriptionById(subscriptionPlan.id)?.let {
+            subscriptionDao.updateSubscriptionStatus(subscriptionPlan.id, subscriptionPlan.isSubscribed)
+        }
+    }
+
+    override suspend fun updateSubscriptionExpiryTime(expiryTime: Long) {
+        subscriptionDao.getActiveSubscription()?.let {
+            subscriptionDao.updateSubscriptionExpiryTime(it.id, expiryTime)
+        }
+    }
+
+    private fun fakeSubscriptionPlans(): List<SubscriptionEntity> {
+        return listOf(
+            SubscriptionEntity(
+                id = UUID.randomUUID(),
+                name = "Daily Plan",
+                price = 100,
+                description = "",
+                isSubscribed = false,
+                expiryTime = null
+            ),
+            SubscriptionEntity(
+                id = UUID.randomUUID(),
+                name = "Weekly Plan",
+                price = 200,
+                description = "Save KES 20 /-",
+                isSubscribed = false,
+                expiryTime = null
+            ),
+            SubscriptionEntity(
+                id = UUID.randomUUID(),
+                name = "Monthly Plan",
+                price = 300,
+                description = "Save KES 50 /-",
+                isSubscribed = false,
+                expiryTime = null
+            )
+        )
+    }
+}

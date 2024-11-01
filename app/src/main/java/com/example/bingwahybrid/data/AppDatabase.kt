@@ -7,12 +7,23 @@ import androidx.room.RoomDatabase
 import com.example.bingwahybrid.data.dao.*
 import com.example.bingwahybrid.data.models.*
 
-@Database(entities = [CustomerEntity::class, OfferEntity::class, TransactionEntity::class, PrefEntity::class], version = 1, exportSchema = false)
+@Database(
+    entities = [
+        CustomerEntity::class,
+        OfferEntity::class,
+        TransactionEntity::class,
+        PrefEntity::class,
+        SubscriptionEntity::class
+    ],
+    version = 1,
+    exportSchema = false
+)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun customerDao(): CustomerDao
     abstract fun offerDao(): OfferDao
     abstract fun transactionDao(): TransactionDao
     abstract fun prefDao(): PrefsDao
+    abstract fun subscriptionDao(): SubscriptionDao
 
     companion object {
         @Volatile
@@ -23,7 +34,7 @@ abstract class AppDatabase : RoomDatabase() {
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     AppDatabase::class.java,
-                    "bingwa_hybrid_database"
+                    "app_database"
                 ).build()
                 INSTANCE = instance
                 instance
