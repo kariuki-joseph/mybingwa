@@ -6,4 +6,7 @@ object Constants {
     const val KEY_USSD_SUCCESS = "success"
     const val KEY_USSD_RESPONSE = "ussd_response"
     const val KEY_TRANSACTION_ID = "transaction_id"
+
+    // Preference Keys
+
 }

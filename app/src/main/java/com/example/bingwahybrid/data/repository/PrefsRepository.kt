@@ -1,16 +1,32 @@
 package com.example.bingwahybrid.data.repository
 
+import java.util.UUID
+
 interface PrefsRepository {
 
-    fun setOnBoardingCompleted()
+    suspend fun setOnBoardingCompleted()
 
-    fun isOnBoardingCompleted(): Boolean
+    suspend fun isOnBoardingCompleted(): Boolean
 
-    fun setUssdSimSlot(slot: Int)
+    suspend fun setUssdSimSlot(slot: Int)
 
-    fun getUssdSimSlot(): Int
+    suspend fun getUssdSimSlot(): Int
 
-    fun addPaymentsSimSlot(slot: Int)
+    suspend fun addPaymentsSimSlot(slot: Int)
 
-    fun getPaymentsSimSlots(): List<Int>
+    suspend fun getPaymentsSimSlots(): List<Int>
+
+    suspend fun setAppActive(isActive: Boolean)
+
+    fun isAppActive(): Boolean
+
+    suspend fun getAgentId(): UUID?
+
+    suspend fun savePin(pin: String)
+
+    suspend fun getPin(): String?
+
+    suspend fun  getAirtimeBalance()
+
+    suspend fun isAccountSuspended(): Boolean
 }

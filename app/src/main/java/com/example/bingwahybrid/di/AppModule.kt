@@ -4,12 +4,15 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.example.bingwahybrid.data.AppDatabase
+import com.example.bingwahybrid.data.dao.AgentDao
 import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
 import com.example.bingwahybrid.data.dao.PrefsDao
 import com.example.bingwahybrid.data.dao.SubscriptionDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.preferences.SharedPrefsManager
+import com.example.bingwahybrid.data.repository.AccountRepository
+import com.example.bingwahybrid.data.repository.AuthRepository
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepository
@@ -82,6 +85,17 @@ object AppModule {
         return db.subscriptionDao()
     }
 
+    @Provides
+    fun provideAgentDao(db: AppDatabase): AgentDao {
+        return db.agentDao()
+    }
+
+    @Provides
+    fun provideAccountDao(db: AppDatabase): AccountDao {
+        return db.accountDao()
+    }
+
+
     // Repositories
     @Provides
     @Singleton
@@ -113,6 +127,18 @@ object AppModule {
         return SubscriptionRepositoryImpl(subscriptionDao)
     }
 
+//    @Provides
+//    @Singleton
+//    fun provideAuthRepository(): AuthRepository {
+//        return DefaultAuthRepository()
+//    }
+//
+//    @Provides
+//    @Singleton
+//    fun provideAccountRepository(agentDao: AgentDao): AccountRepository {
+//        return DefaultAgentRepository(agentDao)
+//    }
+
 
     // USSD Interface
     @Provides
@@ -120,9 +146,6 @@ object AppModule {
     fun provideUssdInterface(
         @ApplicationContext context: Context,
         prefsRepository: PrefsRepository,
-        transactionRepository: TransactionRepository,
-        offerRepository: OfferRepository,
-        customerRepository: CustomerRepository,
     ): UssdInterface {
         return UssdProcessor(
             context,

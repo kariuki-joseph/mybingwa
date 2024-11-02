@@ -42,4 +42,12 @@ class PrefsRepositoryImpl @Inject constructor(
             slotsString.split(",").map { it.toInt() }
         }
     }
+
+    override fun setAppActive(isActive: Boolean) {
+        sharedPrefsManager.set(PrefKey.APP_ACTIVE.name, isActive)
+    }
+
+    override fun isAppActive(): Boolean {
+        return sharedPrefsManager.get(PrefKey.APP_ACTIVE.name, false)
+    }
 }

@@ -19,7 +19,7 @@ import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.ProfileScreen
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SettingsScreen
-import com.example.bingwahybrid.ui.screens.SetupPinScreen
+import com.example.bingwahybrid.ui.screens.PinSetup
 import com.example.bingwahybrid.ui.screens.SimSetup
 import com.example.bingwahybrid.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
@@ -58,14 +58,10 @@ fun NavGraph(
             )
         }
         composable(Route.CreateAccount.name) {
-            RegisterScreen(
-                onRegister = {
-                    navController.navigate(Route.SetupPin.name)
-                }
-            )
+            RegisterScreen(navController = navController)
         }
-        composable(Route.SetupPin.name) {
-            SetupPinScreen(
+        composable(Route.PinSetup.name) {
+            PinSetup(
                 onPinSetup = {
                     navController.navigate(Route.SimSetup.name)
                 }
