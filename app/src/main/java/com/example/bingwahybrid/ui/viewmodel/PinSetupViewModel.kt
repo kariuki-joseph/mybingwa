@@ -12,15 +12,22 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 
+
 @HiltViewModel
 class PinSetupViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
 ) : ViewModel() {
+
+    private val pinDelay = 500L
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
     private val _isConfirming = MutableStateFlow(false)
     val isConfirming: StateFlow<Boolean> = _isConfirming
+
+    private val _isPinError = MutableStateFlow(false)
+    val isPinError: StateFlow<Boolean> = _isPinError
 
     private val _pinSetupSuccess = MutableStateFlow(false)
     val pinSetupSuccess: StateFlow<Boolean> = _pinSetupSuccess
@@ -47,7 +54,11 @@ class PinSetupViewModel @Inject constructor(
     }
 
     fun onDeletePin() {
-        _pin.value = _pin.value.dropLast(1)
+        if (!isConfirming.value) {
+            _pin.value = _pin.value.dropLast(1)
+            return
+        }
+        _confirmPin.value = _confirmPin.value.dropLast(1)
     }
 
     fun onNumberClick(number: String) {
@@ -56,7 +67,10 @@ class PinSetupViewModel @Inject constructor(
                 _pin.value += number
             }
             if (_pin.value.length == 4) {
-                _isConfirming.value = true
+                viewModelScope.launch {
+                    delay(pinDelay)
+                    _isConfirming.value = true
+                }
                 return
             }
             return
@@ -69,9 +83,13 @@ class PinSetupViewModel @Inject constructor(
 
         if (_confirmPin.value.length == 4) {
             if (_pin.value != _confirmPin.value) {
-                _snackbarMessage.value = "PINs do not match. Please try again."
-                clearPin()
-                _isConfirming.value = false
+                _isPinError.value = true
+                viewModelScope.launch {
+                    delay(pinDelay+2000)
+                    clearPin()
+                    _isConfirming.value = false
+                    _isPinError.value = false
+                }
                 return
             }
             viewModelScope.launch(Dispatchers.IO) {
@@ -86,6 +104,13 @@ class PinSetupViewModel @Inject constructor(
 
         if (agentId == null) {
             _snackbarMessage.value = "Seems like you don't have an account. Please register first"
+            viewModelScope.launch {
+                delay(3000)
+                clearPin()
+                _pinSetupSuccess.value = false
+                _isConfirming.value = false
+            }
+
             return
         }
 

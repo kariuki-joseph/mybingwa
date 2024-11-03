@@ -36,6 +36,7 @@ fun PinSetup(
     val pin by viewModel.pin.collectAsState()
     val confirmPin by viewModel.confirmPin.collectAsState()
     val isConfirming by viewModel.isConfirming.collectAsState()
+    val isPinError by viewModel.isPinError.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val pinSetupSuccess by viewModel.pinSetupSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
@@ -68,7 +69,11 @@ fun PinSetup(
                     modifier = Modifier.fillMaxSize()
                 ) {
                     Text(
-                        text = if (isConfirming) "Confirm your PIN" else "Setup your PIN",
+                        text = when {
+                            isPinError -> "PIN Mismatch!"
+                            isConfirming -> "Confirm your PIN"
+                            else -> "Setup your PIN"
+                        },
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.SemiBold,
                         ),
@@ -76,11 +81,14 @@ fun PinSetup(
                     )
                     PinRow(
                         pin = if (isConfirming) confirmPin else pin,
-                        isLoading = isLoading
+                        isLoading = isLoading,
+                        hasError = isPinError,
                     )
                     Keypad(
                         onNumberClick = { number -> viewModel.onNumberClick(number) },
-                        onDeleteClick = { viewModel.onDeletePin() }
+                        onDeleteClick = { viewModel.onDeletePin() },
+                        onFingerprintClick = {},
+                        pin = if (isConfirming) confirmPin else pin,
                     )
                 }
             }
