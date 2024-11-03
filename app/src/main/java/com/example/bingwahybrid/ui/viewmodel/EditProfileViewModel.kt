@@ -2,6 +2,7 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.models.Agent
 import com.example.bingwahybrid.data.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,7 @@ import javax.inject.Inject
 class EditProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
+    private val agent: StateFlow<Agent?> = authRepository.agent
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -21,13 +23,13 @@ class EditProfileViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    private val _fullName = MutableStateFlow("")
+    private val _fullName = MutableStateFlow(agent.value?.fullName ?: "")
     val fullName: StateFlow<String> = _fullName
 
-    private val _phoneNumber = MutableStateFlow("")
+    private val _phoneNumber = MutableStateFlow(agent.value?.phoneNumber ?: "")
     val phoneNumber: StateFlow<String> = _phoneNumber
 
-    private val _email = MutableStateFlow("")
+    private val _email = MutableStateFlow(agent.value?.email ?: "")
     val email: StateFlow<String> = _email
 
     private val _pin = MutableStateFlow("")
@@ -85,11 +87,7 @@ class EditProfileViewModel @Inject constructor(
     private fun loadProfileInfo() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val agent = authRepository.getAgent()
-                _fullName.value = agent.fullName
-                _phoneNumber.value = agent.phoneNumber
-                _email.value = agent.email
-                _pin.value = agent.pin
+               authRepository.fetchAgent()
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
             }

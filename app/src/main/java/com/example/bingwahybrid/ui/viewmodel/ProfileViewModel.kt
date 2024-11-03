@@ -6,7 +6,6 @@ import com.example.bingwahybrid.data.models.Agent
 import com.example.bingwahybrid.data.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -16,8 +15,7 @@ class ProfileViewModel @Inject constructor(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    private val _agent = MutableStateFlow<Agent?>(null)
-    val agent: StateFlow<Agent?> = _agent
+    val agent: StateFlow<Agent?> = authRepository.agent
 
     init {
         getAgent()
@@ -25,7 +23,7 @@ class ProfileViewModel @Inject constructor(
 
     private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
-            _agent.value = authRepository.getAgent()
+            authRepository.fetchAgent()
         }
     }
 }
