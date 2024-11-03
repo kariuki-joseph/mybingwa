@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.ui.navigation
 
 sealed class Route(val name: String, val title: String) {
+    data object SplashScreen : Route("splash-screen", "Splash Screen")
     data object OnboardingScreen1 : Route("onboarding-screen-1", "Onboarding Screen")
     data object OnboardingScreen2 : Route("onboarding-screen-2", "Onboarding Screen 2")
     data object CreateAccount : Route("create-account", "Create Account")
