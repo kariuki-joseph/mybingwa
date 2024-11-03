@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.repository
 
+import android.util.Log
 import com.example.bingwahybrid.data.dao.AgentDao
 import com.example.bingwahybrid.data.models.Agent
 import com.example.bingwahybrid.data.models.AgentEntity
@@ -84,5 +85,14 @@ class AuthRepositoryImpl(
 
         val updatedAgent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
         _agent.value = updatedAgent
+    }
+
+    override suspend fun sendOtp() {
+        Log.d("AuthRepositoryImpl", "OTP sent")
+    }
+
+    override suspend fun verifyOtp(otp: String) {
+        // Simulate OTP verification
+        if (otp != "123456") throw Exception("Invalid OTP")
     }
 }

@@ -19,4 +19,6 @@ interface AuthRepository {
     suspend fun isUserLoggedIn(): Boolean
     suspend fun logoutUser(): Boolean
     suspend fun updateProfile(fullName: String, phoneNumber: String, email: String, pin: String)
+    suspend fun sendOtp()
+    suspend fun verifyOtp(otp: String)
 }
