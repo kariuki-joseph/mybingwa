@@ -48,7 +48,7 @@ fun DrawerScaffoldScreen(
             Scaffold(
                 topBar = {
                     CustomTopAppBar(
-                        title = topBarTitle.ifEmpty { "Bingwa" },
+                        topBarTitle = topBarTitle,
                         onMenuClick = { scope.launch { drawerState.open() } }
                     )
                 },
