@@ -14,7 +14,6 @@ import com.example.bingwahybrid.data.models.*
         TransactionEntity::class,
         PrefEntity::class,
         SubscriptionEntity::class,
-        AccountEntity::class,
         AgentEntity::class
     ],
     version = 1,
@@ -26,7 +25,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun prefDao(): PrefsDao
     abstract fun subscriptionDao(): SubscriptionDao
-    abstract fun accountDao(): AccountDao
     abstract fun agentDao(): AgentDao
 
     companion object {
