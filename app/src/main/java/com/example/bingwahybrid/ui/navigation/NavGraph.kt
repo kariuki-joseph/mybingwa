@@ -2,6 +2,9 @@
 package com.example.bingwahybrid.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -31,7 +34,14 @@ fun NavGraph(
     modifier: Modifier = Modifier,
 ) {
     val prefsViewModel: PrefsViewModel = hiltViewModel()
-    val startDestination = if (prefsViewModel.isOnboardingCompleted()) {
+    LaunchedEffect(Unit) {
+        prefsViewModel.checkOnboardingStatus()
+    }
+
+    // Collect the onboarding completion status
+    val isOnboardingCompleted by prefsViewModel.isOnboardingCompleted.collectAsState()
+
+    val startDestination = if (isOnboardingCompleted) {
         Route.Home.name
     } else {
         Route.OnboardingScreen1.name
@@ -61,11 +71,7 @@ fun NavGraph(
             RegisterScreen(navController = navController)
         }
         composable(Route.PinSetup.name) {
-            PinSetup(
-                onPinSetup = {
-                    navController.navigate(Route.SimSetup.name)
-                }
-            )
+            PinSetup(navController = navController)
         }
         composable(Route.SimSetup.name) {
             SimSetup(
@@ -129,9 +135,7 @@ fun NavGraph(
             MakePaymentScreen(navController = navController, amount = amount)
         }
         composable(Route.EditProfile.name) {
-            EditProfileScreen(
-                onBackClick = { navController.popBackStack() }
-            )
+            EditProfileScreen(navController = navController)
         }
     }
 }
