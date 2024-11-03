@@ -28,7 +28,8 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun loginUser(email: String, pin: String) {
-        val agent = agentDao.getAgent(UUID.randomUUID()) ?: throw Exception("Agent not found")
+        val agentId = prefsRepository.getAgentId() ?: throw Exception("Agent ID missing. Make sure you have an account first")
+        val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
 
         if (agent.email != email) throw Exception("Invalid email")
         if (agent.pin != pin) throw Exception("Invalid pin")
@@ -61,7 +62,8 @@ class AuthRepositoryImpl(
         email: String,
         pin: String,
     ) {
-        val agent = agentDao.getAgent(UUID.randomUUID()) ?: throw Exception("Agent not found")
+        val agentId = prefsRepository.getAgentId() ?: throw Exception("Agent ID missing. Please login again")
+        val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
         agentDao.updateAgentFullName(agent.id, fullName)
         agentDao.updateAgentPhoneNumber(agent.id, phoneNumber)
         agentDao.updateAgentEmail(agent.id, email)
