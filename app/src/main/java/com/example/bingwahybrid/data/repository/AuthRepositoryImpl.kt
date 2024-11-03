@@ -41,7 +41,8 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun getAgent(): Agent {
-        val agent = agentDao.getAgent(UUID.randomUUID()) ?: throw Exception("Agent not found")
+        val agentId = prefsRepository.getAgentId() ?: throw Exception("Agent ID missing. Please login again")
+        val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
         return agent
     }
 
