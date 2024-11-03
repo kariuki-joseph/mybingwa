@@ -2,6 +2,9 @@
 package com.example.bingwahybrid.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -19,7 +22,7 @@ import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.ui.screens.ProfileScreen
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SettingsScreen
-import com.example.bingwahybrid.ui.screens.SetupPinScreen
+import com.example.bingwahybrid.ui.screens.PinSetup
 import com.example.bingwahybrid.ui.screens.SimSetup
 import com.example.bingwahybrid.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
@@ -31,7 +34,14 @@ fun NavGraph(
     modifier: Modifier = Modifier,
 ) {
     val prefsViewModel: PrefsViewModel = hiltViewModel()
-    val startDestination = if (prefsViewModel.isOnboardingCompleted()) {
+    LaunchedEffect(Unit) {
+        prefsViewModel.checkOnboardingStatus()
+    }
+
+    // Collect the onboarding completion status
+    val isOnboardingCompleted by prefsViewModel.isOnboardingCompleted.collectAsState()
+
+    val startDestination = if (isOnboardingCompleted) {
         Route.Home.name
     } else {
         Route.OnboardingScreen1.name
@@ -58,18 +68,10 @@ fun NavGraph(
             )
         }
         composable(Route.CreateAccount.name) {
-            RegisterScreen(
-                onRegister = {
-                    navController.navigate(Route.SetupPin.name)
-                }
-            )
+            RegisterScreen(navController = navController)
         }
-        composable(Route.SetupPin.name) {
-            SetupPinScreen(
-                onPinSetup = {
-                    navController.navigate(Route.SimSetup.name)
-                }
-            )
+        composable(Route.PinSetup.name) {
+            PinSetup(navController = navController)
         }
         composable(Route.SimSetup.name) {
             SimSetup(
@@ -133,9 +135,7 @@ fun NavGraph(
             MakePaymentScreen(navController = navController, amount = amount)
         }
         composable(Route.EditProfile.name) {
-            EditProfileScreen(
-                onBackClick = { navController.popBackStack() }
-            )
+            EditProfileScreen(navController = navController)
         }
     }
 }

@@ -24,15 +24,16 @@ fun HomeScreen(
     navController: NavHostController,
     modifier: Modifier = Modifier
         .padding(vertical = 8.dp, horizontal = 16.dp),
+    viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    val viewModel: HomeViewModel = hiltViewModel()
+    val transactions by viewModel.transactions.collectAsState()
+    val agentFirstName by viewModel.agentFirstName.collectAsState()
+    val greetings by viewModel.greetings.collectAsState()
 
     DrawerScaffoldScreen(
         navController = navController,
-        topBarTitle = "Good Morning, Tony"
+        topBarTitle = "$greetings, $agentFirstName",
     ) {
-        val transactions by viewModel.transactions.collectAsState()
-
         Column {
             Row(
                 modifier = modifier

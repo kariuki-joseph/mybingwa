@@ -52,14 +52,15 @@ fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewMod
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     CustomButton(
-                        text = "Next",
                         onClick = {
                             onNext()
                         },
                         modifier = Modifier
                             .width(200.dp)
                             .padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                    ){
+                        Text("Next")
+                    }
                 }
             }
         }

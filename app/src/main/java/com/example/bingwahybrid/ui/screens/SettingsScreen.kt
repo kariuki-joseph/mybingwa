@@ -157,12 +157,13 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.weight(1f))
             CustomButton(
-                text = "Update",
                 onClick = { viewModel.updateSimSettings() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+            ){
+                Text("Update",)
+            }
         }
     }
 }

@@ -32,7 +32,7 @@ class UssdProcessor @Inject constructor(
     private val prefsRepository: PrefsRepository,
 ) : UssdInterface {
 
-    override fun dialUssd(
+    override suspend fun dialUssd(
         ussdCode: String,
         receiverPhone: String,
         transactionId: UUID,
@@ -80,7 +80,7 @@ class UssdProcessor @Inject constructor(
         }
     }
 
-    override fun dialUssd(
+    override suspend fun dialUssd(
         ussdCode: String,
         receiverPhone: String,
         transactionId: UUID,
@@ -196,7 +196,7 @@ class UssdProcessor @Inject constructor(
         return formattedUssd
     }
 
-    private fun getSubscriptionId(): Int {
+    private suspend fun getSubscriptionId(): Int {
         // get subscriptionId for dialing ussd
         val simSlot = prefsRepository.getUssdSimSlot()
         val subscriptionId = getSubscriptionIdForSimSlot(simSlot)

@@ -2,10 +2,8 @@
 package com.example.bingwahybrid
 
 import android.app.Activity
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.provider.Telephony
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -22,7 +20,7 @@ import com.example.bingwahybrid.data.AppDatabase
 import com.example.bingwahybrid.services.SmsProcessor
 import com.example.bingwahybrid.ui.components.GlobalSnackbarHost
 import com.example.bingwahybrid.ui.navigation.NavGraph
-import com.example.compose.BingwaHybridTheme
+import com.example.bingwahybrid.ui.theme.BingwaHybridTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

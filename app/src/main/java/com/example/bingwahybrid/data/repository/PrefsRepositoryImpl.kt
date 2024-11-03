@@ -1,32 +1,36 @@
 package com.example.bingwahybrid.data.repository
 
+import com.example.bingwahybrid.data.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
 import com.example.bingwahybrid.data.preferences.SharedPrefsManager
+import com.example.bingwahybrid.utils.Constants
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class PrefsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
+    private val prefsDao: PrefsDao,
 ) : PrefsRepository {
 
-    override fun setOnBoardingCompleted() {
+    override suspend fun setOnBoardingCompleted() {
         sharedPrefsManager.set<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, true)
     }
 
-    override fun isOnBoardingCompleted(): Boolean {
+    override suspend fun isOnBoardingCompleted(): Boolean {
         return sharedPrefsManager.get<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, false)
     }
 
-    override fun setUssdSimSlot(slot: Int) {
+    override suspend fun setUssdSimSlot(slot: Int) {
         sharedPrefsManager.set<Int>(PrefKey.USSD_SIM_SLOT.name, slot)
     }
 
-    override fun getUssdSimSlot(): Int {
+    override suspend fun getUssdSimSlot(): Int {
         return sharedPrefsManager.get<Int>(PrefKey.USSD_SIM_SLOT.name, 1)
     }
 
-    override fun addPaymentsSimSlot(slot: Int) {
+    override suspend fun addPaymentsSimSlot(slot: Int) {
         val slots = getPaymentsSimSlots().toMutableList()
         if (!slots.contains(slot)) {
             slots.add(slot)
@@ -34,12 +38,53 @@ class PrefsRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun getPaymentsSimSlots(): List<Int> {
+    override suspend fun getPaymentsSimSlots(): List<Int> {
         val slotsString = sharedPrefsManager.get<String>(PrefKey.PAYMENTS_SIM_SLOTS.name, "")
         return if (slotsString.isEmpty()) {
             emptyList()
         } else {
             slotsString.split(",").map { it.toInt() }
         }
+    }
+
+    override suspend fun setAppActive(isActive: Boolean) {
+        sharedPrefsManager.set(PrefKey.APP_ACTIVE.name, isActive)
+    }
+
+    override fun isAppActive(): Boolean {
+        return sharedPrefsManager.get(PrefKey.APP_ACTIVE.name, false)
+    }
+
+    override suspend fun getAgentId(): UUID? {
+        val agentId = sharedPrefsManager.get(Constants.KEY_AGENT_ID, "")
+        if (agentId == "") return null
+        return UUID.fromString(agentId)
+    }
+
+    override suspend fun saveAgentId(agentId: UUID?) {
+        sharedPrefsManager.set(Constants.KEY_AGENT_ID, agentId?.toString() ?: "")
+    }
+
+    override suspend fun savePin(pin: String?) {
+        sharedPrefsManager.set(Constants.KEY_LOGIN_PIN, pin ?: "")
+    }
+
+    override suspend fun getPin(): String {
+        return sharedPrefsManager.get(Constants.KEY_LOGIN_PIN, "")
+    }
+
+    override suspend fun getAirtimeBalance(): Int {
+        val pref = prefsDao.getSetting(Constants.KEY_AIRTIME_BALANCE)
+        return pref?.value?.toInt() ?: 0
+    }
+
+    override suspend fun isAccountSuspended(): Boolean {
+        val pref = prefsDao.getSetting(Constants.SETTING_IS_ACCOUNT_SUSPENDED)
+        return pref?.value?.toBoolean() ?: false
+    }
+
+    override suspend fun isUserLoggedIn(): Boolean {
+        val isLoggedIn = sharedPrefsManager.get(Constants.SETTING_IS_USER_LOGGED_IN, false)
+        return isLoggedIn
     }
 }

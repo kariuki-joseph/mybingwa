@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.ui.components
 
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -9,27 +11,32 @@ import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun CustomButton(
-    text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    primary: Boolean = true
+    primary: Boolean = true,
+    content: @Composable () -> Unit,
 ) {
     if (primary) {
         Button(
             onClick = onClick,
             modifier = modifier,
-            enabled = enabled
+            enabled = enabled,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+
+            )
         ) {
-            Text(text = text)
+            content()
         }
     } else {
         OutlinedButton(
             onClick = onClick,
             modifier = modifier,
-            enabled = enabled
+            enabled = enabled,
         ) {
-            Text(text = text)
+            content()
         }
     }
 }
@@ -37,5 +44,7 @@ fun CustomButton(
 @Preview(showBackground = true)
 @Composable
 fun PreviewCustomButton() {
-    CustomButton(text = "Secondary Button", onClick = {}, primary = false)
+    CustomButton(onClick = {}, primary = false) {
+        Text("Custom Button")
+    }
 }

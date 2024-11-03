@@ -4,12 +4,15 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.example.bingwahybrid.data.AppDatabase
+import com.example.bingwahybrid.data.dao.AgentDao
 import com.example.bingwahybrid.data.dao.CustomerDao
 import com.example.bingwahybrid.data.dao.OfferDao
 import com.example.bingwahybrid.data.dao.PrefsDao
 import com.example.bingwahybrid.data.dao.SubscriptionDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.preferences.SharedPrefsManager
+import com.example.bingwahybrid.data.repository.AuthRepository
+import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepository
@@ -82,6 +85,12 @@ object AppModule {
         return db.subscriptionDao()
     }
 
+    @Provides
+    fun provideAgentDao(db: AppDatabase): AgentDao {
+        return db.agentDao()
+    }
+
+
     // Repositories
     @Provides
     @Singleton
@@ -103,14 +112,23 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager): PrefsRepository {
-        return PrefsRepositoryImpl(sharedPrefsManager)
+    fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager, prefsDao: PrefsDao): PrefsRepository {
+        return PrefsRepositoryImpl(sharedPrefsManager, prefsDao)
     }
 
     @Provides
     @Singleton
     fun provideSubscriptionRepository(subscriptionDao: SubscriptionDao): SubscriptionRepository {
         return SubscriptionRepositoryImpl(subscriptionDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAuthRepository(
+        agentDao: AgentDao,
+        prefsRepository: PrefsRepository
+    ): AuthRepository {
+        return AuthRepositoryImpl(agentDao, prefsRepository)
     }
 
 
@@ -120,9 +138,6 @@ object AppModule {
     fun provideUssdInterface(
         @ApplicationContext context: Context,
         prefsRepository: PrefsRepository,
-        transactionRepository: TransactionRepository,
-        offerRepository: OfferRepository,
-        customerRepository: CustomerRepository,
     ): UssdInterface {
         return UssdProcessor(
             context,

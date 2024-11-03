@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.repository.PrefsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -23,6 +24,9 @@ class PrefsViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
+    private val _isOnboardingCompleted = MutableStateFlow(false)
+    val isOnboardingCompleted: StateFlow<Boolean> get() = _isOnboardingCompleted
+
     init {
         viewModelScope.launch {
             _ussdSimSlot.value = prefsRepository.getUssdSimSlot()
@@ -40,16 +44,21 @@ class PrefsViewModel @Inject constructor(
         _paymentSimSlots.value = currentSlots
     }
 
-    fun isOnboardingCompleted(): Boolean {
-        return prefsRepository.isOnBoardingCompleted()
+    fun checkOnboardingStatus() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val result = prefsRepository.isOnBoardingCompleted()
+            _isOnboardingCompleted.value = result
+        }
     }
 
     fun setOnboardingCompleted() {
-        prefsRepository.setOnBoardingCompleted()
+        viewModelScope.launch(Dispatchers.IO) {
+            prefsRepository.setOnBoardingCompleted()
+        }
     }
 
     fun updateSimSettings() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             prefsRepository.setUssdSimSlot(_ussdSimSlot.value)
             _paymentSimSlots.value.forEach{slot ->
                 prefsRepository.addPaymentsSimSlot(slot)

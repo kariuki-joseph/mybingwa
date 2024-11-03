@@ -13,7 +13,8 @@ import com.example.bingwahybrid.data.models.*
         OfferEntity::class,
         TransactionEntity::class,
         PrefEntity::class,
-        SubscriptionEntity::class
+        SubscriptionEntity::class,
+        AgentEntity::class
     ],
     version = 1,
     exportSchema = false
@@ -24,6 +25,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun transactionDao(): TransactionDao
     abstract fun prefDao(): PrefsDao
     abstract fun subscriptionDao(): SubscriptionDao
+    abstract fun agentDao(): AgentDao
 
     companion object {
         @Volatile
