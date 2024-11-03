@@ -5,6 +5,7 @@ sealed class Route(val name: String, val title: String) {
     data object OnboardingScreen1 : Route("onboarding-screen-1", "Onboarding Screen")
     data object OnboardingScreen2 : Route("onboarding-screen-2", "Onboarding Screen 2")
     data object CreateAccount : Route("create-account", "Create Account")
+    data object OtpVerification : Route("otp-verification", "Otp Verification")
     data object PinSetup : Route("setup-pin", "Setup Pin")
     data object PinLogin: Route("pin-login", "Pin Login")
     data object SimSetup : Route("sim-setup", "Sim Setup")

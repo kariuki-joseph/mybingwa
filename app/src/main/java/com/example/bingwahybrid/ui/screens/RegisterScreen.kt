@@ -65,7 +65,7 @@ fun RegisterScreen(
 
     LaunchedEffect(registerSuccess) {
         if (registerSuccess) {
-            navController?.navigate(Route.PinSetup.name)
+            navController?.navigate(Route.OtpVerification.name)
         }
     }
 

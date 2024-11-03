@@ -10,4 +10,9 @@ interface ApiService {
     suspend fun sendStkPush(
         @Body stkRequest: StkRequest
     ): retrofit2.Response<StkResponse>
+
+    @POST("/verify")
+    suspend fun verifyOtp(
+        @Body otp: String
+    ): retrofit2.Response<Unit>
 }
