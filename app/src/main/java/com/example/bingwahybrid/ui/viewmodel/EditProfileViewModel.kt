@@ -62,7 +62,6 @@ class EditProfileViewModel @Inject constructor(
     }
 
     fun updateProfile() {
-        resetSnackbarMessage()
         if (!validateInputs()) return
 
         viewModelScope.launch(Dispatchers.IO) {
@@ -95,11 +94,6 @@ class EditProfileViewModel @Inject constructor(
                 _snackbarMessage.value = e.message
             }
         }
-    }
-
-
-    private fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
     }
 
     private fun validateInputs(): Boolean {
