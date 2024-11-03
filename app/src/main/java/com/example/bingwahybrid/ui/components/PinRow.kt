@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,8 +28,14 @@ fun PinRow(
     pin: String,
     modifier: Modifier = Modifier,
     isLoading: Boolean = false,
+    hasError: Boolean = false,
 ) {
+
     var animatedPin by remember { mutableStateOf("") }
+
+    LaunchedEffect(pin) {
+        animatedPin = pin
+    }
 
     LaunchedEffect(isLoading) {
         while (isLoading) {
@@ -41,20 +48,21 @@ fun PinRow(
     }
 
     Row(
-        horizontalArrangement = Arrangement.Center,
         modifier = modifier
     ) {
         for (i in 0 until 4) {
             val color by animateColorAsState(
-                targetValue = if (i < animatedPin.length) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
-                    alpha = 0.2f
-                ),
+                targetValue = when {
+                    hasError -> MaterialTheme.colorScheme.error
+                    i < animatedPin.length -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+                },
                 label = "PinRowColor"
             )
 
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(48.dp)
                     .padding(4.dp)
                     .background(
                         color = color,
