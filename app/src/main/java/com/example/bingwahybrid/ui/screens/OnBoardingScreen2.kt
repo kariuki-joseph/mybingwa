@@ -49,14 +49,15 @@ fun OnBoardingScreen2(modifier: Modifier = Modifier, onNext: () -> Unit) {
                     modifier = Modifier.fillMaxSize()
                 ) {
                     CustomButton(
-                        text = "Next",
                         onClick = {
                             onNext()
                         },
                         modifier = Modifier
                             .width(200.dp)
                             .padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                    ){
+                        Text( "Next")
+                    }
                 }
             }
         }

@@ -123,9 +123,10 @@ fun EditOfferScreen(
             CustomButton(
                 primary = true,
                 onClick = { viewModel.updateOffer() },
-                text = "Update",
                 modifier = Modifier.fillMaxWidth()
-            )
+            ){
+                Text("Update",)
+            }
         }
     }
 }

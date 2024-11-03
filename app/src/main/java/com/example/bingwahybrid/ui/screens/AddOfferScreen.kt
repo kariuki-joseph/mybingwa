@@ -84,9 +84,11 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
             CustomButton(
                 primary = true,
                 onClick = { viewModel.saveOffer() },
-                text = "Add Offer",
+
                 modifier = Modifier.fillMaxWidth()
-            )
+            ){
+                Text("Add Offer")
+            }
         }
     }
 

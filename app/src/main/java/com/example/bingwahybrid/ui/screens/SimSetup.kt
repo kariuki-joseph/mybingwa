@@ -122,7 +122,6 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
 
         Spacer(modifier = Modifier.height(32.dp))
         CustomButton(
-            text = "Finish",
             onClick = {
                 if (selectedPaymentSim1) viewModel.addPaymentsSimSlot(1)
                 if (selectedPaymentSim2) viewModel.addPaymentsSimSlot(2)
@@ -131,6 +130,8 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-        )
+        ){
+            Text("Finish")
+        }
     }
 }
