@@ -73,6 +73,8 @@ class RegisterViewModel @Inject constructor(
                 _isLoading.value = true
                 authRepository.registerUser(name, phone, email, pin)
                 _isLoading.value = false
+                _registerSuccess.value = true
+                _snackbarMessage.value = "Registration successful"
             } catch (e: Exception) {
                 _isLoading.value = false
                 _snackbarMessage.value = e.message
