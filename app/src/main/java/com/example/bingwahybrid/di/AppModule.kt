@@ -11,8 +11,8 @@ import com.example.bingwahybrid.data.dao.PrefsDao
 import com.example.bingwahybrid.data.dao.SubscriptionDao
 import com.example.bingwahybrid.data.dao.TransactionDao
 import com.example.bingwahybrid.data.preferences.SharedPrefsManager
-import com.example.bingwahybrid.data.repository.AccountRepository
 import com.example.bingwahybrid.data.repository.AuthRepository
+import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepository
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepository
@@ -90,11 +90,6 @@ object AppModule {
         return db.agentDao()
     }
 
-    @Provides
-    fun provideAccountDao(db: AppDatabase): AccountDao {
-        return db.accountDao()
-    }
-
 
     // Repositories
     @Provides
@@ -117,8 +112,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager): PrefsRepository {
-        return PrefsRepositoryImpl(sharedPrefsManager)
+    fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager, prefsDao: PrefsDao): PrefsRepository {
+        return PrefsRepositoryImpl(sharedPrefsManager, prefsDao)
     }
 
     @Provides
@@ -127,17 +122,14 @@ object AppModule {
         return SubscriptionRepositoryImpl(subscriptionDao)
     }
 
-//    @Provides
-//    @Singleton
-//    fun provideAuthRepository(): AuthRepository {
-//        return DefaultAuthRepository()
-//    }
-//
-//    @Provides
-//    @Singleton
-//    fun provideAccountRepository(agentDao: AgentDao): AccountRepository {
-//        return DefaultAgentRepository(agentDao)
-//    }
+    @Provides
+    @Singleton
+    fun provideAuthRepository(
+        agentDao: AgentDao,
+        prefsRepository: PrefsRepository
+    ): AuthRepository {
+        return AuthRepositoryImpl(agentDao, prefsRepository)
+    }
 
 
     // USSD Interface
