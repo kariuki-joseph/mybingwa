@@ -5,11 +5,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.ui.screens.EditProfileScreen
@@ -24,6 +28,7 @@ import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SettingsScreen
 import com.example.bingwahybrid.ui.screens.PinSetup
 import com.example.bingwahybrid.ui.screens.SimSetup
+import com.example.bingwahybrid.ui.screens.SplashScreen
 import com.example.bingwahybrid.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.ui.viewmodel.PrefsViewModel
 import java.util.UUID
@@ -34,17 +39,20 @@ fun NavGraph(
     modifier: Modifier = Modifier,
 ) {
     val prefsViewModel: PrefsViewModel = hiltViewModel()
+    val isNavigated = remember { mutableStateOf(false) }
+
     LaunchedEffect(Unit) {
         prefsViewModel.checkOnboardingStatus()
+        isNavigated.value = true
     }
 
     // Collect the onboarding completion status
     val isOnboardingCompleted by prefsViewModel.isOnboardingCompleted.collectAsState()
 
-    val startDestination = if (isOnboardingCompleted) {
-        Route.Home.name
+    val startDestination = if (isNavigated.value) {
+        if (isOnboardingCompleted) Route.Home.name else Route.OnboardingScreen1.name
     } else {
-        Route.OnboardingScreen1.name
+        Route.SplashScreen.name
     }
 
     NavHost(
@@ -52,6 +60,9 @@ fun NavGraph(
         startDestination = startDestination,
         modifier = modifier
     ) {
+        composable(Route.SplashScreen.name) {
+            SplashScreen()
+        }
         composable(Route.OnboardingScreen1.name) {
             OnBoardingScreen1(
                 onNext = {
