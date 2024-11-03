@@ -61,6 +61,10 @@ class PrefsRepositoryImpl @Inject constructor(
         return UUID.fromString(agentId)
     }
 
+    override suspend fun saveAgentId(agentId: UUID) {
+        sharedPrefsManager.set(Constants.KEY_AGENT_ID, agentId.toString())
+    }
+
     override suspend fun savePin(pin: String) {
         sharedPrefsManager.set(Constants.KEY_LOGIN_PIN, pin)
     }

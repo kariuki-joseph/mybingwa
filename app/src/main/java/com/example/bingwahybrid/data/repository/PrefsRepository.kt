@@ -22,6 +22,8 @@ interface PrefsRepository {
 
     suspend fun getAgentId(): UUID?
 
+    suspend fun saveAgentId(agentId: UUID)
+
     suspend fun savePin(pin: String)
 
     suspend fun getPin(): String

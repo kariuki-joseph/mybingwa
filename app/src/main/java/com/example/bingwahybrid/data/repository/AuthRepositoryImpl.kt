@@ -16,13 +16,15 @@ class AuthRepositoryImpl(
         email: String,
         pin: String,
     ) {
-        val agentEntity = AgentEntity(
+        val agent = AgentEntity(
             fullName = fullName,
             phoneNumber = phoneNumber,
             email = email,
             pin = pin
         )
-        agentDao.createAgent(agentEntity)
+
+        agentDao.createAgent(agent)
+        prefsRepository.saveAgentId(agent.id)
     }
 
     override suspend fun loginUser(email: String, pin: String) {
