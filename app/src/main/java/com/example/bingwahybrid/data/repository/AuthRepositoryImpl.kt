@@ -4,6 +4,8 @@ import android.util.Log
 import com.example.bingwahybrid.data.dao.AgentDao
 import com.example.bingwahybrid.data.models.Agent
 import com.example.bingwahybrid.data.models.AgentEntity
+import com.example.bingwahybrid.data.models.api.request.SignUpRequest
+import com.example.bingwahybrid.services.ApiService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -11,6 +13,7 @@ import java.util.UUID
 class AuthRepositoryImpl(
     private val agentDao: AgentDao,
     private val prefsRepository: PrefsRepository,
+    private val apiService: ApiService,
 ) : AuthRepository {
 
     private val _agent = MutableStateFlow<Agent?>(null)
@@ -22,6 +25,7 @@ class AuthRepositoryImpl(
         email: String,
         pin: String,
     ) {
+
         val agent = AgentEntity(
             fullName = fullName,
             phoneNumber = phoneNumber,
@@ -29,9 +33,20 @@ class AuthRepositoryImpl(
             pin = pin
         )
 
-        agentDao.createAgent(agent)
-        prefsRepository.saveAgentId(agent.id)
-        _agent.value = agent
+        val signUpRequest = SignUpRequest(
+            name = fullName,
+            email = email,
+            phone = phoneNumber,
+            pin = pin
+        )
+        try {
+            apiService.signUp(signUpRequest)
+            agentDao.createAgent(agent)
+            prefsRepository.saveAgentId(agent.id)
+            _agent.value = agent
+        } catch (e: Exception) {
+            throw Exception("Error: ${e.message}")
+        }
     }
 
     override suspend fun loginUser(email: String, pin: String) {

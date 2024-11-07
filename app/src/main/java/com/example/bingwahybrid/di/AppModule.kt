@@ -23,6 +23,7 @@ import com.example.bingwahybrid.data.repository.SubscriptionRepository
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.services.ApiService
 import com.example.bingwahybrid.services.DefaultCustomerService
 import com.example.bingwahybrid.services.DefaultMessageExtractor
 import com.example.bingwahybrid.services.DefaultMessageValidator
@@ -126,9 +127,10 @@ object AppModule {
     @Singleton
     fun provideAuthRepository(
         agentDao: AgentDao,
-        prefsRepository: PrefsRepository
+        prefsRepository: PrefsRepository,
+        apiService: ApiService
     ): AuthRepository {
-        return AuthRepositoryImpl(agentDao, prefsRepository)
+        return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
     }
 
 

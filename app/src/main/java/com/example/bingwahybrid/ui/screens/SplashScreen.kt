@@ -26,7 +26,7 @@ fun SplashScreen() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
-                painter = painterResource(id = R.mipmap.ic_launcher),
+                painter = painterResource(id = R.drawable.ic_check),
                 contentDescription = "App Icon",
                 modifier = Modifier.size(100.dp)
             )

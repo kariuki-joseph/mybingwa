@@ -3,7 +3,7 @@ package com.example.bingwahybrid.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.models.Agent
-import com.example.bingwahybrid.data.models.StkRequest
+import com.example.bingwahybrid.data.models.api.request.StkRequest
 import com.example.bingwahybrid.data.repository.AuthRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.services.ApiService

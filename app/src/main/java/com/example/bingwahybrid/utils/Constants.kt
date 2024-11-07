@@ -15,6 +15,7 @@ object Constants {
     const val KEY_AGENT_ID = "agent_id"
     const val KEY_LOGIN_PIN = "login_pin"
     const val KEY_AIRTIME_BALANCE = "airtime_balance"
+    const val KEY_ACCESS_TOKEN = "access_token"
 
     // settings
     const val SETTING_IS_USER_LOGGED_IN = "is_user_logged_in"
