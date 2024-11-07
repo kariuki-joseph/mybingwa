@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.internal.composableLambda
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import com.example.bingwahybrid.ui.screens.MySubscriptionScreen
 import com.example.bingwahybrid.ui.screens.OffersScreen
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.ui.screens.OnBoardingScreen2
+import com.example.bingwahybrid.ui.screens.OtpVerificationScreen
 import com.example.bingwahybrid.ui.screens.ProfileScreen
 import com.example.bingwahybrid.ui.screens.RegisterScreen
 import com.example.bingwahybrid.ui.screens.SettingsScreen
@@ -80,6 +82,9 @@ fun NavGraph(
         }
         composable(Route.CreateAccount.name) {
             RegisterScreen(navController = navController)
+        }
+        composable(Route.OtpVerification.name) {
+            OtpVerificationScreen(navController = navController)
         }
         composable(Route.PinSetup.name) {
             PinSetup(navController = navController)

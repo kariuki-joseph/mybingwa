@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.models
+package com.example.bingwahybrid.data.models.api.request
 
 data class StkRequest(
     val phone: String,

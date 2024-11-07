@@ -2,7 +2,9 @@ package com.example.bingwahybrid.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.models.StkRequest
+import com.example.bingwahybrid.data.models.Agent
+import com.example.bingwahybrid.data.models.api.request.StkRequest
+import com.example.bingwahybrid.data.repository.AuthRepository
 import com.example.bingwahybrid.data.repository.TransactionRepository
 import com.example.bingwahybrid.services.ApiService
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -10,15 +12,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class MakePaymentViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
+    private val authRepository: AuthRepository,
     private val apiService: ApiService,
 ) : ViewModel() {
     private val _amount = MutableStateFlow(0)
+    private val agent: StateFlow<Agent?> = authRepository.agent
 
     private val _mpesaNumber = MutableStateFlow("")
     val mpesaNumber: StateFlow<String> = _mpesaNumber.asStateFlow()
@@ -40,6 +46,10 @@ class MakePaymentViewModel @Inject constructor(
 
     private val _mpesaTextFieldErrorMessage = MutableStateFlow("")
     val mpesaTextFieldErrorMessage: StateFlow<String> = _mpesaTextFieldErrorMessage.asStateFlow()
+
+    init {
+        getAgentPhoneNumber()
+    }
 
     fun onMpesaNumberChanged(number: String) {
         if (_mpesaTextFieldError.value) {
@@ -81,6 +91,18 @@ class MakePaymentViewModel @Inject constructor(
         return true
     }
 
+
+    private fun getAgentPhoneNumber() {
+        viewModelScope.launch(Dispatchers.IO) {
+            authRepository.fetchAgent()
+        }
+
+        agent.onEach { agent ->
+            if (agent != null) {
+                _mpesaNumber.value = agent.phoneNumber
+            }
+        }.launchIn(viewModelScope)
+    }
 
     fun sendStkPush() {
         if (mpesaNumber.value.isEmpty()) {
