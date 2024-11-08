@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.dao.SubscriptionDao
-import com.example.bingwahybrid.data.models.Subscription
-import com.example.bingwahybrid.data.models.SubscriptionEntity
+import com.example.bingwahybrid.data.local.dao.SubscriptionDao
+import com.example.bingwahybrid.data.model.Subscription
+import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
 import java.util.UUID
 
 class SubscriptionRepositoryImpl(

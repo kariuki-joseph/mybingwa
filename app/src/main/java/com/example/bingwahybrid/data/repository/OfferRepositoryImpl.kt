@@ -1,13 +1,11 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
-import com.example.bingwahybrid.data.dao.OfferDao
-import com.example.bingwahybrid.data.models.Offer
-import com.example.bingwahybrid.data.models.OfferEntity
-import kotlinx.coroutines.flow.Flow
+import com.example.bingwahybrid.data.local.dao.OfferDao
+import com.example.bingwahybrid.data.model.Offer
+import com.example.bingwahybrid.data.local.entity.OfferEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flow
 import java.util.UUID
 
 private const val TAG = "OfferRepositoryImpl"

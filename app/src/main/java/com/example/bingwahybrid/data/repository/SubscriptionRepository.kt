@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.models.Subscription
+import com.example.bingwahybrid.data.model.Subscription
 
 interface SubscriptionRepository {
     suspend fun getSubscriptionPlans(): List<Subscription>

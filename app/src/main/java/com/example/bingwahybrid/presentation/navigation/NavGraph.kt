@@ -1,0 +1,156 @@
+// NavGraph.kt
+package com.example.bingwahybrid.presentation.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.internal.composableLambda
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
+import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
+import com.example.bingwahybrid.presentation.ui.screens.MakePaymentScreen
+import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
+import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
+import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
+import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
+import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
+import com.example.bingwahybrid.presentation.ui.screens.PinSetup
+import com.example.bingwahybrid.presentation.ui.screens.ProfileScreen
+import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
+import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
+import com.example.bingwahybrid.presentation.ui.screens.SimSetup
+import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
+import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
+import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
+import java.util.UUID
+
+@Composable
+fun NavGraph(
+    navController: NavHostController,
+    modifier: Modifier = Modifier,
+) {
+    val prefsViewModel: PrefsViewModel = hiltViewModel()
+    val isNavigated = remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        prefsViewModel.checkOnboardingStatus()
+        isNavigated.value = true
+    }
+
+    // Collect the onboarding completion status
+    val isOnboardingCompleted by prefsViewModel.isOnboardingCompleted.collectAsState()
+
+    val startDestination = if (isNavigated.value) {
+        if (isOnboardingCompleted) Route.Home.name else Route.OnboardingScreen1.name
+    } else {
+        Route.SplashScreen.name
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = startDestination,
+        modifier = modifier
+    ) {
+        composable(Route.SplashScreen.name) {
+            SplashScreen()
+        }
+        composable(Route.OnboardingScreen1.name) {
+            OnBoardingScreen1(
+                onNext = {
+                    navController.navigate(Route.OnboardingScreen2.name)
+                }
+            )
+        }
+        composable(Route.OnboardingScreen2.name) {
+            OnBoardingScreen2(
+                onNext = {
+                    prefsViewModel.setOnboardingCompleted()
+                    navController.navigate(Route.CreateAccount.name)
+                }
+            )
+        }
+        composable(Route.CreateAccount.name) {
+            RegisterScreen(navController = navController)
+        }
+        composable(Route.OtpVerification.name) {
+            OtpVerificationScreen(navController = navController)
+        }
+        composable(Route.PinSetup.name) {
+            PinSetup(navController = navController)
+        }
+        composable(Route.SimSetup.name) {
+            SimSetup(
+                onSimSetup = {
+                    navController.navigate(Route.Home.name)
+                }
+            )
+        }
+        composable(Route.Home.name) {
+            HomeScreen(
+                modifier = Modifier,
+                navController = navController
+            )
+        }
+        composable(Route.Offers.name) {
+            OffersScreen(
+                modifier = Modifier,
+                navController = navController
+            )
+        }
+        composable(Route.AddOffer.name) {
+            AddOfferScreen(
+                onBackClick = {
+                    navController.popBackStack()
+                }
+            )
+        }
+        composable(Route.EditOffer.name) {
+            val offerId = it.arguments?.getString("offerId")
+            offerId?.let { id ->
+                EditOfferScreen(
+                    offerId = UUID.fromString(id),
+                    onBackClick = {
+                        navController.popBackStack()
+                    }
+                )
+            }
+        }
+        composable(Route.Settings.name) {
+            SettingsScreen(
+                navController = navController
+            )
+        }
+        composable(Route.TransactionDetails.name) {
+            val transactionId = it.arguments?.getString("transactionId")
+            transactionId?.let { id ->
+                TransactionDetailsScreen(
+                    transactionId = UUID.fromString(id),
+                    navController = navController
+                )
+            }
+        }
+        composable(Route.Profile.name) {
+            ProfileScreen(navController = navController)
+        }
+        composable(Route.MySubscription.name) {
+            MySubscriptionScreen(navController = navController)
+        }
+        composable("${Route.PaymentScreen.name}/{amount}") {
+            val amount = it.arguments?.getString("amount")?.toInt() ?: 0
+            MakePaymentScreen(navController = navController, amount = amount)
+        }
+        composable(Route.EditProfile.name) {
+            EditProfileScreen(navController = navController)
+        }
+    }
+}
