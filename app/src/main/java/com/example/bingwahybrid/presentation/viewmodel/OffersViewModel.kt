@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.model.Offer
-import com.example.bingwahybrid.data.model.OfferDetails
+import com.example.bingwahybrid.presentation.dto.OfferDetails
 import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.data.repository.OfferRepository
 import com.example.bingwahybrid.domain.utils.NavigationManager

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.model
+package com.example.bingwahybrid.presentation.dto
 
 data class OfferDetails(
     val offerName: String = "",

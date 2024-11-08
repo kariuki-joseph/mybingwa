@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -27,26 +28,20 @@ class RescheduleViewModel @Inject constructor(
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = offerRepository.offers
 
-    private val _rescheduleSuccess = MutableStateFlow(false)
-    val rescheduleSuccess: StateFlow<Boolean> = _rescheduleSuccess.asStateFlow()
-
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
     private val _selectedOffer = MutableStateFlow<Offer?>(null)
     val selectedOffer: StateFlow<Offer?> = _selectedOffer.asStateFlow()
 
-    private val _dateTime = MutableStateFlow(Calendar.getInstance().timeInMillis)
-    val dateTime: StateFlow<Long> = _dateTime.asStateFlow()
+    private val _rescheduleSuccess = MutableStateFlow(false)
+    val rescheduleSuccess: StateFlow<Boolean> = _rescheduleSuccess.asStateFlow()
 
     private val _autoRepeat = MutableStateFlow(false)
     val autoRepeat: StateFlow<Boolean> = _autoRepeat.asStateFlow()
 
-    private val _intervalValue = MutableStateFlow(1)
-    val intervalValue: StateFlow<Int> = _intervalValue.asStateFlow()
-
-    private val _intervalUnit = MutableStateFlow(RepeatInterval.MINUTE)
-    val intervalUnit: StateFlow<RepeatInterval> = _intervalUnit.asStateFlow()
+    private val _dateTime = MutableStateFlow(Calendar.getInstance().timeInMillis)
+    val dateTime: StateFlow<Long> = _dateTime.asStateFlow()
 
     private val _repeatCount = MutableStateFlow(1)
     val repeatCount: StateFlow<Int> = _repeatCount.asStateFlow()
@@ -90,14 +85,6 @@ class RescheduleViewModel @Inject constructor(
         _autoRepeat.value = autoRepeat
     }
 
-    fun setIntervalUnit(interval: RepeatInterval) {
-        _repeatUnit.value = interval
-    }
-
-    fun setIntervalValue(value: String) {
-        _intervalValue.value = value.toInt()
-    }
-
     fun rescheduleOffer() {
         Log.d("RescheduleViewModel", "Rescheduling offer")
         val ussdCode = _selectedOffer.value?.ussdCode ?: return
@@ -115,33 +102,10 @@ class RescheduleViewModel @Inject constructor(
         }
 
         // schedule with auto-repeat
-        val intervalValue: Int = intervalValue.value
-        val intervalUnit: RepeatInterval = intervalUnit.value
-        val totalDuration: Int = repeatCount.value
-
-        val intervalMillis = when (intervalUnit) {
-            RepeatInterval.MINUTE -> intervalValue * 60 * 1000
-            RepeatInterval.HOUR -> intervalValue * 60 * 60 * 1000
-            RepeatInterval.DAY -> intervalValue * 24 * 60 * 60 * 1000
-            RepeatInterval.WEEK -> intervalValue * 7 * 24 * 60 * 60 * 1000
-            RepeatInterval.MONTH -> intervalValue * 30 * 24 * 60 * 60 * 1000
-        }
-
-        val totalDurationMillis = when (intervalUnit) {
-            RepeatInterval.MINUTE -> totalDuration * 60 * 1000
-            RepeatInterval.HOUR -> totalDuration * 60 * 60 * 1000
-            RepeatInterval.DAY -> totalDuration * 24 * 60 * 60 * 1000
-            RepeatInterval.WEEK -> totalDuration * 7 * 24 * 60 * 60 * 1000
-            RepeatInterval.MONTH -> totalDuration * 30 * 24 * 60 * 60 * 1000
-        }
-
-        val repeatCount: Int = totalDurationMillis / intervalMillis
-
-        val calendar = Calendar.getInstance()
-        calendar.timeInMillis = startTime
+        val calendar = Calendar.getInstance().apply { timeInMillis = startTime }
 
         viewModelScope.launch {
-            for (i in 0 until repeatCount) {
+            for (i in 0 until repeatCount.value) {
                 val time: Long = calendar.timeInMillis
                 val smsMessage = MpesaMessage(
                     senderName = _transactionDetails!!.customer.name,
@@ -158,14 +122,8 @@ class RescheduleViewModel @Inject constructor(
                 )
 
                 ussdInterface.dialUssd(ussdCode, receiverPhone, transaction.id, time)
-
-                when (intervalUnit) {
-                    RepeatInterval.MINUTE -> calendar.add(Calendar.MINUTE, intervalValue)
-                    RepeatInterval.HOUR -> calendar.add(Calendar.HOUR, intervalValue)
-                    RepeatInterval.DAY -> calendar.add(Calendar.DAY_OF_MONTH, intervalValue)
-                    RepeatInterval.WEEK -> calendar.add(Calendar.WEEK_OF_YEAR, intervalValue)
-                    RepeatInterval.MONTH -> calendar.add(Calendar.MONTH, intervalValue)
-                }
+                // schedule next ussd to run after 24 hours
+                calendar.add(Calendar.DAY_OF_YEAR, 1)
             }
 
             _rescheduleSuccess.value = true
