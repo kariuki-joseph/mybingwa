@@ -16,11 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
-import com.example.bingwahybrid.data.AppDatabase
-import com.example.bingwahybrid.services.SmsProcessor
-import com.example.bingwahybrid.ui.components.GlobalSnackbarHost
-import com.example.bingwahybrid.ui.navigation.NavGraph
-import com.example.bingwahybrid.ui.theme.BingwaHybridTheme
+import com.example.bingwahybrid.data.local.database.AppDatabase
+import com.example.bingwahybrid.domain.services.SmsProcessor
+import com.example.bingwahybrid.presentation.navigation.NavGraph
+import com.example.bingwahybrid.presentation.theme.BingwaHybridTheme
+import com.example.bingwahybrid.presentation.ui.components.GlobalSnackbarHost
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 

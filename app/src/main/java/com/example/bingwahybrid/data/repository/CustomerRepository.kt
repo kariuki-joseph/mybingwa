@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.models.Customer
+import com.example.bingwahybrid.data.model.Customer
 
 interface CustomerRepository {
 

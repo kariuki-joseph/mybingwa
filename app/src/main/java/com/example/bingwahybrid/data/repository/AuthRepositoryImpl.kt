@@ -1,11 +1,11 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
-import com.example.bingwahybrid.data.dao.AgentDao
-import com.example.bingwahybrid.data.models.Agent
-import com.example.bingwahybrid.data.models.AgentEntity
-import com.example.bingwahybrid.data.models.api.request.SignUpRequest
-import com.example.bingwahybrid.services.ApiService
+import com.example.bingwahybrid.data.local.dao.AgentDao
+import com.example.bingwahybrid.data.model.Agent
+import com.example.bingwahybrid.data.local.entity.AgentEntity
+import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
+import com.example.bingwahybrid.data.remote.api.ApiService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID

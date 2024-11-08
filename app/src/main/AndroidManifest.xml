@@ -37,7 +37,7 @@
         </activity>
 
         <!-- SMS Broadcast Receiver -->
-        <receiver android:name=".services.SmsReceiver"
+        <receiver android:name=".domain.services.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>

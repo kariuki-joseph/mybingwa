@@ -1,0 +1,23 @@
+package com.example.bingwahybrid.domain.utils
+
+object Constants {
+    const val EMPTY_STRING=""
+
+    const val KEY_USSD = "ussd"
+    const val KEY_SUBSCRIPTION_ID = "sid"
+    const val KEY_USSD_SUCCESS = "success"
+    const val KEY_USSD_RESPONSE = "ussd_response"
+    const val KEY_TRANSACTION_ID = "transaction_id"
+
+    // Preferences
+    const val KEY_PREFS_NAME = "bingwa_prefs"
+    // user
+    const val KEY_AGENT_ID = "agent_id"
+    const val KEY_LOGIN_PIN = "login_pin"
+    const val KEY_AIRTIME_BALANCE = "airtime_balance"
+    const val KEY_ACCESS_TOKEN = "access_token"
+
+    // settings
+    const val SETTING_IS_USER_LOGGED_IN = "is_user_logged_in"
+    const val SETTING_IS_ACCOUNT_SUSPENDED = "is_account_suspended"
+}

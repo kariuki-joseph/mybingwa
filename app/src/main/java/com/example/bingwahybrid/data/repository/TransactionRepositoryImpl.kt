@@ -1,9 +1,9 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.dao.TransactionDao
+import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.models.Transaction
-import com.example.bingwahybrid.data.models.TransactionEntity
+import com.example.bingwahybrid.data.model.Transaction
+import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID

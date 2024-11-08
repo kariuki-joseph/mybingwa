@@ -1,17 +1,15 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.dao.PrefsDao
+import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
-import com.example.bingwahybrid.data.preferences.SharedPrefsManager
-import com.example.bingwahybrid.utils.Constants
+import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlin.coroutines.coroutineContext
 
 @Singleton
 class PrefsRepositoryImpl @Inject constructor(

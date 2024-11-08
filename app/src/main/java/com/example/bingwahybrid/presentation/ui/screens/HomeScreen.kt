@@ -1,0 +1,53 @@
+package com.example.bingwahybrid.presentation.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.example.bingwahybrid.presentation.ui.components.FilterChips
+import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
+import com.example.bingwahybrid.presentation.ui.components.TransactionList
+import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
+
+@Composable
+fun HomeScreen(
+    navController: NavHostController,
+    modifier: Modifier = Modifier
+        .padding(vertical = 8.dp, horizontal = 16.dp),
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val transactions by viewModel.transactions.collectAsState()
+    val agentFirstName by viewModel.agentFirstName.collectAsState()
+    val greetings by viewModel.greetings.collectAsState()
+
+    DrawerScaffoldScreen(
+        navController = navController,
+        topBarTitle = "$greetings, $agentFirstName",
+    ) {
+        Column {
+            Row(
+                modifier = modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                StatisticsBox(label = "Transactions", value = transactions.size.toString())
+                StatisticsBox(label = "Airtime Balance", value = "10,000")
+            }
+            FilterChips(viewModel = viewModel)
+            Spacer(modifier = Modifier.height(16.dp))
+            TransactionList(transactions = transactions, onTransactionClick = {
+                navController.navigate("transactions/${it.transaction.id}")
+            })
+        }
+    }
+}

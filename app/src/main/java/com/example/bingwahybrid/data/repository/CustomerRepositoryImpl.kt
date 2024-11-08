@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.dao.CustomerDao
-import com.example.bingwahybrid.data.models.Customer
-import com.example.bingwahybrid.data.models.CustomerEntity
+import com.example.bingwahybrid.data.local.dao.CustomerDao
+import com.example.bingwahybrid.data.model.Customer
+import com.example.bingwahybrid.data.local.entity.CustomerEntity
 
 class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRepository {
     override suspend fun insertCustomer(customer: Customer) {
