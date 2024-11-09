@@ -1,17 +1,17 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.data.model.Customer
-import com.example.bingwahybrid.data.local.entity.CustomerEntity
+import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.repository.CustomerRepository
 
 class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRepository {
     override suspend fun insertCustomer(customer: Customer) {
-        if (customer is CustomerEntity) {
-            customerDao.insert(customer)
-        }
+        customerDao.insert(customer.toEntity())
     }
 
-    override suspend fun getCustomerById(id: Int): CustomerEntity? {
-        return customerDao.getCustomerById(id)
+    override suspend fun getCustomerById(id: Int): Customer? {
+        return customerDao.getCustomerById(id)?.toDomain()
     }
 }

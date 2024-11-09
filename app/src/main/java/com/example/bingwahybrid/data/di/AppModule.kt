@@ -3,38 +3,27 @@ package com.example.bingwahybrid.data.di
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
-import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
-import com.example.bingwahybrid.data.repository.AuthRepository
-import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
-import com.example.bingwahybrid.data.repository.CustomerRepository
-import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
-import com.example.bingwahybrid.data.repository.OfferRepository
-import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
-import com.example.bingwahybrid.data.repository.PrefsRepository
-import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
-import com.example.bingwahybrid.data.repository.SubscriptionRepository
-import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
-import com.example.bingwahybrid.data.repository.TransactionRepository
-import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.domain.services.DefaultCustomerService
-import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
-import com.example.bingwahybrid.domain.services.DefaultMessageValidator
-import com.example.bingwahybrid.domain.services.DefaultTransactionService
-import com.example.bingwahybrid.domain.services.SmsProcessor
-import com.example.bingwahybrid.domain.services.UssdInterface
-import com.example.bingwahybrid.domain.services.UssdProcessor
-import com.example.bingwahybrid.domain.services.interfaces.CustomerService
-import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
-import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
-import com.example.bingwahybrid.domain.services.interfaces.TransactionService
+import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
+import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
+import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
+import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
+import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
+import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -131,63 +120,5 @@ object AppModule {
         apiService: ApiService
     ): AuthRepository {
         return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
-    }
-
-
-    // USSD Interface
-    @Provides
-    @Singleton
-    fun provideUssdInterface(
-        @ApplicationContext context: Context,
-        prefsRepository: PrefsRepository,
-    ): UssdInterface {
-        return UssdProcessor(
-            context,
-            prefsRepository
-        )
-    }
-
-    @Provides
-    @Singleton
-    fun provideMessageValidator(): MessageValidator {
-        return DefaultMessageValidator()
-    }
-
-    @Provides
-    @Singleton
-    fun provideMessageExtractor(): MessageExtractor {
-        return DefaultMessageExtractor()
-    }
-
-    @Provides
-    @Singleton
-    fun provideCustomerService(customerRepository: CustomerRepository): CustomerService {
-        return DefaultCustomerService(customerRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideTransactionService(transactionRepository: TransactionRepository): TransactionService {
-        return DefaultTransactionService(transactionRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideSmsProcessor(
-        messageValidator: MessageValidator,
-        messageExtractor: MessageExtractor,
-        customerService: CustomerService,
-        transactionService: TransactionService,
-        offerRepository: OfferRepository,
-        ussdInterface: UssdInterface,
-    ): SmsProcessor {
-        return SmsProcessor(
-            messageValidator,
-            messageExtractor,
-            customerService,
-            transactionService,
-            offerRepository,
-            ussdInterface
-        )
     }
 }

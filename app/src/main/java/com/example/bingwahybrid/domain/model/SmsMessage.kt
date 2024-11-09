@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.model
+package com.example.bingwahybrid.domain.model
 
 interface SmsMessage {
     val senderName: String

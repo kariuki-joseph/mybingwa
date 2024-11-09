@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.domain.repository
 
 import java.util.UUID
 

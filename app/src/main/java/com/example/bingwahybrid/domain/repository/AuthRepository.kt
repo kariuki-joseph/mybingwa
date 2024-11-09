@@ -1,6 +1,6 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.domain.repository
 
-import com.example.bingwahybrid.data.model.Agent
+import com.example.bingwahybrid.domain.model.Agent
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
@@ -19,6 +19,6 @@ interface AuthRepository {
     suspend fun isUserLoggedIn(): Boolean
     suspend fun logoutUser(): Boolean
     suspend fun updateProfile(fullName: String, phoneNumber: String, email: String, pin: String)
-    suspend fun sendOtp()
+    suspend fun resendOtp()
     suspend fun verifyOtp(otp: String)
 }

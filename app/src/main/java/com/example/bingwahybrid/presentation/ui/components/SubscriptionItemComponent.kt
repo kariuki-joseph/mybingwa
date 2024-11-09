@@ -14,7 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.data.model.Subscription
+import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
 import java.util.UUID
 
@@ -53,7 +53,7 @@ fun SubscriptionItemComponent(
 @Composable
 private fun SubscriptionItemComponentPreview() {
     SubscriptionItemComponent(
-        subscription = SubscriptionEntity(
+        subscription = Subscription(
             id = UUID.randomUUID(),
             name = "Weekly Plan",
             price = 1000,

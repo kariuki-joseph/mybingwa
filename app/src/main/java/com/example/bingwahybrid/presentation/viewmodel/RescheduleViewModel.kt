@@ -4,26 +4,27 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.RepeatInterval
-import com.example.bingwahybrid.data.model.MpesaMessage
-import com.example.bingwahybrid.data.model.Offer
-import com.example.bingwahybrid.data.model.Transaction
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
-import com.example.bingwahybrid.data.repository.OfferRepository
-import com.example.bingwahybrid.domain.services.UssdInterface
+import com.example.bingwahybrid.domain.model.MpesaMessage
+import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.services.interfaces.TransactionService
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 @HiltViewModel
 class RescheduleViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
-    private val ussdInterface: UssdInterface,
+    private val dialUssdUseCase: DialUssdUseCase,
+    private val formatUssdUseCase: FormatUssdUseCase,
     private val transactionService: TransactionService,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = offerRepository.offers
@@ -43,10 +44,10 @@ class RescheduleViewModel @Inject constructor(
     private val _dateTime = MutableStateFlow(Calendar.getInstance().timeInMillis)
     val dateTime: StateFlow<Long> = _dateTime.asStateFlow()
 
-    private val _repeatCount = MutableStateFlow(1)
-    val repeatCount: StateFlow<Int> = _repeatCount.asStateFlow()
+    private val _repeatCount = MutableStateFlow("")
+    val repeatCount: StateFlow<String> = _repeatCount.asStateFlow()
 
-    private val _repeatUnit = MutableStateFlow(RepeatInterval.MINUTE)
+    private val _repeatUnit = MutableStateFlow(RepeatInterval.DAY)
     val repeatUnit: StateFlow<RepeatInterval> = _repeatUnit.asStateFlow()
 
     private var _transactionDetails: TransactionDTO? = null
@@ -91,21 +92,27 @@ class RescheduleViewModel @Inject constructor(
         val receiverPhone = _transactionDetails?.customer?.phone ?: return
         val transactionId = _transactionDetails?.transaction?.id ?: return
         val startTime = dateTime.value
+        val formattedUssdCode = formatUssdUseCase(ussdCode, receiverPhone)
 
         if (!autoRepeat.value) {
             viewModelScope.launch {
                 Log.d("RescheduleViewModel", "Scheduling one time ussd code")
-                ussdInterface.dialUssd(ussdCode, receiverPhone, transactionId, startTime)
+                dialUssdUseCase(formattedUssdCode, transactionId, startTime)
                 _rescheduleSuccess.value = true
             }
             return
         }
 
         // schedule with auto-repeat
+        if(repeatCount.value.isEmpty()){
+            _snackbarMessage.value = "Please select the repeat durations"
+            return
+        }
+
         val calendar = Calendar.getInstance().apply { timeInMillis = startTime }
 
         viewModelScope.launch {
-            for (i in 0 until repeatCount.value) {
+            for (i in 0 until repeatCount.value.toInt()) {
                 val time: Long = calendar.timeInMillis
                 val smsMessage = MpesaMessage(
                     senderName = _transactionDetails!!.customer.name,
@@ -121,9 +128,8 @@ class RescheduleViewModel @Inject constructor(
                     smsMessage = smsMessage
                 )
 
-                ussdInterface.dialUssd(ussdCode, receiverPhone, transaction.id, time)
                 // schedule next ussd to run after 24 hours
-                calendar.add(Calendar.DAY_OF_YEAR, 1)
+                calendar.add(Calendar.MINUTE, 1)
             }
 
             _rescheduleSuccess.value = true
@@ -132,7 +138,7 @@ class RescheduleViewModel @Inject constructor(
     }
 
     fun setRepeatCount(newValue: String) {
-        _repeatCount.value = newValue.toInt()
+        _repeatCount.value = newValue
     }
 
     fun setRepeatUnit(interval: RepeatInterval) {

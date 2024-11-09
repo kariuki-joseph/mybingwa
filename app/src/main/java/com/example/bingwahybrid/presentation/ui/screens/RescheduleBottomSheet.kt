@@ -166,15 +166,20 @@ fun RescheduleBottomSheet(
                         checked = autoRepeat,
                         onCheckedChange = { viewModel.setAutoRepeat(it) }
                     )
-                    Text(text = "Auto-Repeat")
+                    Text(text = "Auto-Repeat",
+                        modifier = Modifier
+                            .clickable { viewModel.setAutoRepeat(!autoRepeat) }
+                    )
                 }
                 if (autoRepeat) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    Row {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(text = "Repeat daily for the next ")
                         Spacer(modifier = Modifier.width(8.dp))
                         SingleLineTextField(
-                            intervalValue = repeatCount.toString(),
+                            intervalValue = repeatCount,
                             onValueChange = { newValue -> viewModel.setRepeatCount(newValue) }
                         )
                         Spacer(modifier = Modifier.width(8.dp))

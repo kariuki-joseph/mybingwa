@@ -2,12 +2,12 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.model.Agent
+import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
-import com.example.bingwahybrid.data.repository.AuthRepository
-import com.example.bingwahybrid.data.repository.CustomerRepository
-import com.example.bingwahybrid.data.repository.OfferRepository
-import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
@@ -81,7 +81,7 @@ class HomeViewModel @Inject constructor(
 
     private fun observeAgentFullName() {
         agent.onEach { agent ->
-            _agentFirstName.value = agent?.fullName?.split(" ")?.firstOrNull()
+            _agentFirstName.value = agent?.lastName?.split(" ")?.firstOrNull()
         }.launchIn(viewModelScope)
     }
 }

@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.repository
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

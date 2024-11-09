@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.di
 
-import com.example.bingwahybrid.data.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.data.remote.api.ApiService
 import dagger.Module
 import dagger.Provides

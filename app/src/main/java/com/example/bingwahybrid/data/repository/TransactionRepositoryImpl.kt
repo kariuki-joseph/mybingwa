@@ -2,8 +2,11 @@ package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
+import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -11,23 +14,21 @@ import java.util.UUID
 class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
 ) : TransactionRepository {
-    private val _transactions = MutableStateFlow<List<TransactionEntity>>(emptyList())
+    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
     override val transactions: StateFlow<List<Transaction>> get() = _transactions
 
     override suspend fun addTransaction(transaction: Transaction) {
-        if (transaction is TransactionEntity) {
-            transactionDao.insert(transaction)
-            _transactions.value += transaction
-        }
+        transactionDao.insert(transaction.toEntity())
+        _transactions.value += transaction
     }
 
     override suspend fun getTransactions() {
         val transactions = transactionDao.getTransactions()
-        _transactions.value = transactions
+        _transactions.value = transactions.map { it.toDomain() }
     }
 
     override suspend fun getTransactionById(transactionId: UUID): Transaction {
-        return transactionDao.getTransactionById(transactionId)
+        return transactionDao.getTransactionById(transactionId).toDomain()
     }
 
     override suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus) {

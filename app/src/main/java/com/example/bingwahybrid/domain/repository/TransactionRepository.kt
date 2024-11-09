@@ -1,7 +1,7 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.model.*
+import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
@@ -10,6 +10,8 @@ interface TransactionRepository {
     val transactions: StateFlow<List<Transaction>>
 
     suspend fun addTransaction(transaction: Transaction)
+
+    suspend fun addScheduledTransaction(transaction: Transaction)
 
     suspend fun getTransactions()
 

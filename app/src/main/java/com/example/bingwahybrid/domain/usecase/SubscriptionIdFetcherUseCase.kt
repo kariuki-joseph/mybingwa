@@ -1,0 +1,28 @@
+package com.example.bingwahybrid.domain.usecase
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.telephony.SubscriptionManager
+import com.example.bingwahybrid.domain.repository.PrefsRepository
+import javax.inject.Inject
+
+class SubscriptionIdFetcherUseCase @Inject constructor(
+    private val context: Context,
+    private val prefsRepository: PrefsRepository
+) {
+
+    @SuppressLint("MissingPermission")
+    suspend fun getUssdSubscriptionId(): Int {
+        val simSlot = prefsRepository.getUssdSimSlot()
+        return getSubscriptionIdForSimSlot(simSlot) ?: throw Exception("Invalid SIM Card for Dialing USSD")
+    }
+
+
+    @SuppressLint("MissingPermission")
+    private fun getSubscriptionIdForSimSlot(simSlot: Int): Int? {
+        val simSlotIndex = simSlot -1
+        val subscriptionManager = context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+        val activeSubscriptionInfoList = subscriptionManager.activeSubscriptionInfoList ?: return null
+        return activeSubscriptionInfoList.getOrNull(simSlotIndex)?.subscriptionId
+    }
+}
