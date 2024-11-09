@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
+
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
@@ -46,14 +47,8 @@ class HomeViewModel @Inject constructor(
     private fun loadTransactions() {
         viewModelScope.launch(Dispatchers.IO) {
             transactionRepository.getTransactions()
-
-            transactionRepository.transactions.collect { transactions ->
-                val detailsList = transactions.map { transaction ->
-                    val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
-                    val customer = customerRepository.getCustomerById(transaction.customerId)
-                    TransactionDTO(transaction, customer!!, offer)
-                }
-                _transactions.value = detailsList
+            transactionRepository.transactions.collect { transaction ->
+                _transactions.value = transaction.map { TransactionDTO(it, it.customer, it.offer) }
             }
         }
     }

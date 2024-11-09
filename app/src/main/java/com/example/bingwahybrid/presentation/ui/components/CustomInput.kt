@@ -28,8 +28,6 @@ fun CustomInput(
     textStyle: TextStyle = TextStyle.Default,
     labelStyle: TextStyle = TextStyle.Default.copy(color = Color.Gray),
 ) {
-    val displayLabel = remember { value.isEmpty() }
-
    OutlinedTextField(
     value = value,
     onValueChange = onValueChange,

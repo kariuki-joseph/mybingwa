@@ -1,16 +1,15 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.RepeatInterval
-import com.example.bingwahybrid.domain.model.MpesaMessage
+import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.OfferRepository
-import com.example.bingwahybrid.domain.services.interfaces.TransactionService
+import com.example.bingwahybrid.domain.usecase.CreateScheduledTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +21,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RescheduleViewModel @Inject constructor(
-    private val offerRepository: OfferRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
-    private val transactionService: TransactionService,
+    private val observeOffersUseCase: ObserveOffersUseCase,
+    private val createScheduledTransactionUseCase: CreateScheduledTransactionUseCase,
 ) : ViewModel() {
-    val offers: StateFlow<List<Offer>> = offerRepository.offers
+    val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -47,12 +46,12 @@ class RescheduleViewModel @Inject constructor(
     private val _repeatCount = MutableStateFlow("")
     val repeatCount: StateFlow<String> = _repeatCount.asStateFlow()
 
-    private val _repeatUnit = MutableStateFlow(RepeatInterval.DAY)
-    val repeatUnit: StateFlow<RepeatInterval> = _repeatUnit.asStateFlow()
+    private val _repeatIntervalUnit = MutableStateFlow(RepeatInterval.DAY)
+    val repeatIntervalUnit: StateFlow<RepeatInterval> = _repeatIntervalUnit.asStateFlow()
 
     private var _transactionDetails: TransactionDTO? = null
 
-    val repeatDurations = listOf(
+    val repeatIntervals = listOf(
         RepeatInterval.MINUTE,
         RepeatInterval.HOUR,
         RepeatInterval.DAY,
@@ -66,7 +65,7 @@ class RescheduleViewModel @Inject constructor(
 
     private fun loadOffers() {
         viewModelScope.launch {
-            offerRepository.getAllOffers()
+            observeOffersUseCase.refreshOffers()
         }
     }
 
@@ -86,66 +85,77 @@ class RescheduleViewModel @Inject constructor(
         _autoRepeat.value = autoRepeat
     }
 
-    fun rescheduleOffer() {
-        Log.d("RescheduleViewModel", "Rescheduling offer")
-        val ussdCode = _selectedOffer.value?.ussdCode ?: return
-        val receiverPhone = _transactionDetails?.customer?.phone ?: return
-        val transactionId = _transactionDetails?.transaction?.id ?: return
-        val startTime = dateTime.value
-        val formattedUssdCode = formatUssdUseCase(ussdCode, receiverPhone)
-
-        if (!autoRepeat.value) {
-            viewModelScope.launch {
-                Log.d("RescheduleViewModel", "Scheduling one time ussd code")
-                dialUssdUseCase(formattedUssdCode, transactionId, startTime)
-                _rescheduleSuccess.value = true
-            }
-            return
-        }
-
-        // schedule with auto-repeat
-        if(repeatCount.value.isEmpty()){
-            _snackbarMessage.value = "Please select the repeat durations"
-            return
-        }
-
-        val calendar = Calendar.getInstance().apply { timeInMillis = startTime }
-
-        viewModelScope.launch {
-            for (i in 0 until repeatCount.value.toInt()) {
-                val time: Long = calendar.timeInMillis
-                val smsMessage = MpesaMessage(
-                    senderName = _transactionDetails!!.customer.name,
-                    senderPhone = receiverPhone,
-                    amount = _transactionDetails!!.transaction.amount,
-                    message = _selectedOffer.value?.ussdCode ?: "",
-                    time = time
-                )
-
-                val transaction: Transaction = transactionService.createTransaction(
-                    customer = _transactionDetails!!.customer,
-                    offer = _selectedOffer.value,
-                    smsMessage = smsMessage
-                )
-
-                // schedule next ussd to run after 24 hours
-                calendar.add(Calendar.MINUTE, 1)
-            }
-
-            _rescheduleSuccess.value = true
-            _snackbarMessage.value = "Offer rescheduled successfully"
-        }
-    }
-
     fun setRepeatCount(newValue: String) {
         _repeatCount.value = newValue
     }
 
     fun setRepeatUnit(interval: RepeatInterval) {
-        _repeatUnit.value = interval
+        _repeatIntervalUnit.value = interval
     }
 
     fun resetSnackbar() {
         _snackbarMessage.value = null
     }
+
+    fun rescheduleOffer() {
+        if (_selectedOffer.value == null) {
+            _snackbarMessage.value = "Please select an offer first"
+            return
+        }
+
+        _selectedOffer.value?.let { offer ->
+            val customer = _transactionDetails?.customer ?: return
+            val originalTransaction = _transactionDetails?.transaction ?: return
+            val startTime = dateTime.value
+            val ussdCode = formatUssdUseCase(offer.ussdCode, customer.phone)
+
+            if (!autoRepeat.value) {
+                viewModelScope.launch {
+                    dialUssdUseCase(ussdCode, "${originalTransaction.id}", startTime)
+                    _rescheduleSuccess.value = true
+                    _snackbarMessage.value = "Offer rescheduled successfully"
+                }
+                return
+            }
+
+            // schedule with auto-repeat
+            if (repeatCount.value.isEmpty()) {
+                _snackbarMessage.value = "Please select the repeat durations"
+                return
+            }
+
+            val calendar = Calendar.getInstance().apply { timeInMillis = startTime }
+
+            viewModelScope.launch {
+                for (i in 0 until repeatCount.value.toInt()) {
+                    val transaction = Transaction(
+                        id = originalTransaction.id,
+                        amount = offer.price,
+                        time = calendar.timeInMillis,
+                        mpesaMessage = originalTransaction.mpesaMessage,
+                        responseMessage = "",
+                        status = TransactionStatus.SCHEDULED,
+                        customer = customer,
+                        offer = offer,
+                    )
+
+                    val savedId = createScheduledTransactionUseCase(transaction)
+                    val transactionId = "${transaction.id}:$savedId"
+                    dialUssdUseCase(ussdCode, transactionId, calendar.timeInMillis)
+
+                    when (repeatIntervalUnit.value) {
+                        RepeatInterval.MINUTE -> calendar.add(Calendar.MINUTE, 1)
+                        RepeatInterval.HOUR -> calendar.add(Calendar.HOUR, 1)
+                        RepeatInterval.DAY -> calendar.add(Calendar.DAY_OF_YEAR, 1)
+                        else -> calendar.add(Calendar.MONTH, 1)
+                    }
+                }
+
+                _rescheduleSuccess.value = true
+                _snackbarMessage.value = "Offer rescheduled successfully"
+            }
+        }
+    }
+
+
 }

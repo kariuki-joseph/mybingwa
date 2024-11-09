@@ -3,7 +3,12 @@ package com.example.bingwahybrid.data.local.entity
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "customers")
+@Entity(
+    tableName = "customers",
+    indices = [
+        androidx.room.Index(value = ["phone"])
+    ]
+)
 data class CustomerEntity(
     @PrimaryKey val id: Int,
     val name: String,

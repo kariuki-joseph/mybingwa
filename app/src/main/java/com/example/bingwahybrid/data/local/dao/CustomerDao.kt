@@ -11,5 +11,14 @@ interface CustomerDao {
     suspend fun insert(customer: CustomerEntity)
 
     @Query("SELECT * FROM customers WHERE id = :id")
-    suspend fun getCustomerById(id: Int): CustomerEntity?
+    suspend fun getCustomerById(id: Int): CustomerEntity
+
+    @Query("SELECT * FROM customers")
+    suspend fun getAllCustomers(): List<CustomerEntity>
+
+    @Query("SELECT * FROM customers WHERE phone = :phone")
+    suspend fun getCustomerByPhone(phone: String): CustomerEntity
+
+    @Query("SELECT COUNT(*) AS customer_count FROM customers WHERE phone= :phone")
+    suspend fun getCustomerCount(phone: String): Int
 }

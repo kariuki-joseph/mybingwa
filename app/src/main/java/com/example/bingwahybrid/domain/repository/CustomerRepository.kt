@@ -6,5 +6,11 @@ interface CustomerRepository {
 
     suspend fun insertCustomer(customer: Customer)
 
-    suspend fun getCustomerById(id: Int): Customer?
+    suspend fun getAllCustomers(): List<Customer>
+
+    suspend fun getCustomerById(id: Int): Customer
+
+    suspend fun getCustomerByPhone(phone: String): Customer
+
+    suspend fun isCustomerRegistered(phone: String): Boolean
 }

@@ -7,6 +7,7 @@ import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
+import com.example.bingwahybrid.data.local.dao.ScheduledTransactionDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
@@ -80,6 +81,11 @@ object AppModule {
         return db.agentDao()
     }
 
+    @Provides
+    fun provideScheduledTransactionDao(db: AppDatabase): ScheduledTransactionDao {
+        return db.scheduledTransactionDao()
+    }
+
 
     // Repositories
     @Provides
@@ -90,8 +96,17 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTransactionRepository(db: AppDatabase): TransactionRepository {
-        return TransactionRepositoryImpl(db.transactionDao())
+    fun provideTransactionRepository(
+        db: AppDatabase,
+        customerRepository: CustomerRepository,
+        offerRepository: OfferRepository,
+    ): TransactionRepository {
+        return TransactionRepositoryImpl(
+            db.transactionDao(),
+            db.scheduledTransactionDao(),
+            customerRepository,
+            offerRepository
+        )
     }
 
     @Provides
@@ -102,7 +117,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePrefsRepository(sharedPrefsManager: SharedPrefsManager, prefsDao: PrefsDao): PrefsRepository {
+    fun providePrefsRepository(
+        sharedPrefsManager: SharedPrefsManager,
+        prefsDao: PrefsDao,
+    ): PrefsRepository {
         return PrefsRepositoryImpl(sharedPrefsManager, prefsDao)
     }
 
@@ -117,7 +135,7 @@ object AppModule {
     fun provideAuthRepository(
         agentDao: AgentDao,
         prefsRepository: PrefsRepository,
-        apiService: ApiService
+        apiService: ApiService,
     ): AuthRepository {
         return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
     }
