@@ -41,14 +41,10 @@ fun RescheduleBottomSheet(
     val dateTime by viewModel.dateTime.collectAsState()
     val autoRepeat by viewModel.autoRepeat.collectAsState()
 
-    val intervalValue by viewModel.intervalValue.collectAsState()
-    val intervalUnit by viewModel.intervalUnit.collectAsState()
-
     val repeatCount by viewModel.repeatCount.collectAsState()
     val repeatUnit by viewModel.repeatUnit.collectAsState()
 
     var offerExpanded by remember { mutableStateOf(false) }
-    var intervalExpanded by remember { mutableStateOf(false) }
     var repeatCountIntervalExpanded by remember { mutableStateOf(false) }
     val rescheduleSuccess by viewModel.rescheduleSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
@@ -57,13 +53,13 @@ fun RescheduleBottomSheet(
         viewModel.setTransactionDetails(transactionDetails)
     }
 
-    LaunchedEffect(rescheduleSuccess){
-        if(rescheduleSuccess){
+    LaunchedEffect(rescheduleSuccess) {
+        if (rescheduleSuccess) {
             onDismiss()
         }
     }
     LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let{
+        snackbarMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbar()
         }
@@ -170,53 +166,28 @@ fun RescheduleBottomSheet(
                         checked = autoRepeat,
                         onCheckedChange = { viewModel.setAutoRepeat(it) }
                     )
-                    Text(text = "Auto-Repeat")
+                    Text(text = "Auto-Repeat",
+                        modifier = Modifier
+                            .clickable { viewModel.setAutoRepeat(!autoRepeat) }
+                    )
                 }
                 if (autoRepeat) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    Row {
-                        Text(text = "Repeat every")
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = "Repeat daily for the next ")
                         Spacer(modifier = Modifier.width(8.dp))
                         SingleLineTextField(
-                            intervalValue = intervalValue.toString(),
-                            onValueChange = { newValue -> viewModel.setIntervalValue(newValue) }
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box {
-                            Text(
-                                text = "${intervalUnit.name.lowercase().replaceFirstChar { it.uppercase() }}(s)",
-                                modifier = Modifier
-                                    .clickable { intervalExpanded = true }
-                                    .padding(8.dp)
-                            )
-                            DropdownMenu(
-                                expanded = intervalExpanded,
-                                onDismissRequest = { intervalExpanded = false }
-                            ) {
-                                viewModel.repeatDurations.forEach { interval ->
-                                    DropdownMenuItem(
-                                        onClick = {
-                                            viewModel.setIntervalUnit(interval)
-                                            intervalExpanded = false
-                                        },
-                                        text = { Text(text = "${interval.name.lowercase().replaceFirstChar { it.uppercase() }}(s)") }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row {
-                        Text(text = "for the next")
-                        Spacer(modifier = Modifier.width(8.dp))
-                        SingleLineTextField(
-                            intervalValue = repeatCount.toString(),
+                            intervalValue = repeatCount,
                             onValueChange = { newValue -> viewModel.setRepeatCount(newValue) }
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Box {
                             Text(
-                                text = "${repeatUnit.name.lowercase().replaceFirstChar { it.uppercase() }}(s)",
+                                text = "${
+                                    repeatUnit.name.lowercase().replaceFirstChar { it.uppercase() }
+                                }(s)",
                                 modifier = Modifier
                                     .clickable { repeatCountIntervalExpanded = true }
                                     .padding(8.dp)
@@ -231,7 +202,14 @@ fun RescheduleBottomSheet(
                                             viewModel.setRepeatUnit(interval)
                                             repeatCountIntervalExpanded = false
                                         },
-                                        text = { Text(text = "${interval.name.lowercase().replaceFirstChar { it.uppercase() }}(s)") }
+                                        text = {
+                                            Text(
+                                                text = "${
+                                                    interval.name.lowercase()
+                                                        .replaceFirstChar { it.uppercase() }
+                                                }(s)"
+                                            )
+                                        }
                                     )
                                 }
                             }

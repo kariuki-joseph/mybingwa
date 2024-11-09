@@ -1,6 +1,6 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.domain.repository
 
-import com.example.bingwahybrid.data.model.Offer
+import com.example.bingwahybrid.domain.model.Offer
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 

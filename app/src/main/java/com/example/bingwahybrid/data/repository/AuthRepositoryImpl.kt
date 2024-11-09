@@ -2,13 +2,19 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentDao
-import com.example.bingwahybrid.data.model.Agent
+import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.data.local.entity.AgentEntity
+import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
+
+private const val TAG = "AuthRepositoryImpl"
 
 class AuthRepositoryImpl(
     private val agentDao: AgentDao,
@@ -43,7 +49,7 @@ class AuthRepositoryImpl(
             apiService.signUp(signUpRequest)
             agentDao.createAgent(agent)
             prefsRepository.saveAgentId(agent.id)
-            _agent.value = agent
+            _agent.value = agent.toDomain()
         } catch (e: Exception) {
             throw Exception("Error: ${e.message}")
         }
@@ -56,21 +62,21 @@ class AuthRepositoryImpl(
 
         if (agent.email != email) throw Exception("Invalid email")
         if (agent.pin != pin) throw Exception("Invalid pin")
-        _agent.value = agent
+        _agent.value = agent.toDomain()
     }
 
     override suspend fun verifyPin(agentId: UUID, pin: String) {
         val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
 
         if (agent.pin != pin) throw Exception("Invalid pin")
-        _agent.value = agent
+        _agent.value = agent.toDomain()
     }
 
     override suspend fun fetchAgent() {
         val agentId =
             prefsRepository.getAgentId() ?: throw Exception("Agent ID missing. Please login again")
         val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
-        _agent.value = agent
+        _agent.value = agent.toDomain()
     }
 
     override suspend fun isUserLoggedIn(): Boolean {
@@ -99,15 +105,24 @@ class AuthRepositoryImpl(
         agentDao.updateAgentPin(agent.id, pin)
 
         val updatedAgent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
-        _agent.value = updatedAgent
+        _agent.value = updatedAgent.toDomain()
     }
 
-    override suspend fun sendOtp() {
+    override suspend fun resendOtp() {
         Log.d("AuthRepositoryImpl", "OTP sent")
     }
 
     override suspend fun verifyOtp(otp: String) {
-        // Simulate OTP verification
-        if (otp != "123456") throw Exception("Invalid OTP")
+        val otpRequest = VerifyOtpRequest(otp = otp)
+        try {
+            val response = apiService.verifyOtp(otpRequest)
+
+            if (response.body()?.success == false) {
+                throw Exception(response.body()?.message)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to verify OTP ${e.message}")
+            throw e
+        }
     }
 }

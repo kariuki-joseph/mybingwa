@@ -83,7 +83,7 @@ fun ProfileScreen(
 
                 agent?.let {
                     Text(
-                        text = it.fullName,
+                        text = it.lastName,
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.padding(start = 16.dp)
                     )

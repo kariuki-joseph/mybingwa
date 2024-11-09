@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.OfferType
-import com.example.bingwahybrid.data.model.Offer
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.data.local.entity.OfferEntity
 import java.util.UUID
 
@@ -79,7 +79,7 @@ fun OfferItem(
 @Composable
 fun OfferItemPreview() {
     OfferItem(
-        offer = OfferEntity(
+        offer = Offer(
             id = UUID.randomUUID(),
             name = "1.5GB for 3hrs",
             price = 100,

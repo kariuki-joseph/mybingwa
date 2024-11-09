@@ -14,7 +14,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback

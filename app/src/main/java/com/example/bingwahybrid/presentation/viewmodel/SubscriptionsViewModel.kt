@@ -2,8 +2,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.model.Subscription
-import com.example.bingwahybrid.data.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

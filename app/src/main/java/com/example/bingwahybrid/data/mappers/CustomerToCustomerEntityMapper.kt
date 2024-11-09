@@ -1,0 +1,12 @@
+package com.example.bingwahybrid.data.mappers
+
+import com.example.bingwahybrid.data.local.entity.CustomerEntity
+import com.example.bingwahybrid.domain.model.Customer
+
+fun Customer.toEntity(): CustomerEntity {
+    return CustomerEntity(
+        id = this.id,
+        name = this.name,
+        phone = this.phone
+    )
+}

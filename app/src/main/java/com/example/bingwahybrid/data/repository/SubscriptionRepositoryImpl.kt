@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
-import com.example.bingwahybrid.data.model.Subscription
+import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
+import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import java.util.UUID
 
 class SubscriptionRepositoryImpl(
@@ -15,11 +17,11 @@ class SubscriptionRepositoryImpl(
                 subscriptionDao.insert(it)
             }
         }
-        return subscriptionDao.getAllSubscriptions()
+        return subscriptionDao.getAllSubscriptions().map { it.toDomain() }
     }
 
     override suspend fun getActiveSubscriptionPlan(): Subscription? {
-        return subscriptionDao.getActiveSubscription()
+        return subscriptionDao.getActiveSubscription()?.toDomain()
     }
 
     override suspend fun setSubscriptionPlan(subscriptionPlan: Subscription) {
@@ -27,7 +29,10 @@ class SubscriptionRepositoryImpl(
             subscriptionDao.updateSubscriptionStatus(it.id, false)
         }
         subscriptionDao.getSubscriptionById(subscriptionPlan.id)?.let {
-            subscriptionDao.updateSubscriptionStatus(subscriptionPlan.id, subscriptionPlan.isSubscribed)
+            subscriptionDao.updateSubscriptionStatus(
+                subscriptionPlan.id,
+                subscriptionPlan.isSubscribed
+            )
         }
     }
 

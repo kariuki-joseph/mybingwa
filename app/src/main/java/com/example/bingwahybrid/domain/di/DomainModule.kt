@@ -1,0 +1,224 @@
+package com.example.bingwahybrid.domain.di
+
+import android.content.Context
+import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.DefaultCustomerService
+import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
+import com.example.bingwahybrid.domain.services.DefaultMessageValidator
+import com.example.bingwahybrid.domain.services.DefaultTransactionService
+import com.example.bingwahybrid.domain.services.SmsProcessor
+import com.example.bingwahybrid.domain.services.interfaces.CustomerService
+import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
+import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
+import com.example.bingwahybrid.domain.services.interfaces.TransactionService
+import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
+import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
+import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
+import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveAgentUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
+import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
+import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
+import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
+import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
+import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object DomainModule {
+    // USSD
+    @Provides
+    @Singleton
+    fun provideMessageValidator(): MessageValidator {
+        return DefaultMessageValidator()
+    }
+
+    @Provides
+    @Singleton
+    fun provideMessageExtractor(): MessageExtractor {
+        return DefaultMessageExtractor()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCustomerService(customerRepository: CustomerRepository): CustomerService {
+        return DefaultCustomerService(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTransactionService(transactionRepository: TransactionRepository): TransactionService {
+        return DefaultTransactionService(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSmsProcessor(
+        validateMessageUseCase: ValidateMessageUseCase,
+        getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+        extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
+        getOfferByPriceUseCase: GetOfferByPriceUseCase,
+        createTransactionUseCase: CreateTransactionUseCase,
+        dialUssdUseCase: DialUssdUseCase,
+        formatUssdUseCase: FormatUssdUseCase,
+    ): SmsProcessor {
+        return SmsProcessor(
+            validateMessageUseCase,
+            getOrCreateCustomerUseCase,
+            extractMessageDetailsUseCase,
+            getOfferByPriceUseCase,
+            createTransactionUseCase,
+            dialUssdUseCase,
+            formatUssdUseCase,
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideAddOfferUseCase(offerRepository: OfferRepository): AddOfferUseCase {
+        return AddOfferUseCase(offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideObserveOffersUseCase(offerRepository: OfferRepository): ObserveOffersUseCase {
+        return ObserveOffersUseCase(offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideRegisterUserUseCase(authRepository: AuthRepository): RegisterUserUseCase {
+        return RegisterUserUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideLoginUserUseCase(authRepository: AuthRepository): LoginUserUseCase {
+        return LoginUserUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideVerifyOtpUseCase(authRepository: AuthRepository): VerifyOtpUseCase {
+        return VerifyOtpUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideResendEmailVerificationOtpUseCase(authRepository: AuthRepository): ResendEmailVerificationOtpUseCase {
+        return ResendEmailVerificationOtpUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpdateProfileUseCase(authRepository: AuthRepository): UpdateProfileUseCase {
+        return UpdateProfileUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideLogoutUserUseCase(authRepository: AuthRepository): LogoutUserUseCase {
+        return LogoutUserUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideObserveTransactionsUseCase(
+        transactionRepository: TransactionRepository,
+        customerRepository: CustomerRepository,
+        offerRepository: OfferRepository,
+    ): ObserveTransactionsUseCase {
+        return ObserveTransactionsUseCase(
+            transactionRepository,
+            customerRepository,
+            offerRepository
+        )
+    }
+
+    @Provides
+    @Singleton
+    fun provideObserveAgentUseCase(authRepository: AuthRepository): ObserveAgentUseCase {
+        return ObserveAgentUseCase(authRepository)
+    }
+
+
+    @Provides
+    @Singleton
+    fun provideValidateMessageUseCase(messageValidator: MessageValidator): ValidateMessageUseCase {
+        return ValidateMessageUseCase(messageValidator)
+    }
+
+    @Provides
+    @Singleton
+    fun provideExtractMessageDetailsUseCase(messageExtractor: MessageExtractor): ExtractMessageDetailsUseCase {
+        return ExtractMessageDetailsUseCase(messageExtractor)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetOrCreateCustomerUseCase(customerService: CustomerService): GetOrCreateCustomerUseCase {
+        return GetOrCreateCustomerUseCase(customerService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCreateTransactionUseCase(transactionService: TransactionService): CreateTransactionUseCase {
+        return CreateTransactionUseCase(transactionService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDialUssdUseCase(
+        permissionHandler: PermissionHandlerUseCase,
+        subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
+        @ApplicationContext context: Context,
+    ): DialUssdUseCase {
+        return DialUssdUseCase(permissionHandler, subscriptionIdFetcher, context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetOfferByPriceUseCase(offerRepository: OfferRepository): GetOfferByPriceUseCase {
+        return GetOfferByPriceUseCase(offerRepository)
+    }
+
+
+    @Provides
+    @Singleton
+    fun providePermissionHandlerUseCase(@ApplicationContext context: Context): PermissionHandlerUseCase {
+        return PermissionHandlerUseCase(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubscriptionIdFetcherUseCase(
+        @ApplicationContext context: Context,
+        prefsRepository: PrefsRepository,
+    ): SubscriptionIdFetcherUseCase {
+        return SubscriptionIdFetcherUseCase(context, prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideFormatUssdUseCase(): FormatUssdUseCase {
+        return FormatUssdUseCase()
+    }
+}

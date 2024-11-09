@@ -2,10 +2,13 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.OfferDao
-import com.example.bingwahybrid.data.model.Offer
-import com.example.bingwahybrid.data.local.entity.OfferEntity
+import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 
 private const val TAG = "OfferRepositoryImpl"
@@ -13,33 +16,31 @@ private const val TAG = "OfferRepositoryImpl"
 class OfferRepositoryImpl(
     private val offerDao: OfferDao,
 ) : OfferRepository {
-    private val _offers = MutableStateFlow<List<OfferEntity>>(emptyList())
-    override val offers: StateFlow<List<Offer>> = _offers
+    private val _offers = MutableStateFlow<List<Offer>>(emptyList())
+    override val offers: StateFlow<List<Offer>> = _offers.asStateFlow()
 
     override suspend fun insertOffer(offer: Offer) {
-        if (offer is OfferEntity) {
-            offerDao.insert(offer)
-            _offers.value += offer
-        }
+        offerDao.insert(offer.toEntity())
+        _offers.value += offer
     }
 
     override suspend fun getOfferByPrice(price: Int): Offer? {
-        return offerDao.getOfferByPrice(price)
+        return offerDao.getOfferByPrice(price)?.toDomain()
     }
 
     override suspend fun getOfferById(id: UUID): Offer? {
-        return offerDao.getOfferById(id)
+        return offerDao.getOfferById(id)?.toDomain()
     }
 
     override suspend fun getAllOffers() {
-    try {
-        val offers = offerDao.getAllOffers()
-        _offers.value = offers
-    } catch (e: Exception) {
-        Log.e(TAG, "Error getting offers")
-        _offers.value = emptyList()
+        try {
+            val offers = offerDao.getAllOffers()
+            _offers.value = offers.map { it.toDomain() }
+        } catch (e: Exception) {
+            _offers.value = emptyList()
+            throw e
+        }
     }
-}
 
     override suspend fun deleteOffer(offer: Offer) {
         offerDao.deleteOfferById(offer.id)
@@ -48,11 +49,9 @@ class OfferRepositoryImpl(
 
 
     override suspend fun updateOffer(updatedOffer: Offer) {
-        if (updatedOffer is OfferEntity) {
-            offerDao.update(updatedOffer)
-            _offers.value = _offers.value.map {
-                if (it.id == updatedOffer.id) updatedOffer else it
-            }
+        offerDao.update(updatedOffer.toEntity())
+        _offers.value = _offers.value.map {
+            if (it.id == updatedOffer.id) updatedOffer else it
         }
     }
 }

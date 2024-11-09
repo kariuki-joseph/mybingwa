@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.model
+package com.example.bingwahybrid.domain.model
 
 data class MpesaMessage(
     override val senderName: String,

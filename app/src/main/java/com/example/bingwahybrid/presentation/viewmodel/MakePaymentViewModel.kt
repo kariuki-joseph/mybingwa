@@ -2,10 +2,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.model.Agent
+import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
-import com.example.bingwahybrid.data.repository.AuthRepository
-import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.data.remote.api.ApiService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers

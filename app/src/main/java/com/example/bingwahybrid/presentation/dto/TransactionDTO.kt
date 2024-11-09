@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.presentation.dto
 
-import com.example.bingwahybrid.data.model.Customer
-import com.example.bingwahybrid.data.model.Offer
-import com.example.bingwahybrid.data.model.Transaction
+import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.model.Transaction
 
 data class TransactionDTO(
     val transaction: Transaction,

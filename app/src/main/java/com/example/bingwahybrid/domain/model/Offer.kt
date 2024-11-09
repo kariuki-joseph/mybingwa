@@ -1,0 +1,12 @@
+package com.example.bingwahybrid.domain.model
+
+import com.example.bingwahybrid.data.enums.OfferType
+import java.util.UUID
+
+data class Offer(
+    val id: UUID,
+    val name: String,
+    val ussdCode: String,
+    val price: Int,
+    val type: OfferType,
+)

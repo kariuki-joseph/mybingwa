@@ -2,8 +2,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.model.Agent
-import com.example.bingwahybrid.data.repository.AuthRepository
+import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +23,7 @@ class EditProfileViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    private val _fullName = MutableStateFlow(agent.value?.fullName ?: "")
+    private val _fullName = MutableStateFlow(agent.value?.lastName ?: "")
     val fullName: StateFlow<String> = _fullName
 
     private val _phoneNumber = MutableStateFlow(agent.value?.phoneNumber ?: "")

@@ -3,9 +3,9 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
-import com.example.bingwahybrid.data.repository.CustomerRepository
-import com.example.bingwahybrid.data.repository.OfferRepository
-import com.example.bingwahybrid.data.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdInterface
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
