@@ -26,4 +26,12 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
     override suspend fun isCustomerRegistered(phone: String): Boolean {
         return customerDao.getCustomerCount(phone) > 0
     }
+
+    override suspend fun updateCustomerBalance(customer: Customer, newBalance: Int) {
+        customerDao.updateCustomerBalance(customer.id, newBalance)
+    }
+
+    override suspend fun updateLastPurchaseTime(customer: Customer, lastPurchaseTime: Long) {
+        customerDao.updateLastPurchaseTime(customer.id, lastPurchaseTime)
+    }
 }

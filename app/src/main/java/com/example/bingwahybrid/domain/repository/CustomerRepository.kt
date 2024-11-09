@@ -13,4 +13,8 @@ interface CustomerRepository {
     suspend fun getCustomerByPhone(phone: String): Customer
 
     suspend fun isCustomerRegistered(phone: String): Boolean
+
+    suspend fun updateCustomerBalance(customer: Customer, newBalance: Int)
+
+    suspend fun updateLastPurchaseTime(customer: Customer, lastPurchaseTime: Long)
 }

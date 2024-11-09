@@ -27,6 +27,7 @@ import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
@@ -198,5 +199,11 @@ object DomainModule {
     @Singleton
     fun provideFormatUssdUseCase(): FormatUssdUseCase {
         return FormatUssdUseCase()
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpdateCustomerBalanceUseCase(customerRepository: CustomerRepository): UpdateCustomerBalanceUseCase {
+        return UpdateCustomerBalanceUseCase(customerRepository)
     }
 }
