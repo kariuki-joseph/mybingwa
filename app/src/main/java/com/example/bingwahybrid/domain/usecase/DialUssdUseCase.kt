@@ -10,7 +10,6 @@ import androidx.work.workDataOf
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.workers.UssdDialerWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -21,7 +20,7 @@ class DialUssdUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         ussdCode: String,
-        transactionId: UUID,
+        transactionId: String,
         time: Long = System.currentTimeMillis(),
     ) {
         if (!permissionHandler.hasNecessaryPermissions()) {
@@ -38,19 +37,14 @@ class DialUssdUseCase @Inject constructor(
         )
 
         val delay = time - System.currentTimeMillis()
-        val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>()
-            .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-            .setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS)
-            .setInputData(workData)
-            .addTag(transactionId.toString())
-            .build()
+        val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().setInitialDelay(
+                delay,
+                TimeUnit.MILLISECONDS
+            ).setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS).setInputData(workData)
+            .addTag(transactionId).build()
 
-        val workManager = WorkManager.getInstance(context)
-
-        workManager.enqueueUniqueWork(
-            transactionId.toString(),
-            ExistingWorkPolicy.REPLACE,
-            ussdWork
-        )
+        WorkManager.getInstance(context).enqueueUniqueWork(
+                transactionId, ExistingWorkPolicy.REPLACE, ussdWork
+            )
     }
 }

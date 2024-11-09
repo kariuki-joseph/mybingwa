@@ -44,9 +44,21 @@ class UssdDialerWorker(
 
     private val simSlotName = arrayOf(
         "extra_asus_dial_use_dualsim",
-        "com.android.phone.extra.slot", "slot", "simslot", "sim_slot", "subscription",
-        "Subscription", "phone", "com.android.phone.DialingMode", "simSlot", "slot_id",
-        "simId", "simnum", "phone_type", "slotId", "slotIdx"
+        "com.android.phone.extra.slot",
+        "slot",
+        "simslot",
+        "sim_slot",
+        "subscription",
+        "Subscription",
+        "phone",
+        "com.android.phone.DialingMode",
+        "simSlot",
+        "slot_id",
+        "simId",
+        "simnum",
+        "phone_type",
+        "slotId",
+        "slotIdx"
     )
 
     override suspend fun doWork(): Result {
@@ -57,7 +69,7 @@ class UssdDialerWorker(
         return withContext(Dispatchers.IO) {
             return@withContext try {
                 CoroutineScope(Dispatchers.IO).launch {
-                    updateTransactionStatus(UUID.fromString(transactionId), status = TransactionStatus.PROCESSING)
+                    updateTransactionStatus(transactionId, status = TransactionStatus.PROCESSING)
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -103,8 +115,7 @@ class UssdDialerWorker(
         // Check if we have any capable phone accounts and set the phone account handle
         if (phoneAccountHandleList != null && phoneAccountHandleList.isNotEmpty()) {
             intent.putExtra(
-                "android.telecom.extra.PHONE_ACCOUNT_HANDLE",
-                phoneAccountHandleList[subscriptionId]
+                "android.telecom.extra.PHONE_ACCOUNT_HANDLE", phoneAccountHandleList[subscriptionId]
             )
         }
 
@@ -123,40 +134,48 @@ class UssdDialerWorker(
         val tm = applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
 
-        val callback = CustomUssdResponseCallback(
-            transactionId,
-            onSuccess = { id, response ->
-                Log.d(TAG, "USSD Success with response : $response")
+        val callback = CustomUssdResponseCallback(transactionId, onSuccess = { id, response ->
+            Log.d(TAG, "USSD Success with response : $response")
 
-                CoroutineScope(Dispatchers.IO).launch {
-                    updateTransactionStatus(UUID.fromString(id), response, TransactionStatus.SUCCESS)
-                    res.complete(Result.success())
-                }
-            },
-            onFailure = { id, failureCode, response ->
-                Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
-
-                CoroutineScope(Dispatchers.IO).launch {
-                    updateTransactionStatus(UUID.fromString(id), response, TransactionStatus.FAILED)
-                    res.complete(Result.failure())
-                }
+            CoroutineScope(Dispatchers.IO).launch {
+                updateTransactionStatus(
+                    id, response, TransactionStatus.SUCCESS
+                )
+                res.complete(Result.success())
             }
-        )
+        }, onFailure = { id, failureCode, response ->
+            Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
+
+            CoroutineScope(Dispatchers.IO).launch {
+                updateTransactionStatus(id, response, TransactionStatus.FAILED)
+                res.complete(Result.failure())
+            }
+        })
         simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
         return res
     }
 
 
     private suspend fun updateTransactionStatus(
-        transactionId: UUID,
+        transactionId: String,
         response: String = "",
         status: TransactionStatus,
     ) {
-        transactionRepository.updateTransactionStatus(transactionId, status)
-        transactionRepository.updateTransactionResponse(
-            transactionId,
-            response
-        )
-
+        if (transactionId.contains(":")) {
+            val scheduledTransactionId = transactionId.split(":")[1].toLong()
+            transactionRepository.updateScheduledTransactionStatus(
+                scheduledTransactionId, status
+            )
+            transactionRepository.updateScheduledTransactionResponse(
+                scheduledTransactionId, response
+            )
+        } else {
+            transactionRepository.updateTransactionStatus(
+                UUID.fromString(transactionId), status
+            )
+            transactionRepository.updateTransactionResponse(
+                UUID.fromString(transactionId), response
+            )
+        }
     }
 }

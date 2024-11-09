@@ -6,17 +6,13 @@ import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.services.DefaultCustomerService
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.DefaultMessageValidator
-import com.example.bingwahybrid.domain.services.DefaultTransactionService
 import com.example.bingwahybrid.domain.services.SmsProcessor
-import com.example.bingwahybrid.domain.services.interfaces.CustomerService
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
-import com.example.bingwahybrid.domain.services.interfaces.TransactionService
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -59,24 +55,12 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideCustomerService(customerRepository: CustomerRepository): CustomerService {
-        return DefaultCustomerService(customerRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideTransactionService(transactionRepository: TransactionRepository): TransactionService {
-        return DefaultTransactionService(transactionRepository)
-    }
-
-    @Provides
-    @Singleton
     fun provideSmsProcessor(
         validateMessageUseCase: ValidateMessageUseCase,
         getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
         extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
         getOfferByPriceUseCase: GetOfferByPriceUseCase,
-        createTransactionUseCase: CreateTransactionUseCase,
+        createTransactionUseCase: CreateSmsTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         formatUssdUseCase: FormatUssdUseCase,
     ): SmsProcessor {
@@ -143,14 +127,8 @@ object DomainModule {
     @Singleton
     fun provideObserveTransactionsUseCase(
         transactionRepository: TransactionRepository,
-        customerRepository: CustomerRepository,
-        offerRepository: OfferRepository,
     ): ObserveTransactionsUseCase {
-        return ObserveTransactionsUseCase(
-            transactionRepository,
-            customerRepository,
-            offerRepository
-        )
+        return ObserveTransactionsUseCase(transactionRepository)
     }
 
     @Provides
@@ -174,14 +152,14 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetOrCreateCustomerUseCase(customerService: CustomerService): GetOrCreateCustomerUseCase {
-        return GetOrCreateCustomerUseCase(customerService)
+    fun provideGetOrCreateCustomerUseCase(customerRepository: CustomerRepository): GetOrCreateCustomerUseCase {
+        return GetOrCreateCustomerUseCase(customerRepository)
     }
 
     @Provides
     @Singleton
-    fun provideCreateTransactionUseCase(transactionService: TransactionService): CreateTransactionUseCase {
-        return CreateTransactionUseCase(transactionService)
+    fun provideCreateTransactionUseCase(transactionRepository: TransactionRepository): CreateSmsTransactionUseCase {
+        return CreateSmsTransactionUseCase(transactionRepository)
     }
 
     @Provides

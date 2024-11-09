@@ -11,7 +11,19 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
         customerDao.insert(customer.toEntity())
     }
 
-    override suspend fun getCustomerById(id: Int): Customer? {
-        return customerDao.getCustomerById(id)?.toDomain()
+    override suspend fun getAllCustomers(): List<Customer> {
+        return customerDao.getAllCustomers().map { it.toDomain() }
+    }
+
+    override suspend fun getCustomerById(id: Int): Customer {
+        return customerDao.getCustomerById(id).toDomain()
+    }
+
+    override suspend fun getCustomerByPhone(phone: String): Customer {
+        return customerDao.getCustomerByPhone(phone).toDomain()
+    }
+
+    override suspend fun isCustomerRegistered(phone: String): Boolean {
+        return customerDao.getCustomerCount(phone) > 0
     }
 }

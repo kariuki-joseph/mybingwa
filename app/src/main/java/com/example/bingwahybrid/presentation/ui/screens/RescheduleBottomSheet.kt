@@ -42,7 +42,7 @@ fun RescheduleBottomSheet(
     val autoRepeat by viewModel.autoRepeat.collectAsState()
 
     val repeatCount by viewModel.repeatCount.collectAsState()
-    val repeatUnit by viewModel.repeatUnit.collectAsState()
+    val repeatUnit by viewModel.repeatIntervalUnit.collectAsState()
 
     var offerExpanded by remember { mutableStateOf(false) }
     var repeatCountIntervalExpanded by remember { mutableStateOf(false) }
@@ -196,7 +196,7 @@ fun RescheduleBottomSheet(
                                 expanded = repeatCountIntervalExpanded,
                                 onDismissRequest = { repeatCountIntervalExpanded = false }
                             ) {
-                                viewModel.repeatDurations.forEach { interval ->
+                                viewModel.repeatIntervals.forEach { interval ->
                                     DropdownMenuItem(
                                         onClick = {
                                             viewModel.setRepeatUnit(interval)

@@ -2,11 +2,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
-import com.example.bingwahybrid.domain.repository.CustomerRepository
-import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.services.UssdInterface
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,9 +17,8 @@ import javax.inject.Inject
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val offerRepository: OfferRepository,
-    private val customerRepository: CustomerRepository,
-    private val ussdInterface: UssdInterface
+    private val formatUssdUseCase: FormatUssdUseCase,
+    private val dialUssdUseCase: DialUssdUseCase,
 ) : ViewModel() {
 
     private val _transactionDetails = MutableStateFlow<TransactionDTO?>(null)
@@ -35,13 +33,11 @@ class TransactionDetailsViewModel @Inject constructor(
     fun loadTransactionDetails(transactionId: UUID) {
         viewModelScope.launch {
             val transaction = transactionRepository.getTransactionById(transactionId)
-            val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
-            val customer = customerRepository.getCustomerById(transaction.customerId)
 
             _transactionDetails.value = TransactionDTO(
                 transaction = transaction,
-                customer = customer!!,
-                offer = offer
+                customer = transaction.customer,
+                offer = transaction.offer
             )
         }
     }
@@ -49,22 +45,18 @@ class TransactionDetailsViewModel @Inject constructor(
     fun retryOffer() {
         viewModelScope.launch {
             _transactionDetails.value?.let {
-                if(_transactionDetails.value!!.offer == null) {
-                    _snackbarMessage.value = "Offer not available"
+                if (it.offer == null) {
+                    _snackbarMessage.value = "Cannot retry. Offer is not available"
                     return@launch
                 }
-
-                ussdInterface.dialUssd(
-                    it.offer!!.ussdCode,
-                    it.customer.phone,
-                    it.transaction.id
-                )
+                val ussdCode = formatUssdUseCase(it.offer.ussdCode, it.customer.phone)
+                dialUssdUseCase(ussdCode, it.transaction.id)
             }
         }
     }
 
     fun deleteTransaction() {
-        viewModelScope.launch{
+        viewModelScope.launch {
             _transactionDetails.value?.let {
                 transactionRepository.deleteTransaction(it.transaction.id)
                 _onDeleteSuccess.value = true

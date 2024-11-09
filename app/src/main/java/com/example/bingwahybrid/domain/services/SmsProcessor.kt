@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.services
 
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -18,7 +18,7 @@ class SmsProcessor @Inject constructor(
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
     private val getOfferByPriceUseCase: GetOfferByPriceUseCase,
-    private val createTransactionUseCase: CreateTransactionUseCase,
+    private val createTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
 ) {

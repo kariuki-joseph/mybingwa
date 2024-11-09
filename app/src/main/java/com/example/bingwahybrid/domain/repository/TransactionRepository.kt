@@ -9,17 +9,23 @@ interface TransactionRepository {
 
     val transactions: StateFlow<List<Transaction>>
 
-    suspend fun addTransaction(transaction: Transaction)
+    suspend fun createTransaction(transaction: Transaction)
 
-    suspend fun addScheduledTransaction(transaction: Transaction)
+    suspend fun createScheduledTransaction(transaction: Transaction): Long
 
     suspend fun getTransactions()
+
+    suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction>
 
     suspend fun getTransactionById(transactionId: UUID): Transaction
 
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 
+    suspend fun updateScheduledTransactionStatus(transactionId: Long, status: TransactionStatus)
+
     suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)
+
+    suspend fun updateScheduledTransactionResponse(transactionId: Long, responseMessage: String)
 
     suspend fun deleteTransaction(id: UUID)
 }
