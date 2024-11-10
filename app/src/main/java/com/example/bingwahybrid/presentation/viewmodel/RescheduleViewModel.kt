@@ -4,13 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.RepeatInterval
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.CreateScheduledTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
-import com.example.bingwahybrid.domain.usecase.CustomerBalanceUseCase
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,7 +28,8 @@ class RescheduleViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val observeOffersUseCase: ObserveOffersUseCase,
     private val createScheduledTransactionUseCase: CreateScheduledTransactionUseCase,
-    private val customerBalanceUseCase: CustomerBalanceUseCase
+    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
+    private val getCustomerBalanceUseCase: GetCustomerBalanceUseCase,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 
@@ -53,6 +56,8 @@ class RescheduleViewModel @Inject constructor(
 
     private var _transactionDetails: TransactionDTO? = null
 
+    private var customerBalance = 0
+
     val repeatIntervals = listOf(
         RepeatInterval.MINUTE,
         RepeatInterval.HOUR,
@@ -73,6 +78,13 @@ class RescheduleViewModel @Inject constructor(
 
     fun setTransactionDetails(transactionDetails: TransactionDTO) {
         _transactionDetails = transactionDetails
+        getCustomerBalance(transactionDetails.customer)
+    }
+
+    private fun getCustomerBalance(customer: Customer) {
+        viewModelScope.launch {
+            customerBalance = getCustomerBalanceUseCase(customer)
+        }
     }
 
     fun selectOffer(offer: Offer) {
@@ -112,10 +124,20 @@ class RescheduleViewModel @Inject constructor(
             val ussdCode = formatUssdUseCase(offer.ussdCode, customer.phone)
 
             if (!autoRepeat.value) {
-                viewModelScope.launch {
-                    dialUssdUseCase(ussdCode, "${originalTransaction.id}", startTime)
-                    _rescheduleSuccess.value = true
-                    _snackbarMessage.value = "Offer rescheduled successfully"
+                try {
+                    if (customerBalance < offer.price) {
+                        throw Exception("Customer balance too low to schedule the selectd offer. Current balance is Ksh. $customerBalance")
+                    }
+                    viewModelScope.launch {
+                        dialUssdUseCase(ussdCode, "${originalTransaction.id}", startTime)
+                        decrementCustomerBalanceUseCase(customer, offer.price)
+                        customerBalance -= offer.price
+                        _rescheduleSuccess.value = true
+                        _snackbarMessage.value = "Offer rescheduled successfully"
+                    }
+                } catch (e: Exception) {
+                    _rescheduleSuccess.value = false
+                    _snackbarMessage.value = e.message
                 }
                 return
             }
@@ -129,35 +151,45 @@ class RescheduleViewModel @Inject constructor(
             val calendar = Calendar.getInstance().apply { timeInMillis = startTime }
 
             viewModelScope.launch {
-                for (i in 0 until repeatCount.value.toInt()) {
-                    val transaction = Transaction(
-                        id = originalTransaction.id,
-                        amount = offer.price,
-                        time = calendar.timeInMillis,
-                        mpesaMessage = originalTransaction.mpesaMessage,
-                        responseMessage = "",
-                        status = TransactionStatus.SCHEDULED,
-                        customer = customer,
-                        offer = offer,
-                    )
+                var customerBalance = getCustomerBalanceUseCase(customer)
+                try {
+                    for (i in 0 until repeatCount.value.toInt()) {
+                        if (customerBalance < offer.price) {
+                            throw Exception("Customer balance too low to schedule the selected offer. Customer balance: Ksh. $customerBalance")
+                        }
 
-                    val savedId = createScheduledTransactionUseCase(transaction)
-                    val transactionId = "${transaction.id}:$savedId"
-                    dialUssdUseCase(ussdCode, transactionId, calendar.timeInMillis)
+                        val transaction = Transaction(
+                            id = originalTransaction.id,
+                            amount = offer.price,
+                            time = calendar.timeInMillis,
+                            mpesaMessage = originalTransaction.mpesaMessage,
+                            responseMessage = "",
+                            status = TransactionStatus.SCHEDULED,
+                            customer = customer,
+                            offer = offer,
+                        )
 
-                    when (repeatIntervalUnit.value) {
-                        RepeatInterval.MINUTE -> calendar.add(Calendar.MINUTE, 1)
-                        RepeatInterval.HOUR -> calendar.add(Calendar.HOUR, 1)
-                        RepeatInterval.DAY -> calendar.add(Calendar.DAY_OF_YEAR, 1)
-                        else -> calendar.add(Calendar.MONTH, 1)
+                        val savedId = createScheduledTransactionUseCase(transaction)
+                        val transactionId = "${transaction.id}:$savedId"
+                        dialUssdUseCase(ussdCode, transactionId, calendar.timeInMillis)
+                        decrementCustomerBalanceUseCase(customer, offer.price)
+                        customerBalance -= offer.price
+
+                        when (repeatIntervalUnit.value) {
+                            RepeatInterval.MINUTE -> calendar.add(Calendar.MINUTE, 1)
+                            RepeatInterval.HOUR -> calendar.add(Calendar.HOUR, 1)
+                            RepeatInterval.DAY -> calendar.add(Calendar.DAY_OF_YEAR, 1)
+                            else -> calendar.add(Calendar.MONTH, 1)
+                        }
                     }
-                }
 
-                _rescheduleSuccess.value = true
-                _snackbarMessage.value = "Offer rescheduled successfully"
+                    _rescheduleSuccess.value = true
+                    _snackbarMessage.value = "Offer rescheduled successfully"
+                } catch (e: Exception) {
+                    _rescheduleSuccess.value = false
+                    _snackbarMessage.value = e.message
+                }
             }
         }
     }
-
-
 }

@@ -13,7 +13,6 @@ import javax.inject.Inject
 class CreateTransactionUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val customerRepository: CustomerRepository,
-    private val customerBalanceUseCase: CustomerBalanceUseCase,
 ) {
     suspend operator fun invoke(customer: Customer, offer: Offer?, sms: SmsMessage): Transaction {
         val transaction = Transaction(
@@ -27,9 +26,6 @@ class CreateTransactionUseCase @Inject constructor(
         )
         transactionRepository.createTransaction(transaction)
         updateLastPurchaseTime(customer)
-        if (offer == null) {
-            customerBalanceUseCase.incrementBalance(customer, sms.amount)
-        }
         return transaction
     }
 
