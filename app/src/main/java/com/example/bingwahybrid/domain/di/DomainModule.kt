@@ -28,7 +28,9 @@ import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.CustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
@@ -204,21 +206,31 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideUpdateCustomerBalanceUseCase(customerRepository: CustomerRepository): CustomerBalanceUseCase {
-        return CustomerBalanceUseCase(customerRepository)
-    }
-
-    @Provides
-    @Singleton
     fun provideCreateTransactionUseCase(
         transactionRepository: TransactionRepository,
         customerRepository: CustomerRepository,
-        customerBalanceUseCase: CustomerBalanceUseCase,
     ): CreateTransactionUseCase {
         return CreateTransactionUseCase(
             transactionRepository,
             customerRepository,
-            customerBalanceUseCase
         )
+    }
+
+    @Provides
+    @Singleton
+    fun provideDecrementCustomerBalanceUseCase(customerRepository: CustomerRepository): DecrementCustomerBalanceUseCase {
+        return DecrementCustomerBalanceUseCase(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideIncrementCustomerBalanceUseCase(customerRepository: CustomerRepository): IncrementCustomerBalanceUseCase {
+        return IncrementCustomerBalanceUseCase(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetCustomerBalanceUseCase(customerRepository: CustomerRepository): GetCustomerBalanceUseCase {
+        return GetCustomerBalanceUseCase(customerRepository)
     }
 }
