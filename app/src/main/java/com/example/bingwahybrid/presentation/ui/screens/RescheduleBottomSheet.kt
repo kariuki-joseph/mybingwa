@@ -42,7 +42,7 @@ fun RescheduleBottomSheet(
     val autoRepeat by viewModel.autoRepeat.collectAsState()
 
     val repeatCount by viewModel.repeatCount.collectAsState()
-    val repeatUnit by viewModel.repeatIntervalUnit.collectAsState()
+    val repeatIntervalUnit by viewModel.repeatIntervalUnit.collectAsState()
 
     var offerExpanded by remember { mutableStateOf(false) }
     var repeatCountIntervalExpanded by remember { mutableStateOf(false) }
@@ -88,6 +88,7 @@ fun RescheduleBottomSheet(
                     ) {
                         offers.forEach { offer ->
                             DropdownMenuItem(
+                                modifier = Modifier.fillMaxWidth(),
                                 onClick = {
                                     viewModel.selectOffer(offer)
                                     offerExpanded = false
@@ -186,7 +187,8 @@ fun RescheduleBottomSheet(
                         Box {
                             Text(
                                 text = "${
-                                    repeatUnit.name.lowercase().replaceFirstChar { it.uppercase() }
+                                    repeatIntervalUnit.name.lowercase()
+                                        .replaceFirstChar { it.uppercase() }
                                 }(s)",
                                 modifier = Modifier
                                     .clickable { repeatCountIntervalExpanded = true }

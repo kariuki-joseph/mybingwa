@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.data.repository
 
-import android.util.Log
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity

@@ -7,6 +7,8 @@ fun CustomerEntity.toDomain(): Customer {
     return Customer(
         id = this.id,
         name = this.name,
-        phone = this.phone
+        phone = this.phone,
+        accountBalance = this.accountBalance,
+        lastPurchaseTime = this.lastPurchaseTime
     )
 }

@@ -13,6 +13,7 @@ import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -27,6 +28,7 @@ import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
+import com.example.bingwahybrid.domain.usecase.CustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
@@ -158,7 +160,7 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideCreateTransactionUseCase(transactionRepository: TransactionRepository): CreateSmsTransactionUseCase {
+    fun provideCreateSmsTransactionUseCase(transactionRepository: TransactionRepository): CreateSmsTransactionUseCase {
         return CreateSmsTransactionUseCase(transactionRepository)
     }
 
@@ -198,5 +200,25 @@ object DomainModule {
     @Singleton
     fun provideFormatUssdUseCase(): FormatUssdUseCase {
         return FormatUssdUseCase()
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpdateCustomerBalanceUseCase(customerRepository: CustomerRepository): CustomerBalanceUseCase {
+        return CustomerBalanceUseCase(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCreateTransactionUseCase(
+        transactionRepository: TransactionRepository,
+        customerRepository: CustomerRepository,
+        customerBalanceUseCase: CustomerBalanceUseCase,
+    ): CreateTransactionUseCase {
+        return CreateTransactionUseCase(
+            transactionRepository,
+            customerRepository,
+            customerBalanceUseCase
+        )
     }
 }

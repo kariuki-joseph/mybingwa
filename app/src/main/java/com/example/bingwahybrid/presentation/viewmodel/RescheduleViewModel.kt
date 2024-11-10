@@ -10,6 +10,7 @@ import com.example.bingwahybrid.domain.usecase.CreateScheduledTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
+import com.example.bingwahybrid.domain.usecase.CustomerBalanceUseCase
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,6 +26,7 @@ class RescheduleViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val observeOffersUseCase: ObserveOffersUseCase,
     private val createScheduledTransactionUseCase: CreateScheduledTransactionUseCase,
+    private val customerBalanceUseCase: CustomerBalanceUseCase
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 

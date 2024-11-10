@@ -21,4 +21,10 @@ interface CustomerDao {
 
     @Query("SELECT COUNT(*) AS customer_count FROM customers WHERE phone= :phone")
     suspend fun getCustomerCount(phone: String): Int
+
+    @Query("UPDATE customers SET accountBalance = :newBalance WHERE id = :id")
+    suspend fun updateCustomerBalance(id: Int, newBalance: Int)
+
+    @Query("UPDATE customers SET lastPurchaseTime = :lastPurchaseTime WHERE id = :id")
+    suspend fun updateLastPurchaseTime(id: Int, lastPurchaseTime: Long)
 }

@@ -13,4 +13,6 @@ data class CustomerEntity(
     @PrimaryKey val id: Int,
     val name: String,
     val phone: String,
+    val accountBalance: Int,
+    val lastPurchaseTime: Long
 )
