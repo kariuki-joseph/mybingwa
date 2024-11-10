@@ -27,8 +27,14 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
         return customerDao.getCustomerCount(phone) > 0
     }
 
-    override suspend fun updateCustomerBalance(customer: Customer, newBalance: Int) {
-        customerDao.updateCustomerBalance(customer.id, newBalance)
+    override suspend fun incrementAccountBalance(customer: Customer, amount: Int) {
+        val existingBalance = customerDao.getCustomerById(customer.id).accountBalance
+        customerDao.updateCustomerBalance(customer.id, (existingBalance + amount))
+    }
+
+    override suspend fun decrementAccountBalance(customer: Customer, amount: Int) {
+        val existingBalance = customerDao.getCustomerById(customer.id).accountBalance
+        customerDao.updateCustomerBalance(customer.id, (existingBalance - amount))
     }
 
     override suspend fun updateLastPurchaseTime(customer: Customer, lastPurchaseTime: Long) {

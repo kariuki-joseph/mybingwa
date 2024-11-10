@@ -34,7 +34,7 @@ class SmsProcessor @Inject constructor(
 
                 offer?.let {
                     val ussdCode = formatUssdUseCase(it.ussdCode, sms.senderPhone)
-                    dialUssdUseCase(ussdCode, transaction.id)
+                    dialUssdUseCase(ussdCode, transaction.id.toString())
                 }
             }
         } catch (e: InvalidMessageFormatException) {

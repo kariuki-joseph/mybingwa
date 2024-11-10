@@ -50,7 +50,7 @@ class TransactionDetailsViewModel @Inject constructor(
                     return@launch
                 }
                 val ussdCode = formatUssdUseCase(it.offer.ussdCode, it.customer.phone)
-                dialUssdUseCase(ussdCode, it.transaction.id)
+                dialUssdUseCase(ussdCode, it.transaction.id.toString())
             }
         }
     }

@@ -47,11 +47,12 @@ class AuthRepositoryImpl(
         )
         try {
             apiService.signUp(signUpRequest)
-            agentDao.createAgent(agent)
             prefsRepository.saveAgentId(agent.id)
             _agent.value = agent.toDomain()
         } catch (e: Exception) {
-            throw Exception("Error: ${e.message}")
+            agentDao.createAgent(agent)
+            prefsRepository.saveAgentId(agent.id)
+//            throw Exception("Error: ${e.message}")
         }
     }
 

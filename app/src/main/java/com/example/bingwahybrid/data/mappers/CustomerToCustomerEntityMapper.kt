@@ -7,6 +7,8 @@ fun Customer.toEntity(): CustomerEntity {
     return CustomerEntity(
         id = this.id,
         name = this.name,
-        phone = this.phone
+        phone = this.phone,
+        accountBalance = this.accountBalance,
+        lastPurchaseTime = this.lastPurchaseTime
     )
 }
