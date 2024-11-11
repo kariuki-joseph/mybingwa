@@ -1,7 +1,9 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
+import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
@@ -29,8 +31,11 @@ import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
+import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
@@ -67,7 +72,7 @@ object DomainModule {
         createTransactionUseCase: CreateSmsTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         formatUssdUseCase: FormatUssdUseCase,
-        incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
+        incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -234,5 +239,23 @@ object DomainModule {
     @Singleton
     fun provideGetCustomerBalanceUseCase(customerRepository: CustomerRepository): GetCustomerBalanceUseCase {
         return GetCustomerBalanceUseCase(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetCommissionUseCase(commissionRateRepository: CommissionRateRepository): GetCommissionUseCase {
+        return GetCommissionUseCase(commissionRateRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideRefreshCommissionRatesUseCase(commissionRateRepository: CommissionRateRepository): RefreshCommissionRatesUseCase {
+        return RefreshCommissionRatesUseCase(commissionRateRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetCommissionTodayUseCase(agentCommissionRateRepository: AgentCommissionRepository): GetCommissionTodayUseCase {
+        return GetCommissionTodayUseCase(agentCommissionRateRepository)
     }
 }

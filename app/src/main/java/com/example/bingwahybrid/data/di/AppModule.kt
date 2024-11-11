@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import com.example.bingwahybrid.data.local.dao.AgentDao
+import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
@@ -14,12 +15,14 @@ import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
+import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
@@ -86,6 +89,11 @@ object AppModule {
         return db.scheduledTransactionDao()
     }
 
+    @Provides
+    fun provideCommissionRateDao(db: AppDatabase): CommissionRateDao {
+        return db.getCommissionRateDao()
+    }
+
 
     // Repositories
     @Provides
@@ -138,5 +146,14 @@ object AppModule {
         apiService: ApiService,
     ): AuthRepository {
         return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCommissionRateRepository(
+        commissionRateDao: CommissionRateDao,
+        apiService: ApiService,
+    ): CommissionRateRepository {
+        return CommissionRateRepositoryImpl(commissionRateDao, apiService)
     }
 }
