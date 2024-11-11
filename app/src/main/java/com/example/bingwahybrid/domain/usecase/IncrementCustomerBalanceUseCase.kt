@@ -8,6 +8,6 @@ class IncrementCustomerBalanceUseCase @Inject constructor(
     private val customerRepository: CustomerRepository
 ) {
     suspend operator fun invoke(customer: Customer, amount: Int) {
-        customerRepository.decrementAccountBalance(customer, amount)
+        customerRepository.incrementAccountBalance(customer, amount)
     }
 }

@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ class SmsProcessor @Inject constructor(
     private val createTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
+    private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
 ) {
     fun processMessage(message: String, sender: String, subscriptionId: Int) {
         try {
@@ -35,6 +37,10 @@ class SmsProcessor @Inject constructor(
                 offer?.let {
                     val ussdCode = formatUssdUseCase(it.ussdCode, sms.senderPhone)
                     dialUssdUseCase(ussdCode, transaction.id.toString())
+                }
+
+                if(offer == null){
+                    incrementCustomerBalanceUseCase(customer, sms.amount)
                 }
             }
         } catch (e: InvalidMessageFormatException) {
