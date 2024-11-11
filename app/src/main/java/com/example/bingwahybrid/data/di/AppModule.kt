@@ -19,6 +19,7 @@ import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
+import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -26,6 +27,7 @@ import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import dagger.Module
@@ -155,5 +157,11 @@ object AppModule {
         apiService: ApiService,
     ): CommissionRateRepository {
         return CommissionRateRepositoryImpl(commissionRateDao, apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSiteLinkRepository(prefsRepository: PrefsRepository, apiService: ApiService): SiteLinkRepository {
+        return SiteLinkRepositoryImpl(prefsRepository, apiService)
     }
 }
