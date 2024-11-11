@@ -101,4 +101,44 @@ class PrefsRepositoryImpl @Inject constructor(
             sharedPrefsManager.set(Constants.KEY_ACCESS_TOKEN, token)
         }
     }
+
+    override suspend fun getSiteLinkUrl(): String {
+        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_URL, "")
+    }
+
+    override suspend fun setSiteLinkUrl(url: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_URL, url)
+        }
+    }
+
+    override suspend fun getSiteLinkName(): String {
+        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_NAME, "")
+    }
+
+    override suspend fun setSiteLinkName(name: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_NAME, name)
+        }
+    }
+
+    override suspend fun getSiteLinkPhone(): String {
+        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_PHONE, "")
+    }
+
+    override suspend fun setSiteLinkPhone(phone: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_PHONE, phone)
+        }
+    }
+
+    override suspend fun getSiteLinkTill(): String {
+        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_TILL, "")
+    }
+
+    override suspend fun setSiteLinkTill(till: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_TILL, till)
+        }
+    }
 }

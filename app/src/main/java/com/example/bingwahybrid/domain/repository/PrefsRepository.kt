@@ -35,4 +35,13 @@ interface PrefsRepository {
     suspend fun isUserLoggedIn(): Boolean
     fun getAccessToken(): String
     suspend fun saveAccessToken(token: String)
+
+    suspend fun getSiteLinkUrl(): String
+    suspend fun setSiteLinkUrl(url: String)
+    suspend fun getSiteLinkName(): String
+    suspend fun setSiteLinkName(name: String)
+    suspend fun getSiteLinkPhone(): String
+    suspend fun setSiteLinkPhone(phone: String)
+    suspend fun getSiteLinkTill(): String
+    suspend fun setSiteLinkTill(till: String)
 }

@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.DefaultMessageValidator
@@ -34,9 +35,12 @@ import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
+import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import dagger.Module
@@ -257,5 +261,23 @@ object DomainModule {
     @Singleton
     fun provideGetCommissionTodayUseCase(agentCommissionRateRepository: AgentCommissionRepository): GetCommissionTodayUseCase {
         return GetCommissionTodayUseCase(agentCommissionRateRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideRequestSiteLinkUseCase(siteLinkRepository: SiteLinkRepository): RequestSiteLinkUseCase {
+        return RequestSiteLinkUseCase(siteLinkRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpdateSiteLinkUseCase(siteLinkRepository: SiteLinkRepository): UpdateSiteLinkUseCase {
+        return UpdateSiteLinkUseCase(siteLinkRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetSiteLinkUseCase(siteLinkRepository: SiteLinkRepository): GetSiteLinkUseCase {
+        return GetSiteLinkUseCase(siteLinkRepository)
     }
 }

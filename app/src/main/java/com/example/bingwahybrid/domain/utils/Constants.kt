@@ -16,6 +16,10 @@ object Constants {
     const val KEY_LOGIN_PIN = "login_pin"
     const val KEY_AIRTIME_BALANCE = "airtime_balance"
     const val KEY_ACCESS_TOKEN = "access_token"
+    const val KEY_SITE_LINK_URL = "site_link_url"
+    const val KEY_SITE_LINK_NAME = "site_link_name"
+    const val KEY_SITE_LINK_PHONE = "site_link_phone"
+    const val KEY_SITE_LINK_TILL = "site_link_till"
 
     // settings
     const val SETTING_IS_USER_LOGGED_IN = "is_user_logged_in"
