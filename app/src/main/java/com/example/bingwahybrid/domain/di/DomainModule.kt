@@ -36,6 +36,7 @@ import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
@@ -286,5 +287,11 @@ object DomainModule {
     @Singleton
     fun provideGetTransactionsForPeriodUseCase(transactionRepository: TransactionRepository): GetTransactionsForPeriodUseCase {
         return GetTransactionsForPeriodUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetTransactionsForCustomerUseCase(transactionRepository: TransactionRepository): GetTransactionsForCustomerUseCase {
+        return GetTransactionsForCustomerUseCase(transactionRepository)
     }
 }
