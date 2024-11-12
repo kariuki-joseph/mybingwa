@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -14,6 +15,10 @@ interface TransactionRepository {
     suspend fun createScheduledTransaction(transaction: Transaction): Long
 
     suspend fun getTransactions()
+
+    suspend fun getTransactionsForCustomer(customer: Customer): List<Transaction>
+
+    suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction>
 
     suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction>
 

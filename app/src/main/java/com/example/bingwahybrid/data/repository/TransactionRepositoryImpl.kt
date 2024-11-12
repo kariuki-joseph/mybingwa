@@ -9,6 +9,7 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toScheduledTransactionEntity
 import com.example.bingwahybrid.data.mappers.toTransaction
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
@@ -39,6 +40,21 @@ class TransactionRepositoryImpl(
         _transactions.value = transactions.map {
             val customer = customerRepository.getCustomerById(it.customerId)
             val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
+            it.toDomain(customer, offer)
+        }
+    }
+
+    override suspend fun getTransactionsForCustomer(customer: Customer): List<Transaction> {
+        return transactionDao.getTransactionsByCustomerId(customer.id).map {
+            val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }
+            it.toDomain(customer, offer)
+        }
+    }
+
+    override suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction> {
+        return transactionDao.getTransactionsBetween(startTime, endTime).map {
+            val customer = customerRepository.getCustomerById(it.customerId)
+            val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }
             it.toDomain(customer, offer)
         }
     }
