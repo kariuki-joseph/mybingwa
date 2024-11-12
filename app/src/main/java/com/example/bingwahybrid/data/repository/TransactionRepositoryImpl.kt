@@ -43,6 +43,14 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction> {
+        return transactionDao.getTransactionsBetween(startTime, endTime).map {
+            val customer = customerRepository.getCustomerById(it.customerId)
+            val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }
+            it.toDomain(customer, offer)
+        }
+    }
+
     override suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction> {
         val parentTransaction = transactionDao.getTransactionById(transactionId)
         val customer = customerRepository.getCustomerById(parentTransaction.customerId)
