@@ -14,9 +14,11 @@ import com.example.bingwahybrid.domain.services.DefaultMessageValidator
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
+import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -32,6 +34,7 @@ import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
@@ -293,5 +296,23 @@ object DomainModule {
     @Singleton
     fun provideGetTransactionsForCustomerUseCase(transactionRepository: TransactionRepository): GetTransactionsForCustomerUseCase {
         return GetTransactionsForCustomerUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideActivateAppUseCase(prefsRepository: PrefsRepository): ActivateAppUseCase {
+        return ActivateAppUseCase(prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeactivateAppUseCase(prefsRepository: PrefsRepository): DeactivateAppUseCase {
+        return DeactivateAppUseCase(prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetAppStatusUseCase(prefsRepository: PrefsRepository): GetAppStatusUseCase {
+        return GetAppStatusUseCase(prefsRepository)
     }
 }
