@@ -1,16 +1,16 @@
 package com.example.bingwahybrid.domain.utils
 
 object Constants {
-    const val EMPTY_STRING=""
-
     const val KEY_USSD = "ussd"
     const val KEY_SUBSCRIPTION_ID = "sid"
     const val KEY_USSD_SUCCESS = "success"
     const val KEY_USSD_RESPONSE = "ussd_response"
     const val KEY_TRANSACTION_ID = "transaction_id"
+    const val KEY_MAX_USSD_RETRIES = "max_ussd_retries"
 
     // Preferences
     const val KEY_PREFS_NAME = "bingwa_prefs"
+
     // user
     const val KEY_AGENT_ID = "agent_id"
     const val KEY_LOGIN_PIN = "login_pin"
