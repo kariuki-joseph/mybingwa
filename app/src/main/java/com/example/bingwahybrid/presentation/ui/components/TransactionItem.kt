@@ -23,15 +23,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 
 @Composable
 fun TransactionItem(
-    transaction: TransactionDTO,
+    transaction: Transaction,
     modifier: Modifier = Modifier,
-    onClick: (TransactionDTO) -> Unit,
+    onClick: (Transaction) -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -49,7 +50,7 @@ fun TransactionItem(
                     .size(48.dp)
                     .background(MaterialTheme.colorScheme.inversePrimary, CircleShape)
             ) {
-                val icon = when (transaction.transaction.status) {
+                val icon = when (transaction.status) {
                     TransactionStatus.SCHEDULED -> Icons.Filled.Refresh
                     TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
                     TransactionStatus.SUCCESS -> Icons.Filled.Check
@@ -57,7 +58,7 @@ fun TransactionItem(
                     TransactionStatus.UNMATCHED -> Icons.Filled.Info
 
                 }
-                val iconColor = getColorForTransactionStatus(transaction.transaction.status)
+                val iconColor = getColorForTransactionStatus(transaction.status)
 
                 Icon(
                     imageVector = icon,
@@ -86,20 +87,20 @@ fun TransactionItem(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Dot(transaction.transaction.status)
+            Dot(transaction.status)
         }
         Column(
             horizontalAlignment = Alignment.End,
             modifier = Modifier.weight(3f)
         ) {
             Text(
-                text = formatTimeAgo(transaction.transaction.time),
+                text = formatTimeAgo(transaction.time),
                 style = MaterialTheme.typography.bodySmall.copy(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
             )
             Text(
-                text = "Ksh. ${transaction.transaction.amount}",
+                text = "Ksh. ${transaction.amount}",
                 style = MaterialTheme.typography.titleSmall
             )
         }

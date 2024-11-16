@@ -22,12 +22,12 @@ interface ScheduledTransactionDao {
     @Update
     suspend fun update(transaction: ScheduledTransactionEntity)
 
-    @Query("DELETE FROM scheduled_transactions WHERE id = :id")
-    suspend fun deleteTransaction(id: UUID)
-
     @Query("UPDATE scheduled_transactions SET status = :status WHERE id = :id")
     suspend fun updateTransactionStatus(id: Long, status: TransactionStatus)
 
     @Query("UPDATE scheduled_transactions SET responseMessage = :responseMessage WHERE id = :id")
     suspend fun updateTransactionResponse(id: Long, responseMessage: String)
+
+    @Query("DELETE FROM scheduled_transactions WHERE id = :id")
+    suspend fun deleteTransaction(id: Long)
 }

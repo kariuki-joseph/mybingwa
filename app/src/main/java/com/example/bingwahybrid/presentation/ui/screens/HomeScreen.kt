@@ -14,10 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.presentation.ui.components.FilterChips
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
-import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
 
@@ -48,7 +46,7 @@ fun HomeScreen(
             FilterChips(viewModel = viewModel)
             Spacer(modifier = Modifier.height(16.dp))
             TransactionList(transactions = transactions, onTransactionClick = {
-                navController.navigate("transactions/${it.transaction.id}")
+                navController.navigate("transactions/${it.id}")
             })
         }
     }

@@ -33,4 +33,6 @@ interface TransactionRepository {
     suspend fun updateScheduledTransactionResponse(transactionId: Long, responseMessage: String)
 
     suspend fun deleteTransaction(id: UUID)
+
+    suspend fun deleteScheduledTransaction(id: Long)
 }

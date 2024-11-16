@@ -34,12 +34,14 @@ import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
@@ -324,5 +326,17 @@ object DomainModule {
     @Singleton
     fun provideGetCustomersUseCase(customerRepository: CustomerRepository): GetCustomersUseCase {
         return GetCustomersUseCase(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeleteTransactionUseCase(transactionRepository: TransactionRepository): DeleteTransactionUseCase {
+        return DeleteTransactionUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetTransactionUseCase(transactionRepository: TransactionRepository): GetTransactionUseCase {
+        return GetTransactionUseCase(transactionRepository)
     }
 }

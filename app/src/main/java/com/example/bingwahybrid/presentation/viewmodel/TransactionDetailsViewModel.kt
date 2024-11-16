@@ -2,9 +2,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,9 +17,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
-    private val transactionRepository: TransactionRepository,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
+    private val deleteTransactionUseCase: DeleteTransactionUseCase,
+    private val getTransactionUseCase: GetTransactionUseCase
 ) : ViewModel() {
 
     private val _transactionDetails = MutableStateFlow<TransactionDTO?>(null)
@@ -32,7 +34,7 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun loadTransactionDetails(transactionId: UUID) {
         viewModelScope.launch {
-            val transaction = transactionRepository.getTransactionById(transactionId)
+            val transaction = getTransactionUseCase(transactionId)
 
             _transactionDetails.value = TransactionDTO(
                 transaction = transaction,
@@ -58,7 +60,7 @@ class TransactionDetailsViewModel @Inject constructor(
     fun deleteTransaction() {
         viewModelScope.launch {
             _transactionDetails.value?.let {
-                transactionRepository.deleteTransaction(it.transaction.id)
+                deleteTransactionUseCase(it.transaction.id)
                 _onDeleteSuccess.value = true
             }
         }

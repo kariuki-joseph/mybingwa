@@ -124,4 +124,8 @@ class TransactionRepositoryImpl(
         _transactions.value = _transactions.value.filter { it.id != id }
     }
 
+    override suspend fun deleteScheduledTransaction(id: Long) {
+        scheduledTransactionDao.deleteTransaction(id)
+    }
+
 }

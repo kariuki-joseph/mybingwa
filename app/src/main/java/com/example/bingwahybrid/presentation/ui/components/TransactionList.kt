@@ -14,12 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 
 @Composable
 fun TransactionList(
-    transactions: List<TransactionDTO>,
-    onTransactionClick: (TransactionDTO) -> Unit = {},
+    transactions: List<Transaction>,
+    onTransactionClick: (Transaction) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
 
@@ -36,7 +37,7 @@ fun TransactionList(
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        items(transactions, key = { it.transaction.id.toString() }) { transaction ->
+        items(transactions, key = { it.id.toString() }) { transaction ->
             AnimatedVisibility(
                 visible = true,
                 enter = slideInVertically(initialOffsetY = { height -> -height }) + fadeIn() + scaleIn(),
