@@ -2,14 +2,27 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.ArrowDropUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
@@ -26,15 +39,12 @@ fun RescheduleBottomSheet(
     transactionDetails: TransactionDTO,
     onDismiss: () -> Unit,
     viewModel: RescheduleViewModel = hiltViewModel(),
+    scaffoldState: BottomSheetScaffoldState,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     val calendar = Calendar.getInstance()
-    val bottomSheetState = rememberBottomSheetScaffoldState()
-    val configuration = LocalConfiguration.current
-    val screenHeight = configuration.screenHeightDp.dp
-    val sheetHeight = screenHeight * 2 / 3
 
     val offers by viewModel.offers.collectAsState()
     val selectedOffer by viewModel.selectedOffer.collectAsState()
@@ -67,52 +77,85 @@ fun RescheduleBottomSheet(
 
 
     BottomSheetScaffold(
-        scaffoldState = bottomSheetState,
-        sheetPeekHeight = sheetHeight,
+        scaffoldState = scaffoldState,
         sheetContent = {
             Column(
                 modifier = modifier.padding(16.dp)
             ) {
                 // Offer Spinner
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = selectedOffer?.name ?: "Select Offer",
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { offerExpanded = true }
-                            .padding(16.dp)
-                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(MaterialTheme.shapes.small)
+                        .clickable { offerExpanded = true }
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = selectedOffer?.name ?: "Select Offer",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f),
+                            textAlign = TextAlign.Start
+                        )
+                        Icon(
+                            imageVector = if (offerExpanded) Icons.Default.ArrowDropUp else Icons.Default.ArrowDropDown,
+                            contentDescription = if (offerExpanded) "Collapse Dropdown" else "Expand Dropdown",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     DropdownMenu(
                         expanded = offerExpanded,
-                        onDismissRequest = { offerExpanded = false }
+                        onDismissRequest = { offerExpanded = false },
+                        modifier = Modifier.background(MaterialTheme.colorScheme.surface)
                     ) {
                         offers.forEach { offer ->
                             DropdownMenuItem(
-                                modifier = Modifier.fillMaxWidth(),
                                 onClick = {
                                     viewModel.selectOffer(offer)
                                     offerExpanded = false
                                 },
-                                text = { Text(text = offer.name) }
+                                text = {
+                                    Text(
+                                        text = offer.name,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
                             )
                         }
                     }
                 }
-
+                Spacer(modifier = Modifier.height(16.dp))
                 // Display USSD code and offer price if an offer is selected
                 selectedOffer?.let { offer ->
                     Column(
-                        modifier = Modifier.padding(start = 16.dp)
+                        modifier = modifier.fillMaxWidth()
                     ) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(text = "USSD Code: ${offer.ussdCode}")
-                        Text(text = "Price: Ksh. ${offer.price}")
+                        Text(
+                            text = buildAnnotatedString {
+                                withStyle(
+                                    style = MaterialTheme.typography.bodyMedium.toSpanStyle().copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                ) {
+                                    append("Ksh ${offer.price}")
+                                }
+                                append(" -> ")
+                                withStyle(style = MaterialTheme.typography.bodySmall.toSpanStyle()) {
+                                    append(offer.ussdCode)
+                                }
+                            }
+                        )
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                // Date and Time Picker in one line
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -136,7 +179,7 @@ fun RescheduleBottomSheet(
                                     calendar.get(Calendar.DAY_OF_MONTH)
                                 ).show()
                             }
-                            .padding(16.dp)
+                            .padding(vertical = 16.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
@@ -227,7 +270,7 @@ fun RescheduleBottomSheet(
                 Text(text = "Reschedule")
             }
         },
-        sheetSwipeEnabled = true,
+        sheetPeekHeight = 500.dp
     ) {
         // Empty main content to allow bottom sheet to be displayed directly
     }
