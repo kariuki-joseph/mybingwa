@@ -2,12 +2,14 @@ package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
+import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import okhttp3.internal.platform.android.ConscryptSocketAdapter
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -140,5 +142,23 @@ class PrefsRepositoryImpl @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             sharedPrefsManager.set(Constants.KEY_SITE_LINK_TILL, till)
         }
+    }
+
+    override suspend fun getMaxUssdRetries(): Int {
+        val pref = prefsDao.getSetting(Constants.KEY_MAX_USSD_RETRIES)
+        return pref?.value?.toInt() ?: 3
+    }
+
+    override suspend fun getUssdRetriesForTransaction(transactionId: UUID): Int {
+        val key = "${Constants.KEY_MAX_USSD_RETRIES}:$transactionId"
+        val pref = prefsDao.getSetting(key)
+        return pref?.value?.toInt() ?: 0
+    }
+
+    override suspend fun incrementUssdRetriesForTransaction(transactionId: UUID) {
+        val currentRetries = this.getUssdRetriesForTransaction(transactionId)
+        val key = "${Constants.KEY_MAX_USSD_RETRIES}:$transactionId"
+        val pref = PrefEntity(key, "${currentRetries + 1}")
+        prefsDao.insert(pref)
     }
 }

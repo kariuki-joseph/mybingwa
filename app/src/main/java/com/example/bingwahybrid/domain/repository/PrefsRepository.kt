@@ -44,4 +44,8 @@ interface PrefsRepository {
     suspend fun setSiteLinkPhone(phone: String)
     suspend fun getSiteLinkTill(): String
     suspend fun setSiteLinkTill(till: String)
+
+    suspend fun getMaxUssdRetries(): Int
+    suspend fun getUssdRetriesForTransaction(transactionId: UUID): Int
+    suspend fun incrementUssdRetriesForTransaction(transactionId: UUID)
 }

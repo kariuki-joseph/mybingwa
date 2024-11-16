@@ -38,13 +38,13 @@ class DialUssdUseCase @Inject constructor(
 
         val delay = time - System.currentTimeMillis()
         val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().setInitialDelay(
-                delay,
-                TimeUnit.MILLISECONDS
-            ).setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS).setInputData(workData)
+            delay,
+            TimeUnit.MILLISECONDS
+        ).setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS).setInputData(workData)
             .addTag(transactionId).build()
 
         WorkManager.getInstance(context).enqueueUniqueWork(
-                transactionId, ExistingWorkPolicy.REPLACE, ussdWork
-            )
+            transactionId, ExistingWorkPolicy.REPLACE, ussdWork
+        )
     }
 }
