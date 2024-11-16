@@ -179,8 +179,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideCreateSmsTransactionUseCase(transactionRepository: TransactionRepository): CreateSmsTransactionUseCase {
-        return CreateSmsTransactionUseCase(transactionRepository)
+    fun provideCreateSmsTransactionUseCase(
+        transactionRepository: TransactionRepository,
+        customerRepository: CustomerRepository,
+    ): CreateSmsTransactionUseCase {
+        return CreateSmsTransactionUseCase(transactionRepository, customerRepository)
     }
 
     @Provides
