@@ -85,10 +85,10 @@ fun TransactionDetailsScreen(
                     selectedTransactionDetails = details
 
                     scope.launch {
-                        if (!scaffoldState.bottomSheetState.isVisible) {
-                            scaffoldState.bottomSheetState.expand()
-                        } else {
+                        if (scaffoldState.bottomSheetState.isVisible) {
                             scaffoldState.bottomSheetState.hide()
+                        } else {
+                            scaffoldState.bottomSheetState.show()
                         }
                     }
                 })
