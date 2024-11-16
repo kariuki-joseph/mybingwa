@@ -1,22 +1,19 @@
 package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.bingwahybrid.presentation.theme.spacing
 
 @Composable
 fun SingleLineTextField(
@@ -24,10 +21,10 @@ fun SingleLineTextField(
     onValueChange: (String) -> Unit
 ) {
     Box(
-        contentAlignment = Alignment.Center, // Center the content within the Box
+        contentAlignment = Alignment.Center,
         modifier = Modifier
-            .width(60.dp)
-            .padding(bottom = 4.dp) // Padding to separate text from underline
+            .width(MaterialTheme.spacing.extraLarge)
+            .padding(bottom = MaterialTheme.spacing.extraSmall)
     ) {
         BasicTextField(
             value = intervalValue,
@@ -35,13 +32,14 @@ fun SingleLineTextField(
                 onValueChange(value.filter { it.isDigit() })
             },
             singleLine = true,
-            textStyle = TextStyle(
+            textStyle = MaterialTheme.typography.bodyMedium.copy(
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center // Center the text horizontally
             ),
             keyboardOptions = KeyboardOptions.Default.copy(
                 keyboardType = KeyboardType.Number
             ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary), // Material Design cursor
             modifier = Modifier
                 .fillMaxWidth()
         )
@@ -50,8 +48,17 @@ fun SingleLineTextField(
             modifier = Modifier
                 .height(1.dp)
                 .fillMaxWidth()
-                .background(Color.Gray) // Set the color of the underline
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)) // Material Design underline
                 .align(Alignment.BottomStart)
         )
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SingeLineTextFieldPreview() {
+    SingleLineTextField(
+        intervalValue = "2",
+        onValueChange = {}
+    )
 }

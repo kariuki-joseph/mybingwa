@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,6 +12,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,6 +29,7 @@ import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.viewmodel.TransactionDetailsViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,10 +43,15 @@ fun TransactionDetailsScreen(
     transactionId: UUID,
 ) {
     val scope = rememberCoroutineScope()
+    val scaffoldState = rememberBottomSheetScaffoldState(
+        bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    )
 
     var showDeleteDialog by remember { mutableStateOf(false) }
     val onDeleteSuccess by viewModel.onDeleteSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val transactionDetails by viewModel.transactionDetails.collectAsState()
+    var selectedTransactionDetails by remember { mutableStateOf<TransactionDTO?>(null) }
 
     LaunchedEffect(transactionId) {
         viewModel.loadTransactionDetails(transactionId)
@@ -61,53 +68,51 @@ fun TransactionDetailsScreen(
         }
     }
 
-    val transactionDetails by viewModel.transactionDetails.collectAsState()
-    var showRescheduleBottomSheet by remember { mutableStateOf(false) }
-    var selectedTransactionDetails by remember { mutableStateOf<TransactionDTO?>(null) }
-
-    BackHandler(enabled = showRescheduleBottomSheet) {
-        showRescheduleBottomSheet = false
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Transaction Details") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
-            )
-        }
-    ) { paddingValues ->
+    Scaffold(topBar = {
+        TopAppBar(title = { Text("Transaction Details") }, navigationIcon = {
+            IconButton(onClick = onBackClick) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+            }
+        })
+    }) { paddingValues ->
         transactionDetails?.let { details ->
-            InfoCard(
-                modifier = modifier.padding(paddingValues),
+            InfoCard(modifier = modifier.padding(paddingValues),
                 transactionDTO = details,
                 onCopy = { /*TODO*/ },
                 onRetry = { viewModel.retryOffer() },
                 onDelete = { showDeleteDialog = true },
                 onReschedule = {
                     selectedTransactionDetails = details
-                    showRescheduleBottomSheet = true
-                }
-            )
+
+                    scope.launch {
+                        if (!scaffoldState.bottomSheetState.isVisible) {
+                            scaffoldState.bottomSheetState.expand()
+                        } else {
+                            scaffoldState.bottomSheetState.hide()
+                        }
+                    }
+                })
         }
     }
 
-    if (showRescheduleBottomSheet) {
-        selectedTransactionDetails?.let { details ->
-            RescheduleBottomSheet(
-                transactionDetails = details,
-                onDismiss = { showRescheduleBottomSheet = false },
-            )
-        }
+    selectedTransactionDetails?.let { details ->
+        RescheduleBottomSheet(
+            transactionDetails = details,
+            onDismiss = {
+                scope.launch {
+                    if (!scaffoldState.bottomSheetState.isVisible) {
+                        scaffoldState.bottomSheetState.expand()
+                    } else {
+                        scaffoldState.bottomSheetState.hide()
+                    }
+                }
+            },
+            scaffoldState = scaffoldState,
+        )
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
+        AlertDialog(onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete Transaction") },
             text = { Text("Are you sure you want to delete this transaction?") },
             confirmButton = {
@@ -122,7 +127,6 @@ fun TransactionDetailsScreen(
                 TextButton(onClick = { showDeleteDialog = false }) {
                     Text("Cancel")
                 }
-            }
-        )
+            })
     }
 }

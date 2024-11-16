@@ -17,6 +17,6 @@ data class Spacing(
     val large: Dp = 24.dp,
     val extraLarge: Dp = 32.dp,
     val tiny: Dp = 2.dp,
-    val default: Dp = 12.dp
+    val default: Dp = 12.dp,
     val screenPadding: Dp = 20.dp
 )
