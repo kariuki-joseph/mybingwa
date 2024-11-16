@@ -19,6 +19,7 @@ import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.ui.screens.MakePaymentScreen
+import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
 import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
@@ -151,6 +152,10 @@ fun NavGraph(
         }
         composable(Route.EditProfile.name) {
             EditProfileScreen(navController = navController)
+        }
+
+        composable(Route.Customers.name) {
+            MyCustomersScreen(navController = navController)
         }
     }
 }

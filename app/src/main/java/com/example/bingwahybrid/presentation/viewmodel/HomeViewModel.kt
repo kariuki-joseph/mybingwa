@@ -5,8 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.CustomerRepository
-import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +16,6 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val offerRepository: OfferRepository,
-    private val customerRepository: CustomerRepository,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -76,7 +72,7 @@ class HomeViewModel @Inject constructor(
 
     private fun observeAgentFullName() {
         agent.onEach { agent ->
-            _agentFirstName.value = agent?.lastName?.split(" ")?.firstOrNull()
+            _agentFirstName.value = agent?.firstName
         }.launchIn(viewModelScope)
     }
 }

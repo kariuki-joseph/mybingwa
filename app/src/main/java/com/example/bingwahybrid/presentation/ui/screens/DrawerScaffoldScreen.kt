@@ -1,67 +1,136 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.presentation.ui.components.AppDrawer
 import com.example.bingwahybrid.presentation.ui.components.CustomTopAppBar
 import com.example.bingwahybrid.presentation.navigation.DrawerItem
+import com.example.bingwahybrid.presentation.navigation.Route
 import kotlinx.coroutines.launch
 
 @Composable
 fun DrawerScaffoldScreen(
     navController: NavHostController,
     topBarTitle: String,
-    content: @Composable () -> Unit
+    content: @Composable () -> Unit,
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val items = listOf(
         DrawerItem.Home,
         DrawerItem.Offers,
+        DrawerItem.Customers,
         DrawerItem.Settings,
         DrawerItem.Profile
     )
 
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            AppDrawer(
-                items = items,
-                navController = navController,
-                closeDrawer = {
-                    scope.launch {
-                        drawerState.close()
-                    }
-                }
-            )
-        },
-        content = {
-            Scaffold(
-                topBar = {
-                    CustomTopAppBar(
-                        topBarTitle = topBarTitle,
-                        onMenuClick = { scope.launch { drawerState.open() } }
-                    )
-                },
-                content = { innerPadding ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(innerPadding)
-                    ) {
-                        content()
-                    }
-                }
-            )
+    ModalNavigationDrawer(drawerState = drawerState, drawerContent = {
+        AppDrawer(items = items, navController = navController, closeDrawer = {
+            scope.launch {
+                drawerState.close()
+            }
+        })
+    }, content = {
+        Scaffold(
+            topBar = {
+                CustomTopAppBar(
+                    topBarTitle = topBarTitle,
+                    onMenuClick = { scope.launch { drawerState.open() } },
+                )
+            },
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) { content() }
         }
-    )
+    })
+}
+
+
+@Composable
+fun AppDrawer(
+    items: List<DrawerItem>,
+    navController: NavHostController,
+    closeDrawer: () -> Unit,
+) {
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    ModalDrawerSheet(
+        modifier = Modifier.width(screenWidth / 1.5f),
+    ) {
+        items.forEach { item ->
+            NavigationDrawerItem(label = item.title, icon = item.icon, onClick = {
+                handleDrawerItemClick(item, navController, closeDrawer)
+            })
+        }
+    }
+}
+
+
+@Composable
+fun NavigationDrawerItem(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    Row(modifier = Modifier
+        .fillMaxWidth()
+        .clickable { onClick() }
+        .padding(16.dp)) {
+        Icon(imageVector = icon, contentDescription = null)
+        Text(
+            text = label, modifier = Modifier.padding(start = 16.dp)
+        )
+    }
+}
+
+
+fun handleDrawerItemClick(
+    drawerItem: DrawerItem,
+    navController: NavHostController,
+    closeDrawer: () -> Unit,
+) {
+    when (drawerItem) {
+        is DrawerItem.Home -> {
+            navController.navigate(Route.Home.name)
+        }
+
+        is DrawerItem.Offers -> {
+            navController.navigate(Route.Offers.name)
+        }
+
+        is DrawerItem.Settings -> {
+            navController.navigate(Route.Settings.name)
+        }
+
+        is DrawerItem.Customers -> {
+            navController.navigate(Route.Customers.name)
+        }
+
+        is DrawerItem.Profile -> {
+            navController.navigate(Route.Profile.name)
+        }
+
+    }
+    // Close the drawer after navigation
+    closeDrawer()
 }

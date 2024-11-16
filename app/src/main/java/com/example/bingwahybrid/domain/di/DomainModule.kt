@@ -38,6 +38,7 @@ import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
@@ -178,8 +179,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideCreateSmsTransactionUseCase(transactionRepository: TransactionRepository): CreateSmsTransactionUseCase {
-        return CreateSmsTransactionUseCase(transactionRepository)
+    fun provideCreateSmsTransactionUseCase(
+        transactionRepository: TransactionRepository,
+        customerRepository: CustomerRepository,
+    ): CreateSmsTransactionUseCase {
+        return CreateSmsTransactionUseCase(transactionRepository, customerRepository)
     }
 
     @Provides
@@ -314,5 +318,11 @@ object DomainModule {
     @Singleton
     fun provideGetAppStatusUseCase(prefsRepository: PrefsRepository): GetAppStatusUseCase {
         return GetAppStatusUseCase(prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetCustomersUseCase(customerRepository: CustomerRepository): GetCustomersUseCase {
+        return GetCustomersUseCase(customerRepository)
     }
 }

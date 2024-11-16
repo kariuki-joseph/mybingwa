@@ -61,7 +61,7 @@ class PrefsRepositoryImpl @Inject constructor(
 
     override suspend fun getAgentId(): UUID? {
         val agentId = sharedPrefsManager.get(Constants.KEY_AGENT_ID, "")
-        if (agentId == "") return null
+        if (agentId.isEmpty()) return null
         return UUID.fromString(agentId)
     }
 
