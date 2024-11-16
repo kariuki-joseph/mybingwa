@@ -3,9 +3,11 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
@@ -15,7 +17,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val transactionRepository: TransactionRepository,
+    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
 
@@ -27,8 +29,7 @@ class HomeViewModel @Inject constructor(
     private val _greetings = MutableStateFlow("Hello")
     val greetings: StateFlow<String> = _greetings.asStateFlow()
 
-    private val _transactions = MutableStateFlow<List<TransactionDTO>>(emptyList())
-    val transactions: StateFlow<List<TransactionDTO>> = _transactions.asStateFlow()
+    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
 
     private val _selectedChip = MutableStateFlow("All")
     val selectedChip: StateFlow<String> = _selectedChip
@@ -42,10 +43,7 @@ class HomeViewModel @Inject constructor(
 
     private fun loadTransactions() {
         viewModelScope.launch(Dispatchers.IO) {
-            transactionRepository.getTransactions()
-            transactionRepository.transactions.collect { transaction ->
-                _transactions.value = transaction.map { TransactionDTO(it, it.customer, it.offer) }
-            }
+            observeTransactionsUseCase()
         }
     }
 

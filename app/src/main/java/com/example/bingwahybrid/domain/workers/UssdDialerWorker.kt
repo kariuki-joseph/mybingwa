@@ -41,7 +41,6 @@ class UssdDialerWorker(
         transactionRepository = entryPoint.transactionRepository()
     }
 
-
     private val simSlotName = arrayOf(
         "extra_asus_dial_use_dualsim",
         "com.android.phone.extra.slot",
