@@ -13,10 +13,12 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
+import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import dagger.hilt.android.EntryPointAccessors
@@ -37,12 +39,15 @@ class UssdDialerWorker(
 
     private var transactionRepository: TransactionRepository
     private var prefsRepository: PrefsRepository
+    private var incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
+    private var getTransactionUseCase: GetTransactionUseCase
 
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
         prefsRepository = entryPoint.prefsRepository()
-
+        incrementCustomerBalanceUseCase = entryPoint.incrementCustomerBalanceUseCase()
+        getTransactionUseCase = entryPoint.getTransactionUseCase()
     }
 
     private val simSlotName = arrayOf(
@@ -75,7 +80,10 @@ class UssdDialerWorker(
             Log.e(TAG, "Max reties reached for transactionId: $transactionId")
             CoroutineScope(Dispatchers.IO).launch {
                 updateTransactionStatus(transactionId, status = TransactionStatus.FAILED)
+                val transaction = getTransactionUseCase(UUID.fromString(transactionId))
+                incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
             }
+
             return Result.failure()
         }
 
