@@ -25,8 +25,8 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun PinRow(
-    pin: String,
     modifier: Modifier = Modifier,
+    pin: String,
     isLoading: Boolean = false,
     hasError: Boolean = false,
 ) {
