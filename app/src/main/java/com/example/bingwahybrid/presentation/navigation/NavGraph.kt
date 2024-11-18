@@ -1,14 +1,11 @@
-// NavGraph.kt
 package com.example.bingwahybrid.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.internal.composableLambda
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -25,6 +22,7 @@ import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
+import com.example.bingwahybrid.presentation.ui.screens.PinLogin
 import com.example.bingwahybrid.presentation.ui.screens.PinSetup
 import com.example.bingwahybrid.presentation.ui.screens.ProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
@@ -52,7 +50,7 @@ fun NavGraph(
     val isOnboardingCompleted by prefsViewModel.isOnboardingCompleted.collectAsState()
 
     val startDestination = if (isNavigated.value) {
-        if (isOnboardingCompleted) Route.Home.name else Route.OnboardingScreen1.name
+        if (isOnboardingCompleted) Route.PinLogin.name else Route.OnboardingScreen1.name
     } else {
         Route.SplashScreen.name
     }
@@ -85,6 +83,9 @@ fun NavGraph(
         }
         composable(Route.OtpVerification.name) {
             OtpVerificationScreen(navController = navController)
+        }
+        composable(Route.PinLogin.name) {
+            PinLogin(navController = navController)
         }
         composable(Route.PinSetup.name) {
             PinSetup(navController = navController)

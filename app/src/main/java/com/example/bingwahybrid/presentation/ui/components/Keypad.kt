@@ -75,12 +75,12 @@ fun Keypad(
                                         .align(Alignment.CenterVertically),
                                     imageVector = if (pin.isNotEmpty()) Icons.AutoMirrored.Outlined.Backspace else Icons.Outlined.Fingerprint,
                                     contentDescription = if (pin.isNotEmpty()) "Backspace" else "Fingerprint",
-                                    tint = MaterialTheme.colorScheme.primary
+                                    tint = MaterialTheme.colorScheme.onSurface
                                 )
                             } else {
                                 Text(
                                     text = char.toString(),
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    color = MaterialTheme.colorScheme.onSurface,
                                     style = MaterialTheme.typography.displayMedium.copy(fontWeight = FontWeight.Light)
                                 )
                             }

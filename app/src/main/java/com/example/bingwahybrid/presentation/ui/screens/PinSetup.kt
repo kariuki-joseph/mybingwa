@@ -22,11 +22,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.Keypad
 import com.example.bingwahybrid.presentation.ui.components.PinRow
-import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.PinSetupViewModel
-import com.example.bingwahybrid.domain.utils.SnackbarManager
 
 @Composable
 fun PinSetup(
@@ -56,6 +56,30 @@ fun PinSetup(
         }
     }
 
+    PinSetupScreenContent(
+        modifier = modifier,
+        pin = pin,
+        confirmPin = confirmPin,
+        isLoading = isLoading,
+        isConfirming = isConfirming,
+        isPinError = isPinError,
+        onNumberClick = { number -> viewModel.onNumberClick(number) },
+        onDeletePin = { viewModel.onDeletePin() }
+    )
+
+}
+
+@Composable
+fun PinSetupScreenContent(
+    modifier: Modifier = Modifier,
+    pin: String = "",
+    confirmPin: String = "",
+    isLoading: Boolean = false,
+    isConfirming: Boolean = false,
+    isPinError: Boolean = false,
+    onNumberClick: (number: String) -> Unit,
+    onDeletePin: () -> Unit,
+) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         content = { innerPadding ->
@@ -63,7 +87,7 @@ fun PinSetup(
                 modifier = modifier
                     .fillMaxSize()
                     .padding(innerPadding)
-                    .padding(16.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,11 +107,10 @@ fun PinSetup(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Text(
-                        "Please enter a 4-digit PIN to secure your account",
+                        "Enter your desired 4-digit PIN",
                         style = MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-                        modifier = Modifier.padding(bottom = 16.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    Spacer(modifier = Modifier.weight(1f))
                     PinRow(
                         pin = if (isConfirming) confirmPin else pin,
                         isLoading = isLoading,
@@ -95,8 +118,8 @@ fun PinSetup(
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Keypad(
-                        onNumberClick = { number -> viewModel.onNumberClick(number) },
-                        onDeleteClick = { viewModel.onDeletePin() },
+                        onNumberClick = { number -> onNumberClick(number) },
+                        onDeleteClick = { onDeletePin() },
                         onFingerprintClick = {},
                         pin = if (isConfirming) confirmPin else pin,
                     )
@@ -109,5 +132,12 @@ fun PinSetup(
 @Preview(showBackground = true)
 @Composable
 fun PreviewSetupPinScreen() {
-    PinSetup()
+    PinSetupScreenContent(
+        pin = "123",
+        isLoading = false,
+        isConfirming = false,
+        isPinError = false,
+        onNumberClick = {},
+        onDeletePin = {}
+    )
 }

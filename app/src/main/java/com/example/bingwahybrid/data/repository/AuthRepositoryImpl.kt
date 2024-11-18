@@ -2,12 +2,12 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentDao
-import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.data.local.entity.AgentEntity
 import com.example.bingwahybrid.data.mappers.toDomain
-import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
