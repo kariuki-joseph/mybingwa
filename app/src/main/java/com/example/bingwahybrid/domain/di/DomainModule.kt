@@ -351,13 +351,13 @@ object DomainModule {
     }
 
     @Provides
-    @Inject
+    @Singleton
     fun provideUpdateTransactionStatusUseCase(transactionRepository: TransactionRepository): UpdateTransactionStatusUseCase {
         return UpdateTransactionStatusUseCase(transactionRepository)
     }
 
     @Provides
-    @Inject
+    @Singleton
     fun provideUpdateTransactionResponseUseCase(transactionRepository: TransactionRepository): UpdateTransactionResponseUseCase {
         return UpdateTransactionResponseUseCase(transactionRepository)
     }
