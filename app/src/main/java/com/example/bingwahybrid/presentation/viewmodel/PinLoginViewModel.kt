@@ -2,45 +2,44 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class PinLoginViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
+    private val getLoggedInAgentUseCase: GetLoggedInAgentUseCase,
 ) : ViewModel() {
+    val agent: StateFlow<Agent?> = getLoggedInAgentUseCase.agent
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
     private val _loginSuccess = MutableStateFlow(false)
     val loginSuccess: StateFlow<Boolean> = _loginSuccess
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage
-
-    private val _agentId = MutableStateFlow<UUID?>(null)
-
     private val _pin = MutableStateFlow("")
     val pin: StateFlow<String> = _pin
 
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
+
     init {
-        getCurrentAgentId()
+        getLoggedInAgent()
+
     }
 
-    private fun getCurrentAgentId() {
+    private fun getLoggedInAgent() {
         viewModelScope.launch(Dispatchers.IO) {
-            _agentId.value = try {
-                prefsRepository.getAgentId()
-            } catch (e: Exception) {
-                _snackbarMessage.value = "Error fetching Agent ID: ${e.message}"
-                null
-            }
+            getLoggedInAgentUseCase()
         }
     }
 
@@ -49,6 +48,8 @@ class PinLoginViewModel @Inject constructor(
     }
 
     fun onNumberClick(number: String) {
+        if (errorMessage.value != null) return
+
         if (_pin.value.length < 4) {
             _pin.value += number
         }
@@ -61,33 +62,34 @@ class PinLoginViewModel @Inject constructor(
     }
 
     private suspend fun attemptLogin() {
-        val agentId = _agentId.value
         val pin = _pin.value
         try {
-
-            if (agentId == null) {
+            if (agent.value == null) {
                 throw Exception("Seems like you are not logged in. Please login first")
             }
 
             _isLoading.value = true
             val storedPin = prefsRepository.getPin()
             if (storedPin != pin) {
-                throw Exception("Invalid PIN")
+                throw Exception("Wrong PIN. Please try again")
             }
 
-            _snackbarMessage.value = "Login successful"
             _loginSuccess.value = true
 
         } catch (e: Exception) {
-            _pin.value = ""
-            _snackbarMessage.value = e.message
+            _errorMessage.value = e.message
             _loginSuccess.value = false
+            resetErrorMessage()
         } finally {
             _isLoading.value = false
         }
     }
 
-    fun resetSnackbarMessage(){
-        _snackbarMessage.value = null
+    private fun resetErrorMessage() {
+        viewModelScope.launch {
+            delay(2000)
+            _pin.value = ""
+            _errorMessage.value = null
+        }
     }
 }
