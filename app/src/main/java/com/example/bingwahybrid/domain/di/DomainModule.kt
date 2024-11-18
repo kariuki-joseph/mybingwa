@@ -40,6 +40,7 @@ import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
+import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
@@ -338,5 +339,11 @@ object DomainModule {
     @Singleton
     fun provideGetTransactionUseCase(transactionRepository: TransactionRepository): GetTransactionUseCase {
         return GetTransactionUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetLoggedInAgentUseCase(authRepository: AuthRepository): GetLoggedInAgentUseCase {
+        return GetLoggedInAgentUseCase(authRepository)
     }
 }
