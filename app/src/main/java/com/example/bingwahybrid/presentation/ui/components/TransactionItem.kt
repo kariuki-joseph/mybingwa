@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,7 +53,7 @@ fun TransactionItem(
                     .size(48.dp)
             ) {
                 val icon = when (transaction.status) {
-                    TransactionStatus.SCHEDULED -> Icons.Filled.Refresh
+                    TransactionStatus.SCHEDULED -> Icons.Filled.Schedule
                     TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
                     TransactionStatus.SUCCESS -> Icons.Filled.Check
                     TransactionStatus.FAILED -> Icons.Filled.Refresh
@@ -123,7 +124,7 @@ private fun TransactionItemPreview() {
         time = System.currentTimeMillis(),
         mpesaMessage = "Confirmed You have received",
         responseMessage = "Request Submitted Successfully",
-        status = TransactionStatus.FAILED,
+        status = TransactionStatus.SCHEDULED,
         offer = null
     )
 
