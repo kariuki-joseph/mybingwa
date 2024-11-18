@@ -76,17 +76,18 @@ class TransactionRepositoryImpl(
     }
 
     override suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus) {
+        _transactions.value = _transactions.value.map { transaction ->
+            if (transaction.id == transactionId) {
+                transaction.copy(status = status)
+            } else {
+                transaction
+            }
+        }
+
         val transaction: TransactionEntity = transactionDao.getTransactionById(transactionId)
         transaction.let {
             it.status = status
             transactionDao.update(it)
-            _transactions.value = _transactions.value.map { transaction ->
-                if (transaction.id == transactionId) {
-                    transaction.copy(status = status)
-                } else {
-                    transaction
-                }
-            }
         }
     }
 
