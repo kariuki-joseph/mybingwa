@@ -134,6 +134,9 @@ class RescheduleViewModel @Inject constructor(
                         dialUssdUseCase(ussdCode, "${originalTransaction.id}", startTime)
                         decrementCustomerBalanceUseCase(customer, offer.price)
                         customerBalance -= offer.price
+                        updateTransactionStatusUseCase(
+                            originalTransaction.id, TransactionStatus.SCHEDULED
+                        )
                         _rescheduleSuccess.value = true
                         _snackbarMessage.value = "Offer rescheduled successfully"
                     }
@@ -186,8 +189,7 @@ class RescheduleViewModel @Inject constructor(
                     }
 
                     updateTransactionStatusUseCase(
-                        originalTransaction.id,
-                        TransactionStatus.SCHEDULED
+                        originalTransaction.id, TransactionStatus.SCHEDULED
                     )
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
