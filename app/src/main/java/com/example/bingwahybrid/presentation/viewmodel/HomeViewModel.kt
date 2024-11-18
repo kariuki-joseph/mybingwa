@@ -2,15 +2,24 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.presentation.ui.components.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
@@ -31,14 +40,36 @@ class HomeViewModel @Inject constructor(
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
 
-    private val _selectedChip = MutableStateFlow("All")
-    val selectedChip: StateFlow<String> = _selectedChip
+    // Filtered transactions StateFlow
+    private val _filteredTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val filteredTransactions: StateFlow<List<Transaction>> = _filteredTransactions.asStateFlow()
+
+    private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.All)
+    val selectedChip: StateFlow<FilterChipState> = _selectedChip
+
+    // Counts for different statuses
+    val totalCount: StateFlow<Int> = transactions.map { list ->
+        list.count()
+    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
+    val failedCount: StateFlow<Int> = transactions.map { list ->
+        list.count { it.status == TransactionStatus.FAILED }
+    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
+    val successCount: StateFlow<Int> = transactions.map { list ->
+        list.count { it.status == TransactionStatus.SUCCESS }
+    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
+    val unmatchedCount: StateFlow<Int> = transactions.map { list ->
+        list.count { it.status == TransactionStatus.UNMATCHED }
+    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     init {
         loadTransactions()
         loadAgent()
         observeAgentFullName()
         createGreetings()
+        observeFilteredTransactions()
     }
 
     private fun loadTransactions() {
@@ -53,10 +84,10 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun onChipSelected(chip: String) {
+    fun onChipSelected(chip: FilterChipState) {
         _selectedChip.value = chip
     }
-
+    
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = when (currentHour) {
@@ -72,5 +103,23 @@ class HomeViewModel @Inject constructor(
         agent.onEach { agent ->
             _agentFirstName.value = agent?.firstName
         }.launchIn(viewModelScope)
+    }
+
+    private fun observeFilteredTransactions() {
+        // Combine selectedChip and transactions to produce filtered transactions
+        combine(selectedChip, observeTransactionsUseCase.transactions) { chip, transactions ->
+            filterTransactions(chip, transactions)
+        }.onEach { filtered ->
+            _filteredTransactions.value = filtered
+        }.launchIn(viewModelScope)
+    }
+
+    private fun filterTransactions(chip: FilterChipState, transactions: List<Transaction>): List<Transaction> {
+        return when (chip) {
+            is FilterChipState.All -> transactions
+            is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
+            is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
+            is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
+        }
     }
 }

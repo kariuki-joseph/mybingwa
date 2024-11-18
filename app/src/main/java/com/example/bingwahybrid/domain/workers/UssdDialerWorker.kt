@@ -174,6 +174,8 @@ class UssdDialerWorker(
 
             CoroutineScope(Dispatchers.IO).launch {
                 updateTransactionStatus(id, response, TransactionStatus.FAILED)
+                val transaction = getTransactionUseCase(UUID.fromString(id))
+                incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
                 res.complete(Result.failure())
             }
         })
