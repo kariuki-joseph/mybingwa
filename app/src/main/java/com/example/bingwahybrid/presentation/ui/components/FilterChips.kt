@@ -1,13 +1,16 @@
-// FilterChips.kt
 package com.example.bingwahybrid.presentation.ui.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.example.bingwahybrid.presentation.theme.spacing
 import androidx.compose.material3.FilterChip as FilterChip1
 
 @Composable
@@ -18,8 +21,14 @@ fun FilterChips(
     failedCount: Int = 0,
     unmatchedCount: Int = 0,
 ) {
+    val scrollState = rememberScrollState()
+
     Row(
-        modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+            .padding(MaterialTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
     ) {
         listOf(
             FilterChipState.All,
@@ -27,7 +36,6 @@ fun FilterChips(
             FilterChipState.Failed(failedCount),
             FilterChipState.Unmatched(unmatchedCount)
         ).forEach { chip ->
-            // Format the chip label dynamically
             val labelText = when (chip) {
                 is FilterChipState.All -> "All"
                 is FilterChipState.Successful -> "Successful (${chip.count})"

@@ -30,6 +30,7 @@ fun HomeScreen(
     val agentFirstName by viewModel.agentFirstName.collectAsState()
     val greetings by viewModel.greetings.collectAsState()
     val selectedChip by viewModel.selectedChip.collectAsState()
+    val totalCount by viewModel.totalCount.collectAsState()
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
     val unmatchedCount by viewModel.unmatchedCount.collectAsState()
@@ -44,7 +45,7 @@ fun HomeScreen(
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                StatisticsBox(label = "Transactions", value = transactions.size.toString())
+                StatisticsBox(label = "Transactions", value = totalCount.toString())
                 StatisticsBox(label = "Airtime Balance", value = "10,000")
             }
             FilterChips(
