@@ -8,7 +8,7 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
 @Composable
 fun getColorForTransactionStatus(transactionStatus: TransactionStatus): Color {
     return when (transactionStatus) {
-        TransactionStatus.SCHEDULED -> Color.Blue
+        TransactionStatus.SCHEDULED -> MaterialTheme.colorScheme.primary
         TransactionStatus.PROCESSING -> Color.Yellow
         TransactionStatus.SUCCESS -> Color.Green
         TransactionStatus.FAILED -> MaterialTheme.colorScheme.error

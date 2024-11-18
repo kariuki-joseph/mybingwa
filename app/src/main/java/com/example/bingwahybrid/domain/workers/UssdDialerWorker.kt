@@ -19,6 +19,8 @@ import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import dagger.hilt.android.EntryPointAccessors
@@ -41,6 +43,8 @@ class UssdDialerWorker(
     private var prefsRepository: PrefsRepository
     private var incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
     private var getTransactionUseCase: GetTransactionUseCase
+    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase
+    private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
 
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
@@ -48,6 +52,8 @@ class UssdDialerWorker(
         prefsRepository = entryPoint.prefsRepository()
         incrementCustomerBalanceUseCase = entryPoint.incrementCustomerBalanceUseCase()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
+        updateTransactionStatusUseCase = entryPoint.getUpdateTransactionStatusUseCase()
+        updateTransactionResponseUseCase = entryPoint.getUpdateTransactionReposeUseCase()
     }
 
     private val simSlotName = arrayOf(
@@ -79,7 +85,9 @@ class UssdDialerWorker(
         if (retryCount >= prefsRepository.getMaxUssdRetries()) {
             Log.e(TAG, "Max reties reached for transactionId: $transactionId")
             CoroutineScope(Dispatchers.IO).launch {
-                updateTransactionStatus(transactionId, status = TransactionStatus.FAILED)
+                updateTransactionStatusUseCase(
+                    UUID.fromString(transactionId), TransactionStatus.FAILED
+                )
                 val transaction = getTransactionUseCase(UUID.fromString(transactionId))
                 incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
             }
@@ -90,7 +98,9 @@ class UssdDialerWorker(
         return withContext(Dispatchers.IO) {
             return@withContext try {
                 CoroutineScope(Dispatchers.IO).launch {
-                    updateTransactionStatus(transactionId, status = TransactionStatus.PROCESSING)
+                    updateTransactionStatusUseCase(
+                        UUID.fromString(transactionId), TransactionStatus.PROCESSING
+                    )
                     prefsRepository.incrementUssdRetriesForTransaction(UUID.fromString(transactionId))
                 }
 
@@ -111,10 +121,13 @@ class UssdDialerWorker(
                 }
             } catch (throwable: Throwable) {
                 Log.e(
-                    TAG,
-                    "Failed to run USSD for transaction $transactionId, retrying...",
-                    throwable
+                    TAG, "Failed to run USSD for transaction $transactionId, retrying...", throwable
                 )
+                CoroutineScope(Dispatchers.IO).launch {
+                    updateTransactionStatusUseCase(
+                        UUID.fromString(transactionId), TransactionStatus.FAILED
+                    )
+                }
                 return@withContext Result.retry()
             }
         }
@@ -164,16 +177,18 @@ class UssdDialerWorker(
             Log.d(TAG, "USSD Success with response : $response")
 
             CoroutineScope(Dispatchers.IO).launch {
-                updateTransactionStatus(
-                    id, response, TransactionStatus.SUCCESS
-                )
+                updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.SUCCESS)
+                updateTransactionResponseUseCase(UUID.fromString(id), response)
+
                 res.complete(Result.success())
             }
         }, onFailure = { id, failureCode, response ->
             Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
 
             CoroutineScope(Dispatchers.IO).launch {
-                updateTransactionStatus(id, response, TransactionStatus.FAILED)
+                updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.FAILED)
+                updateTransactionResponseUseCase(UUID.fromString(id), response)
+
                 val transaction = getTransactionUseCase(UUID.fromString(id))
                 incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
                 res.complete(Result.failure())
@@ -181,29 +196,5 @@ class UssdDialerWorker(
         })
         simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
         return res
-    }
-
-
-    private suspend fun updateTransactionStatus(
-        transactionId: String,
-        response: String = "",
-        status: TransactionStatus,
-    ) {
-        if (transactionId.contains(":")) {
-            val scheduledTransactionId = transactionId.split(":")[1].toLong()
-            transactionRepository.updateScheduledTransactionStatus(
-                scheduledTransactionId, status
-            )
-            transactionRepository.updateScheduledTransactionResponse(
-                scheduledTransactionId, response
-            )
-        } else {
-            transactionRepository.updateTransactionStatus(
-                UUID.fromString(transactionId), status
-            )
-            transactionRepository.updateTransactionResponse(
-                UUID.fromString(transactionId), response
-            )
-        }
     }
 }

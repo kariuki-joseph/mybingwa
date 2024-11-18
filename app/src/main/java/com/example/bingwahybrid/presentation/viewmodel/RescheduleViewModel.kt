@@ -13,6 +13,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +31,7 @@ class RescheduleViewModel @Inject constructor(
     private val createScheduledTransactionUseCase: CreateScheduledTransactionUseCase,
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val getCustomerBalanceUseCase: GetCustomerBalanceUseCase,
+    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 
@@ -126,12 +128,15 @@ class RescheduleViewModel @Inject constructor(
             if (!autoRepeat.value) {
                 try {
                     if (customerBalance < offer.price) {
-                        throw Exception("Customer balance too low to schedule the selectd offer. Current balance is Ksh. $customerBalance")
+                        throw Exception("Insufficient funds. Available customer account balance is Ksh. $customerBalance")
                     }
                     viewModelScope.launch {
                         dialUssdUseCase(ussdCode, "${originalTransaction.id}", startTime)
                         decrementCustomerBalanceUseCase(customer, offer.price)
                         customerBalance -= offer.price
+                        updateTransactionStatusUseCase(
+                            originalTransaction.id, TransactionStatus.SCHEDULED
+                        )
                         _rescheduleSuccess.value = true
                         _snackbarMessage.value = "Offer rescheduled successfully"
                     }
@@ -183,6 +188,9 @@ class RescheduleViewModel @Inject constructor(
                         }
                     }
 
+                    updateTransactionStatusUseCase(
+                        originalTransaction.id, TransactionStatus.SCHEDULED
+                    )
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {
