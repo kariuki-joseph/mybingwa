@@ -4,6 +4,8 @@ import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -15,4 +17,6 @@ interface WorkerEntryPoint {
     fun prefsRepository(): PrefsRepository
     fun incrementCustomerBalanceUseCase(): IncrementCustomerBalanceUseCase
     fun getTransactionUseCase(): GetTransactionUseCase
+    fun getUpdateTransactionStatusUseCase(): UpdateTransactionStatusUseCase
+    fun getUpdateTransactionReposeUseCase(): UpdateTransactionResponseUseCase
 }

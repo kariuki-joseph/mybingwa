@@ -50,6 +50,8 @@ import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import dagger.Module
@@ -57,6 +59,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Inject
 import javax.inject.Singleton
 
 @Module
@@ -345,5 +348,17 @@ object DomainModule {
     @Singleton
     fun provideGetLoggedInAgentUseCase(authRepository: AuthRepository): GetLoggedInAgentUseCase {
         return GetLoggedInAgentUseCase(authRepository)
+    }
+
+    @Provides
+    @Inject
+    fun provideUpdateTransactionStatusUseCase(transactionRepository: TransactionRepository): UpdateTransactionStatusUseCase {
+        return UpdateTransactionStatusUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Inject
+    fun provideUpdateTransactionResponseUseCase(transactionRepository: TransactionRepository): UpdateTransactionResponseUseCase {
+        return UpdateTransactionResponseUseCase(transactionRepository)
     }
 }
