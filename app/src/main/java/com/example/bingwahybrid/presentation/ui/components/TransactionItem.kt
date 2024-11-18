@@ -21,12 +21,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
+import java.util.UUID
 
 @Composable
 fun TransactionItem(
@@ -48,7 +50,6 @@ fun TransactionItem(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.inversePrimary, CircleShape)
             ) {
                 val icon = when (transaction.status) {
                     TransactionStatus.SCHEDULED -> Icons.Filled.Refresh
@@ -105,4 +106,29 @@ fun TransactionItem(
             )
         }
     }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun TransactionItemPreview() {
+    val transaction = Transaction(
+        id = UUID.randomUUID(),
+        amount = 20,
+        customer = Customer(
+            id = 1,
+            name = "John Doe",
+            phone = "012345678",
+            accountBalance = 200
+        ),
+        time = System.currentTimeMillis(),
+        mpesaMessage = "Confirmed You have received",
+        responseMessage = "Request Submitted Successfully",
+        status = TransactionStatus.FAILED,
+        offer = null
+    )
+
+    TransactionItem(
+        transaction = transaction,
+        onClick = {}
+    )
 }

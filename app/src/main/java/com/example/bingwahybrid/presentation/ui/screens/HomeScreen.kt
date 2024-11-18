@@ -26,9 +26,13 @@ fun HomeScreen(
         .padding(vertical = 8.dp, horizontal = 16.dp),
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    val transactions by viewModel.transactions.collectAsState()
+    val transactions by viewModel.filteredTransactions.collectAsState()
     val agentFirstName by viewModel.agentFirstName.collectAsState()
     val greetings by viewModel.greetings.collectAsState()
+    val selectedChip by viewModel.selectedChip.collectAsState()
+    val successCount by viewModel.successCount.collectAsState()
+    val failedCount by viewModel.failedCount.collectAsState()
+    val unmatchedCount by viewModel.unmatchedCount.collectAsState()
 
     DrawerScaffoldScreen(
         navController = navController,
@@ -43,7 +47,13 @@ fun HomeScreen(
                 StatisticsBox(label = "Transactions", value = transactions.size.toString())
                 StatisticsBox(label = "Airtime Balance", value = "10,000")
             }
-            FilterChips(viewModel = viewModel)
+            FilterChips(
+                onChipSelected = { chip -> viewModel.onChipSelected(chip) },
+                selectedChip = selectedChip,
+                successCount = successCount,
+                failedCount = failedCount,
+                unmatchedCount = unmatchedCount
+            )
             Spacer(modifier = Modifier.height(16.dp))
             TransactionList(transactions = transactions, onTransactionClick = {
                 navController.navigate("transactions/${it.id}")
