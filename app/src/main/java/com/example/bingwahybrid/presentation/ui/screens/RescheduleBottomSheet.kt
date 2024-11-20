@@ -152,7 +152,6 @@ fun RescheduleBottomSheet(
                     }
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-                // Display USSD code and offer price if an offer is selected
                 selectedOffer?.let { offer ->
                     Column(
                         modifier = modifier.fillMaxWidth()
@@ -213,8 +212,12 @@ fun RescheduleBottomSheet(
                                 TimePickerDialog(
                                     context,
                                     { _, hourOfDay, minute ->
-                                        calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
-                                        calendar.set(Calendar.MINUTE, minute)
+                                        calendar.apply {
+                                            set(Calendar.HOUR_OF_DAY, hourOfDay)
+                                            set(Calendar.MINUTE, minute)
+                                            set(Calendar.SECOND, 0)
+                                            set(Calendar.MILLISECOND, 0)
+                                        }
                                         viewModel.setDateTime(calendar.timeInMillis)
                                     },
                                     calendar.get(Calendar.HOUR_OF_DAY),
