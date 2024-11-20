@@ -41,7 +41,6 @@ fun InfoCard(
 ) {
     Card(
         modifier = modifier
-            .padding(16.dp)
             .fillMaxWidth(),
         elevation = CardDefaults.cardElevation(4.dp)
     ) {

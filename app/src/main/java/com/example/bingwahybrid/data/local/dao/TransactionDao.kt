@@ -15,7 +15,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getTransactionById(id: UUID): TransactionEntity
 
-    @Query("SELECT * FROM transactions WHERE parentTransactionId = null")
+    @Query("SELECT * FROM transactions WHERE parentTransactionId IS NULL")
     suspend fun getTransactions(): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")

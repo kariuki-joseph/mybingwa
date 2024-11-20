@@ -33,8 +33,11 @@ class TransactionRepositoryImpl(
     ) {
         val transaction = scheduledTransaction.toEntity()
         transaction.parentTransactionId = originalTransaction.id
-        transaction.isRescheduled = true
         transactionDao.insert(transaction)
+        // update the original transaction as scheduled
+        transactionDao.update(originalTransaction.toEntity().copy(
+            isRescheduled = true,
+        ))
     }
 
     override suspend fun getTransactions() {

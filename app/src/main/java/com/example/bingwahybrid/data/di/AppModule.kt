@@ -3,6 +3,9 @@ package com.example.bingwahybrid.data.di
 import android.app.Application
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
@@ -12,6 +15,7 @@ import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
@@ -21,6 +25,7 @@ import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -29,23 +34,71 @@ import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
-
     @Provides
     @Singleton
     fun provideDatabase(app: Application): AppDatabase {
-        return Room.databaseBuilder(app, AppDatabase::class.java, "app_database")
-            .fallbackToDestructiveMigration()
-            .build()
+        return Room.databaseBuilder(app, AppDatabase::class.java, Constants.DATABASE_NAME)
+            .fallbackToDestructiveMigration().addCallback(object : RoomDatabase.Callback() {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    super.onCreate(db)
+                    CoroutineScope(Dispatchers.IO).launch {
+                        val offerDao = Room.databaseBuilder(
+                            app, AppDatabase::class.java, Constants.DATABASE_NAME
+                        ).build().offerDao()
+
+                        // create default offers
+                        if (offerDao.getAllOffers().isEmpty()) {
+                            val defaultOffers = listOf(
+                                Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "5 GB for 3 Hrs",
+                                    ussdCode = "*180*5*2*BH*1*1#",
+                                    price = 50,
+                                    type = OfferType.VOICE
+                                ), Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "350 MB Valid 7 Days",
+                                    ussdCode = "*180*5*2*BH*3*1#",
+                                    price = 49,
+                                    type = OfferType.DATA
+                                ), Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "6 GB Valid 7 Days",
+                                    ussdCode = "*180*5*2*BH*4*1#",
+                                    price = 300,
+                                    type = OfferType.SMS
+                                ), Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "1 GB Valid 1 Hour",
+                                    ussdCode = "*180*5*2*BH*5*1#",
+                                    price = 19,
+                                    type = OfferType.SMS
+                                )
+                            )
+                            defaultOffers.forEach { offer ->
+                                offerDao.insert(offer.toEntity())
+                            }
+                        }
+
+                    }
+                }
+            }).build()
+
     }
 
     @Provides
@@ -106,9 +159,7 @@ object AppModule {
         offerRepository: OfferRepository,
     ): TransactionRepository {
         return TransactionRepositoryImpl(
-            db.transactionDao(),
-            customerRepository,
-            offerRepository
+            db.transactionDao(), customerRepository, offerRepository
         )
     }
 
@@ -154,7 +205,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSiteLinkRepository(prefsRepository: PrefsRepository, apiService: ApiService): SiteLinkRepository {
+    fun provideSiteLinkRepository(
+        prefsRepository: PrefsRepository,
+        apiService: ApiService,
+    ): SiteLinkRepository {
         return SiteLinkRepositoryImpl(prefsRepository, apiService)
     }
 }

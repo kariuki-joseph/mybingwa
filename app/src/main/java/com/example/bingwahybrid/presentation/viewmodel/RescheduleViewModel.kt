@@ -131,13 +131,26 @@ class RescheduleViewModel @Inject constructor(
                     if (customerBalance < offer.price) {
                         throw Exception("Insufficient funds. Available customer account balance is Ksh. $customerBalance")
                     }
+
+                    val scheduledTransaction = Transaction(
+                        id = UUID.randomUUID(),
+                        amount = offer.price,
+                        time = startTime,
+                        mpesaMessage = "",
+                        responseMessage = "",
+                        status = TransactionStatus.SCHEDULED,
+                        customer = customer,
+                        offer = offer
+                    )
+
                     viewModelScope.launch {
-                        dialUssdUseCase(ussdCode, "${originalTransaction.id}", startTime)
+                        dialUssdUseCase(ussdCode, "${scheduledTransaction.id}", startTime)
                         decrementCustomerBalanceUseCase(customer, offer.price)
                         customerBalance -= offer.price
                         updateTransactionStatusUseCase(
                             originalTransaction.id, TransactionStatus.SCHEDULED
                         )
+                        createScheduledTransactionUseCase(originalTransaction, scheduledTransaction)
                         _rescheduleSuccess.value = true
                         _snackbarMessage.value = "Offer rescheduled successfully"
                     }
@@ -177,9 +190,7 @@ class RescheduleViewModel @Inject constructor(
 
                         createScheduledTransactionUseCase(originalTransaction, scheduledTransaction)
                         dialUssdUseCase(
-                            ussdCode,
-                            scheduledTransaction.id.toString(),
-                            calendar.timeInMillis
+                            ussdCode, scheduledTransaction.id.toString(), calendar.timeInMillis
                         )
                         decrementCustomerBalanceUseCase(customer, offer.price)
                         customerBalance -= offer.price

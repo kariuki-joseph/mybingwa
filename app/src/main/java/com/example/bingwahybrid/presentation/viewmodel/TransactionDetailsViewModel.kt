@@ -2,9 +2,11 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,11 +22,15 @@ class TransactionDetailsViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    private val getTransactionUseCase: GetTransactionUseCase
+    private val getTransactionUseCase: GetTransactionUseCase,
+    private val getScheduledTransactionsUseCase: GetScheduledTransactionsUseCase,
 ) : ViewModel() {
 
     private val _transactionDetails = MutableStateFlow<TransactionDTO?>(null)
     val transactionDetails: StateFlow<TransactionDTO?> = _transactionDetails.asStateFlow()
+
+    private val _scheduledTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val scheduledTransactions: StateFlow<List<Transaction>> = _scheduledTransactions.asStateFlow()
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -41,6 +47,10 @@ class TransactionDetailsViewModel @Inject constructor(
                 customer = transaction.customer,
                 offer = transaction.offer
             )
+
+            if (transaction.isRescheduled) {
+                _scheduledTransactions.value = getScheduledTransactionsUseCase(transaction.id)
+            }
         }
     }
 

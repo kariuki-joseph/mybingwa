@@ -19,35 +19,36 @@ import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
-import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
-import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
-import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveAgentUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
-import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
-import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
-import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
-import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
+import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
+import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.GetScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
+import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveAgentUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
+import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
+import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
@@ -59,7 +60,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import javax.inject.Inject
 import javax.inject.Singleton
 
 @Module
@@ -360,5 +360,11 @@ object DomainModule {
     @Singleton
     fun provideUpdateTransactionResponseUseCase(transactionRepository: TransactionRepository): UpdateTransactionResponseUseCase {
         return UpdateTransactionResponseUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetScheduledTransactionsUseCase(transactionRepository: TransactionRepository): GetScheduledTransactionsUseCase {
+        return GetScheduledTransactionsUseCase(transactionRepository)
     }
 }
