@@ -8,7 +8,6 @@ import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
-import com.example.bingwahybrid.data.local.dao.ScheduledTransactionDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
@@ -87,11 +86,6 @@ object AppModule {
     }
 
     @Provides
-    fun provideScheduledTransactionDao(db: AppDatabase): ScheduledTransactionDao {
-        return db.scheduledTransactionDao()
-    }
-
-    @Provides
     fun provideCommissionRateDao(db: AppDatabase): CommissionRateDao {
         return db.getCommissionRateDao()
     }
@@ -113,7 +107,6 @@ object AppModule {
     ): TransactionRepository {
         return TransactionRepositoryImpl(
             db.transactionDao(),
-            db.scheduledTransactionDao(),
             customerRepository,
             offerRepository
         )

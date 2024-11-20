@@ -14,6 +14,7 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         responseMessage = this.responseMessage,
         status = this.status,
         customer = customer,
-        offer = offer
+        offer = offer,
+        isRescheduled = this.isRescheduled
     )
 }

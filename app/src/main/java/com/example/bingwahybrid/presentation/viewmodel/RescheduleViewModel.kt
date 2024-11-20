@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -163,20 +164,23 @@ class RescheduleViewModel @Inject constructor(
                             throw Exception("Customer balance too low to schedule the selected offer. Customer balance: Ksh. $customerBalance")
                         }
 
-                        val transaction = Transaction(
-                            id = originalTransaction.id,
+                        val scheduledTransaction = Transaction(
+                            id = UUID.randomUUID(),
                             amount = offer.price,
                             time = calendar.timeInMillis,
                             mpesaMessage = originalTransaction.mpesaMessage,
                             responseMessage = "",
                             status = TransactionStatus.SCHEDULED,
                             customer = customer,
-                            offer = offer,
+                            offer = offer
                         )
 
-                        val savedId = createScheduledTransactionUseCase(transaction)
-                        val transactionId = "${transaction.id}:$savedId"
-                        dialUssdUseCase(ussdCode, transactionId, calendar.timeInMillis)
+                        createScheduledTransactionUseCase(originalTransaction, scheduledTransaction)
+                        dialUssdUseCase(
+                            ussdCode,
+                            scheduledTransaction.id.toString(),
+                            calendar.timeInMillis
+                        )
                         decrementCustomerBalanceUseCase(customer, offer.price)
                         customerBalance -= offer.price
 
