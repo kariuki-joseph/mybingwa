@@ -1,11 +1,13 @@
 package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
@@ -14,8 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
@@ -59,37 +63,46 @@ fun ScheduledTransactionItem(
             )
         }
 
-        Row(
+        Column(
             modifier = Modifier
                 .clickable { onClick(transaction) }
         ) {
-            Column(
-                modifier = Modifier.padding(start = 4.dp),
-                horizontalAlignment = Alignment.Start
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = transaction.customer.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp
                     )
                 )
-                transaction.offer?.let {
-                    Text(
-                        text = it.name,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.weight(1f))
-            Column(
-                horizontalAlignment = Alignment.End
-            ) {
+
                 Text(
                     text = formatDateTime(transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp
                     ),
                 )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "${transaction.offer?.name}",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+
                 Text(
                     text = "Ksh. ${transaction.amount}",
                     style = MaterialTheme.typography.titleSmall
@@ -104,7 +117,7 @@ fun ScheduledTransactionItem(
 private fun ScheduledTransactionItemPreview() {
     val offer = Offer(
         id = UUID.randomUUID(),
-        name = "2GB for 2 Hours",
+        name = "2GB for 2 Hours and a very long text",
         ussdCode = "*188*2*1*BH*1#",
         price = 30,
         type = OfferType.DATA

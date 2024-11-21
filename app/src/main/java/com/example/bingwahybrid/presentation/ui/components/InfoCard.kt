@@ -69,7 +69,7 @@ fun InfoCard(
             ) {
                 Text(
                     text = "${transaction.customer.name}, ${transaction.customer.phone}",
-                    style = MaterialTheme.typography.labelSmall
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Icon(
                     imageVector = if (isCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
