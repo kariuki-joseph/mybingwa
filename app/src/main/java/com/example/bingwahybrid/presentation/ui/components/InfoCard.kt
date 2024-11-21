@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
@@ -23,50 +24,51 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
+import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
+import java.util.UUID
 
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
     onCopy: (phone: String) -> Unit = {},
-    transactionDTO: TransactionDTO,
-    onRetry: (transaction: TransactionDTO) -> Unit = {},
-    onReschedule: (transaction: TransactionDTO) -> Unit = {},
-    onDelete: (transaction: TransactionDTO) -> Unit = {},
+    transaction: Transaction,
+    onRetry: (transaction: Transaction) -> Unit = {},
+    onReschedule: (transaction: Transaction) -> Unit = {},
+    onDelete: (transaction: Transaction) -> Unit = {},
 ) {
     Card(
-        modifier = modifier
-            .fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(4.dp)
+        modifier = modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = transactionDTO.customer.phone,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy",
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .clickable {
-                                onCopy(transactionDTO.customer.phone)
-                            }
-                    )
-                }
                 Text(
-                    text = formatDateTime(transactionDTO.transaction.time),
+                    text = "${transaction.customer.name}, ${transaction.customer.phone}",
+                    style = MaterialTheme.typography.labelSmall
+                )
+                Icon(imageVector = Icons.Default.ContentCopy,
+                    contentDescription = "Copy",
+                    modifier = Modifier
+                        .size(20.dp)
+                        .padding(start = 8.dp)
+                        .clickable {
+                            onCopy(transaction.customer.phone)
+                        }
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = formatDateTime(transaction.time),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -74,13 +76,12 @@ fun InfoCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    transactionDTO.offer?.let { offer ->
+                    transaction.offer?.let { offer ->
                         Text(text = "${offer.name} ", style = MaterialTheme.typography.bodySmall)
                         Text(
                             text = "(${offer.ussdCode})",
@@ -92,65 +93,50 @@ fun InfoCard(
                 }
 
                 Text(
-                    text = "Ksh ${transactionDTO.transaction.amount}",
-                    style = MaterialTheme.typography.bodySmall.copy(
+                    text = "Ksh ${transaction.amount}",
+                    style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight(700)
                     )
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
 
-            Text(text = "Response", style = MaterialTheme.typography.titleSmall)
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                transactionDTO.transaction.responseMessage,
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = getColorForTransactionStatus(transactionDTO.transaction.status)
+            if (transaction.status != TransactionStatus.UNMATCHED) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(text = "Response", style = MaterialTheme.typography.titleSmall)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = transaction.responseMessage,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        color = getColorForTransactionStatus(transaction.status)
+                    )
                 )
-            )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = "Mpesa Message", style = MaterialTheme.typography.titleSmall)
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = transactionDTO.transaction.mpesaMessage,
-                style = MaterialTheme.typography.bodySmall
+                text = transaction.mpesaMessage, style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            when (transactionDTO.transaction.status) {
-                TransactionStatus.FAILED -> {
-                    ActionButtons(
-                        onDelete = { onDelete(transactionDTO) },
-                        onReschedule = { onReschedule(transactionDTO) },
-                        onRetry = { onRetry(transactionDTO) }
-                    )
-                }
-
-                TransactionStatus.UNMATCHED -> {
-                    ActionButtons(
-                        onDelete = { onDelete(transactionDTO) },
-                        onReschedule = { onReschedule(transactionDTO) },
-                        onRetry = { onRetry(transactionDTO) }
-                    )
-                }
-
-                else -> {}
-            }
+            ActionButtons(transactionStatus = transaction.status,
+                onDelete = { onDelete(transaction) },
+                onReschedule = { onReschedule(transaction) },
+                onRetry = { onRetry(transaction) })
         }
     }
 }
 
 @Composable
 fun ActionButtons(
+    transactionStatus: TransactionStatus,
     onDelete: () -> Unit = {},
     onReschedule: () -> Unit = {},
     onRetry: () -> Unit = {},
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         IconButton(onClick = onDelete) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
@@ -158,9 +144,40 @@ fun ActionButtons(
         IconButton(onClick = onReschedule) {
             Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
         }
-        IconButton(onClick = onRetry) {
+        IconButton(
+            onClick = onRetry, enabled = transactionStatus == TransactionStatus.FAILED
+        ) {
             Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
         }
     }
 }
+
+@Preview(showBackground = true)
+@Composable
+private fun InfoCardPreview() {
+    val offer = Offer(
+        id = UUID.randomUUID(),
+        name = "2GB for 2 Hours",
+        ussdCode = "*188*2*1*BH*1#",
+        price = 30,
+        type = OfferType.DATA
+    )
+    val transaction = Transaction(
+        id = UUID.randomUUID(),
+        amount = 20,
+        customer = Customer(
+            id = 1, name = "John Doe", phone = "012345678", accountBalance = 200
+        ),
+        time = System.currentTimeMillis(),
+        mpesaMessage = "Confirmed You have received",
+        responseMessage = "Request Submitted Successfully",
+        status = TransactionStatus.UNMATCHED,
+        offer = offer,
+        isRescheduled = true
+    )
+
+    InfoCard(transaction = transaction, onCopy = {}, onRetry = {}, onReschedule = {}, onDelete = {})
+}
+
+
 
