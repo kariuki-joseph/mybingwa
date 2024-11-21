@@ -21,6 +21,7 @@ fun FilterChips(
     successCount: Int = 0,
     failedCount: Int = 0,
     unmatchedCount: Int = 0,
+    scheduledCount: Int = 0
 ) {
     val scrollState = rememberScrollState()
 
@@ -35,13 +36,15 @@ fun FilterChips(
             FilterChipState.All,
             FilterChipState.Successful(successCount),
             FilterChipState.Failed(failedCount),
-            FilterChipState.Unmatched(unmatchedCount)
+            FilterChipState.Unmatched(unmatchedCount),
+            FilterChipState.Scheduled(scheduledCount)
         ).forEach { chip ->
             val labelText = when (chip) {
                 is FilterChipState.All -> "All"
                 is FilterChipState.Successful -> "Successful (${chip.count})"
                 is FilterChipState.Failed -> "Failed (${chip.count})"
                 is FilterChipState.Unmatched -> "Unmatched (${chip.count})"
+                is FilterChipState.Scheduled -> "Scheduled (${chip.count})"
             }
 
             FilterChip1(selected = selectedChip == chip,

@@ -34,6 +34,7 @@ fun HomeScreen(
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
     val unmatchedCount by viewModel.unmatchedCount.collectAsState()
+    val scheduledCount by viewModel.scheduledCount.collectAsState()
 
     DrawerScaffoldScreen(
         navController = navController,
@@ -53,7 +54,8 @@ fun HomeScreen(
                 selectedChip = selectedChip,
                 successCount = successCount,
                 failedCount = failedCount,
-                unmatchedCount = unmatchedCount
+                unmatchedCount = unmatchedCount,
+                scheduledCount = scheduledCount
             )
             Spacer(modifier = Modifier.height(16.dp))
             TransactionList(transactions = transactions, onTransactionClick = {

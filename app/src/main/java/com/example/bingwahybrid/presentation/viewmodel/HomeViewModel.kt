@@ -63,6 +63,10 @@ class HomeViewModel @Inject constructor(
         list.count { it.status == TransactionStatus.UNMATCHED }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
+    val scheduledCount: StateFlow<Int> = transactions.map { list ->
+        list.count { it.status == TransactionStatus.SCHEDULED }
+    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
     init {
         loadTransactions()
         loadAgent()
@@ -86,7 +90,7 @@ class HomeViewModel @Inject constructor(
     fun onChipSelected(chip: FilterChipState) {
         _selectedChip.value = chip
     }
-    
+
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = when (currentHour) {
@@ -113,12 +117,16 @@ class HomeViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    private fun filterTransactions(chip: FilterChipState, transactions: List<Transaction>): List<Transaction> {
+    private fun filterTransactions(
+        chip: FilterChipState,
+        transactions: List<Transaction>,
+    ): List<Transaction> {
         return when (chip) {
             is FilterChipState.All -> transactions
             is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
             is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
             is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
+            is FilterChipState.Scheduled -> transactions.filter { it.status == TransactionStatus.SCHEDULED }
         }
     }
 }
