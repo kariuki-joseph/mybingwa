@@ -1,13 +1,10 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.data.local.dao.ScheduledTransactionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
-import com.example.bingwahybrid.data.mappers.toScheduledTransactionEntity
-import com.example.bingwahybrid.data.mappers.toTransaction
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -19,7 +16,6 @@ import java.util.UUID
 
 class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
-    private val scheduledTransactionDao: ScheduledTransactionDao,
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
@@ -31,8 +27,17 @@ class TransactionRepositoryImpl(
         _transactions.value += transaction
     }
 
-    override suspend fun createScheduledTransaction(transaction: Transaction): Long {
-        return scheduledTransactionDao.insert(transaction.toScheduledTransactionEntity())
+    override suspend fun createScheduledTransaction(
+        originalTransaction: Transaction,
+        scheduledTransaction: Transaction,
+    ) {
+        val transaction = scheduledTransaction.toEntity()
+        transaction.parentTransactionId = originalTransaction.id
+        transactionDao.insert(transaction)
+        // update the original transaction as scheduled
+        transactionDao.update(originalTransaction.toEntity().copy(
+            isRescheduled = true,
+        ))
     }
 
     override suspend fun getTransactions() {
@@ -60,12 +65,13 @@ class TransactionRepositoryImpl(
     }
 
     override suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction> {
-        val parentTransaction = transactionDao.getTransactionById(transactionId)
-        val customer = customerRepository.getCustomerById(parentTransaction.customerId)
-        val offer = parentTransaction.offerId?.let { offerRepository.getOfferById(it) }
-        if (offer == null) return emptyList()
-        return scheduledTransactionDao.getTransactionsForTransactionId(transactionId)
-            .map { it.toTransaction(customer, offer) }
+        val transactions = transactionDao.getScheduledTransactionsForTransactionId(transactionId)
+
+        return transactions.map { transaction ->
+            val customer = customerRepository.getCustomerById(transaction.customerId)
+            val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
+            transaction.toDomain(customer, offer)
+        }
     }
 
     override suspend fun getTransactionById(transactionId: UUID): Transaction {
@@ -91,13 +97,6 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun updateScheduledTransactionStatus(
-        transactionId: Long,
-        status: TransactionStatus,
-    ) {
-        scheduledTransactionDao.updateTransactionStatus(transactionId, status)
-    }
-
     override suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String) {
         val transaction = transactionDao.getTransactionById(transactionId)
         transaction.let {
@@ -113,20 +112,9 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun updateScheduledTransactionResponse(
-        transactionId: Long,
-        responseMessage: String,
-    ) {
-        scheduledTransactionDao.updateTransactionResponse(transactionId, responseMessage)
-    }
-
     override suspend fun deleteTransaction(id: UUID) {
         transactionDao.deleteTransaction(id)
         _transactions.value = _transactions.value.filter { it.id != id }
-    }
-
-    override suspend fun deleteScheduledTransaction(id: Long) {
-        scheduledTransactionDao.deleteTransaction(id)
     }
 
 }

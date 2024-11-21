@@ -38,4 +38,6 @@ data class TransactionEntity(
     var responseMessage: String = "",
     @ColumnInfo(defaultValue = "SCHEDULED")
     var status: TransactionStatus,
+    var parentTransactionId: UUID? = null,
+    var isRescheduled: Boolean = false,
 )

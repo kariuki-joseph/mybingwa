@@ -30,7 +30,7 @@ import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 fun OffersScreen(
     navController: NavHostController,
     modifier: Modifier = Modifier
-        .padding(vertical=8.dp, horizontal=16.dp)
+        .padding(vertical = 8.dp, horizontal = 16.dp),
 ) {
 
     val viewModel: OffersViewModel = hiltViewModel()
@@ -44,17 +44,17 @@ fun OffersScreen(
             modifier = modifier
                 .fillMaxSize()
         ) {
-            // Add com.example.bingwahybrid.ui.screens.Offer Icon
             Row(
                 modifier = modifier
                     .fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
             ) {
-                IconButton(onClick = { navController.navigate("offers/new") } ) {
+                IconButton(onClick = { navController.navigate("offers/new") }) {
                     Icon(
                         Icons.Filled.AddBox,
                         contentDescription = "Add",
-                        modifier = Modifier.padding(4.dp)
+                        modifier = Modifier
+                            .padding(4.dp)
                             .size(96.dp)
                     )
                 }

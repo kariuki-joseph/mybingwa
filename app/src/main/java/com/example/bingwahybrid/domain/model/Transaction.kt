@@ -12,4 +12,5 @@ data class Transaction(
     val status: TransactionStatus = TransactionStatus.SCHEDULED,
     val customer: Customer,
     val offer: Offer?,
+    val isRescheduled: Boolean = false
 )

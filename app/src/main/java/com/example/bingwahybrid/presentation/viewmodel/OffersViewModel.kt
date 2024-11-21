@@ -4,10 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.presentation.dto.OfferDetails
-import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.utils.NavigationManager
+import com.example.bingwahybrid.presentation.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,53 +31,11 @@ class OffersViewModel @Inject constructor(
 
     init {
         getAllOffers()
-        viewModelScope.launch {
-            if (offers.value.size < 3) {
-                createDefaultOffers()
-            }
-        }
     }
 
     private fun getAllOffers() {
         viewModelScope.launch {
             offerRepository.getAllOffers()
-        }
-    }
-
-    private suspend fun createDefaultOffers() {
-        val defaultOffers = listOf(
-            Offer(
-                id = UUID.randomUUID(),
-                name = "5 GB for 3 Hrs",
-                ussdCode = "*180*5*2*BH*1*1#",
-                price = 50,
-                type = OfferType.VOICE
-            ),
-            Offer(
-                id = UUID.randomUUID(),
-                name = "350 MB Valid 7 Days",
-                ussdCode = "*180*5*2*BH*3*1#",
-                price = 49,
-                type = OfferType.DATA
-            ),
-            Offer(
-                id = UUID.randomUUID(),
-                name = "6 GB Valid 7 Days",
-                ussdCode = "*180*5*2*BH*4*1#",
-                price = 300,
-                type = OfferType.SMS
-            ),
-            Offer(
-                id = UUID.randomUUID(),
-                name = "1 GB Valid 1 Hour",
-                ussdCode = "*180*5*2*BH*5*1#",
-                price = 19,
-                type = OfferType.SMS
-            ),
-
-            )
-        defaultOffers.forEach { offer ->
-            offerRepository.insertOffer(offer)
         }
     }
 

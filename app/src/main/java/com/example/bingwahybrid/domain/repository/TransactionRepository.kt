@@ -12,7 +12,7 @@ interface TransactionRepository {
 
     suspend fun createTransaction(transaction: Transaction)
 
-    suspend fun createScheduledTransaction(transaction: Transaction): Long
+    suspend fun createScheduledTransaction(originalTransaction: Transaction, scheduledTransaction: Transaction)
 
     suspend fun getTransactions()
 
@@ -26,13 +26,7 @@ interface TransactionRepository {
 
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 
-    suspend fun updateScheduledTransactionStatus(transactionId: Long, status: TransactionStatus)
-
     suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)
 
-    suspend fun updateScheduledTransactionResponse(transactionId: Long, responseMessage: String)
-
     suspend fun deleteTransaction(id: UUID)
-
-    suspend fun deleteScheduledTransaction(id: Long)
 }

@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,13 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.HourglassEmpty
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +21,7 @@ import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
+import com.example.bingwahybrid.domain.utils.getIconForTransactionStatus
 import java.util.UUID
 
 @Composable
@@ -52,14 +45,7 @@ fun TransactionItem(
                 modifier = Modifier
                     .size(48.dp)
             ) {
-                val icon = when (transaction.status) {
-                    TransactionStatus.SCHEDULED -> Icons.Filled.Schedule
-                    TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
-                    TransactionStatus.SUCCESS -> Icons.Filled.Check
-                    TransactionStatus.FAILED -> Icons.Filled.Refresh
-                    TransactionStatus.UNMATCHED -> Icons.Filled.Info
-
-                }
+                val icon = getIconForTransactionStatus(transaction.status)
                 val iconColor = getColorForTransactionStatus(transaction.status)
 
                 Icon(

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.components
+package com.example.bingwahybrid.presentation.dto
 
 sealed class FilterChipState {
     data object All : FilterChipState() // No count for "All"

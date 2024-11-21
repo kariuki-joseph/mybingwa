@@ -7,7 +7,10 @@ import javax.inject.Inject
 class CreateScheduledTransactionUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
 ) {
-    suspend operator fun invoke(transaction: Transaction): Long {
-        return transactionRepository.createScheduledTransaction(transaction)
+    suspend operator fun invoke(
+        originalTransaction: Transaction,
+        scheduledTransaction: Transaction,
+    ) {
+        transactionRepository.createScheduledTransaction(originalTransaction, scheduledTransaction)
     }
 }

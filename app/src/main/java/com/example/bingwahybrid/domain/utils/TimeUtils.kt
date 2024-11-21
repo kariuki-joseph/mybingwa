@@ -29,6 +29,6 @@ fun formatTime(timeInMillis: Long): String {
 
 fun formatDateTime(timeInMillis: Long): String {
     val date = Date(timeInMillis)
-    val formatter = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale.getDefault())
+    val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
     return formatter.format(date)
 }

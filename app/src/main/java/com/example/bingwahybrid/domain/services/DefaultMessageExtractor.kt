@@ -21,8 +21,16 @@ class DefaultMessageExtractor : MessageExtractor {
     }
 
     private fun extractAmount(message: String): Int {
-        return extractWithRegex(message, "Ksh(\\d+\\.\\d{2})", 1)?.toDouble()?.toInt() ?: 0
+        // Adjust the regex to match numbers with optional commas and two decimal places
+        val regex = "Ksh([\\d,]+\\.\\d{2})"
+        val extractedAmount = extractWithRegex(message, regex, 1)
+
+        return extractedAmount
+            ?.replace(",", "")
+            ?.toDouble()
+            ?.toInt() ?: 0
     }
+
 
     private fun extractWithRegex(message: String, pattern: String, group: Int): String? {
         val regex = pattern.toRegex()
