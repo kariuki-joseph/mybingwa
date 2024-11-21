@@ -10,7 +10,8 @@ class ObserveTransactionsUseCase @Inject constructor(
 ) {
     val transactions: StateFlow<List<Transaction>> = transactionRepository.transactions
 
-    suspend operator fun invoke() {
+    suspend operator fun invoke(): StateFlow<List<Transaction>> {
         transactionRepository.getTransactions()
+        return transactionRepository.transactions
     }
 }
