@@ -2,7 +2,6 @@ package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,22 +43,21 @@ fun ScheduledTransactionItem(
             .fillMaxWidth()
             .padding(4.dp)
     ) {
-        Box(
+        val icon = getIconForTransactionStatus(transaction.status)
+        val iconColor = getColorForTransactionStatus(transaction.status)
+        IconButton(
+            onClick = {
+                if (transaction.status == TransactionStatus.FAILED) {
+                    onRetry(transaction)
+                }
+            },
             modifier = Modifier
                 .size(48.dp)
-                .clickable {
-                    if (transaction.status == TransactionStatus.FAILED) {
-                        onRetry(transaction)
-                    }
-                }
+                .padding(end = 4.dp)
         ) {
-            val icon = getIconForTransactionStatus(transaction.status)
-            val iconColor = getColorForTransactionStatus(transaction.status)
-
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.align(Alignment.Center),
                 tint = iconColor
             )
         }
@@ -66,6 +65,7 @@ fun ScheduledTransactionItem(
         Column(
             modifier = Modifier
                 .clickable { onClick(transaction) }
+                .padding(4.dp)
         ) {
             Row(
                 modifier = Modifier
@@ -84,7 +84,7 @@ fun ScheduledTransactionItem(
                     text = formatDateTime(transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 10.sp
+                        fontSize = 11.sp
                     ),
                 )
             }
