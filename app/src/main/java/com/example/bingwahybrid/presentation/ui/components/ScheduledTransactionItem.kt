@@ -31,7 +31,7 @@ fun ScheduledTransactionItem(
     modifier: Modifier = Modifier,
     transaction: Transaction,
     onClick: (Transaction) -> Unit,
-    onTransactionStatusClick: (Transaction) -> Unit,
+    onRetry: (Transaction) -> Unit,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -42,7 +42,11 @@ fun ScheduledTransactionItem(
         Box(
             modifier = Modifier
                 .size(48.dp)
-                .clickable { onTransactionStatusClick(transaction) }
+                .clickable {
+                    if (transaction.status == TransactionStatus.FAILED) {
+                        onRetry(transaction)
+                    }
+                }
         ) {
             val icon = getIconForTransactionStatus(transaction.status)
             val iconColor = getColorForTransactionStatus(transaction.status)
@@ -124,6 +128,6 @@ private fun ScheduledTransactionItemPreview() {
     ScheduledTransactionItem(
         transaction = transaction,
         onClick = {},
-        onTransactionStatusClick = {}
+        onRetry = {}
     )
 }
