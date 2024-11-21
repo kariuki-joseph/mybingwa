@@ -161,7 +161,6 @@ fun TransactionDetailsScreenContent(
 ) {
     Column {
         InfoCard(transaction = transaction,
-            onCopy = { /*TODO*/ },
             onRetry = { onRetry() },
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) }

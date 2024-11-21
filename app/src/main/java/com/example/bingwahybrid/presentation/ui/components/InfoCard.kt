@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
@@ -21,8 +22,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -34,19 +42,25 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
-    onCopy: (phone: String) -> Unit = {},
     transaction: Transaction,
     onRetry: (transaction: Transaction) -> Unit = {},
     onReschedule: (transaction: Transaction) -> Unit = {},
     onDelete: (transaction: Transaction) -> Unit = {},
 ) {
+    val clipboardManager = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    var isCopied by remember { mutableStateOf(false) }
+
     Card(
-        modifier = modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(4.dp)
+        modifier = modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -57,13 +71,19 @@ fun InfoCard(
                     text = "${transaction.customer.name}, ${transaction.customer.phone}",
                     style = MaterialTheme.typography.labelSmall
                 )
-                Icon(imageVector = Icons.Default.ContentCopy,
-                    contentDescription = "Copy",
+                Icon(
+                    imageVector = if (isCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
+                    contentDescription = if (isCopied) "Copied" else "Copy",
                     modifier = Modifier
-                        .size(20.dp)
-                        .padding(start = 8.dp)
+                        .size(23.dp)
+                        .padding(start = 5.dp)
                         .clickable {
-                            onCopy(transaction.customer.phone)
+                            clipboardManager.setText(AnnotatedString(transaction.customer.phone))
+                            isCopied = true
+                            scope.launch {
+                                delay(2000)
+                                isCopied = false
+                            }
                         }
                 )
                 Spacer(modifier = Modifier.weight(1f))
@@ -72,7 +92,6 @@ fun InfoCard(
                     style = MaterialTheme.typography.bodySmall
                 )
             }
-
             Spacer(modifier = Modifier.height(8.dp))
 
             Row(
@@ -176,7 +195,7 @@ private fun InfoCardPreview() {
         isRescheduled = true
     )
 
-    InfoCard(transaction = transaction, onCopy = {}, onRetry = {}, onReschedule = {}, onDelete = {})
+    InfoCard(transaction = transaction, onRetry = {}, onReschedule = {}, onDelete = {})
 }
 
 
