@@ -36,6 +36,7 @@ class TransactionRepositoryImpl(
         transactionDao.insert(transaction)
         // update the original transaction as scheduled
         transactionDao.update(originalTransaction.toEntity().copy(
+            status = TransactionStatus.SCHEDULED,
             isRescheduled = true,
         ))
     }
