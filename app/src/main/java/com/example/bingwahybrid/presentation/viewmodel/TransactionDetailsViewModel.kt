@@ -2,13 +2,14 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetScheduledTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,12 +23,13 @@ class TransactionDetailsViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    private val getTransactionUseCase: GetTransactionUseCase,
     private val getScheduledTransactionsUseCase: GetScheduledTransactionsUseCase,
+    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
 ) : ViewModel() {
 
-    private val _transactionDetails = MutableStateFlow<TransactionDTO?>(null)
-    val transactionDetails: StateFlow<TransactionDTO?> = _transactionDetails.asStateFlow()
+    private val _transaction = MutableStateFlow<Transaction?>(null)
+    val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
     private val _scheduledTransactions = MutableStateFlow<List<Transaction>>(emptyList())
     val scheduledTransactions: StateFlow<List<Transaction>> = _scheduledTransactions.asStateFlow()
@@ -38,39 +40,38 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _onDeleteSuccess = MutableStateFlow(false)
     val onDeleteSuccess: StateFlow<Boolean> = _onDeleteSuccess.asStateFlow()
 
-    fun loadTransactionDetails(transactionId: UUID) {
-        viewModelScope.launch {
-            val transaction = getTransactionUseCase(transactionId)
+    suspend fun getTransaction(transactionId: UUID) {
+        observeTransactionsUseCase().collect { list ->
+            val transaction = list.find { it.id == transactionId }
+            _transaction.value = transaction
 
-            _transactionDetails.value = TransactionDTO(
-                transaction = transaction,
-                customer = transaction.customer,
-                offer = transaction.offer
-            )
-
-            if (transaction.isRescheduled) {
-                _scheduledTransactions.value = getScheduledTransactionsUseCase(transaction.id)
+            transaction?.let {
+                if (it.isRescheduled) {
+                    _scheduledTransactions.value = getScheduledTransactionsUseCase(it.id)
+                }
             }
         }
     }
 
     fun retryOffer() {
         viewModelScope.launch {
-            _transactionDetails.value?.let {
-                if (it.offer == null) {
+            _transaction.value?.let { transaction ->
+                if (transaction.offer == null) {
                     _snackbarMessage.value = "Cannot retry. Offer is not available"
                     return@launch
                 }
-                val ussdCode = formatUssdUseCase(it.offer.ussdCode, it.customer.phone)
-                dialUssdUseCase(ussdCode, it.transaction.id.toString())
+                val ussdCode =
+                    formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
+                updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+                dialUssdUseCase(ussdCode, transaction.id.toString())
             }
         }
     }
 
     fun deleteTransaction() {
         viewModelScope.launch {
-            _transactionDetails.value?.let {
-                deleteTransactionUseCase(it.transaction.id)
+            _transaction.value?.let { transaction ->
+                deleteTransactionUseCase(transaction.id)
                 _onDeleteSuccess.value = true
             }
         }

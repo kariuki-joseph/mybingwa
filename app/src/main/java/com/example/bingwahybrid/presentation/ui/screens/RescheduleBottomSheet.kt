@@ -44,8 +44,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.SnackbarManager
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import com.example.bingwahybrid.presentation.ui.components.SingleLineTextField
 import com.example.bingwahybrid.presentation.viewmodel.RescheduleViewModel
 import java.text.SimpleDateFormat
@@ -57,7 +57,7 @@ import java.util.Locale
 @Composable
 fun RescheduleBottomSheet(
     modifier: Modifier = Modifier,
-    transactionDetails: TransactionDTO,
+    transaction: Transaction,
     onDismiss: () -> Unit,
     viewModel: RescheduleViewModel = hiltViewModel(),
     scaffoldState: BottomSheetScaffoldState,
@@ -80,8 +80,8 @@ fun RescheduleBottomSheet(
     val rescheduleSuccess by viewModel.rescheduleSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
-    LaunchedEffect(transactionDetails) {
-        viewModel.setTransactionDetails(transactionDetails)
+    LaunchedEffect(transaction) {
+        viewModel.setTransactionDetails(transaction)
     }
 
     LaunchedEffect(rescheduleSuccess) {
@@ -103,7 +103,6 @@ fun RescheduleBottomSheet(
             Column(
                 modifier = modifier.padding(16.dp)
             ) {
-                // Offer Spinner
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

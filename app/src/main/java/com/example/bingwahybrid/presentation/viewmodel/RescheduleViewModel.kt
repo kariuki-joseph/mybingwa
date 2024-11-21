@@ -14,7 +14,6 @@ import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
-import com.example.bingwahybrid.presentation.dto.TransactionDTO
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,7 +56,7 @@ class RescheduleViewModel @Inject constructor(
     private val _repeatIntervalUnit = MutableStateFlow(RepeatInterval.DAY)
     val repeatIntervalUnit: StateFlow<RepeatInterval> = _repeatIntervalUnit.asStateFlow()
 
-    private var _transactionDetails: TransactionDTO? = null
+    private var _transactionDetails: Transaction? = null
 
     private var customerBalance = 0
 
@@ -79,7 +78,7 @@ class RescheduleViewModel @Inject constructor(
         }
     }
 
-    fun setTransactionDetails(transactionDetails: TransactionDTO) {
+    fun setTransactionDetails(transactionDetails: Transaction) {
         _transactionDetails = transactionDetails
         getCustomerBalance(transactionDetails.customer)
     }
@@ -122,7 +121,7 @@ class RescheduleViewModel @Inject constructor(
 
         _selectedOffer.value?.let { offer ->
             val customer = _transactionDetails?.customer ?: return
-            val originalTransaction = _transactionDetails?.transaction ?: return
+            val originalTransaction = _transactionDetails ?: return
             val startTime = dateTime.value
             val ussdCode = formatUssdUseCase(offer.ussdCode, customer.phone)
 
