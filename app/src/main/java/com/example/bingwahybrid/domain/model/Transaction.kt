@@ -6,8 +6,8 @@ import java.util.UUID
 data class Transaction(
     val id: UUID,
     val amount: Int,
-    val time: Long,
-    val mpesaMessage: String,
+    val time: Long = System.currentTimeMillis(),
+    val mpesaMessage: String = "",
     val responseMessage: String = "",
     val status: TransactionStatus = TransactionStatus.SCHEDULED,
     val customer: Customer,

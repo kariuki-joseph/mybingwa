@@ -20,4 +20,5 @@ sealed class Route(val name: String, val title: String) {
     data object EditProfile : Route("profile/edit", "Edit Profile")
     data object PaymentScreen : Route("payment", "Payment")
     data object Customers: Route("customers", "My Customers")
+    data object QuickDial: Route("quick-dial", "Quick Dial")
 }

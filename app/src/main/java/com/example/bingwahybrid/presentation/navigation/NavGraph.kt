@@ -25,6 +25,7 @@ import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinLogin
 import com.example.bingwahybrid.presentation.ui.screens.PinSetup
 import com.example.bingwahybrid.presentation.ui.screens.ProfileScreen
+import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
@@ -154,9 +155,12 @@ fun NavGraph(
         composable(Route.EditProfile.name) {
             EditProfileScreen(navController = navController)
         }
-
         composable(Route.Customers.name) {
             MyCustomersScreen(navController = navController)
         }
+        composable(Route.QuickDial.name) {
+            QuickDialScreen(navController = navController)
+        }
+
     }
 }

@@ -31,6 +31,7 @@ import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
+import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
@@ -366,5 +367,11 @@ object DomainModule {
     @Singleton
     fun provideGetScheduledTransactionsUseCase(transactionRepository: TransactionRepository): GetScheduledTransactionsUseCase {
         return GetScheduledTransactionsUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetOffersUseCase(offerRepository: OfferRepository): GetOffersUseCase {
+        return GetOffersUseCase(offerRepository)
     }
 }
