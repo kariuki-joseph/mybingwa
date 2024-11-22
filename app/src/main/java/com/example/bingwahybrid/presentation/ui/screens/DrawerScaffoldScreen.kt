@@ -38,8 +38,9 @@ fun DrawerScaffoldScreen(
         DrawerItem.Home,
         DrawerItem.Offers,
         DrawerItem.Customers,
+        DrawerItem.QuickDial,
         DrawerItem.Settings,
-        DrawerItem.Profile
+        DrawerItem.Profile,
     )
 
     ModalNavigationDrawer(drawerState = drawerState, drawerContent = {
@@ -128,6 +129,10 @@ fun handleDrawerItemClick(
 
         is DrawerItem.Profile -> {
             navController.navigate(Route.Profile.name)
+        }
+
+        is DrawerItem.QuickDial -> {
+            navController.navigate(Route.QuickDial.name)
         }
 
     }

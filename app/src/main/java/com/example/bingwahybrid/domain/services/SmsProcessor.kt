@@ -30,7 +30,7 @@ class SmsProcessor @Inject constructor(
             val sms = extractMessageDetailsUseCase(message)
 
             CoroutineScope(Dispatchers.IO).launch {
-                val customer = getOrCreateCustomerUseCase(sms)
+                val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)
                 val transaction = createTransactionUseCase(customer, offer, sms)
 

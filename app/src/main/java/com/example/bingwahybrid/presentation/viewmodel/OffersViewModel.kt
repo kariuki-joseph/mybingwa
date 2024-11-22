@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
+import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
 import com.example.bingwahybrid.presentation.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -16,13 +18,15 @@ import javax.inject.Inject
 
 @HiltViewModel
 class OffersViewModel @Inject constructor(
-    private val offerRepository: OfferRepository,
+    private val getOffersUseCase: GetOffersUseCase,
+    private val addOffersUseCase: AddOfferUseCase,
+    private val offerRepository: OfferRepository
 ) : ViewModel() {
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    val offers: StateFlow<List<Offer>> = offerRepository.offers
+    val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
 
     private val _selectedOffer = MutableStateFlow<Offer?>(null)
 
@@ -35,7 +39,7 @@ class OffersViewModel @Inject constructor(
 
     private fun getAllOffers() {
         viewModelScope.launch {
-            offerRepository.getAllOffers()
+            getOffersUseCase()
         }
     }
 
@@ -65,7 +69,7 @@ class OffersViewModel @Inject constructor(
         )
 
         viewModelScope.launch {
-            offerRepository.insertOffer(newOffer)
+            addOffersUseCase(newOffer)
             _snackbarMessage.value = "Offer added successfully"
             clearOfferFields()
         }
