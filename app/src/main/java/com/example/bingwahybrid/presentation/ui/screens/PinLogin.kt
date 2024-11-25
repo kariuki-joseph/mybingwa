@@ -42,7 +42,7 @@ fun PinLogin(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: PinLoginViewModel = hiltViewModel(),
-    email: String = ""
+    email: String = "",
 ) {
     val agent by viewModel.agent.collectAsState()
     val pin by viewModel.pin.collectAsState()
@@ -105,21 +105,25 @@ fun PinLoginScreenContent(
                         colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
 
                     )
-                    Spacer(modifier = Modifier.height(5.dp))
-                    Text(
-                        text = "${agent?.firstName} ${agent?.lastName}",
-                        style = MaterialTheme.typography.titleLarge.copy(
-                            fontWeight = FontWeight(500),
-                        )
-                    )
+                    agent?.let {
+                        Spacer(modifier = Modifier.height(5.dp))
 
-                    Text(
-                        text = "${agent?.email}",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight(400),
+                        Text(
+                            text = "${agent.firstName} ${agent.lastName}",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight(500),
+                            )
                         )
-                    )
+
+                        Text(
+                            text = agent.email,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = FontWeight(400),
+                            )
+                        )
+                    }
                     Spacer(modifier = Modifier.weight(1f))
+
                     Text(
                         text = errorMessage ?: "Enter you PIN",
                         style = MaterialTheme.typography.bodyLarge.copy(
