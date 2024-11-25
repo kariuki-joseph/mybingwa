@@ -15,6 +15,7 @@ import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
+import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MakePaymentScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
@@ -43,15 +44,15 @@ fun NavGraph(
     val isNavigated = remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        prefsViewModel.checkOnboardingStatus()
+        prefsViewModel.getInitialDestination()
         isNavigated.value = true
     }
 
     // Collect the onboarding completion status
-    val isOnboardingCompleted by prefsViewModel.isOnboardingCompleted.collectAsState()
+    val startRoute by prefsViewModel.initialRoute.collectAsState()
 
     val startDestination = if (isNavigated.value) {
-        if (isOnboardingCompleted) Route.PinLogin.name else Route.OnboardingScreen1.name
+        startRoute.name
     } else {
         Route.SplashScreen.name
     }
@@ -75,18 +76,19 @@ fun NavGraph(
             OnBoardingScreen2(
                 onNext = {
                     prefsViewModel.setOnboardingCompleted()
-                    navController.navigate(Route.CreateAccount.name)
+                    navController.navigate(Route.Register.name)
                 }
             )
         }
-        composable(Route.CreateAccount.name) {
+        composable(Route.Register.name) {
             RegisterScreen(navController = navController)
         }
         composable(Route.OtpVerification.name) {
             OtpVerificationScreen(navController = navController)
         }
-        composable(Route.PinLogin.name) {
-            PinLogin(navController = navController)
+        composable("${Route.PinLogin.name}/{email}") {
+            val email = it.arguments?.getString("email") ?: ""
+            PinLogin(navController = navController, email = email)
         }
         composable(Route.PinSetup.name) {
             PinSetup(navController = navController)
@@ -160,6 +162,9 @@ fun NavGraph(
         }
         composable(Route.QuickDial.name) {
             QuickDialScreen(navController = navController)
+        }
+        composable(Route.Login.name) {
+            LoginScreen(navController = navController)
         }
 
     }

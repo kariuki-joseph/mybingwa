@@ -42,6 +42,7 @@ fun PinLogin(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: PinLoginViewModel = hiltViewModel(),
+    email: String = ""
 ) {
     val agent by viewModel.agent.collectAsState()
     val pin by viewModel.pin.collectAsState()
@@ -53,6 +54,9 @@ fun PinLogin(
         if (loginSuccess) {
             navController?.navigate(Route.Home.name)
         }
+    }
+    LaunchedEffect(email) {
+        viewModel.onEmailChanged(email)
     }
 
     PinLoginScreenContent(
@@ -120,7 +124,7 @@ fun PinLoginScreenContent(
                         text = errorMessage ?: "Enter you PIN",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             textAlign = TextAlign.Center,
-                            color = if(errorMessage != null) MaterialTheme.colorScheme.error  else MaterialTheme.colorScheme.onSurface
+                            color = if (errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
                         ),
                         modifier = Modifier.padding(bottom = 8.dp)
                     )

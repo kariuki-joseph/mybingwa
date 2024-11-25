@@ -1,11 +1,13 @@
 package com.example.bingwahybrid.data.remote.api
 
+import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
+import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
 import retrofit2.http.Body
@@ -18,6 +20,10 @@ interface ApiService {
         @Body request: SignUpRequest,
     ): retrofit2.Response<SignUpResponse>
 
+    @POST("signin")
+    suspend fun signIn(
+        @Body request: SignInRequest
+    ): retrofit2.Response<ApiResponse<SignInResponse>>
 
     @POST("verify")
     suspend fun verifyOtp(

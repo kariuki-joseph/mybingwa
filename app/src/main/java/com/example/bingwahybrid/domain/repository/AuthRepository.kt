@@ -13,7 +13,8 @@ interface AuthRepository {
         email: String,
         pin: String,
     )
-    suspend fun loginUser(email: String, pin: String)
+    suspend fun loginUserRemote(email: String, pin: String)
+    suspend fun getAgentFromLocal(agentId: UUID): Agent
     suspend fun verifyPin(agentId: UUID, pin: String)
     suspend fun fetchAgent()
     suspend fun isUserLoggedIn(): Boolean

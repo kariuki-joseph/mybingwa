@@ -123,8 +123,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideLoginUserUseCase(authRepository: AuthRepository): LoginUserUseCase {
-        return LoginUserUseCase(authRepository)
+    fun provideLoginUserUseCase(
+        authRepository: AuthRepository,
+        prefsRepository: PrefsRepository,
+    ): LoginUserUseCase {
+        return LoginUserUseCase(authRepository, prefsRepository)
     }
 
     @Provides

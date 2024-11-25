@@ -79,10 +79,6 @@ class PrefsRepositoryImpl @Inject constructor(
         return sharedPrefsManager.get(Constants.KEY_LOGIN_PIN, "")
     }
 
-    override suspend fun getAirtimeBalance(): Int {
-        val pref = prefsDao.getSetting(Constants.KEY_AIRTIME_BALANCE)
-        return pref?.value?.toInt() ?: 0
-    }
 
     override suspend fun isAccountSuspended(): Boolean {
         val pref = prefsDao.getSetting(Constants.SETTING_IS_ACCOUNT_SUSPENDED)

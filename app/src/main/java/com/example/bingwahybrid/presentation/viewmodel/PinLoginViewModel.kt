@@ -1,22 +1,25 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
+import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class PinLoginViewModel @Inject constructor(
-    private val prefsRepository: PrefsRepository,
     private val getLoggedInAgentUseCase: GetLoggedInAgentUseCase,
+    private val loginUserUseCase: LoginUserUseCase,
 ) : ViewModel() {
     val agent: StateFlow<Agent?> = getLoggedInAgentUseCase.agent
 
@@ -26,6 +29,9 @@ class PinLoginViewModel @Inject constructor(
     private val _loginSuccess = MutableStateFlow(false)
     val loginSuccess: StateFlow<Boolean> = _loginSuccess
 
+    private val _email = MutableStateFlow("")
+    val email: StateFlow<String> = _email.asStateFlow()
+
     private val _pin = MutableStateFlow("")
     val pin: StateFlow<String> = _pin
 
@@ -34,7 +40,6 @@ class PinLoginViewModel @Inject constructor(
 
     init {
         getLoggedInAgent()
-
     }
 
     private fun getLoggedInAgent() {
@@ -45,6 +50,23 @@ class PinLoginViewModel @Inject constructor(
 
     fun onDeletePin() {
         _pin.value = _pin.value.dropLast(1)
+    }
+
+    fun onEmailChanged(email: String) {
+        if (_errorMessage.value != null) _errorMessage.value = null
+        _email.value = email
+    }
+
+    fun validateEmail(): Boolean {
+        if (_email.value.isEmpty()) {
+            _errorMessage.value = "You have not entered your email"
+            return false
+        }
+        if (!Patterns.EMAIL_ADDRESS.matcher(_email.value).matches()) {
+            _errorMessage.value = "Invalid email address"
+            return false
+        }
+        return true
     }
 
     fun onNumberClick(number: String) {
@@ -64,16 +86,8 @@ class PinLoginViewModel @Inject constructor(
     private suspend fun attemptLogin() {
         val pin = _pin.value
         try {
-            if (agent.value == null) {
-                throw Exception("Seems like you are not logged in. Please login first")
-            }
-
             _isLoading.value = true
-            val storedPin = prefsRepository.getPin()
-            if (storedPin != pin) {
-                throw Exception("Wrong PIN. Please try again")
-            }
-
+            loginUserUseCase(_email.value, pin)
             _loginSuccess.value = true
 
         } catch (e: Exception) {
