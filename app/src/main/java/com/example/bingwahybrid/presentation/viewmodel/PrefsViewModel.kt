@@ -3,8 +3,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -24,8 +26,8 @@ class PrefsViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    private val _isOnboardingCompleted = MutableStateFlow(false)
-    val isOnboardingCompleted: StateFlow<Boolean> get() = _isOnboardingCompleted
+    private val _initialRoute = MutableStateFlow<Route>(Route.SplashScreen)
+    val initialRoute: StateFlow<Route> = _initialRoute
 
     init {
         viewModelScope.launch {
@@ -44,10 +46,22 @@ class PrefsViewModel @Inject constructor(
         _paymentSimSlots.value = currentSlots
     }
 
-    fun checkOnboardingStatus() {
+    fun getInitialDestination() {
         viewModelScope.launch(Dispatchers.IO) {
-            val result = prefsRepository.isOnBoardingCompleted()
-            _isOnboardingCompleted.value = result
+            val isOnBoarded = prefsRepository.isOnBoardingCompleted()
+            val isLoggedIn = prefsRepository.getAgentId() != null
+
+            if(isOnBoarded && isLoggedIn){
+                _initialRoute.value = Route.PinLogin
+            }
+            if (isOnBoarded && !isLoggedIn) {
+                delay(1500)
+                _initialRoute.value = Route.Login
+            }
+            if(!isOnBoarded && !isLoggedIn){
+                delay(200)
+                _initialRoute.value = Route.OnboardingScreen1
+            }
         }
     }
 
@@ -63,7 +77,6 @@ class PrefsViewModel @Inject constructor(
             _paymentSimSlots.value.forEach{slot ->
                 prefsRepository.addPaymentsSimSlot(slot)
             }
-
             _snackbarMessage.value = "Sim settings updated"
         }
     }

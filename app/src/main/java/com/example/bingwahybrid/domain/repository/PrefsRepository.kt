@@ -27,8 +27,8 @@ interface PrefsRepository {
     suspend fun savePin(pin: String?)
 
     suspend fun getPin(): String
-
-    suspend fun getAirtimeBalance(): Int
+//
+//    suspend fun getAirtimeBalance(): Int
 
     suspend fun isAccountSuspended(): Boolean
 
