@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -28,4 +29,7 @@ interface AgentDao {
 
     @Query("UPDATE agents SET pin = :pin WHERE id = :agentId")
     suspend fun updateAgentPin(agentId: UUID, pin: String)
+
+    @Delete
+    suspend fun deleteAgent(agent: AgentEntity)
 }

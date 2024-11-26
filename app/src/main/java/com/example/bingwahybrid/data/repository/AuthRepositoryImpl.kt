@@ -2,7 +2,6 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentDao
-import com.example.bingwahybrid.data.local.entity.AgentEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
@@ -30,15 +29,18 @@ class AuthRepositoryImpl(
 
     override suspend fun registerAgent(agent: Agent) {
         val signUpRequest = SignUpRequest(
-            name = agent.firstName+" "+agent.lastName,
+            name = agent.firstName + " " + agent.lastName,
             email = agent.email,
             phone = agent.phoneNumber,
             pin = agent.pin
         )
         try {
             val response = apiService.signUp(signUpRequest)
-            if (!response.isSuccessful){
-                throw Exception(response.errorBody().toApiError()?.message ?: "Error creating your account. Please try again")
+            if (!response.isSuccessful) {
+                throw Exception(
+                    response.errorBody().toApiError()?.message
+                        ?: "Error creating your account. Please try again"
+                )
             }
             agentDao.createAgent(agent.toEntity())
             prefsRepository.saveAgentId(agent.id)
@@ -49,6 +51,7 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun saveAgent(agent: Agent) {
+        agentDao.deleteAgent(agent.toEntity()) // there can only be one logged in agent at a time
         agentDao.createAgent(agent.toEntity())
     }
 
@@ -57,9 +60,11 @@ class AuthRepositoryImpl(
         try {
             val response = apiService.signIn(request)
             if (!response.isSuccessful) {
-                throw Exception(response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN" )
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN"
+                )
             }
-            if (response.body() == null){
+            if (response.body() == null) {
                 throw Exception("Null body received")
             }
             val signInResponse = response.body()?.data

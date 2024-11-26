@@ -4,11 +4,11 @@ import com.google.gson.annotations.SerializedName
 
 data class SignInResponse(
     val token: String,
-    val agent: RemoteAgent
+    val agent: ApiAgent
 )
 
-data class RemoteAgent(
-    @SerializedName("user_id")
+data class ApiAgent(
+    @SerializedName("_id")
     val id: String,
     val name: String,
     val phone: String,

@@ -60,7 +60,7 @@ fun LoginScreen(
                 emailError = emailError,
                 onSubmit = {
                     if (viewModel.validateEmail()) {
-                        navController?.navigate("${Route.PinLogin.name}/${email}")
+                        navController?.navigate("pin-login/${email}")
                     }
                 },
                 onRegisterClick = {
