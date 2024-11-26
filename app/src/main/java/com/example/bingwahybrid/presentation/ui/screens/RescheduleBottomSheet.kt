@@ -57,7 +57,6 @@ import java.util.Locale
 @Composable
 fun RescheduleBottomSheet(
     modifier: Modifier = Modifier,
-    transaction: Transaction,
     onDismiss: () -> Unit,
     viewModel: RescheduleViewModel = hiltViewModel(),
     scaffoldState: BottomSheetScaffoldState,
@@ -79,10 +78,6 @@ fun RescheduleBottomSheet(
     var repeatCountIntervalExpanded by remember { mutableStateOf(false) }
     val rescheduleSuccess by viewModel.rescheduleSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
-
-    LaunchedEffect(transaction) {
-        viewModel.setTransactionDetails(transaction)
-    }
 
     LaunchedEffect(rescheduleSuccess) {
         if (rescheduleSuccess) {

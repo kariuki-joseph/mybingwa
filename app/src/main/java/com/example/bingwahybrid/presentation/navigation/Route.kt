@@ -7,7 +7,7 @@ sealed class Route(val name: String, val title: String) {
     data object Register : Route("register", "Create Account")
     data object OtpVerification : Route("otp-verification", "Otp Verification")
     data object PinSetup : Route("setup-pin", "Setup Pin")
-    data object PinLogin: Route("pin-login", "Pin Login")
+    data object PinLogin: Route("pin-login/{email}", "Pin Login")
     data object SimSetup : Route("sim-setup", "Sim Setup")
     data object Home : Route("home", "Home")
     data object Offers : Route("offers", "Offers")
@@ -21,5 +21,6 @@ sealed class Route(val name: String, val title: String) {
     data object PaymentScreen : Route("payment", "Payment")
     data object Customers: Route("customers", "My Customers")
     data object QuickDial: Route("quick-dial", "Quick Dial")
+    data object SiteLink: Route("site-link", "Site Link")
     data object Login: Route("login", "Login")
 }

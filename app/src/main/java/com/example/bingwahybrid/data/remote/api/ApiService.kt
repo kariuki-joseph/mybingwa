@@ -40,6 +40,6 @@ interface ApiService {
 
     @POST("manage/sitelink")
     suspend fun requestSiteLink(
-        @Body sitelinkRequest: SiteLinkRequest
+        @Body siteLinkRequest: SiteLinkRequest
     ): retrofit2.Response<ApiResponse<SiteLinkResponse>>
 }

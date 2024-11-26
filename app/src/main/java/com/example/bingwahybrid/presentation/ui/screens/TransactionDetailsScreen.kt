@@ -66,7 +66,6 @@ fun TransactionDetailsScreen(
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
-    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
 
     LaunchedEffect(transactionId) {
         viewModel.getTransaction(transactionId)
@@ -101,7 +100,6 @@ fun TransactionDetailsScreen(
                     onRetry = { viewModel.retryOffer() },
                     onDelete = { showDeleteDialog = true },
                     onReschedule = {
-                        selectedTransaction = it
                         scope.launch {
                             if (scaffoldState.bottomSheetState.isVisible) {
                                 scaffoldState.bottomSheetState.hide()
@@ -115,21 +113,18 @@ fun TransactionDetailsScreen(
         }
     }
 
-    selectedTransaction?.let { details ->
-        RescheduleBottomSheet(
-            transaction = details,
-            onDismiss = {
-                scope.launch {
-                    if (!scaffoldState.bottomSheetState.isVisible) {
-                        scaffoldState.bottomSheetState.expand()
-                    } else {
-                        scaffoldState.bottomSheetState.hide()
-                    }
+    RescheduleBottomSheet(
+        onDismiss = {
+            scope.launch {
+                if (!scaffoldState.bottomSheetState.isVisible) {
+                    scaffoldState.bottomSheetState.expand()
+                } else {
+                    scaffoldState.bottomSheetState.hide()
                 }
-            },
-            scaffoldState = scaffoldState,
-        )
-    }
+            }
+        },
+        scaffoldState = scaffoldState,
+    )
 
     if (showDeleteDialog) {
         AlertDialog(onDismissRequest = { showDeleteDialog = false },

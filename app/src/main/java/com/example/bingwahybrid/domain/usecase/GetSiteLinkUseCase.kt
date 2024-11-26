@@ -2,12 +2,16 @@ package com.example.bingwahybrid.domain.usecase
 
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
 class GetSiteLinkUseCase @Inject constructor(
-    private val siteLinkRepository: SiteLinkRepository
+    private val siteLinkRepository: SiteLinkRepository,
 ) {
-    suspend operator fun invoke(): SiteLink? {
-        return siteLinkRepository.getSiteLink()
+    val siteLink: StateFlow<SiteLink?> = siteLinkRepository.siteLink
+
+    suspend operator fun invoke(): StateFlow<SiteLink?> {
+        siteLinkRepository.getSiteLink()
+        return siteLinkRepository.siteLink
     }
 }

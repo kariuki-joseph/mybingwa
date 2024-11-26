@@ -4,12 +4,12 @@ import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import okhttp3.internal.platform.android.ConscryptSocketAdapter
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -114,29 +114,30 @@ class PrefsRepositoryImpl @Inject constructor(
         return sharedPrefsManager.get(Constants.KEY_SITE_LINK_NAME, "")
     }
 
-    override suspend fun setSiteLinkName(name: String) {
+    override suspend fun setSiteLinkName(siteName: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_NAME, name)
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_NAME, siteName)
         }
     }
 
-    override suspend fun getSiteLinkPhone(): String {
-        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_PHONE, "")
+    override suspend fun getSiteLinkAccountNumber(): String {
+        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_ACCOUNT_NUMBER, "")
     }
 
-    override suspend fun setSiteLinkPhone(phone: String) {
+    override suspend fun setSiteLinkAccountNumber(accountNumber: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_PHONE, phone)
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_ACCOUNT_NUMBER, accountNumber)
         }
     }
 
-    override suspend fun getSiteLinkTill(): String {
-        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_TILL, "")
+    override suspend fun getSiteLinkAccountType(): SiteLinkAccountType {
+        val accountType =  sharedPrefsManager.get(Constants.KEY_SITE_LINK_ACCOUNT_TYPE, SiteLinkAccountType.TILL.name)
+        return SiteLinkAccountType.valueOf(accountType)
     }
 
-    override suspend fun setSiteLinkTill(till: String) {
+    override suspend fun setSiteLinkAccountType(accountType: SiteLinkAccountType) {
         CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_TILL, till)
+            sharedPrefsManager.set(Constants.KEY_SITE_LINK_ACCOUNT_TYPE, accountType.name)
         }
     }
 

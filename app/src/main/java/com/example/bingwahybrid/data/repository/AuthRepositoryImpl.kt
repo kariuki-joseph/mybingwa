@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.repository
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.entity.AgentEntity
+import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
@@ -62,7 +63,7 @@ class AuthRepositoryImpl(
         try {
             val response = apiService.signIn(request)
             if (!response.isSuccessful) {
-                throw Exception("Invalid email PIN")
+                throw Exception(response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN" )
             }
             // login was successful. Save Agent to local
             val userId = response.body()?.data?.userId ?: ""
@@ -144,7 +145,7 @@ class AuthRepositoryImpl(
             val response = apiService.verifyOtp(otpRequest)
 
             if (response.body()?.success == false) {
-                throw Exception(response.body()?.message)
+                throw Exception(response.body()?.msg)
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to verify OTP ${e.message}")

@@ -1,12 +1,16 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
-import androidx.compose.runtime.referentialEqualityPolicy
+import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.domain.model.SiteLink
+import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 private const val TAG = "SiteLinkRepositoryImpl"
 
@@ -14,35 +18,58 @@ class SiteLinkRepositoryImpl(
     private val prefsRepository: PrefsRepository,
     private val apiService: ApiService,
 ) : SiteLinkRepository {
-    override suspend fun getSiteLink(): SiteLink? {
+    private val _siteLink = MutableStateFlow<SiteLink?>(null)
+    override val siteLink: StateFlow<SiteLink?> = _siteLink.asStateFlow()
+
+    override suspend fun getSiteLink() {
         val url = prefsRepository.getSiteLinkUrl()
-        if (url.isEmpty()) return null
-        val name = prefsRepository.getSiteLinkName()
-        val phone = prefsRepository.getSiteLinkPhone()
-        val till = prefsRepository.getSiteLinkTill()
-        return SiteLink(name, url, phoneNumber = phone, tillNumber = till)
+        if (url.isEmpty()) return
+        val siteName = prefsRepository.getSiteLinkName()
+        val accountNumber = prefsRepository.getSiteLinkAccountNumber()
+        val accountType = prefsRepository.getSiteLinkAccountType()
+        _siteLink.value = SiteLink(
+            name = siteName,
+            url = url,
+            accountType = accountType,
+            accountNumber = accountNumber
+        )
     }
 
-    override suspend fun requestSiteLink(name: String, phone: String, till: String) {
+    override suspend fun requestSiteLink(
+        siteName: String,
+        accountNumber: String,
+        accountType: SiteLinkAccountType,
+    ) {
         val siteLinkRequest = SiteLinkRequest(
-            sitename = name,
-            till = till,
-            mpesaNumber = phone
+            sitename = siteName,
+            till = accountNumber,
+            accountType = accountType
         )
         try {
             val response = apiService.requestSiteLink(siteLinkRequest)
             if (!response.isSuccessful) {
-                throw Exception("Unknown error requesting siteLink")
+                val errorCode = response.code()
+                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message ?: "Error generating SiteLink"
+                )
             }
             if (response.body() != null || !response.body()?.success!!) {
-                throw Exception(response.body()?.message ?: "Unknown error")
+                throw Exception(response.body()?.msg ?: "Unknown error")
             }
 
             response.body()?.data?.let { site ->
                 prefsRepository.setSiteLinkUrl(site.siteLinkUrl)
                 prefsRepository.setSiteLinkName(site.siteName)
-                prefsRepository.setSiteLinkPhone(phone)
-                prefsRepository.setSiteLinkTill(till)
+                prefsRepository.setSiteLinkAccountNumber(accountNumber)
+                prefsRepository.setSiteLinkAccountType(accountType)
+
+                _siteLink.value = SiteLink(
+                    name = site.siteName,
+                    url = site.siteLinkUrl,
+                    accountNumber = accountNumber,
+                    accountType = accountType
+                )
             }
         } catch (e: Exception) {
             Log.e(TAG, e.toString())
@@ -50,11 +77,15 @@ class SiteLinkRepositoryImpl(
         }
     }
 
-    override suspend fun updateSiteLink(name: String, phone: String, till: String) {
+    override suspend fun updateSiteLink(
+        siteName: String,
+        accountNumber: String,
+        accountType: SiteLinkAccountType,
+    ) {
         try {
-            prefsRepository.setSiteLinkName(name)
-            prefsRepository.setSiteLinkPhone(phone)
-            prefsRepository.setSiteLinkTill(till)
+            prefsRepository.setSiteLinkName(siteName)
+            prefsRepository.setSiteLinkAccountNumber(accountNumber)
+            prefsRepository.setSiteLinkAccountType(accountType)
         } catch (e: Exception) {
             throw e
         }
