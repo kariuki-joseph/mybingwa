@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,11 +7,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -50,14 +45,7 @@ fun LoginScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Login") },
-                navigationIcon = {
-                    IconButton(
-                        onClick = { navController?.popBackStack() }
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                }
+                title = { Text("Login") }
             )
         }
     ) { paddingValues ->
@@ -72,7 +60,7 @@ fun LoginScreen(
                 emailError = emailError,
                 onSubmit = {
                     if (viewModel.validateEmail()) {
-                        navController?.navigate("${Route.PinLogin.name}/${email}")
+                        navController?.navigate("pin-login/${email}")
                     }
                 },
                 onRegisterClick = {
@@ -95,7 +83,7 @@ fun LoginScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             "Welcome Back!",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
         )
         Spacer(modifier = Modifier.height(16.dp))
         ValidatedTextField(
@@ -126,7 +114,7 @@ fun LoginScreenContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start,

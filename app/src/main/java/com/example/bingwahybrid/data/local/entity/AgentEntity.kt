@@ -8,7 +8,8 @@ import java.util.UUID
 data class AgentEntity(
     @PrimaryKey
     val id: UUID = UUID.randomUUID(),
-    val fullName: String,
+    val firstName: String,
+    val lastName: String,
     val phoneNumber: String,
     val email: String,
     val pin: String,

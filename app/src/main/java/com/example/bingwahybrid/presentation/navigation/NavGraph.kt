@@ -68,13 +68,19 @@ fun NavGraph(
         }
         composable(Route.OnboardingScreen1.name) {
             OnBoardingScreen1(
+                onSkip = {
+                    navController.navigate(Route.Register.name)
+                },
                 onNext = {
                     navController.navigate(Route.OnboardingScreen2.name)
-                }
+                },
             )
         }
         composable(Route.OnboardingScreen2.name) {
             OnBoardingScreen2(
+                onPrev = {
+                    navController.popBackStack()
+                },
                 onNext = {
                     prefsViewModel.setOnboardingCompleted()
                     navController.navigate(Route.Register.name)

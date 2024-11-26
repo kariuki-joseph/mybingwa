@@ -1,18 +1,23 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class RegisterViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val registerUserUseCase: RegisterUserUseCase,
 ) : ViewModel() {
 
     private val _isLoading = MutableStateFlow(false)
@@ -24,8 +29,11 @@ class RegisterViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    private val _fullName = MutableStateFlow("")
-    val fullName: StateFlow<String> = _fullName
+    private val _firstName = MutableStateFlow("")
+    val firstName: StateFlow<String> = _firstName
+
+    private val _lastName = MutableStateFlow("")
+    val lastName: StateFlow<String> = _lastName
 
     private val _phoneNumber = MutableStateFlow("")
     val phoneNumber: StateFlow<String> = _phoneNumber
@@ -35,8 +43,11 @@ class RegisterViewModel @Inject constructor(
 
     private val _pin = MutableStateFlow("0000")
 
-    private val _fullNameError = MutableStateFlow<String?>(null)
-    val fullNameError: StateFlow<String?> = _fullNameError
+    private val _firstNameError = MutableStateFlow<String?>(null)
+    val firstNameError: StateFlow<String?> = _firstNameError
+
+    private val _lastNameError = MutableStateFlow<String?>(null)
+    val lastNameError: StateFlow<String?> = _lastNameError
 
     private val _phoneNumberError = MutableStateFlow<String?>(null)
     val phoneNumberError: StateFlow<String?> = _phoneNumberError
@@ -45,36 +56,50 @@ class RegisterViewModel @Inject constructor(
     val emailError: StateFlow<String?> = _emailError
 
 
-    fun onFullNameChange(fullName: String) {
-        if(_fullNameError.value != null) _fullNameError.value = null
-        _fullName.value = fullName
+    fun onFirstNameChanged(firstName: String) {
+        if (_firstNameError.value != null) _firstNameError.value = null
+        _firstName.value = firstName
     }
 
-    fun onPhoneNumberChange(phoneNumber: String) {
-        if(_phoneNumberError.value != null) _phoneNumberError.value = null
+    fun onLastNameChanged(lastName: String) {
+        if (_lastNameError.value != null) _lastNameError.value = null
+        _lastName.value = lastName
+    }
+
+    fun onPhoneNumberChanged(phoneNumber: String) {
+        if (_phoneNumberError.value != null) _phoneNumberError.value = null
         _phoneNumber.value = phoneNumber
     }
 
-    fun onEmailChange(email: String) {
-        if(_emailError.value != null) _emailError.value = null
+    fun onEmailChanged(email: String) {
+        if (_emailError.value != null) _emailError.value = null
         _email.value = email
     }
 
     fun register() {
         if (!validateInputs()) return
         clearErrors()
-        val name = fullName.value
+        val firstName = firstName.value
+        val lastName = lastName.value
         val phone = phoneNumber.value
         val email = email.value
         val pin = _pin.value
 
         viewModelScope.launch(Dispatchers.IO) {
+            val agent = Agent(
+                id = UUID.randomUUID(),
+                firstName = firstName,
+                lastName = lastName,
+                phoneNumber = phone,
+                email = email,
+                pin = pin
+            )
             try {
                 _isLoading.value = true
-                authRepository.registerUser(name, phone, email, pin)
+                registerUserUseCase(agent)
                 _isLoading.value = false
                 _registerSuccess.value = true
-                _snackbarMessage.value = "Registration successful"
+                _snackbarMessage.value = "Your account has been created successfully"
             } catch (e: Exception) {
                 _isLoading.value = false
                 _snackbarMessage.value = e.message
@@ -85,11 +110,19 @@ class RegisterViewModel @Inject constructor(
     private fun validateInputs(): Boolean {
         var isValid = true
 
-        if (fullName.value.isEmpty()) {
-            _fullNameError.value = "Full name is required"
+        if (firstName.value.isEmpty()) {
+            _firstNameError.value = "First name is required"
             isValid = false
-        } else if (fullName.value.length < 3) {
-            _fullNameError.value = "Full name must be at least 3 characters"
+        } else if (firstName.value.length < 3) {
+            _firstNameError.value = "First name must be at least 2 characters"
+            isValid = false
+        }
+
+        if (lastName.value.isEmpty()) {
+            _lastNameError.value = "Last name is required"
+            isValid = false
+        } else if (lastName.value.length < 3) {
+            _lastNameError.value = "Last name must be at least 2 characters"
             isValid = false
         }
 
@@ -104,7 +137,7 @@ class RegisterViewModel @Inject constructor(
         if (email.value.isEmpty()) {
             _emailError.value = "Email is required"
             isValid = false
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.value).matches()) {
+        } else if (!Patterns.EMAIL_ADDRESS.matcher(email.value).matches()) {
             _emailError.value = "Invalid email format"
             isValid = false
         }
@@ -112,7 +145,7 @@ class RegisterViewModel @Inject constructor(
     }
 
     private fun clearErrors() {
-        _fullNameError.value = null
+        _firstNameError.value = null
         _phoneNumberError.value = null
         _emailError.value = null
     }

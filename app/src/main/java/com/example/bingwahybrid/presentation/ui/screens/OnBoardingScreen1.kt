@@ -3,11 +3,12 @@ package com.example.bingwahybrid.presentation.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -16,12 +17,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
 
 @Composable
-fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()) {
+fun OnBoardingScreen1(
+    modifier: Modifier = Modifier,
+    onSkip: () -> Unit,
+    onNext: () -> Unit,
+) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         content = { innerPadding ->
@@ -29,6 +32,7 @@ fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewMod
                 modifier = modifier
                     .fillMaxSize()
                     .padding(innerPadding)
+                    .padding(20.dp)
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -37,29 +41,44 @@ fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewMod
                 ) {
                     Text(
                         text = "Sell your Bundles, airtime and minutes easily",
-                        style = MaterialTheme.typography.headlineSmall
+                        style = MaterialTheme.typography.headlineMedium
                     )
+                    Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = "Bingwa app allows you to focus on marketing and worry less about the process of delivery",
+                        text = "Focus on marketing and worry less about the process of delivery",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                 }
+
                 Column(
-                    modifier = Modifier
-                        .fillMaxSize(),
-                    verticalArrangement = Arrangement.Bottom,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Bottom
                 ) {
-                    CustomButton(
-                        onClick = {
-                            onNext()
-                        },
+                    Row(
                         modifier = Modifier
-                            .width(200.dp)
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ){
-                        Text("Next")
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CustomButton(
+                            primary = false,
+                            onClick = onNext,
+                        ) {
+                            Text(
+                                text = "Skip",
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.weight(1f))
+                        CustomButton(
+                            onClick = onNext
+                        ) {
+                            Text(
+                                text = "Next",
+                                modifier = Modifier.padding(horizontal = 20.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -70,7 +89,8 @@ fun OnBoardingScreen1(modifier: Modifier = Modifier, onNext: () -> Unit, viewMod
 @Preview(showBackground = true)
 @Composable
 fun PreviewOnBoardingScreen1() {
-    OnBoardingScreen1(onNext = {
-
-    })
+    OnBoardingScreen1(
+        onSkip = {},
+        onNext = {},
+    )
 }
