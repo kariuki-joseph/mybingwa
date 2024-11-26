@@ -7,13 +7,9 @@ import java.util.UUID
 interface AuthRepository {
     val agent: StateFlow<Agent?>
 
-    suspend fun registerUser(
-        fullName: String,
-        phoneNumber: String,
-        email: String,
-        pin: String,
-    )
-    suspend fun loginUserRemote(email: String, pin: String)
+    suspend fun registerAgent(agent: Agent)
+    suspend fun saveAgent(agent: Agent)
+    suspend fun loginUserRemote(email: String, pin: String): Agent
     suspend fun getAgentFromLocal(agentId: UUID): Agent
     suspend fun verifyPin(agentId: UUID, pin: String)
     suspend fun fetchAgent()

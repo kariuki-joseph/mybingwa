@@ -14,8 +14,11 @@ interface AgentDao {
     @Query("SELECT * FROM agents WHERE id = :agentId")
     suspend fun getAgent(agentId: UUID): AgentEntity?
 
-    @Query("UPDATE agents SET fullName = :fullName WHERE id = :agentId")
-    suspend fun updateAgentFullName(agentId: UUID, fullName: String)
+    @Query("UPDATE agents SET firstName = :firstName WHERE id = :agentId")
+    suspend fun updateAgentFirstName(agentId: UUID, firstName: String)
+
+    @Query("UPDATE agents SET lastName = :lastName WHERE id = :agentId")
+    suspend fun updateAgentLastName(agentId: UUID, lastName: String)
 
     @Query("UPDATE agents SET phoneNumber = :phoneNumber WHERE id = :agentId")
     suspend fun updateAgentPhoneNumber(agentId: UUID, phoneNumber: String)

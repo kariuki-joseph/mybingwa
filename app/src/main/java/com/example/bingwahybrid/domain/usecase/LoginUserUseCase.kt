@@ -11,7 +11,8 @@ class LoginUserUseCase @Inject constructor(
     suspend operator fun invoke(email: String, pin: String) {
         val agentId = prefsRepository.getAgentId()
         if (agentId == null) {
-            authRepository.loginUserRemote(email, pin)
+            val agent = authRepository.loginUserRemote(email, pin)
+            authRepository.saveAgent(agent)
             return
         }
         val agent = authRepository.getAgentFromLocal(agentId)

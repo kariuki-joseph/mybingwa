@@ -6,8 +6,8 @@ import com.example.bingwahybrid.domain.model.Agent
 fun AgentEntity.toDomain(): Agent {
     return Agent(
         id = this.id,
-        firstName = this.fullName.split(" ")[0],
-        lastName = this.fullName.split(" ")[1],
+        firstName = this.firstName,
+        lastName = this.lastName,
         phoneNumber = this.phoneNumber,
         email = this.email,
         pin = this.pin

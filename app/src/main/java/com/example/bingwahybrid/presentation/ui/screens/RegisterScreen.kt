@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -47,11 +48,14 @@ fun RegisterScreen(
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
 
-    val fullName by viewModel.fullName.collectAsState()
+    val firstName by viewModel.firstName.collectAsState()
+    val lastName by viewModel.lastName.collectAsState()
+
     val phoneNumber by viewModel.phoneNumber.collectAsState()
     val email by viewModel.email.collectAsState()
 
-    val fullNameError by viewModel.fullNameError.collectAsState()
+    val firstNameError by viewModel.firstNameError.collectAsState()
+    val lastNameError by viewModel.lastNameError.collectAsState()
     val phoneNumberError by viewModel.phoneNumberError.collectAsState()
     val emailError by viewModel.emailError.collectAsState()
 
@@ -69,127 +73,198 @@ fun RegisterScreen(
     }
 
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        content = { innerPadding ->
+    Scaffold(modifier = Modifier.fillMaxSize(), content = { paddingValues ->
+        Column(
+            modifier = modifier
+                .padding(paddingValues)
+                .padding(20.dp)
+        ) {
+            RegisterScreenContent(
+                firstName = firstName,
+                lastName = lastName,
+                phoneNumber = phoneNumber,
+                email = email,
+                isLoading = isLoading,
+                firstNameError = firstNameError,
+                lastNameError = lastNameError,
+                phoneNumberError = phoneNumberError,
+                emailError = emailError,
+                onFirstNameChanged = { viewModel.onFirstNameChanged(it) },
+                onLastNameChanged = { viewModel.onLastNameChanged(it) },
+                onPhoneNumberChanged = { viewModel.onPhoneNumberChanged(it) },
+                onEmailChanged = { viewModel.onEmailChanged(it) },
+                onRegister = { viewModel.register() },
+                onRegisterWithGoogle = { viewModel.registerWithGoogle() },
+                onGoToLogin = { navController?.navigate(Route.Login.name) }
+            )
+        }
+    })
+}
+
+@Composable
+fun RegisterScreenContent(
+    firstName: String,
+    lastName: String,
+    phoneNumber: String,
+    email: String,
+    isLoading: Boolean = false,
+    firstNameError: String? = null,
+    lastNameError: String? = null,
+    phoneNumberError: String? = null,
+    emailError: String? = null,
+    onFirstNameChanged: (String) -> Unit,
+    onLastNameChanged: (String) -> Unit,
+    onPhoneNumberChanged: (String) -> Unit,
+    onEmailChanged: (String) -> Unit,
+    onRegister: () -> Unit,
+    onRegisterWithGoogle: () -> Unit = {},
+    onGoToLogin: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Top,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Text(
+            text = "Create an Account With Us",
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ValidatedTextField(
+                label = "First Name",
+                value = firstName,
+                onValueChange = { onFirstNameChanged(it) },
+                isError = firstNameError != null,
+                errorMessage = firstNameError,
+                modifier = Modifier.weight(1f)
+            )
+
+            ValidatedTextField(
+                label = "Last Name",
+                value = lastName,
+                onValueChange = { onLastNameChanged(it) },
+                isError = lastNameError != null,
+                errorMessage = lastNameError,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        ValidatedTextField(
+            label = "Phone Number",
+            value = phoneNumber,
+            onValueChange = { onPhoneNumberChanged(it) },
+            isError = phoneNumberError != null,
+            errorMessage = phoneNumberError,
+            keyboardType = KeyboardType.Phone,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ValidatedTextField(
+            label = "Email",
+            value = email,
+            onValueChange = { onEmailChanged(it) },
+            isError = emailError != null,
+            errorMessage = emailError,
+            keyboardType = KeyboardType.Email,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        CustomButton(
+            onClick = onRegister,
+            modifier = Modifier
+                .fillMaxWidth()
+        ) {
             Box(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    verticalArrangement = Arrangement.Top,
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    Text(
-                        text = "Create an Account With Us",
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ValidatedTextField(
-                        label = "Full Name",
-                        value = fullName,
-                        onValueChange = { viewModel.onFullNameChange(it) },
-                        isError = fullNameError != null,
-                        errorMessage = fullNameError,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ValidatedTextField(
-                        label = "Phone Number",
-                        value = phoneNumber,
-                        onValueChange = { viewModel.onPhoneNumberChange(it) },
-                        isError = phoneNumberError != null,
-                        errorMessage = phoneNumberError,
-                        keyboardType = KeyboardType.Phone,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    ValidatedTextField(
-                        label = "Email",
-                        value = email,
-                        onValueChange = { viewModel.onEmailChange(it) },
-                        isError = emailError != null,
-                        errorMessage = emailError,
-                        keyboardType = KeyboardType.Email,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    CustomButton(
-                        onClick = { viewModel.register() },
+                if (isLoading) {
+                    CircularProgressIndicator(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .align(Alignment.CenterHorizontally)
-                            )
-                        } else {
-                            Text("Register")
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Already have an account?",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-
-                        TextButton(
-                            onClick = { navController?.navigate(Route.PinLogin.name) }
-                        ) {
-                            Text(
-                                text = AnnotatedString("Login"),
-                                style = MaterialTheme.typography.bodyMedium.copy(
-                                    color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        HorizontalDivider(modifier = Modifier.weight(1f))
-                        Text(
-                            text = "or",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
-                        HorizontalDivider(modifier = Modifier.weight(1f))
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    CustomButton(
-                        onClick = {
-                            viewModel.registerWithGoogle()
-                        },
-                        primary = false,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Text(text = "Sign in with Google")
-                    }
+                            .size(32.dp)
+                            .align(Alignment.CenterStart)
+                    )
                 }
+                Text(
+                    text = if(isLoading) "Creating Account..." else "Create Account",
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
         }
-    )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Already have an account?", style = MaterialTheme.typography.bodyMedium
+            )
+
+            TextButton(
+                onClick = onGoToLogin
+            ) {
+                Text(
+                    text = AnnotatedString("Login"),
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                    )
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            HorizontalDivider(modifier = Modifier.weight(1f))
+            Text(
+                text = "or",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            HorizontalDivider(modifier = Modifier.weight(1f))
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        CustomButton(
+            onClick = onRegisterWithGoogle,
+            primary = false,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = "Sign in with Google",
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+    }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun PreviewRegisterScreen() {
-    RegisterScreen()
+    RegisterScreenContent(
+        firstName = "",
+        lastName = "",
+        phoneNumber = "",
+        email = "",
+        isLoading = true,
+        firstNameError = null,
+        lastNameError = null,
+        phoneNumberError = null,
+        emailError = null,
+        onFirstNameChanged = {},
+        onLastNameChanged = {},
+        onPhoneNumberChanged = {},
+        onEmailChanged = {},
+        onRegister = {},
+        onRegisterWithGoogle = {},
+        onGoToLogin = {}
+    )
 }

@@ -33,7 +33,9 @@ fun ValidatedTextField(
                 capitalization = if (keyboardType == KeyboardType.Email) KeyboardCapitalization.None else KeyboardCapitalization.Sentences
             ),
             isError = isError,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            maxLines = 1,
+            singleLine = true
         )
 
         // Show error message if there's an error

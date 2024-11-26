@@ -5,6 +5,7 @@ import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.entity.AgentEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
@@ -27,54 +28,47 @@ class AuthRepositoryImpl(
     private val _agent = MutableStateFlow<Agent?>(null)
     override val agent: StateFlow<Agent?> = _agent
 
-    override suspend fun registerUser(
-        fullName: String,
-        phoneNumber: String,
-        email: String,
-        pin: String,
-    ) {
-
-        val agent = AgentEntity(
-            fullName = fullName,
-            phoneNumber = phoneNumber,
-            email = email,
-            pin = pin
-        )
-
+    override suspend fun registerAgent(agent: Agent) {
         val signUpRequest = SignUpRequest(
-            name = fullName,
-            email = email,
-            phone = phoneNumber,
-            pin = pin
+            name = agent.firstName+" "+agent.lastName,
+            email = agent.email,
+            phone = agent.phoneNumber,
+            pin = agent.pin
         )
         try {
-            apiService.signUp(signUpRequest)
-            agentDao.createAgent(agent)
+            val response = apiService.signUp(signUpRequest)
+            if (!response.isSuccessful){
+                throw Exception(response.errorBody().toApiError()?.message ?: "Error creating your account. Please try again")
+            }
+            agentDao.createAgent(agent.toEntity())
             prefsRepository.saveAgentId(agent.id)
-            _agent.value = agent.toDomain()
+            _agent.value = agent
         } catch (e: Exception) {
-            agentDao.createAgent(agent)
-            prefsRepository.saveAgentId(agent.id)
+            throw e
         }
     }
 
-    override suspend fun loginUserRemote(email: String, pin: String) {
+    override suspend fun saveAgent(agent: Agent) {
+        agentDao.createAgent(agent.toEntity())
+    }
+
+    override suspend fun loginUserRemote(email: String, pin: String): Agent {
         val request = SignInRequest(email, pin)
         try {
             val response = apiService.signIn(request)
             if (!response.isSuccessful) {
                 throw Exception(response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN" )
             }
-            // login was successful. Save Agent to local
-            val userId = response.body()?.data?.userId ?: ""
-            val token = response.body()?.data?.token ?: ""
-            if (userId.isEmpty() || token.isEmpty()) {
-                throw Exception("Invalid data format received from server")
+            if (response.body() == null){
+                throw Exception("Null body received")
             }
+            val signInResponse = response.body()?.data
 
-            prefsRepository.saveAgentId(UUID.fromString(userId))
-            prefsRepository.saveAccessToken(token)
+            val agent = signInResponse?.agent?.toDomain()
+                ?: throw Exception("Couldn't get complete agent info. Please log in again")
 
+            prefsRepository.saveAccessToken(signInResponse.token)
+            return agent
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
@@ -126,7 +120,7 @@ class AuthRepositoryImpl(
         val agentId =
             prefsRepository.getAgentId() ?: throw Exception("Agent ID missing. Please login again")
         val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
-        agentDao.updateAgentFullName(agent.id, fullName)
+        agentDao.updateAgentFirstName(agent.id, fullName)
         agentDao.updateAgentPhoneNumber(agent.id, phoneNumber)
         agentDao.updateAgentEmail(agent.id, email)
         agentDao.updateAgentPin(agent.id, pin)

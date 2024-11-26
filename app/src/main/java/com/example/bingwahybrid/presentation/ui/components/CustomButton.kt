@@ -36,7 +36,8 @@ fun CustomButton(
     } else {
         OutlinedButton(
             onClick = onClick,
-            modifier = modifier,
+            modifier = modifier
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             enabled = enabled,
         ) {
             content()
