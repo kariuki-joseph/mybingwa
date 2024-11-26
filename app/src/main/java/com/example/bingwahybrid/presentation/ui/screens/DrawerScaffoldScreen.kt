@@ -39,6 +39,7 @@ fun DrawerScaffoldScreen(
         DrawerItem.Offers,
         DrawerItem.Customers,
         DrawerItem.QuickDial,
+        DrawerItem.SiteLink,
         DrawerItem.Settings,
         DrawerItem.Profile,
     )
@@ -133,6 +134,10 @@ fun handleDrawerItemClick(
 
         is DrawerItem.QuickDial -> {
             navController.navigate(Route.QuickDial.name)
+        }
+
+        is DrawerItem.SiteLink -> {
+            navController.navigate(Route.SiteLink.name)
         }
 
     }

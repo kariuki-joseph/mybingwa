@@ -38,7 +38,7 @@ import com.example.bingwahybrid.presentation.viewmodel.PinLoginViewModel
 import java.util.UUID
 
 @Composable
-fun PinLogin(
+fun PinLoginScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: PinLoginViewModel = hiltViewModel(),

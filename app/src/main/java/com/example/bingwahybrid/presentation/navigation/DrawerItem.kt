@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DialerSip
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Person
@@ -17,4 +18,5 @@ sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Settings : DrawerItem("Settings", Icons.Outlined.Settings)
     data object Profile : DrawerItem("Profile", Icons.Outlined.Person)
     data object QuickDial: DrawerItem("Quick Dial", Icons.Outlined.Phone)
+    data object SiteLink: DrawerItem("Site Link", Icons.Outlined.Link)
 }

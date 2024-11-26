@@ -23,13 +23,14 @@ import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
-import com.example.bingwahybrid.presentation.ui.screens.PinLogin
-import com.example.bingwahybrid.presentation.ui.screens.PinSetup
+import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
+import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.ProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
+import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
@@ -86,12 +87,12 @@ fun NavGraph(
         composable(Route.OtpVerification.name) {
             OtpVerificationScreen(navController = navController)
         }
-        composable("${Route.PinLogin.name}/{email}") {
+        composable(Route.PinLogin.name) {
             val email = it.arguments?.getString("email") ?: ""
-            PinLogin(navController = navController, email = email)
+            PinLoginScreen(navController = navController, email = email)
         }
         composable(Route.PinSetup.name) {
-            PinSetup(navController = navController)
+            PinSetupScreen(navController = navController)
         }
         composable(Route.SimSetup.name) {
             SimSetup(
@@ -156,6 +157,9 @@ fun NavGraph(
         }
         composable(Route.EditProfile.name) {
             EditProfileScreen(navController = navController)
+        }
+        composable(Route.SiteLink.name) {
+            SiteLinkScreen(navController = navController)
         }
         composable(Route.Customers.name) {
             MyCustomersScreen(navController = navController)

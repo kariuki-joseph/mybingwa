@@ -93,7 +93,7 @@ fun TransactionItem(
                 modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = transaction.offer?.name ?: "_____", style = MaterialTheme.typography.titleSmall
+                    text = transaction.offer?.name ?: "Unavailable", style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = "Ksh. ${transaction.amount}", style = MaterialTheme.typography.titleSmall

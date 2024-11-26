@@ -29,7 +29,7 @@ import com.example.bingwahybrid.presentation.ui.components.PinRow
 import com.example.bingwahybrid.presentation.viewmodel.PinSetupViewModel
 
 @Composable
-fun PinSetup(
+fun PinSetupScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: PinSetupViewModel = hiltViewModel(),
