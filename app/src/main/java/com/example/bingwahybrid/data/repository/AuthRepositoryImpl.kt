@@ -116,22 +116,9 @@ class AuthRepositoryImpl(
         return true
     }
 
-    override suspend fun updateProfile(
-        fullName: String,
-        phoneNumber: String,
-        email: String,
-        pin: String,
-    ) {
-        val agentId =
-            prefsRepository.getAgentId() ?: throw Exception("Agent ID missing. Please login again")
-        val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
-        agentDao.updateAgentFirstName(agent.id, fullName)
-        agentDao.updateAgentPhoneNumber(agent.id, phoneNumber)
-        agentDao.updateAgentEmail(agent.id, email)
-        agentDao.updateAgentPin(agent.id, pin)
-
-        val updatedAgent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
-        _agent.value = updatedAgent.toDomain()
+    override suspend fun updateAgent(agent: Agent) {
+        agentDao.updateAgent(agent.toEntity())
+        _agent.value = agentDao.getAgent(agent.id)?.toDomain()
     }
 
     override suspend fun resendOtp() {

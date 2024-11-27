@@ -35,6 +35,8 @@ import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.Keypad
 import com.example.bingwahybrid.presentation.ui.components.PinRow
 import com.example.bingwahybrid.presentation.viewmodel.PinLoginViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 @Composable
@@ -52,7 +54,11 @@ fun PinLoginScreen(
 
     LaunchedEffect(loginSuccess) {
         if (loginSuccess) {
-            navController?.navigate(Route.Home.name)
+            withContext(Dispatchers.Main) {
+                navController?.navigate(Route.Home.name){
+                    popUpTo(0) { inclusive = true }
+                }
+            }
         }
     }
     LaunchedEffect(email) {

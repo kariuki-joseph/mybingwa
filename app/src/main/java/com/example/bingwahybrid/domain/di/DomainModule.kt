@@ -50,7 +50,7 @@ import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateProfileUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
@@ -140,12 +140,6 @@ object DomainModule {
     @Singleton
     fun provideResendEmailVerificationOtpUseCase(authRepository: AuthRepository): ResendEmailVerificationOtpUseCase {
         return ResendEmailVerificationOtpUseCase(authRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideUpdateProfileUseCase(authRepository: AuthRepository): UpdateProfileUseCase {
-        return UpdateProfileUseCase(authRepository)
     }
 
     @Provides
@@ -376,5 +370,11 @@ object DomainModule {
     @Singleton
     fun provideGetOffersUseCase(offerRepository: OfferRepository): GetOffersUseCase {
         return GetOffersUseCase(offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideUpdateAgentUseCase(authRepository: AuthRepository): UpdateAgentUseCase {
+        return UpdateAgentUseCase(authRepository)
     }
 }
