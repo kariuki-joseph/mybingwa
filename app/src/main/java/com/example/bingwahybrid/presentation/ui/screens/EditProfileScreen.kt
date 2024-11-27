@@ -1,9 +1,11 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,10 +35,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
 import com.example.bingwahybrid.presentation.viewmodel.EditProfileViewModel
-import com.example.bingwahybrid.domain.utils.SnackbarManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,11 +51,13 @@ fun EditProfileScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
-    val fullName by viewModel.fullName.collectAsState()
+    val firstName by viewModel.firstName.collectAsState()
+    val lastName by viewModel.lastName.collectAsState()
     val phoneNumber by viewModel.phoneNumber.collectAsState()
     val email by viewModel.email.collectAsState()
 
-    val fullNameError by viewModel.fullNameError.collectAsState()
+    val firstNameError by viewModel.firstNameError.collectAsState()
+    val lastNameError by viewModel.lastNameError.collectAsState()
     val phoneNumberError by viewModel.phoneNumberError.collectAsState()
     val emailError by viewModel.emailError.collectAsState()
 
@@ -83,80 +87,133 @@ fun EditProfileScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Row {
-                Column {
-                    Text("Full Name")
-                    ValidatedTextField(
-                        value = fullName,
-                        onValueChange = { viewModel.onFullNameChange(it) },
-                        label = "Full Name",
-                        isError = fullNameError != null,
-                        errorMessage = fullNameError,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row {
-                Column {
-                    Text("Email")
-                    ValidatedTextField(
-                        value = email,
-                        onValueChange = { viewModel.onEmailChange(it) },
-                        label = "Email",
-                        isError = emailError != null,
-                        errorMessage = emailError,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row {
-                Column {
-                    Text("Phone")
-                    ValidatedTextField(
-                        value = phoneNumber,
-                        onValueChange = { viewModel.onPhoneNumberChange(it) },
-                        label = "Phone",
-                        isError = phoneNumberError != null,
-                        errorMessage = phoneNumberError,
-                        keyboardType = KeyboardType.Phone,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Row(
-                horizontalArrangement = Arrangement.Start,
+            EditProfileScreenContent(
+                firstName = firstName,
+                lastName = lastName,
+                phoneNumber = phoneNumber,
+                email = email,
+                isLoading = isLoading,
+                firstNameError = firstNameError,
+                lastNameError = lastNameError,
+                phoneNumberError = phoneNumberError,
+                emailError = emailError,
+                onFirstNameChanged = { viewModel.onFirstNameChanged(it) },
+                onLastNameChanged = { viewModel.onLastNameChanged(it) },
+                onPhoneNumberChanged = { viewModel.onPhoneNumberChanged(it) },
+                onEmailChanged = { viewModel.onEmailChanged(it) },
+                onUpdate = { viewModel.updateProfile() },
+                onChangePin = { }
+            )
+        }
+    }
+}
+
+@Composable
+fun EditProfileScreenContent(
+    firstName: String,
+    lastName: String,
+    phoneNumber: String,
+    email: String,
+    isLoading: Boolean = false,
+    firstNameError: String? = null,
+    lastNameError: String? = null,
+    phoneNumberError: String? = null,
+    emailError: String? = null,
+    onFirstNameChanged: (String) -> Unit,
+    onLastNameChanged: (String) -> Unit,
+    onPhoneNumberChanged: (String) -> Unit,
+    onEmailChanged: (String) -> Unit,
+    onUpdate: () -> Unit,
+    onChangePin: () -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.Top,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            ValidatedTextField(
+                label = "First Name",
+                value = firstName,
+                onValueChange = { onFirstNameChanged(it) },
+                isError = firstNameError != null,
+                errorMessage = firstNameError,
+                modifier = Modifier.weight(1f)
+            )
+
+            ValidatedTextField(
+                label = "Last Name",
+                value = lastName,
+                onValueChange = { onLastNameChanged(it) },
+                isError = lastNameError != null,
+                errorMessage = lastNameError,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        ValidatedTextField(
+            label = "Phone Number",
+            value = phoneNumber,
+            onValueChange = { onPhoneNumberChanged(it) },
+            isError = phoneNumberError != null,
+            errorMessage = phoneNumberError,
+            keyboardType = KeyboardType.Phone,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ValidatedTextField(
+            label = "Email",
+            value = email,
+            onValueChange = { onEmailChanged(it) },
+            isError = emailError != null,
+            errorMessage = emailError,
+            keyboardType = KeyboardType.Email,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(
+                onClick = onChangePin
             ) {
-                TextButton(
-                    onClick = { },
-                ) {
-                    Text(
-                        "Change PIN", style = MaterialTheme.typography.bodyMedium.copy(
-                            fontWeight = FontWeight(500),
-                            textDecoration = TextDecoration.Underline
-                        )
+                Text(
+                    "Change PIN", style = MaterialTheme.typography.bodyMedium.copy(
+                        fontWeight = FontWeight(500),
+                        textDecoration = TextDecoration.Underline
                     )
-                }
+                )
             }
-            Spacer(modifier = Modifier.height(12.dp))
-            CustomButton(
-                onClick = {
-                    viewModel.updateProfile()
-                },
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+
+
+        CustomButton(
+            onClick = onUpdate,
+            modifier = Modifier
+                .fillMaxWidth()
+        ) {
+            Box(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier
-                            .size(24.dp)
-                            .align(Alignment.CenterHorizontally),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                            .size(32.dp)
+                            .align(Alignment.CenterStart)
                     )
-                } else {
-                    Text("Update")
                 }
+                Text(
+                    text = if (isLoading) "Updating..." else "Update",
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
         }
     }
@@ -165,5 +222,21 @@ fun EditProfileScreen(
 @Preview(showBackground = true)
 @Composable
 private fun EditProfileScreenPreview() {
-    EditProfileScreen()
+    EditProfileScreenContent(
+        firstName = "",
+        lastName = "",
+        phoneNumber = "",
+        email = "",
+        isLoading = true,
+        firstNameError = null,
+        lastNameError = null,
+        phoneNumberError = null,
+        emailError = null,
+        onFirstNameChanged = {},
+        onLastNameChanged = {},
+        onPhoneNumberChanged = {},
+        onEmailChanged = {},
+        onUpdate = {},
+        onChangePin = {},
+    )
 }
