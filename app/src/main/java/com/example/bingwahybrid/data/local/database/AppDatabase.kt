@@ -9,6 +9,7 @@ import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
+import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -16,6 +17,7 @@ import com.example.bingwahybrid.data.local.entity.CommissionRateEntity
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
 import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.data.local.entity.PrefEntity
+import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 
@@ -27,7 +29,8 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         PrefEntity::class,
         SubscriptionEntity::class,
         AgentEntity::class,
-        CommissionRateEntity::class
+        CommissionRateEntity::class,
+        SiteLinkEntity::class
     ],
     version = 1,
     exportSchema = false
@@ -40,6 +43,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun agentDao(): AgentDao
     abstract fun getCommissionRateDao(): CommissionRateDao
+    abstract fun siteLinkDao(): SiteLinkDao
 
     companion object {
         @Volatile

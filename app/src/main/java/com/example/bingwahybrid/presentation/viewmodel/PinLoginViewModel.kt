@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
+import com.example.bingwahybrid.domain.usecase.LoginCoordinator
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class PinLoginViewModel @Inject constructor(
     private val getLoggedInAgentUseCase: GetLoggedInAgentUseCase,
-    private val loginUserUseCase: LoginUserUseCase,
+    private val loginCoordinator: LoginCoordinator
 ) : ViewModel() {
     val agent: StateFlow<Agent?> = getLoggedInAgentUseCase.agent
 
@@ -87,7 +88,7 @@ class PinLoginViewModel @Inject constructor(
         val pin = _pin.value
         try {
             _isLoading.value = true
-            loginUserUseCase(_email.value, pin)
+            loginCoordinator(_email.value, pin)
             _loginSuccess.value = true
 
         } catch (e: Exception) {

@@ -11,6 +11,7 @@ import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
+import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
@@ -142,6 +143,10 @@ object AppModule {
     fun provideCommissionRateDao(db: AppDatabase): CommissionRateDao {
         return db.getCommissionRateDao()
     }
+    @Provides
+    fun provideSiteLinkDao(db: AppDatabase): SiteLinkDao {
+        return db.siteLinkDao()
+    }
 
 
     // Repositories
@@ -206,9 +211,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideSiteLinkRepository(
-        prefsRepository: PrefsRepository,
+        siteLinkDao: SiteLinkDao,
         apiService: ApiService,
     ): SiteLinkRepository {
-        return SiteLinkRepositoryImpl(prefsRepository, apiService)
+        return SiteLinkRepositoryImpl(siteLinkDao, apiService)
     }
 }
