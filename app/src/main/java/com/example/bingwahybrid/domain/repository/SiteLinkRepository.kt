@@ -8,5 +8,5 @@ interface SiteLinkRepository {
     val siteLink: StateFlow<SiteLink?>
     suspend fun getSiteLink()
     suspend fun requestSiteLink(siteName: String, accountNumber: String, accountType: SiteLinkAccountType)
-    suspend fun updateSiteLink(siteName: String, accountNumber: String, accountType: SiteLinkAccountType)
+    suspend fun updateSiteLink(siteLink: SiteLink)
 }

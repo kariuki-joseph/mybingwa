@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.repository
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.mappers.toApiError
+import com.example.bingwahybrid.data.mappers.toAuthDetails
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
@@ -10,6 +11,7 @@ import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.AuthDetails
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,7 +57,7 @@ class AuthRepositoryImpl(
         agentDao.createAgent(agent.toEntity())
     }
 
-    override suspend fun loginUserRemote(email: String, pin: String): Agent {
+    override suspend fun loginUserRemote(email: String, pin: String): AuthDetails {
         val request = SignInRequest(email, pin)
         try {
             val response = apiService.signIn(request)
@@ -68,12 +70,11 @@ class AuthRepositoryImpl(
                 throw Exception("Null body received")
             }
             val signInResponse = response.body()?.data
-
-            val agent = signInResponse?.agent?.toDomain()
+            signInResponse?.agent?.toDomain()
                 ?: throw Exception("Couldn't get complete agent info. Please log in again")
 
-            prefsRepository.saveAccessToken(signInResponse.token)
-            return agent
+
+            return signInResponse.toAuthDetails()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

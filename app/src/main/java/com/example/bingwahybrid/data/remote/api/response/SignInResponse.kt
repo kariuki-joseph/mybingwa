@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.remote.api.response
 
+import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import com.google.gson.annotations.SerializedName
 
 data class SignInResponse(
@@ -17,5 +18,17 @@ data class ApiAgent(
     @SerializedName("is_active")
     val isActive: Boolean,
     @SerializedName("is_verified")
-    val isVerified: Boolean
+    val isVerified: Boolean,
+    @SerializedName("sitelink")
+    val siteLink: ApiSiteLink?
+)
+
+data class ApiSiteLink (
+    @SerializedName("_id")
+    val id: String,
+    val siteName: String,
+    val accountType: SiteLinkAccountType,
+    val accountNumber: String,
+    @SerializedName("sitelinkURL")
+    val siteLinkURL: String,
 )

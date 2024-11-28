@@ -4,6 +4,7 @@ import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
@@ -97,47 +98,6 @@ class PrefsRepositoryImpl @Inject constructor(
     override suspend fun saveAccessToken(token: String) {
         CoroutineScope(Dispatchers.IO).launch {
             sharedPrefsManager.set(Constants.KEY_ACCESS_TOKEN, token)
-        }
-    }
-
-    override suspend fun getSiteLinkUrl(): String {
-        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_URL, "")
-    }
-
-    override suspend fun setSiteLinkUrl(url: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_URL, url)
-        }
-    }
-
-    override suspend fun getSiteLinkName(): String {
-        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_NAME, "")
-    }
-
-    override suspend fun setSiteLinkName(siteName: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_NAME, siteName)
-        }
-    }
-
-    override suspend fun getSiteLinkAccountNumber(): String {
-        return sharedPrefsManager.get(Constants.KEY_SITE_LINK_ACCOUNT_NUMBER, "")
-    }
-
-    override suspend fun setSiteLinkAccountNumber(accountNumber: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_ACCOUNT_NUMBER, accountNumber)
-        }
-    }
-
-    override suspend fun getSiteLinkAccountType(): SiteLinkAccountType {
-        val accountType =  sharedPrefsManager.get(Constants.KEY_SITE_LINK_ACCOUNT_TYPE, SiteLinkAccountType.TILL.name)
-        return SiteLinkAccountType.valueOf(accountType)
-    }
-
-    override suspend fun setSiteLinkAccountType(accountType: SiteLinkAccountType) {
-        CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_SITE_LINK_ACCOUNT_TYPE, accountType.name)
         }
     }
 

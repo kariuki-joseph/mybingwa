@@ -1,13 +1,23 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import android.util.Log
+import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import javax.inject.Inject
 
+private const val TAG = "UpdateSiteLinkUseCase"
+
 class UpdateSiteLinkUseCase @Inject constructor(
-    private val siteLinkRepository: SiteLinkRepository
+    private val siteLinkRepository: SiteLinkRepository,
 ) {
-    suspend operator fun invoke(siteName: String, accountNumber: String, accountType: SiteLinkAccountType) {
-        siteLinkRepository.updateSiteLink(siteName, accountNumber, accountType)
+    suspend operator fun invoke(siteLink: SiteLink) {
+        try {
+            siteLinkRepository.updateSiteLink(siteLink)
+            siteLinkRepository.getSiteLink()
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            e.printStackTrace()
+            throw e
+        }
     }
 }

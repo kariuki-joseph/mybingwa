@@ -42,6 +42,7 @@ import com.example.bingwahybrid.presentation.ui.components.RequestSiteLinkBottom
 import com.example.bingwahybrid.presentation.viewmodel.SiteLinkViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -153,7 +154,7 @@ fun SiteLinkScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
         Column {
             Text(
-                text = siteLink.name,
+                text = siteLink.siteName,
                 style = MaterialTheme.typography.bodyLarge
             )
             Row(
@@ -208,10 +209,11 @@ fun openCustomShareSheet(context: Context, link: String) {
 @Composable
 private fun SiteLinkScreenPreview() {
     val siteLink = SiteLink(
-        name = "Mwirigi Enterprises",
+        id = UUID.randomUUID(),
+        siteName = "Mwirigi Enterprises",
         url = "https://bingwa.co.ke/sites/f4d3a72b",
         accountType = SiteLinkAccountType.TILL,
-        accountNumber = "1287",
+        accountNumber = "1287"
     )
     SiteLinkScreenContent(
         siteLink = siteLink
