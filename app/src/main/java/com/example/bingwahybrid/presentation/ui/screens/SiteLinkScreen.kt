@@ -88,12 +88,6 @@ fun SiteLinkScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        if (!scaffoldState.bottomSheetState.isVisible) {
-            scaffoldState.bottomSheetState.show()
-        }
-    }
-
     Scaffold(topBar = {
         TopAppBar(title = { Text("Site Link") }, navigationIcon = {
             IconButton(onClick = { navController?.popBackStack() }) {
