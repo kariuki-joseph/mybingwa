@@ -41,8 +41,8 @@ class SiteLinkRepositoryImpl(
         accountType: SiteLinkAccountType,
     ) {
         val siteLinkRequest = SiteLinkRequest(
-            sitename = siteName,
-            till = accountNumber,
+            siteName = siteName,
+            accountNumber = accountNumber,
             accountType = accountType
         )
         try {
