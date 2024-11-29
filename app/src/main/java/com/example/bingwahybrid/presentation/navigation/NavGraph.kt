@@ -153,9 +153,14 @@ fun NavGraph(
         composable(Route.MySubscription.name) {
             MySubscriptionScreen(navController = navController)
         }
-        composable("${Route.PaymentScreen.name}/{amount}") {
+        composable(Route.PaymentScreen.name) {
             val amount = it.arguments?.getString("amount")?.toInt() ?: 0
-            MakePaymentScreen(navController = navController, amount = amount)
+            val subscriptionId = it.arguments?.getString("subscriptionId") ?: ""
+            MakePaymentScreen(
+                navController = navController,
+                subscriptionId = subscriptionId,
+                amount = amount
+            )
         }
         composable(Route.EditProfile.name) {
             EditProfileScreen(navController = navController)

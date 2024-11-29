@@ -23,8 +23,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.presentation.ui.components.SubscriptionItemComponent
+import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.ui.components.SubscriptionItemComponent
 import com.example.bingwahybrid.presentation.viewmodel.SubscriptionsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -63,51 +64,67 @@ fun MySubscriptionScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Spacer(modifier = Modifier.height(8.dp))
-            if (hasPlan) {
-                Text("Your current plan", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            activePlan?.let {
-                SubscriptionItemComponent(
-                    subscription = it,
-                    onClick = {},
-                    isActive = true
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            if (hasPlan) {
-                Text(
-                    "Would you like to change your plan?",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-
-            otherPlans.forEach { subscription ->
-                SubscriptionItemComponent(
-                    subscription = subscription,
-                    onClick = { viewModel.setChosenPlan(subscription) },
-                    isActive = chosenPlan?.id == subscription.id
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(
-                onClick = {
+            MySubscriptionScreenContent(
+                activePlan = activePlan,
+                otherPlans = otherPlans,
+                selectedPlan = chosenPlan,
+                onSelectPlan = { subscription -> viewModel.setChosenPlan(subscription) },
+                onContinue = {
                     chosenPlan?.let {
-                        navController?.navigate("${Route.PaymentScreen.name}/${it.price}")
+                        navController?.navigate("payment/${it.id}/${it.price}")
                     }
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = if (hasPlan) "Change Plan" else "Continue"
-                )
-            }
+                }
+            )
         }
+    }
+}
+
+@Composable
+fun MySubscriptionScreenContent(
+    activePlan: Subscription?,
+    otherPlans: List<Subscription>,
+    selectedPlan: Subscription?,
+    onSelectPlan: (Subscription) -> Unit,
+    onContinue: () -> Unit,
+) {
+    val hasPlan = activePlan != null
+    activePlan?.let {
+        Text("Your current plan", style = MaterialTheme.typography.titleMedium)
+        Spacer(modifier = Modifier.height(16.dp))
+
+        SubscriptionItemComponent(
+            subscription = it,
+            onClick = {},
+            isActive = true
+        )
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+    if (hasPlan) {
+        Text(
+            "Would you like to change your plan?",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+
+    otherPlans.forEach { subscription ->
+        SubscriptionItemComponent(
+            subscription = subscription,
+            onClick = { onSelectPlan(subscription) },
+            isActive = selectedPlan?.id == subscription.id
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    Spacer(modifier = Modifier.height(24.dp))
+    Button(
+        onClick = onContinue,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = if (hasPlan) "Change Plan" else "Continue"
+        )
     }
 }
 

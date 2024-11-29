@@ -56,9 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.PaymentSuccessDialog
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
-import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.MakePaymentViewModel
 import kotlinx.coroutines.delay
 
@@ -68,6 +68,7 @@ fun MakePaymentScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: MakePaymentViewModel = hiltViewModel(),
+    subscriptionId: String,
     amount: Int,
 ) {
     val mpesaNumber by viewModel.mpesaNumber.collectAsState()
@@ -81,9 +82,13 @@ fun MakePaymentScreen(
     val mpesaTextFieldError by viewModel.mpesaTextFieldError.collectAsState()
     val mpesaTextFieldErrorMessage by viewModel.mpesaTextFieldErrorMessage.collectAsState()
 
+    LaunchedEffect(subscriptionId) {
+        viewModel.setSubscriptionId(subscriptionId)
+    }
     LaunchedEffect(amount) {
         viewModel.setAmount(amount)
     }
+
     if (isCopied) {
         LaunchedEffect(Unit) {
             delay(1500)
@@ -277,7 +282,7 @@ fun MakePaymentScreen(
                         Spacer(modifier = Modifier.width(16.dp))
                         Button(
                             onClick = {
-                                viewModel.sendStkPush()
+                                viewModel.initiatePayment()
                             },
                             modifier = Modifier.weight(1f)
                         ) {
@@ -286,7 +291,10 @@ fun MakePaymentScreen(
                                     color = MaterialTheme.colorScheme.onPrimary
                                 )
                             } else {
-                                Text("Pay")
+                                Text(
+                                    text = "Pay",
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                                )
                             }
                         }
                     }
@@ -306,5 +314,5 @@ fun MakePaymentScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MakePaymentScreenPreview() {
-    MakePaymentScreen(amount = 1)
+    MakePaymentScreen(subscriptionId = "a3b2cff3cda", amount = 1)
 }

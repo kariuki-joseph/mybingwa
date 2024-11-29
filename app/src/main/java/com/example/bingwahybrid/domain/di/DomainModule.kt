@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.DefaultMessageValidator
@@ -58,6 +59,9 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionsUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -390,5 +394,23 @@ object DomainModule {
     @Singleton
     fun provideDeleteSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository): DeleteSiteLinkOfferUseCase {
         return DeleteSiteLinkOfferUseCase(siteLinkRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetSubscriptionsUseCase(subscriptionRepository: SubscriptionRepository): GetSubscriptionsUseCase {
+        return GetSubscriptionsUseCase(subscriptionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubscribeToPackageUseCase(subscriptionRepository: SubscriptionRepository): SubscribeToPackageUseCase {
+        return SubscribeToPackageUseCase(subscriptionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGetSubscriptionUseCase(subscriptionRepository: SubscriptionRepository): GetSubscriptionUseCase {
+        return GetSubscriptionUseCase(subscriptionRepository)
     }
 }
