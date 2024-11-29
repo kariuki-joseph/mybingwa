@@ -16,10 +16,12 @@ import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
+import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -376,5 +378,17 @@ object DomainModule {
     @Singleton
     fun provideUpdateAgentUseCase(authRepository: AuthRepository): UpdateAgentUseCase {
         return UpdateAgentUseCase(authRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAddSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository): AddSiteLinkOfferUseCase {
+        return AddSiteLinkOfferUseCase(siteLinkRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeleteSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository): DeleteSiteLinkOfferUseCase {
+        return DeleteSiteLinkOfferUseCase(siteLinkRepository)
     }
 }

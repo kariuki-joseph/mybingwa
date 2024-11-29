@@ -20,7 +20,7 @@ import javax.inject.Inject
 class OffersViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
     private val addOffersUseCase: AddOfferUseCase,
-    private val offerRepository: OfferRepository
+    private val offerRepository: OfferRepository,
 ) : ViewModel() {
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)

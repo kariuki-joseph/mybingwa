@@ -9,6 +9,7 @@ fun Offer.toEntity(): OfferEntity {
         name = this.name,
         price = this.price,
         ussdCode = this.ussdCode,
-        type = this.type
+        type = this.type,
+        isSiteLinked = this.isSiteLinked
     )
 }

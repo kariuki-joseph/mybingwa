@@ -21,7 +21,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.data.local.entity.OfferEntity
 import java.util.UUID
 
 @Composable
@@ -36,10 +35,10 @@ fun OfferItem(
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-            Row(                                                                    
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
-            ){
+            ) {
                 Text(
                     text = offer.name,
                     style = MaterialTheme.typography.bodyLarge
@@ -50,7 +49,7 @@ fun OfferItem(
                     style = MaterialTheme.typography.titleMedium
                 )
             }
-            
+
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -11,6 +11,6 @@ class GetOffersUseCase @Inject constructor(
     val offers: StateFlow<List<Offer>> = offerRepository.offers
     suspend operator fun invoke(): StateFlow<List<Offer>> {
         offerRepository.getAllOffers()
-        return offers
+        return offerRepository.offers
     }
 }

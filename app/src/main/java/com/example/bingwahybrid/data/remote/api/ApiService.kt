@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.remote.api
 
+import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
@@ -11,8 +12,10 @@ import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Path
 
 interface ApiService {
     @POST("signup")
@@ -22,7 +25,7 @@ interface ApiService {
 
     @POST("signin")
     suspend fun signIn(
-        @Body request: SignInRequest
+        @Body request: SignInRequest,
     ): retrofit2.Response<ApiResponse<SignInResponse>>
 
     @POST("verify")
@@ -40,6 +43,16 @@ interface ApiService {
 
     @POST("manage/sitelink")
     suspend fun requestSiteLink(
-        @Body siteLinkRequest: SiteLinkRequest
+        @Body siteLinkRequest: SiteLinkRequest,
     ): retrofit2.Response<ApiResponse<SiteLinkResponse>>
+
+    @DELETE("manage/offers/{offerId}")
+    suspend fun deleteSiteLinkOffer(
+        @Path("offerId") offerId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @POST("offers")
+    suspend fun addSiteLinkOffer(
+        @Body request: AddSiteLinkOfferRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
 }
