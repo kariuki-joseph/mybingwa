@@ -26,26 +26,50 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
-import com.example.bingwahybrid.domain.utils.NavigationEvent
-import com.example.bingwahybrid.domain.utils.NavigationManager
-import com.example.bingwahybrid.domain.utils.SnackbarManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltViewModel()) {
+fun AddOfferScreen(
+    viewModel: OffersViewModel = hiltViewModel(),
+    navController: NavHostController? = null,
+) {
     val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
-    val navigationEvent by NavigationManager.navigationEvent.collectAsState()
+    val addOfferSuccess by viewModel.addOfferSuccess.collectAsState()
+
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+        }
+    }
+    LaunchedEffect(addOfferSuccess) {
+        if (addOfferSuccess) {
+            withContext(Dispatchers.Main) {
+                navController?.popBackStack()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Add New Offer") },
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.Main) {
+                                navController?.popBackStack()
+                            }
+                        }
+                    }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 }
@@ -62,6 +86,7 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
                 value = offerDetails.offerName,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(offerName = it)) },
                 label = { Text("Offer Name") },
+                keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -86,30 +111,9 @@ fun AddOfferScreen(onBackClick: () -> Unit, viewModel: OffersViewModel = hiltVie
                 onClick = { viewModel.saveOffer() },
 
                 modifier = Modifier.fillMaxWidth()
-            ){
+            ) {
                 Text("Add Offer")
             }
-        }
-    }
-
-    LaunchedEffect(snackbarMessage) {
-        println("Snackbar message has changed: $snackbarMessage")
-        snackbarMessage?.let {
-            println("Showing snackbar: $it")
-            SnackbarManager.showMessage(scope, it)
-        }
-    }
-
-    // observe navigation event
-    LaunchedEffect(navigationEvent) {
-        navigationEvent?.let {
-            when(it){
-                is NavigationEvent.Back -> onBackClick()
-                is NavigationEvent.To -> {
-                    // navigate to the specified route
-                }
-            }
-            NavigationManager.resetNavigationEvent()
         }
     }
 }

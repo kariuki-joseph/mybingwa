@@ -121,9 +121,7 @@ fun NavGraph(
         }
         composable(Route.AddOffer.name) {
             AddOfferScreen(
-                onBackClick = {
-                    navController.popBackStack()
-                }
+                navController = navController
             )
         }
         composable(Route.EditOffer.name) {
@@ -131,9 +129,7 @@ fun NavGraph(
             offerId?.let { id ->
                 EditOfferScreen(
                     offerId = UUID.fromString(id),
-                    onBackClick = {
-                        navController.popBackStack()
-                    }
+                    navController = navController
                 )
             }
         }
