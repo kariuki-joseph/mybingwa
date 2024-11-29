@@ -6,9 +6,12 @@ import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +22,7 @@ private const val TAG = "SiteLinkRepositoryImpl"
 
 class SiteLinkRepositoryImpl(
     private val siteLinkDao: SiteLinkDao,
+    private val offerRepository: OfferRepository,
     private val apiService: ApiService,
 ) : SiteLinkRepository {
     private val _siteLink = MutableStateFlow<SiteLink?>(null)
@@ -71,7 +75,7 @@ class SiteLinkRepositoryImpl(
     override suspend fun updateSiteLink(siteLink: SiteLink) {
         try {
             val existingSiteLink = siteLinkDao.getSiteLink()
-            if (existingSiteLink == null ){
+            if (existingSiteLink == null) {
                 siteLinkDao.insert(siteLink.toEntity())
                 return
             }
@@ -79,6 +83,46 @@ class SiteLinkRepositoryImpl(
             siteLinkDao.update(siteLink.toEntity())
         } catch (e: Exception) {
             Log.d(TAG, e.message ?: "Unknown error updating siteLink")
+            throw e
+        }
+    }
+
+    override suspend fun addSiteLinkOffer(offer: Offer) {
+        try {
+            val request = AddSiteLinkOfferRequest(
+                name = offer.name,
+                ussdCode = offer.ussdCode,
+                price = offer.price,
+                type = offer.type
+            )
+            val response = apiService.addSiteLinkOffer(request)
+            if (!response.isSuccessful) {
+                throw Exception(
+                    response.errorBody().toApiError()?.message
+                        ?: "Error Syncing SiteLink offer. Please try again"
+                )
+            }
+            offerRepository.updateOffer(offer.copy(
+                isSiteLinked = true
+            ))
+        } catch (e: Exception) {
+            Log.e(TAG, e.toString())
+            throw e
+        }
+    }
+
+    override suspend fun deleteSiteLinkOffer(offer: Offer) {
+        try {
+            val response = apiService.deleteSiteLinkOffer(offer.id.toString())
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody().toApiError()?.message
+                throw Exception(errorMessage ?: "Error Syncing SiteLink offer. Please try again")
+            }
+            offerRepository.updateOffer(offer.copy(
+                isSiteLinked = false
+            ))
+        } catch (e: Exception) {
+            Log.e(TAG, e.toString())
             throw e
         }
     }

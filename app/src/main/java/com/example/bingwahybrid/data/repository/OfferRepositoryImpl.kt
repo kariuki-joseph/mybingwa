@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.repository.OfferRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.UUID
 
 private const val TAG = "OfferRepositoryImpl"
@@ -20,7 +21,7 @@ class OfferRepositoryImpl(
 
     override suspend fun insertOffer(offer: Offer) {
         offerDao.insert(offer.toEntity())
-        _offers.value += offer
+        _offers.update { currentOffers -> currentOffers + offer }
     }
 
     override suspend fun getOfferByPrice(price: Int): Offer? {
@@ -43,14 +44,14 @@ class OfferRepositoryImpl(
 
     override suspend fun deleteOffer(offer: Offer) {
         offerDao.deleteOfferById(offer.id)
-        _offers.value = _offers.value.filter { it.id != offer.id }
+        _offers.update { currentOffers -> currentOffers.filter { it.id != offer.id } }
     }
 
 
     override suspend fun updateOffer(updatedOffer: Offer) {
         offerDao.update(updatedOffer.toEntity())
-        _offers.value = _offers.value.map {
-            if (it.id == updatedOffer.id) updatedOffer else it
+        _offers.update { currentOffers ->
+            currentOffers.map { if (it.id == updatedOffer.id) updatedOffer else it }
         }
     }
 }

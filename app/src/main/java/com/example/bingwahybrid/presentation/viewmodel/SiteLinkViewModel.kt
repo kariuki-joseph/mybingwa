@@ -2,8 +2,12 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,8 +23,12 @@ import javax.inject.Inject
 class SiteLinkViewModel @Inject constructor(
     private val getSiteLinkUseCase: GetSiteLinkUseCase,
     private val requestSiteLinkUseCase: RequestSiteLinkUseCase,
+    private val getOffersUseCase: GetOffersUseCase,
+    private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
+    private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
 ) : ViewModel() {
     val siteLink: StateFlow<SiteLink?> = getSiteLinkUseCase.siteLink
+    val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -45,6 +53,7 @@ class SiteLinkViewModel @Inject constructor(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             getSiteLinkUseCase()
+            getOffersUseCase()
         }
     }
 
@@ -101,6 +110,38 @@ class SiteLinkViewModel @Inject constructor(
                 }
                 _isLoading.value = false
                 _successMessage.value = "SiteLink generated Successfully"
+
+            } catch (e: Exception) {
+                _isLoading.value = false
+                _errorMessage.value = e.message
+            }
+        }
+    }
+
+    fun addSiteLinkOffer(offer: Offer) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    addSiteLinkOfferUseCase(offer)
+                    getOffersUseCase()
+                }
+                _successMessage.value = "Offer added successfully"
+
+            } catch (e: Exception) {
+                _isLoading.value = false
+                _errorMessage.value = e.message
+            }
+        }
+    }
+
+    fun removeSiteLinkOffer(offer: Offer) {
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    deleteSiteLinkOfferUseCase(offer)
+                    getOffersUseCase()
+                }
+                _successMessage.value = "Offer removed successfully"
 
             } catch (e: Exception) {
                 _isLoading.value = false

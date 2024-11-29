@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.repository
 
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import kotlinx.coroutines.flow.StateFlow
@@ -9,4 +10,6 @@ interface SiteLinkRepository {
     suspend fun getSiteLink()
     suspend fun requestSiteLink(siteName: String, accountNumber: String, accountType: SiteLinkAccountType)
     suspend fun updateSiteLink(siteLink: SiteLink)
+    suspend fun addSiteLinkOffer(offer: Offer)
+    suspend fun deleteSiteLinkOffer(offer: Offer)
 }

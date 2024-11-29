@@ -212,8 +212,9 @@ object AppModule {
     @Singleton
     fun provideSiteLinkRepository(
         siteLinkDao: SiteLinkDao,
+        offerRepository: OfferRepository,
         apiService: ApiService,
     ): SiteLinkRepository {
-        return SiteLinkRepositoryImpl(siteLinkDao, apiService)
+        return SiteLinkRepositoryImpl(siteLinkDao, offerRepository, apiService)
     }
 }

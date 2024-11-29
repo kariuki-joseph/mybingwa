@@ -14,4 +14,5 @@ data class OfferEntity(
     var price: Int,
     @ColumnInfo(defaultValue = "VOICE")
     var type: OfferType,
+    val isSiteLinked: Boolean = false
 )

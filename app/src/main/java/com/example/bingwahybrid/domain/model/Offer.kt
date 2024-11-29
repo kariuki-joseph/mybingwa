@@ -9,4 +9,5 @@ data class Offer(
     val ussdCode: String,
     val price: Int,
     val type: OfferType,
+    val isSiteLinked: Boolean = false
 )
