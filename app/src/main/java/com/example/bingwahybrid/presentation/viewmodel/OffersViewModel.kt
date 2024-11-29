@@ -26,6 +26,12 @@ class OffersViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
+    private val _addOfferSuccess = MutableStateFlow(false)
+    val addOfferSuccess: StateFlow<Boolean> = _addOfferSuccess
+
+    private val _editOfferSuccess = MutableStateFlow(false)
+    val editOfferSuccess: StateFlow<Boolean> = _editOfferSuccess
+
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
 
     private val _selectedOffer = MutableStateFlow<Offer?>(null)
@@ -67,11 +73,16 @@ class OffersViewModel @Inject constructor(
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
             type = OfferType.DATA
         )
-
-        viewModelScope.launch {
-            addOffersUseCase(newOffer)
-            _snackbarMessage.value = "Offer added successfully"
-            clearOfferFields()
+        try {
+            viewModelScope.launch {
+                addOffersUseCase(newOffer)
+                _addOfferSuccess.value = true
+                _snackbarMessage.value = "Offer added successfully"
+                clearOfferFields()
+            }
+        } catch (e: Exception) {
+            _snackbarMessage.value = e.message
+            _addOfferSuccess.value = false
         }
     }
 
@@ -85,13 +96,18 @@ class OffersViewModel @Inject constructor(
                     ussdCode = _offerDetails.value.ussdCode,
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
                 )
-
-                viewModelScope.launch {
-                    offerRepository.updateOffer(updatedOffer)
-                    _snackbarMessage.value = "Offer updated successfully"
-                    NavigationManager.back()
+                try {
+                    viewModelScope.launch {
+                        offerRepository.updateOffer(updatedOffer)
+                        _editOfferSuccess.value = true
+                        _snackbarMessage.value = "Offer updated successfully"
+                        NavigationManager.back()
+                    }
+                    clearOfferFields()
+                } catch (e: Exception) {
+                    _editOfferSuccess.value = false
+                    _snackbarMessage.value = e.message
                 }
-                clearOfferFields()
             }
         }
     }
