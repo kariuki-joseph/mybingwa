@@ -1,16 +1,19 @@
 package com.example.bingwahybrid.data.remote.api
 
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
+import com.example.bingwahybrid.data.remote.api.request.NewSubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
 import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
+import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -55,4 +58,15 @@ interface ApiService {
     suspend fun addSiteLinkOffer(
         @Body request: AddSiteLinkOfferRequest
     ): retrofit2.Response<ApiResponse<Unit>>
+
+    @GET("packages")
+    suspend fun getSubscriptions(): retrofit2.Response<ApiResponse<List<SubscriptionResponse>>>
+
+    @POST("manage/subscription")
+    suspend fun subscribe(
+        @Body request: NewSubscriptionRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @GET("manage/subscription")
+    suspend fun getActiveSubscription(): retrofit2.Response<ApiResponse<ActiveSubscriptionResponse>>
 }

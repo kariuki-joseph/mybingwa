@@ -15,4 +15,5 @@ data class SubscriptionEntity(
     @ColumnInfo(defaultValue = "0")
     val isSubscribed: Boolean = false,
     val expiryTime: Long? = null,
+    val updatedAt: Long? = null
 )

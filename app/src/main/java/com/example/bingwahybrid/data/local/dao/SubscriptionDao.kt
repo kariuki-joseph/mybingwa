@@ -3,7 +3,9 @@ package com.example.bingwahybrid.data.local.dao
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
+import com.example.bingwahybrid.domain.model.Subscription
 import java.util.UUID
 
 @Dao
@@ -20,12 +22,12 @@ interface SubscriptionDao {
     @Query("SELECT * FROM subscriptions WHERE isSubscribed = 1")
     suspend fun getActiveSubscription(): SubscriptionEntity?
 
-    @Query("UPDATE subscriptions SET name = :name, description = :description, price = :price WHERE id = :id")
-    suspend fun updateSubscriptionDetails(id: UUID, name: String, description: String, price: Int)
+    @Update
+    suspend fun update(subscription: SubscriptionEntity)
 
-    @Query("UPDATE subscriptions SET isSubscribed = :isSubscribed WHERE id = :id")
-    suspend fun updateSubscriptionStatus(id: UUID, isSubscribed: Boolean)
+    @Query("UPDATE subscriptions SET isSubscribed = 0 WHERE isSubscribed = 1")
+    suspend fun removeSubscription()
 
-    @Query("UPDATE subscriptions SET expiryTime = :expiryTime WHERE id = :id")
-    suspend fun updateSubscriptionExpiryTime(id: UUID, expiryTime: Long)
+    @Query("DELETE FROM subscriptions WHERE 1")
+    suspend fun deleteAllSubscriptions()
 }

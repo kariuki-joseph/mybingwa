@@ -185,8 +185,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSubscriptionRepository(subscriptionDao: SubscriptionDao): SubscriptionRepository {
-        return SubscriptionRepositoryImpl(subscriptionDao)
+    fun provideSubscriptionRepository(subscriptionDao: SubscriptionDao, apiService: ApiService): SubscriptionRepository {
+        return SubscriptionRepositoryImpl(subscriptionDao, apiService)
     }
 
     @Provides

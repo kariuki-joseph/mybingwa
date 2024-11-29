@@ -3,10 +3,9 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,14 +14,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class MakePaymentViewModel @Inject constructor(
-    private val transactionRepository: TransactionRepository,
     private val authRepository: AuthRepository,
-    private val apiService: ApiService,
+    private val subscribeToPackageUseCase: SubscribeToPackageUseCase,
+    private val getSubscriptionUseCase: GetSubscriptionUseCase,
 ) : ViewModel() {
+
     private val _amount = MutableStateFlow(0)
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -47,6 +48,8 @@ class MakePaymentViewModel @Inject constructor(
     private val _mpesaTextFieldErrorMessage = MutableStateFlow("")
     val mpesaTextFieldErrorMessage: StateFlow<String> = _mpesaTextFieldErrorMessage.asStateFlow()
 
+    private var subscriptionId: String = ""
+
     init {
         getAgentPhoneNumber()
     }
@@ -70,6 +73,10 @@ class MakePaymentViewModel @Inject constructor(
 
     fun setAmount(amount: Int) {
         _amount.value = amount
+    }
+
+    fun setSubscriptionId(subscriptionId: String) {
+        this.subscriptionId = subscriptionId
     }
 
     fun onShowStkStatusDialogChanged(show: Boolean) {
@@ -104,7 +111,7 @@ class MakePaymentViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    fun sendStkPush() {
+    fun initiatePayment() {
         if (mpesaNumber.value.isEmpty()) {
             _mpesaTextFieldError.value = true
             _mpesaTextFieldErrorMessage.value = "Mpesa number is required"
@@ -113,19 +120,19 @@ class MakePaymentViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             _isLoading.value = true
-            val request = StkRequest(mpesaNumber.value, _amount.value)
+            val subscription = getSubscriptionUseCase(UUID.fromString(subscriptionId))
+                ?: throw Exception("Please select subscription package first")
             try {
-                val response = apiService.sendStkPush(request)
-                if (response.isSuccessful) {
-                    _showConfirmationDialog.value = false
-                    _isLoading.value = false
-                }
+                subscribeToPackageUseCase(subscription, mpesaNumber.value)
+                _showConfirmationDialog.value = false
+                _isLoading.value = false
+                _showStkSuccessDialog.value = true
             } catch (e: Exception) {
                 _isLoading.value = false
                 _showConfirmationDialog.value = false
                 _showStkSuccessDialog.value = false
                 _mpesaTextFieldError.value = true
-                _mpesaTextFieldErrorMessage.value = e.message ?: "Error sending stk push"
+                _mpesaTextFieldErrorMessage.value = e.message ?: "Error subscribing to package. Please try again"
                 e.printStackTrace()
             }
         }
