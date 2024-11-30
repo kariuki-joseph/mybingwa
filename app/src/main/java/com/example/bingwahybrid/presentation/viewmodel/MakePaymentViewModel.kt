@@ -1,9 +1,12 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,6 +25,8 @@ class MakePaymentViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val subscribeToPackageUseCase: SubscribeToPackageUseCase,
     private val getSubscriptionUseCase: GetSubscriptionUseCase,
+    private val socketService: SocketService,
+    private val observeWebSocketMessages: ObserveWebsocketMessages
 ) : ViewModel() {
 
     private val _amount = MutableStateFlow(0)
@@ -52,6 +57,8 @@ class MakePaymentViewModel @Inject constructor(
 
     init {
         getAgentPhoneNumber()
+        connectToSocket()
+        observeMessages()
     }
 
     fun onMpesaNumberChanged(number: String) {
@@ -134,6 +141,21 @@ class MakePaymentViewModel @Inject constructor(
                 _mpesaTextFieldError.value = true
                 _mpesaTextFieldErrorMessage.value = e.message ?: "Error subscribing to package. Please try again"
                 e.printStackTrace()
+            }
+        }
+    }
+
+    private fun connectToSocket(){
+        socketService.connect()
+    }
+
+    private fun observeMessages(){
+        viewModelScope.launch {
+            observeWebSocketMessages("success_payment").collect { message ->
+                Log.d("SocketMessage", message)
+            }
+            observeWebSocketMessages("test_event").collect { message ->
+                Log.d("SocketMessage", message)
             }
         }
     }

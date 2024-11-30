@@ -13,6 +13,7 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.DefaultMessageValidator
 import com.example.bingwahybrid.domain.services.SmsProcessor
+import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
@@ -59,6 +60,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionsUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
@@ -412,5 +414,11 @@ object DomainModule {
     @Singleton
     fun provideGetSubscriptionUseCase(subscriptionRepository: SubscriptionRepository): GetSubscriptionUseCase {
         return GetSubscriptionUseCase(subscriptionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideObserveMessagesUseCase(socketService: SocketService): ObserveWebsocketMessages {
+        return ObserveWebsocketMessages(socketService)
     }
 }

@@ -2,6 +2,8 @@ package com.example.bingwahybrid.data.di
 
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
+import com.example.bingwahybrid.domain.services.SocketService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -56,5 +58,11 @@ object NetworkModule {
     @Singleton
     fun provideApiService(retrofit: Retrofit): ApiService {
         return retrofit.create(ApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSocketService(): SocketService {
+        return SocketServiceImpl(BASE_URL)
     }
 }
