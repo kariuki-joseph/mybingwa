@@ -68,7 +68,7 @@ fun InfoCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "${transaction.customer.name}, ${transaction.customer.phone}",
+                    text = transaction.customer.phone,
                     style = MaterialTheme.typography.titleSmall
                 )
                 Icon(

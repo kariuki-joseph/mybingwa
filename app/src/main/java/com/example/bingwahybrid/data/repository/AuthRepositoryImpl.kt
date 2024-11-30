@@ -110,11 +110,18 @@ class AuthRepositoryImpl(
         return prefsRepository.isUserLoggedIn()
     }
 
-    override suspend fun logoutUser(): Boolean {
-        prefsRepository.savePin(null)
-        prefsRepository.saveAgentId(null)
-        _agent.value = null
-        return true
+    override suspend fun logoutUser() {
+        try {
+            val agentId = prefsRepository.getAgentId() ?: return
+            val agent = agentDao.getAgent(agentId) ?: return
+            agentDao.deleteAgent(agent)
+            prefsRepository.savePin(null)
+            prefsRepository.saveAgentId(null)
+            _agent.value = null
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
     }
 
     override suspend fun updateAgent(agent: Agent) {
