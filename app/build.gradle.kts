@@ -96,6 +96,9 @@ dependencies {
 
     // charts
     implementation("co.yml:ycharts:2.1.0")
+
+    // socket.io
+    implementation ("io.socket:socket.io-client:2.1.1")
 }
 java {
     toolchain {
