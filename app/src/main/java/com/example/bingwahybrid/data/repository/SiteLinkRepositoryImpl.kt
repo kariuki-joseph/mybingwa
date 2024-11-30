@@ -89,7 +89,10 @@ class SiteLinkRepositoryImpl(
 
     override suspend fun addSiteLinkOffer(offer: Offer) {
         try {
+            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
+
             val request = AddSiteLinkOfferRequest(
+                offerId = offer.id.toString(),
                 name = offer.name,
                 ussdCode = offer.ussdCode,
                 price = offer.price,
@@ -102,10 +105,8 @@ class SiteLinkRepositoryImpl(
                         ?: "Error Syncing SiteLink offer. Please try again"
                 )
             }
-            offerRepository.updateOffer(offer.copy(
-                isSiteLinked = true
-            ))
         } catch (e: Exception) {
+            offerRepository.updateOffer(offer.copy(isSiteLinked = false))
             Log.e(TAG, e.toString())
             throw e
         }
@@ -113,18 +114,17 @@ class SiteLinkRepositoryImpl(
 
     override suspend fun deleteSiteLinkOffer(offer: Offer) {
         try {
+            offerRepository.updateOffer(offer.copy(isSiteLinked = false))
+
             val response = apiService.deleteSiteLinkOffer(offer.id.toString())
             if (!response.isSuccessful) {
                 val errorMessage = response.errorBody().toApiError()?.message
                 throw Exception(errorMessage ?: "Error Syncing SiteLink offer. Please try again")
             }
-            offerRepository.updateOffer(offer.copy(
-                isSiteLinked = false
-            ))
         } catch (e: Exception) {
+            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
             Log.e(TAG, e.toString())
             throw e
         }
     }
-
 }
