@@ -17,7 +17,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "https://bingwahybrid.vercel.app"
+    private const val BASE_URL = "http://13.60.3.31:4500"
 
     @Provides
     @Singleton
