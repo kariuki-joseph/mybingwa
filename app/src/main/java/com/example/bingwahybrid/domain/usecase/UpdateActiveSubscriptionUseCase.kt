@@ -15,7 +15,6 @@ class UpdateActiveSubscriptionUseCase @Inject constructor(
             subscriptionRepository.updateActiveSubscription(activeSubscription)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
-            throw e
         }
     }
 }

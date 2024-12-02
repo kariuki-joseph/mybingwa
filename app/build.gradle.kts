@@ -98,7 +98,10 @@ dependencies {
     implementation("co.yml:ycharts:2.1.0")
 
     // socket.io
-    implementation ("io.socket:socket.io-client:2.1.1")
+
+    implementation("io.socket:socket.io-client:2.1.1") {
+        exclude(group = "org.json", module = "json")
+    }
 }
 java {
     toolchain {

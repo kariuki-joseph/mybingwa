@@ -1,37 +1,81 @@
 package com.example.bingwahybrid.data.remote.socket
 
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import io.socket.client.IO
 import io.socket.client.Socket
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
-class SocketServiceImpl(serverUrl: String) : SocketService {
-    private val socket: Socket = IO.socket(serverUrl)
-    private val messageFlow = MutableSharedFlow<String>()
+class SocketServiceImpl(
+    private val serverUrl: String,
+    private val prefsRepository: PrefsRepository,
+) : SocketService {
+    private lateinit var socket: Socket
+    private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
 
     override fun connect() {
-        socket.on(Socket.EVENT_CONNECT) {
-            println("Socket connected")
-        }
-        socket.on(Socket.EVENT_DISCONNECT) {
-            println("Socket disconnected")
-        }
-        socket.on("message") { args ->
-            if (args.isNotEmpty()) {
-                messageFlow.tryEmit(args[0].toString())
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val agentId = prefsRepository.getAgentId()
+                    ?: throw Exception("You are not logged in. Could not connect to socket")
+                val userId = agentId.toString()
+
+                val options = IO.Options().apply {
+                    auth = mapOf("userId" to userId)
+                }
+
+                socket = IO.socket(serverUrl, options)
+
+                socket.on(Socket.EVENT_CONNECT) {
+                    println("Socket connected")
+                }
+                socket.on(Socket.EVENT_DISCONNECT) {
+                    println("Socket disconnected")
+                }
+                registerDynamicEventListeners()
+                socket.connect()
+            } catch (e: Exception) {
+                println("Error initializing socket: ${e.message}")
             }
         }
-        socket.connect()
     }
 
     override fun disconnect() {
-        socket.disconnect()
+        if (::socket.isInitialized) {
+            socket.disconnect()
+        }
     }
 
     override fun sendMessage(event: String, data: Any) {
-        socket.emit(event, data)
+        if (::socket.isInitialized) {
+            socket.emit(event, data)
+        }
     }
 
-    override fun observeMessages(event: String) = messageFlow.asSharedFlow()
+    private fun registerDynamicEventListeners() {
+        eventListeners.forEach { (event, listener) ->
+            socket.on(event) { args ->
+                listener(args.toList())
+            }
+        }
+    }
+
+    override fun on(event: String, listener: (List<Any>) -> Unit) {
+        if (!eventListeners.containsKey(event)) {
+            eventListeners[event] = listener
+            if (::socket.isInitialized && socket.connected()) {
+                socket.on(event) { args ->
+                    listener(args.toList())
+                }
+            } else {
+                println("Socket is not connected yet. Event $event will be registered once connected.")
+            }
+        }
+    }
+
+    override fun off(event: String) {
+        eventListeners.remove(event)
+    }
 }

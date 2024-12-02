@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.data.di
 
-import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import dagger.Module
 import dagger.Provides
@@ -19,7 +19,7 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "http://13.60.3.31:4500"
+    private const val BASE_URL = "http://192.168.100.83:4500"
 
     @Provides
     @Singleton
@@ -62,7 +62,9 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSocketService(): SocketService {
-        return SocketServiceImpl(BASE_URL)
+    fun provideSocketService(
+        prefsRepository: PrefsRepository,
+    ): SocketService {
+        return SocketServiceImpl(BASE_URL, prefsRepository)
     }
 }

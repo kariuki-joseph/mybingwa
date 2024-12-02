@@ -151,10 +151,10 @@ class MakePaymentViewModel @Inject constructor(
 
     private fun observeMessages(){
         viewModelScope.launch {
-            observeWebSocketMessages("success_payment").collect { message ->
+            observeWebSocketMessages("success_payment") { message ->
                 Log.d("SocketMessage", message)
             }
-            observeWebSocketMessages("test_event").collect { message ->
+            observeWebSocketMessages("test_event") { message ->
                 Log.d("SocketMessage", message)
             }
         }
