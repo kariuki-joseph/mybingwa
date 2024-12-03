@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.usecase.UpdateActiveSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
@@ -17,18 +17,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
+
+private const val TAG = "MakePaymentViewModel"
 
 @HiltViewModel
 class MakePaymentViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val subscribeToPackageUseCase: SubscribeToPackageUseCase,
     private val getSubscriptionUseCase: GetSubscriptionUseCase,
-    private val socketService: SocketService,
-    private val observeWebSocketMessages: ObserveWebsocketMessages
+    private val observeWebsocketMessages: ObserveWebsocketMessages,
+    private val updateActiveSubscriptionUseCase: UpdateActiveSubscriptionUseCase
 ) : ViewModel() {
-
     private val _amount = MutableStateFlow(0)
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -53,12 +55,17 @@ class MakePaymentViewModel @Inject constructor(
     private val _mpesaTextFieldErrorMessage = MutableStateFlow("")
     val mpesaTextFieldErrorMessage: StateFlow<String> = _mpesaTextFieldErrorMessage.asStateFlow()
 
+    private val _isAwaitingPayment = MutableStateFlow(false)
+    val isAwaitingPayment: StateFlow<Boolean> = _isAwaitingPayment
+
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage
+
     private var subscriptionId: String = ""
 
     init {
         getAgentPhoneNumber()
-        connectToSocket()
-        observeMessages()
+        observePaymentStatus()
     }
 
     fun onMpesaNumberChanged(number: String) {
@@ -131,31 +138,34 @@ class MakePaymentViewModel @Inject constructor(
                 ?: throw Exception("Please select subscription package first")
             try {
                 subscribeToPackageUseCase(subscription, mpesaNumber.value)
-                _showConfirmationDialog.value = false
+                _isAwaitingPayment.value = true
                 _isLoading.value = false
-                _showStkSuccessDialog.value = true
             } catch (e: Exception) {
                 _isLoading.value = false
                 _showConfirmationDialog.value = false
-                _showStkSuccessDialog.value = false
                 _mpesaTextFieldError.value = true
-                _mpesaTextFieldErrorMessage.value = e.message ?: "Error subscribing to package. Please try again"
+                _mpesaTextFieldErrorMessage.value =
+                    e.message ?: "Error subscribing to package. Please try again"
                 e.printStackTrace()
             }
         }
     }
 
-    private fun connectToSocket(){
-        socketService.connect()
-    }
+    private fun observePaymentStatus() {
+        observeWebsocketMessages("PAYMENT_STATUS") { status ->
+            viewModelScope.launch {
+                _isAwaitingPayment.value = false
+                _showConfirmationDialog.value = false
 
-    private fun observeMessages(){
-        viewModelScope.launch {
-            observeWebSocketMessages("success_payment") { message ->
-                Log.d("SocketMessage", message)
-            }
-            observeWebSocketMessages("test_event") { message ->
-                Log.d("SocketMessage", message)
+                if (status.toInt() == 1) {
+                    _showStkSuccessDialog.value = true
+                    withContext(Dispatchers.IO){
+                        updateActiveSubscriptionUseCase()
+                    }
+                } else {
+                    _errorMessage.value =
+                        "Payment could not complete successfully. Please try again"
+                }
             }
         }
     }

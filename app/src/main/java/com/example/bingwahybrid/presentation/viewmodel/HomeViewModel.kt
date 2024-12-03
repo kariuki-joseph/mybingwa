@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -28,8 +29,10 @@ private const val TAG = "HomeViewModel"
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val observeWebsocketMessages: ObserveWebsocketMessages
 ) : ViewModel() {
+
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
