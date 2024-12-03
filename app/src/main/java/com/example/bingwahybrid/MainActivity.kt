@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.domain.services.SmsProcessor
+import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.presentation.navigation.NavGraph
 import com.example.bingwahybrid.presentation.theme.BingwaHybridTheme
 import com.example.bingwahybrid.presentation.ui.components.GlobalSnackbarHost
@@ -28,11 +29,13 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
     @Inject lateinit var database: AppDatabase
     @Inject lateinit var smsListener: SmsProcessor
+    @Inject lateinit var socketService: SocketService
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         requestPermissions(this)
+        socketService.connect()
 
         enableEdgeToEdge()
         setContent {
@@ -66,4 +69,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        socketService.disconnect()
+    }
 }

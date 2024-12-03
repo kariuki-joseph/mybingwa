@@ -38,6 +38,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.PaymentSuccessDialog
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
 import com.example.bingwahybrid.presentation.viewmodel.MakePaymentViewModel
@@ -71,6 +74,7 @@ fun MakePaymentScreen(
     subscriptionId: String,
     amount: Int,
 ) {
+    val scope = rememberCoroutineScope()
     val mpesaNumber by viewModel.mpesaNumber.collectAsState()
     val showConfirmationDialog by viewModel.showConfirmationDialog.collectAsState()
     val showStkSuccessDialog by viewModel.showStkSuccessDialog.collectAsState()
@@ -81,6 +85,8 @@ fun MakePaymentScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val mpesaTextFieldError by viewModel.mpesaTextFieldError.collectAsState()
     val mpesaTextFieldErrorMessage by viewModel.mpesaTextFieldErrorMessage.collectAsState()
+    val isAwaitingPayment by viewModel.isAwaitingPayment.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
 
     LaunchedEffect(subscriptionId) {
         viewModel.setSubscriptionId(subscriptionId)
@@ -93,6 +99,12 @@ fun MakePaymentScreen(
         LaunchedEffect(Unit) {
             delay(1500)
             isCopied = false
+        }
+    }
+
+    LaunchedEffect(errorMessage) {
+        errorMessage?.let {
+            SnackbarManager.showMessage(scope, it)
         }
     }
 
@@ -255,22 +267,28 @@ fun MakePaymentScreen(
                     }
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text(
-                        text = buildAnnotatedString {
-                            append("A prompt will be sent to ")
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append(mpesaNumber)
-                            }
-                            append(" to confirm payment of ")
-                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append("KES ${amount}. ")
-                            }
-                            append("Enter your M-Pesa PIN to accept")
-                        },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    if (isAwaitingPayment) {
+                        Text("Checking payment ...")
+                    } else {
+                        Text(
+                            text = buildAnnotatedString {
+                                append("A prompt will be sent to ")
+                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                    append(mpesaNumber)
+                                }
+                                append(" to confirm payment of ")
+                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                    append("KES ${amount}. ")
+                                }
+                                append("Enter your M-Pesa PIN to accept")
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
                     Spacer(modifier = Modifier.height(16.dp))
-                    Row {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         TextButton(
                             onClick = {
                                 viewModel.onShowConfirmationDialogChanged(false)
@@ -280,22 +298,14 @@ fun MakePaymentScreen(
                             Text("Cancel")
                         }
                         Spacer(modifier = Modifier.width(16.dp))
-                        Button(
+                        CustomButton(
                             onClick = {
                                 viewModel.initiatePayment()
                             },
+                            enabled = !isAwaitingPayment,
                             modifier = Modifier.weight(1f)
                         ) {
-                            if (isLoading) {
-                                CircularProgressIndicator(
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Text(
-                                    text = "Pay",
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                                )
-                            }
+                            Text(text = if(isLoading) "Paying..." else "Pay")
                         }
                     }
                 }

@@ -52,6 +52,18 @@ class SubscriptionRepositoryImpl(
                 throw Exception(errorMessage)
             }
 
+            val subscriptionId = response.body()?.data?.subscriptionId
+            val expiryTime = response.body()?.data?.expiryTime
+            if (subscriptionId == null || expiryTime == null) {
+                return null
+            }
+            val subscription = subscriptionDao.getSubscriptionById(UUID.fromString(subscriptionId))
+                ?: return null
+
+            subscriptionDao.update(subscription.copy(
+                    isSubscribed = true,
+                    expiryTime = expiryTime
+                ))
             return subscriptionDao.getActiveSubscription()?.toDomain()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())

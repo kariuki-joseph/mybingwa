@@ -49,17 +49,17 @@ fun PaymentSuccessDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Payment initiated successfully",
+                        text = "Payment completed successfully",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             textAlign = TextAlign.Center
                         ),
                     )
                     Spacer(modifier = Modifier.height(24.dp))
-                    Button(
+                    CustomButton(
                         onClick = onFinishClick,
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        Text(text = "Finish")
+                        Text(text = "Ok")
                     }
                 }
             }

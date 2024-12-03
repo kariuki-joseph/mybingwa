@@ -65,7 +65,7 @@ class AuthRepositoryImpl(
                 throw Exception(
                     response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN"
                 )
-            }
+            }   
             if (response.body() == null) {
                 throw Exception("Null body received")
             }

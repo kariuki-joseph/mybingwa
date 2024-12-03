@@ -1,10 +1,13 @@
 package com.example.bingwahybrid.domain.usecase.socket
 
 import com.example.bingwahybrid.domain.services.SocketService
-import kotlinx.coroutines.flow.Flow
 
 class ObserveWebsocketMessages(private val socketService: SocketService) {
-    operator fun invoke(event: String): Flow<String> {
-        return socketService.observeMessages(event)
+    operator fun invoke(event: String, listener: (String) -> Unit) {
+        socketService.on(event) { args ->
+            if (args.isNotEmpty()) {
+                listener(args[0].toString())
+            }
+        }
     }
 }
