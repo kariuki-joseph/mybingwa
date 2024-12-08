@@ -47,7 +47,7 @@ fun HomeScreen(
     val failedCount by viewModel.failedCount.collectAsState()
     val unmatchedCount by viewModel.unmatchedCount.collectAsState()
     val scheduledCount by viewModel.scheduledCount.collectAsState()
-    val isAppRunning by viewModel.isAppRunning.collectAsState()
+    val isAppActive by viewModel.isAppActive.collectAsState()
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
 
@@ -59,7 +59,7 @@ fun HomeScreen(
             floatingActionButton = {
                 FloatingActionButton(
                     onClick = {
-                        if (isAppRunning) {
+                        if (isAppActive) {
                             showStopAppWarningDialog = true
                         } else {
                             viewModel.toggleAppState()
@@ -69,8 +69,8 @@ fun HomeScreen(
                         .padding(16.dp)
                 ) {
                     Icon(
-                        imageVector = if (isAppRunning) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = if (isAppRunning) "Stop App" else "Start App"
+                        imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        contentDescription = if (isAppActive) "Stop App" else "Start App"
                     )
                 }
             }

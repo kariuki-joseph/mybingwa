@@ -35,8 +35,7 @@ class HomeViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository
 ) : ViewModel() {
 
-    private val _isAppRunning = MutableStateFlow(false)
-    val isAppRunning: StateFlow<Boolean> get() = _isAppRunning
+    val isAppActive: StateFlow<Boolean>  = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -101,9 +100,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun toggleAppState() {
-        _isAppRunning.value = !_isAppRunning.value
         viewModelScope.launch {
-            prefsRepository.setAppActive(_isAppRunning.value)
+            prefsRepository.setAppActive(!prefsRepository.isAppActive.value)
         }
     }
 

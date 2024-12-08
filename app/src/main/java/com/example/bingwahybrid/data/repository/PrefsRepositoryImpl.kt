@@ -9,6 +9,7 @@ import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -20,7 +21,8 @@ class PrefsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
 ) : PrefsRepository {
-    private val _isAppActive = MutableStateFlow(false)
+    private val _isAppActive = MutableStateFlow(true)
+    override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
 
     init {
         getAppActiveStatus()
@@ -65,7 +67,7 @@ class PrefsRepositoryImpl @Inject constructor(
     }
 
     override fun isAppActive(): Boolean {
-        return _isAppActive.asStateFlow().value
+        return isAppActive.value
     }
 
     override suspend fun getAgentId(): UUID? {
@@ -128,7 +130,7 @@ class PrefsRepositoryImpl @Inject constructor(
     private fun getAppActiveStatus() {
         CoroutineScope(Dispatchers.IO).launch {
             val result = prefsDao.getSetting(Constants.IS_APP_ACTIVE)
-            _isAppActive.value = result?.value?.toBoolean() ?: false
+            _isAppActive.value = result?.value?.toBoolean() ?: true
         }
     }
 }
