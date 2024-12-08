@@ -7,9 +7,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -35,32 +47,78 @@ fun HomeScreen(
     val failedCount by viewModel.failedCount.collectAsState()
     val unmatchedCount by viewModel.unmatchedCount.collectAsState()
     val scheduledCount by viewModel.scheduledCount.collectAsState()
+    val isAppActive by viewModel.isAppActive.collectAsState()
+
+    var showStopAppWarningDialog by remember { mutableStateOf(false) }
 
     DrawerScaffoldScreen(
         navController = navController,
         topBarTitle = "$greetings, $agentFirstName",
     ) {
-        Column {
-            Row(
-                modifier = modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatisticsBox(label = "Transactions", value = totalCount.toString())
-                StatisticsBox(label = "Airtime Balance", value = "10,000")
+        Scaffold(
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                        if (isAppActive) {
+                            showStopAppWarningDialog = true
+                        } else {
+                            viewModel.toggleAppState()
+                        }
+                    },
+                    modifier = Modifier
+                        .padding(16.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,
+                        contentDescription = if (isAppActive) "Stop App" else "Start App"
+                    )
+                }
             }
-            FilterChips(
-                onChipSelected = { chip -> viewModel.onChipSelected(chip) },
-                selectedChip = selectedChip,
-                successCount = successCount,
-                failedCount = failedCount,
-                unmatchedCount = unmatchedCount,
-                scheduledCount = scheduledCount
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            TransactionList(transactions = transactions, onTransactionClick = {
-                navController.navigate("transactions/${it.id}")
-            })
+        ) { paddingValues ->
+            Column(modifier = modifier.padding(paddingValues)) {
+                Row(
+                    modifier = modifier
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    StatisticsBox(label = "Transactions", value = totalCount.toString())
+                    StatisticsBox(label = "Airtime Balance", value = "10,000")
+                }
+                FilterChips(
+                    onChipSelected = { chip -> viewModel.onChipSelected(chip) },
+                    selectedChip = selectedChip,
+                    successCount = successCount,
+                    failedCount = failedCount,
+                    unmatchedCount = unmatchedCount,
+                    scheduledCount = scheduledCount
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                TransactionList(transactions = transactions, onTransactionClick = {
+                    navController.navigate("transactions/${it.id}")
+                })
+            }
         }
+    }
+
+
+    if (showStopAppWarningDialog) {
+        AlertDialog(
+            onDismissRequest = { showStopAppWarningDialog = false },
+            title = { Text(text = "Stop App") },
+            text = { Text(text = "This action will stop the processing of ussd requests for this app until you start again") },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.toggleAppState()
+                    showStopAppWarningDialog = false
+                }) {
+                    Text(text = "Stop")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStopAppWarningDialog = false }) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
     }
 }

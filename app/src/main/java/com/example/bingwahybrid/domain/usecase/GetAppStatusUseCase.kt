@@ -6,7 +6,7 @@ import javax.inject.Inject
 class GetAppStatusUseCase @Inject constructor(
     private val prefsRepository: PrefsRepository,
 ) {
-    suspend operator fun invoke(): Boolean {
+    operator fun invoke(): Boolean {
         return prefsRepository.isAppActive()
     }
 }

@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.domain.repository
 
+import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
 interface PrefsRepository {
+    val isAppActive: StateFlow<Boolean>
 
     suspend fun setOnBoardingCompleted()
 
