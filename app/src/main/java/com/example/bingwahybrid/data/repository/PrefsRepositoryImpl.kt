@@ -1,15 +1,15 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.enums.PrefKey
+import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
-import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -20,7 +20,11 @@ class PrefsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
 ) : PrefsRepository {
+    private val _isAppActive = MutableStateFlow(false)
 
+    init {
+        getAppActiveStatus()
+    }
     override suspend fun setOnBoardingCompleted() {
         sharedPrefsManager.set<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, true)
     }
@@ -55,11 +59,13 @@ class PrefsRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setAppActive(isActive: Boolean) {
-        sharedPrefsManager.set(PrefKey.APP_ACTIVE.name, isActive)
+        val activeStatus = PrefEntity(Constants.IS_APP_ACTIVE, isActive.toString())
+        prefsDao.insert(activeStatus)
+        _isAppActive.value = isActive
     }
 
     override fun isAppActive(): Boolean {
-        return sharedPrefsManager.get(PrefKey.APP_ACTIVE.name, false)
+        return _isAppActive.asStateFlow().value
     }
 
     override suspend fun getAgentId(): UUID? {
@@ -117,5 +123,12 @@ class PrefsRepositoryImpl @Inject constructor(
         val key = "${Constants.KEY_MAX_USSD_RETRIES}:$transactionId"
         val pref = PrefEntity(key, "${currentRetries + 1}")
         prefsDao.insert(pref)
+    }
+
+    private fun getAppActiveStatus() {
+        CoroutineScope(Dispatchers.IO).launch {
+            val result = prefsDao.getSetting(Constants.IS_APP_ACTIVE)
+            _isAppActive.value = result?.value?.toBoolean() ?: false
+        }
     }
 }

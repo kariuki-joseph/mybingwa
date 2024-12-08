@@ -25,4 +25,5 @@ object Constants {
     // settings
     const val SETTING_IS_USER_LOGGED_IN = "is_user_logged_in"
     const val SETTING_IS_ACCOUNT_SUSPENDED = "is_account_suspended"
+    const val IS_APP_ACTIVE = "is_app_active"
 }

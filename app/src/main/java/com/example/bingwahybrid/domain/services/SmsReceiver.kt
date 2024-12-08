@@ -5,16 +5,19 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
     @Inject lateinit var smsProcessor: SmsProcessor
+    @Inject lateinit var prefsRepository: PrefsRepository
+
     private val messageParts = mutableMapOf<String, StringBuilder>()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == "android.provider.Telephony.SMS_RECEIVED") {
+        if (intent.action == "android.provider.Telephony.SMS_RECEIVED" && prefsRepository.isAppActive()) {
             decodeSms(intent)
         }
     }

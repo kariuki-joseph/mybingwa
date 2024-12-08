@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.presentation.dto.FilterChipState
@@ -30,9 +31,12 @@ private const val TAG = "HomeViewModel"
 class HomeViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val authRepository: AuthRepository,
-    private val observeWebsocketMessages: ObserveWebsocketMessages
+    private val observeWebsocketMessages: ObserveWebsocketMessages,
+    private val prefsRepository: PrefsRepository
 ) : ViewModel() {
 
+    private val _isAppRunning = MutableStateFlow(false)
+    val isAppRunning: StateFlow<Boolean> get() = _isAppRunning
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -94,6 +98,13 @@ class HomeViewModel @Inject constructor(
 
     fun onChipSelected(chip: FilterChipState) {
         _selectedChip.value = chip
+    }
+
+    fun toggleAppState() {
+        _isAppRunning.value = !_isAppRunning.value
+        viewModelScope.launch {
+            prefsRepository.setAppActive(_isAppRunning.value)
+        }
     }
 
     private fun createGreetings() {
