@@ -37,8 +37,8 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddOfferScreen(
-    viewModel: OffersViewModel = hiltViewModel(),
     navController: NavHostController? = null,
+    viewModel: OffersViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()

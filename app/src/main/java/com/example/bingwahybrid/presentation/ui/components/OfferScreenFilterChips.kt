@@ -1,55 +1,64 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.PhoneInTalk
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
+import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.presentation.theme.spacing
 
 @Composable
 fun OfferScreenFilterChips(
-    viewModel: OffersViewModel = hiltViewModel(),
-    modifier: Modifier = Modifier
-        .padding(vertical = 8.dp, horizontal = 16.dp)
+    onOfferTypeSelected: (OfferType) -> Unit,
+    selectedOfferType: OfferType,
 ) {
-    Row {
-        AssistChip(
-            label = { Text("All") },
-            onClick = {  },
-            leadingIcon = {
-            },
-            modifier = Modifier.padding(end = 8.dp)
-        )
-        AssistChip(
-            label = { Text("Data") },
-            onClick = {  },
-            leadingIcon = {
-                Icon(Icons.Outlined.Language, contentDescription = "Data")
-            },
-            modifier = Modifier.padding(end = 8.dp)
-        )
-        AssistChip(
-            label = { Text("Airtime") },
-            onClick = {  },
-            leadingIcon = {
-                Icon(Icons.Outlined.PhoneInTalk, contentDescription = "Airtime")
-            },
-            modifier = Modifier.padding(end = 8.dp)
-        )
+    val scrollState = rememberScrollState()
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(scrollState)
+            .padding(MaterialTheme.spacing.small),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)
+    ) {
+
+        listOf(
+            OfferType.NONE,
+            OfferType.DATA,
+            OfferType.VOICE,
+            OfferType.SMS,
+        ).forEach { offer ->
+            val labelText = when (offer) {
+                OfferType.NONE -> "All"
+                OfferType.DATA -> "Data"
+                OfferType.VOICE -> "Airtime"
+                OfferType.SMS -> "SMS"
+            }
+
+            FilterChip(
+                selected = offer == selectedOfferType,
+                label = { Text(labelText) },
+                onClick = { onOfferTypeSelected(offer) },
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun OfferScreenFilterChipsPreview() {
-    OfferScreenFilterChips()
+    OfferScreenFilterChips(
+        onOfferTypeSelected = {},
+        selectedOfferType = OfferType.NONE
+    )
 }
