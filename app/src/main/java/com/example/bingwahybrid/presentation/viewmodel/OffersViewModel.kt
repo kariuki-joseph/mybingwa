@@ -12,17 +12,22 @@ import com.example.bingwahybrid.presentation.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+
+private const val TAG = "OffersViewModel"
 
 @HiltViewModel
 class OffersViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
     private val addOffersUseCase: AddOfferUseCase,
     private val offerRepository: OfferRepository,
+    private val sharedOffersRepository: SharedOffersRepository
 ) : ViewModel() {
-
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
@@ -32,15 +37,20 @@ class OffersViewModel @Inject constructor(
     private val _editOfferSuccess = MutableStateFlow(false)
     val editOfferSuccess: StateFlow<Boolean> = _editOfferSuccess
 
-    val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
-
     private val _selectedOffer = MutableStateFlow<Offer?>(null)
 
     private val _offerDetails = MutableStateFlow(OfferDetails())
     val offerDetails: StateFlow<OfferDetails> = _offerDetails
 
+    private val _selectedOfferType = MutableStateFlow<OfferType>(OfferType.NONE)
+    val selectedOfferType: StateFlow<OfferType> = _selectedOfferType
+
+    private val _filteredOffers = MutableStateFlow<List<Offer>>(emptyList())
+    val filteredOffers: StateFlow<List<Offer>> = _filteredOffers
+
     init {
         getAllOffers()
+        observeFilteredOffers()
     }
 
     private fun getAllOffers() {
@@ -49,8 +59,33 @@ class OffersViewModel @Inject constructor(
         }
     }
 
+    private fun observeFilteredOffers(){
+        combine(getOffersUseCase.offers, selectedOfferType) {offers, offerType ->
+            filterOffers(offers, offerType)
+        }.onEach { filtered ->
+            _filteredOffers.value = filtered
+        }.launchIn(viewModelScope)
+    }
+
+    private fun filterOffers(offers: List<Offer>, offerType: OfferType): List<Offer> {
+        return when(offerType){
+            OfferType.NONE -> offers
+            OfferType.DATA -> offers.filter { it.type == OfferType.DATA }
+            OfferType.VOICE -> offers.filter { it.type == OfferType.VOICE }
+            OfferType.SMS -> offers.filter { it.type == OfferType.SMS }
+        }
+    }
+
+    fun setOfferTypeToAdd(offerType: OfferType) {
+        sharedOffersRepository.setOfferTypeToAdd(offerType)
+    }
+
+    fun onOfferTypeSelected(offerType: OfferType){
+        _selectedOfferType.value = offerType
+    }
+
     fun getOfferById(offerId: UUID) {
-        val offer = offers.value.find { it.id == offerId }
+        val offer = getOffersUseCase.offers.value.find { it.id == offerId }
         _selectedOffer.value = offer
         offer?.let {
             _offerDetails.value = OfferDetails(
@@ -71,7 +106,7 @@ class OffersViewModel @Inject constructor(
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
-            type = OfferType.DATA
+            type = sharedOffersRepository.getOfferTypeToAdd()
         )
         try {
             viewModelScope.launch {
@@ -79,6 +114,7 @@ class OffersViewModel @Inject constructor(
                 _addOfferSuccess.value = true
                 _snackbarMessage.value = "Offer added successfully"
                 clearOfferFields()
+                resetSnackbarMessage()
             }
         } catch (e: Exception) {
             _snackbarMessage.value = e.message
