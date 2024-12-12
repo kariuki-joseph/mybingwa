@@ -17,23 +17,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
 
 @Composable
 fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()) {
-    val selectedUssdSim by viewModel.ussdSimSlot.collectAsState()
-    val paymentSimSlots by viewModel.paymentSimSlots.collectAsState()
-
-    var selectedPaymentSim1 by remember { mutableStateOf(paymentSimSlots.contains(1)) }
-    var selectedPaymentSim2 by remember { mutableStateOf(paymentSimSlots.contains(2)) }
+    val paymentSimCards by viewModel.paymentSimCards.collectAsState()
+    val ussdSimCard by viewModel.ussdSimCard.collectAsState()
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,8 +58,8 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
             Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
             Spacer(modifier = Modifier.weight(1f))
             Switch(
-                checked = selectedPaymentSim1,
-                onCheckedChange = { selectedPaymentSim1 = it }
+                checked = paymentSimCards.contains(SimCard.SIM_ONE),
+                onCheckedChange = { viewModel.onPaymentSimChanged(SimCard.SIM_ONE) }
             )
         }
 
@@ -76,8 +71,8 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
             Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
             Spacer(modifier = Modifier.weight(1f))
             Switch(
-                checked = selectedPaymentSim2,
-                onCheckedChange = { selectedPaymentSim2 = it }
+                checked = paymentSimCards.contains(SimCard.SIM_TWO),
+                onCheckedChange = { viewModel.onPaymentSimChanged(SimCard.SIM_TWO) }
             )
         }
 
@@ -98,9 +93,9 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
             Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
             Spacer(modifier = Modifier.weight(1f))
             Switch(
-                checked = selectedUssdSim == 1,
+                checked = ussdSimCard == SimCard.SIM_ONE,
                 onCheckedChange = {
-                    if (it) viewModel.setUssdSimSlot(1)
+                    if (it) viewModel.setUssdSimCard(SimCard.SIM_ONE)
                 }
             )
         }
@@ -113,9 +108,9 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
             Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
             Spacer(modifier = Modifier.weight(1f))
             Switch(
-                checked = selectedUssdSim == 2,
+                checked = ussdSimCard == SimCard.SIM_TWO,
                 onCheckedChange = {
-                    if (it) viewModel.setUssdSimSlot(2)
+                    if (it) viewModel.setUssdSimCard(SimCard.SIM_TWO)
                 }
             )
         }
@@ -123,14 +118,13 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()
         Spacer(modifier = Modifier.height(32.dp))
         CustomButton(
             onClick = {
-                if (selectedPaymentSim1) viewModel.addPaymentsSimSlot(1)
-                if (selectedPaymentSim2) viewModel.addPaymentsSimSlot(2)
+                viewModel.updateSimSettings()
                 onSimSetup()
             },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-        ){
+        ) {
             Text("Finish")
         }
     }

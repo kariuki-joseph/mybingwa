@@ -22,20 +22,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.rememberNavController
+import com.example.bingwahybrid.data.enums.SimCard
+import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
-import com.example.bingwahybrid.domain.utils.SnackbarManager
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,14 +40,12 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: PrefsViewModel = hiltViewModel(),
-    onBackClick: () -> Unit = { navController.popBackStack() }
+    onBackClick: () -> Unit = { navController.popBackStack() },
 ) {
     val scope = rememberCoroutineScope()
-    val selectedUssdSim by viewModel.ussdSimSlot.collectAsState()
-    val paymentSimSlots by viewModel.paymentSimSlots.collectAsState()
+    val paymentSimCards by viewModel.paymentSimCards.collectAsState()
+    val ussdSimCard by viewModel.ussdSimCard.collectAsState()
 
-    var selectedPaymentSim1 by remember { mutableStateOf(paymentSimSlots.contains(1)) }
-    var selectedPaymentSim2 by remember { mutableStateOf(paymentSimSlots.contains(2)) }
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
     LaunchedEffect(snackbarMessage) {
@@ -73,97 +68,120 @@ fun SettingsScreen(
         }
     ) { paddingValues ->
         Column(
-            modifier = modifier.padding(paddingValues).padding(16.dp),
+            modifier = modifier
+                .padding(paddingValues)
+                .padding(16.dp),
             horizontalAlignment = Alignment.Start
         ) {
-            Text(
-                text = "Sim Setup",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.padding(bottom = 16.dp)
+            SettingsScreenContent(
+                paymentSimCards = paymentSimCards,
+                ussdSimCard = ussdSimCard,
+                onPaymentSimChanged = { sim -> viewModel.onPaymentSimChanged(sim)},
+                onUssdSimChanged = { sim -> viewModel.setUssdSimCard(sim) },
+                onUpdateSettings = {
+                    viewModel.updateSettings()
+                }
             )
+        }
+    }
+}
 
-            Text(
-                text = "SIM to receive payments",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .padding(bottom = 8.dp)
-                    .align(Alignment.Start)
-                    .padding(start = 30.dp)
-            )
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedPaymentSim1,
-                    onCheckedChange = { selectedPaymentSim1 = it }
-                )
-            }
+@Composable
+fun SettingsScreenContent(
+    paymentSimCards: List<SimCard>,
+    ussdSimCard: SimCard,
+    onPaymentSimChanged: (SimCard) -> Unit,
+    onUssdSimChanged: (SimCard) -> Unit,
+    onUpdateSettings: () -> Unit,
+) {
+    Column {
+        Text(
+            text = "Sim Setup",
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
 
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedPaymentSim2,
-                    onCheckedChange = { selectedPaymentSim2 = it }
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = "Bingwa SIM (To run USSDs)",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .align(Alignment.Start)
-                    .padding(start = 30.dp)
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedUssdSim == 1,
-                    onCheckedChange = {
-                        if (it) viewModel.setUssdSimSlot(1)
-                    }
-                )
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.Start,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = selectedUssdSim == 2,
-                    onCheckedChange = {
-                        if (it) viewModel.setUssdSimSlot(2)
-                    }
-                )
-            }
-
+        Text(
+            text = "SIM to receive payments",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .padding(bottom = 8.dp)
+                .align(Alignment.Start)
+                .padding(start = 30.dp)
+        )
+        Row(
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
             Spacer(modifier = Modifier.weight(1f))
-            CustomButton(
-                onClick = { viewModel.updateSimSettings() },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ){
-                Text("Update",)
-            }
+            Switch(
+                checked = paymentSimCards.contains(SimCard.SIM_ONE),
+                onCheckedChange = { onPaymentSimChanged(SimCard.SIM_ONE) }
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = paymentSimCards.contains(SimCard.SIM_TWO),
+                onCheckedChange = { onPaymentSimChanged(SimCard.SIM_TWO) }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Bingwa SIM (To run USSDs)",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier
+                .align(Alignment.Start)
+                .padding(start = 30.dp)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = ussdSimCard == SimCard.SIM_ONE,
+                onCheckedChange = {
+                    if (it) onUssdSimChanged(SimCard.SIM_ONE)
+                }
+            )
+        }
+
+        Row(
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
+            Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
+            Spacer(modifier = Modifier.weight(1f))
+            Switch(
+                checked = ussdSimCard == SimCard.SIM_TWO,
+                onCheckedChange = {
+                    if (it) onUssdSimChanged(SimCard.SIM_TWO)
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.weight(1f))
+        CustomButton(
+            onClick = onUpdateSettings,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Text("Update")
         }
     }
 }
@@ -171,5 +189,11 @@ fun SettingsScreen(
 @Preview(showBackground = true)
 @Composable
 fun SettingsScreenPreview() {
-    SettingsScreen(navController = rememberNavController())
+    SettingsScreenContent(
+        paymentSimCards = listOf(SimCard.SIM_ONE),
+        ussdSimCard = SimCard.SIM_ONE,
+        onPaymentSimChanged = {},
+        onUssdSimChanged = {},
+        onUpdateSettings = {}
+    )
 }
