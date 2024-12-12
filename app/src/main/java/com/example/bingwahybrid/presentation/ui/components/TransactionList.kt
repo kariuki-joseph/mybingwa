@@ -30,6 +30,7 @@ import java.util.UUID
 fun TransactionList(
     transactions: List<Transaction>,
     onTransactionClick: (Transaction) -> Unit = {},
+    onRetry: (Transaction) -> Unit = {}
 ) {
     val listState = rememberLazyListState()
 
@@ -55,7 +56,8 @@ fun TransactionList(
                 Column {
                     TransactionItem(
                         transaction = transaction,
-                        onClick = { onTransactionClick(transaction) }
+                        onClick = { onTransactionClick(transaction) },
+                        onRetry = onRetry
                     )
                     HorizontalDivider(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),

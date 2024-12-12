@@ -109,9 +109,12 @@ fun HomeScreen(
                     scheduledCount = scheduledCount
                 )
                 Spacer(modifier = Modifier.height(16.dp))
-                TransactionList(transactions = transactions, onTransactionClick = {
+                TransactionList(transactions = transactions,
+                    onTransactionClick = {
                     navController.navigate("transactions/${it.id}")
-                })
+                },
+                    onRetry = { transaction -> viewModel.retryTransaction(transaction)}
+                    )
             }
         }
     }
