@@ -82,53 +82,12 @@ fun ProfileScreen(
                 ProfileScreenContent(
                     agent = agent,
                     onEditProfile = { navController?.navigate(Route.EditProfile.name) },
-                    onLogout = {
-                        showLogoutDialog = true
-                    },
                 )
             }
         }
     }
 }
 
-@Composable
-fun ProfileScreenContent(
-    agent: Agent,
-    onEditProfile: () -> Unit,
-    onLogout: () -> Unit,
-) {
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(
-            painter = painterResource(id = R.drawable.profile),
-            contentDescription = "Profile Picture",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(60.dp)
-                .clip(CircleShape),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
-        )
-
-        Text(
-            text = agent.firstName + " " + agent.lastName,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 16.dp)
-        )
-
-    }
-    Spacer(modifier = Modifier.height(16.dp))
-    Text(text = "Edit Profile", style = MaterialTheme.typography.bodyMedium.copy(
-        fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline
-    ), modifier = Modifier
-        .clickable { onEditProfile() }
-        .padding(16.dp))
-    HorizontalDivider()
-    Spacer(modifier = Modifier.height(8.dp))
-    ProfileItem(Icons.AutoMirrored.Outlined.Logout, "Logout", onClick = onLogout)
-
-}
 
 @Composable
 fun ProfileItem(icon: ImageVector, title: String, onClick: () -> Unit) {
@@ -159,6 +118,5 @@ fun ProfileScreenPreview() {
     ProfileScreenContent(
         agent = agent,
         onEditProfile = {},
-        onLogout = {},
     )
 }

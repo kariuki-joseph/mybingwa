@@ -52,7 +52,6 @@ fun DrawerScaffoldScreen(
         DrawerItem.QuickDial,
         DrawerItem.SiteLink,
         DrawerItem.Settings,
-        DrawerItem.Profile,
         DrawerItem.Subscription
     )
 
