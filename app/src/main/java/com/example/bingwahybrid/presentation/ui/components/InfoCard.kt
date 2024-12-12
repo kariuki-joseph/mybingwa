@@ -45,7 +45,6 @@ import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
-
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
@@ -138,11 +137,19 @@ fun InfoCard(
                 text = transaction.mpesaMessage, style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(16.dp))
-
-            ActionButtons(transactionStatus = transaction.status,
-                onDelete = { onDelete(transaction) },
-                onReschedule = { onReschedule(transaction) },
-                onRetry = { onRetry(transaction) })
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp),
+                horizontalArrangement = Arrangement.End
+            ) {
+                ActionButtons(
+                    transactionStatus = transaction.status,
+                    onDelete = { onDelete(transaction) },
+                    onReschedule = { onReschedule(transaction) },
+                    onRetry = { onRetry(transaction) }
+                )
+            }
         }
     }
 }
@@ -155,7 +162,7 @@ fun ActionButtons(
     onRetry: () -> Unit = {},
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         IconButton(onClick = onDelete) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
@@ -197,6 +204,3 @@ private fun InfoCardPreview() {
 
     InfoCard(transaction = transaction, onRetry = {}, onReschedule = {}, onDelete = {})
 }
-
-
-
