@@ -81,7 +81,7 @@ class QuickDialViewModel @Inject constructor(
 
             viewModelScope.launch(Dispatchers.IO) {
                 val ussd = formatUssdUseCase(selectedOffer.ussdCode, customerPhone)
-                val customer = getOrCreateCustomerUseCase(customerPhone, "QuickD")
+                val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
                 val transaction = Transaction(
                     id = UUID.randomUUID(),
                     amount = selectedOffer.price,
