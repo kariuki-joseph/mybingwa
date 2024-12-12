@@ -1,27 +1,29 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,17 +36,20 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
-import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.QuickDialViewModel
 import java.util.UUID
 
@@ -73,7 +78,8 @@ fun QuickDialScreen(
 
     LaunchedEffect(ussdDialSuccess) {
         if (ussdDialSuccess) {
-            SnackbarManager.showMessage(scope, "Dail Success")
+            SnackbarManager.showMessage(scope, "Dial Success")
+            viewModel.onCustomerPhoneChanged("")
         }
     }
 
@@ -89,23 +95,25 @@ fun QuickDialScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .fillMaxSize()
+                .imePadding()
         ) {
             QuickDialScreenContent(
                 offers = offers,
                 customerPhone = customerPhone,
                 onCustomerPhoneChanged = { phone -> viewModel.onCustomerPhoneChanged(phone) },
-                onOfferChanged = { offer -> viewModel.onSelectOffer(offer) },
-                onDial = {
-                    viewModel.dial()
+                onOfferChanged = { offer ->
+                    val newOffer = if (offer == selectedOffer) null else offer
+                    viewModel.onSelectOffer(newOffer)
                 },
+                onDial = { viewModel.dial() },
                 selectedOffer = selectedOffer,
                 isDialing = isDialing
             )
         }
     }
 }
-
 
 @Composable
 fun QuickDialScreenContent(
@@ -118,70 +126,103 @@ fun QuickDialScreenContent(
     onDial: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
+            LazyVerticalGrid(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                columns = GridCells.Fixed(3),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(offers) { offer ->
+                    SelectionChip(
+                        offer = offer,
+                        isSelected = offer == selectedOffer,
+                        onClick = { onOfferChanged(offer) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = customerPhone,
             onValueChange = { onCustomerPhoneChanged(it) },
-            label = { Text("Enter Customer Phone") },
+            label = { Text("Customer Phone") },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            trailingIcon = {
+                if (isDialing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    IconButton(
+                        onClick = { onDial() },
+                        modifier = Modifier
+                            .padding(8.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Phone,
+                            contentDescription = "Dial",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
         )
-        Spacer(modifier = Modifier.height(8.dp))
-
-        LazyColumn(
-            modifier = Modifier
-                .weight(1f) // Ensure it occupies remaining space
-                .padding(horizontal = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(offers) { offer ->
-                OfferListItem(
-                    offer = offer,
-                    isSelected = offer == selectedOffer,
-                    onClick = { onOfferChanged(offer) }
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        CustomButton(modifier = Modifier.fillMaxWidth(), onClick = { onDial() }) {
-            if (isDialing) {
-                CircularProgressIndicator(
-                    modifier = Modifier.wrapContentHeight()
-                )
-            } else {
-                Text("Dial")
-            }
-        }
     }
 }
 
 @Composable
-fun OfferListItem(
+fun SelectionChip(
     offer: Offer,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
 ) {
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val lighterPrimaryColor = primaryColor.copy(alpha = 0.2f)
-    val backgroundColor = if (isSelected) lighterPrimaryColor else MaterialTheme.colorScheme.surfaceVariant
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        elevation = CardDefaults.cardElevation(4.dp)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(offer.name, style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Ksh ${offer.price}", style = MaterialTheme.typography.bodyLarge)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("Code: ${offer.ussdCode}", style = MaterialTheme.typography.bodySmall)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text("Type: ${offer.type.name}", style = MaterialTheme.typography.bodySmall)
-        }
-    }
+    FilterChip(
+        onClick = onClick,
+        label = {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        style = SpanStyle(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        )
+                    ) {
+                        append("Ksh ${offer.price}")
+                    }
+                    withStyle(
+                        style = SpanStyle(
+                            fontSize = 10.sp
+                        )
+                    ) {
+                        append(" -> ${offer.name}")
+                    }
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        selected = isSelected,
+        leadingIcon = if (isSelected) {
+            {
+                Icon(
+                    imageVector = Icons.Filled.Done,
+                    contentDescription = "Done icon",
+                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                )
+            }
+        } else {
+            null
+        },
+    )
 }
 
 @Preview(showBackground = true)
