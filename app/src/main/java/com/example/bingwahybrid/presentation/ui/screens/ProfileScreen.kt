@@ -62,24 +62,9 @@ fun ProfileScreen(
     navController: NavHostController? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
-    val scope = rememberCoroutineScope()
-
     val agent by viewModel.agent.collectAsState()
     var showLogoutDialog by remember { mutableStateOf(false) }
-    val isLoggingOut by viewModel.isLoggingOut.collectAsState()
-    val logoutSuccess by viewModel.logoutSuccess.collectAsState()
 
-        LaunchedEffect(logoutSuccess) {
-            if (logoutSuccess) {
-                showLogoutDialog = false
-                SnackbarManager.showMessage(scope, "Logout Success")
-                withContext(Dispatchers.Main){
-                    navController?.navigate(Route.Login.name){
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
-            }
-        }
 
     Scaffold(topBar = {
         TopAppBar(title = { Text("Profile") }, navigationIcon = {
@@ -97,19 +82,11 @@ fun ProfileScreen(
                 ProfileScreenContent(
                     agent = agent,
                     onEditProfile = { navController?.navigate(Route.EditProfile.name) },
-                    onViewSubscriptions = { navController?.navigate(Route.MySubscription.name) },
                     onLogout = {
                         showLogoutDialog = true
                     },
                 )
             }
-
-            LogoutConfirmationDialog(
-                showDialog = showLogoutDialog,
-                isLoggingOut = isLoggingOut,
-                onConfirm = { viewModel.logout() },
-                onDismiss = { showLogoutDialog = false }
-            )
         }
     }
 }
@@ -118,7 +95,6 @@ fun ProfileScreen(
 fun ProfileScreenContent(
     agent: Agent,
     onEditProfile: () -> Unit,
-    onViewSubscriptions: () -> Unit,
     onLogout: () -> Unit,
 ) {
 
@@ -150,9 +126,6 @@ fun ProfileScreenContent(
         .padding(16.dp))
     HorizontalDivider()
     Spacer(modifier = Modifier.height(8.dp))
-    ProfileItem(Icons.Outlined.Subscriptions,
-        "Subscription",
-        onClick = { onViewSubscriptions() })
     ProfileItem(Icons.AutoMirrored.Outlined.Logout, "Logout", onClick = onLogout)
 
 }
@@ -169,41 +142,13 @@ fun ProfileItem(icon: ImageVector, title: String, onClick: () -> Unit) {
 }
 
 
-@Composable
-fun LogoutConfirmationDialog(
-    showDialog: Boolean,
-    isLoggingOut: Boolean = false,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    if (showDialog) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                Text(text = "Confirm Logout")
-            },
-            text = {
-                Text(text = "Are you sure you want to log out?")
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirm) {
-                    Text(text = if (isLoggingOut) "Logging out.." else "Log out")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(text = "Cancel")
-                }
-            }
-        )
-    }
-}
+
 
 
 @Preview(showBackground = true)
 @Composable
 fun ProfileScreenPreview() {
-    val agent: Agent = Agent(
+    val agent = Agent(
         id = UUID.randomUUID(),
         firstName = "John",
         lastName = "Doe",
@@ -214,7 +159,6 @@ fun ProfileScreenPreview() {
     ProfileScreenContent(
         agent = agent,
         onEditProfile = {},
-        onViewSubscriptions = {},
         onLogout = {},
     )
 }

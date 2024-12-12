@@ -3,37 +3,47 @@ package com.example.bingwahybrid.presentation.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.presentation.ui.components.CustomTopAppBar
 import com.example.bingwahybrid.presentation.navigation.DrawerItem
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.ui.components.CustomTopAppBar
 import kotlinx.coroutines.launch
 
 @Composable
 fun DrawerScaffoldScreen(
     navController: NavHostController,
     topBarTitle: String,
+    onLogout: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    var showLogoutDialog by remember { mutableStateOf(false) }
+
     val items = listOf(
         DrawerItem.Home,
         DrawerItem.Offers,
@@ -42,14 +52,22 @@ fun DrawerScaffoldScreen(
         DrawerItem.SiteLink,
         DrawerItem.Settings,
         DrawerItem.Profile,
+        DrawerItem.Subscription
     )
 
     ModalNavigationDrawer(drawerState = drawerState, drawerContent = {
-        AppDrawer(items = items, navController = navController, closeDrawer = {
-            scope.launch {
-                drawerState.close()
-            }
-        })
+        AppDrawer(
+            items = items,
+            navController = navController,
+            closeDrawer = {
+                scope.launch {
+                    drawerState.close()
+                }
+            },
+            onLogout = {
+                showLogoutDialog = true
+            },
+        )
     }, content = {
         Scaffold(
             topBar = {
@@ -66,14 +84,23 @@ fun DrawerScaffoldScreen(
             ) { content() }
         }
     })
+
+    LogoutConfirmationDialog(
+        showDialog = showLogoutDialog,
+        isLoggingOut = false,
+        onConfirm = onLogout,
+        onDismiss = { showLogoutDialog = false }
+    )
 }
 
 
 @Composable
+
 fun AppDrawer(
     items: List<DrawerItem>,
     navController: NavHostController,
     closeDrawer: () -> Unit,
+    onLogout: () -> Unit,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     ModalDrawerSheet(
@@ -84,6 +111,39 @@ fun AppDrawer(
                 handleDrawerItemClick(item, navController, closeDrawer)
             })
         }
+
+        Spacer(modifier = Modifier.weight(1f))
+        NavigationDrawerItem(DrawerItem.Logout.title, DrawerItem.Logout.icon, onClick = onLogout)
+    }
+}
+
+@Composable
+fun LogoutConfirmationDialog(
+    showDialog: Boolean,
+    isLoggingOut: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    if (showDialog) {
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = {
+                Text(text = "Confirm Logout")
+            },
+            text = {
+                Text(text = "Are you sure you want to log out?")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirm) {
+                    Text(text = if (isLoggingOut) "Logging out.." else "Log out")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismiss) {
+                    Text(text = "Cancel")
+                }
+            }
+        )
     }
 }
 
@@ -140,6 +200,13 @@ fun handleDrawerItemClick(
             navController.navigate(Route.SiteLink.name)
         }
 
+        is DrawerItem.Subscription -> {
+            navController.navigate(Route.MySubscription.name)
+        }
+
+        is DrawerItem.Logout -> {
+
+        }
     }
     // Close the drawer after navigation
     closeDrawer()

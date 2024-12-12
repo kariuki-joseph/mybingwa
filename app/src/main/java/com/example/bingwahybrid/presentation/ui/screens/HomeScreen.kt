@@ -18,21 +18,27 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.FilterChips
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(
@@ -41,11 +47,11 @@ fun HomeScreen(
         .padding(vertical = 8.dp, horizontal = 16.dp),
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
+    val scope = rememberCoroutineScope()
     val transactions by viewModel.filteredTransactions.collectAsState()
     val agentFirstName by viewModel.agentFirstName.collectAsState()
     val greetings by viewModel.greetings.collectAsState()
     val selectedChip by viewModel.selectedChip.collectAsState()
-    val totalCount by viewModel.totalCount.collectAsState()
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
     val unmatchedCount by viewModel.unmatchedCount.collectAsState()
@@ -53,10 +59,24 @@ fun HomeScreen(
     val isAppActive by viewModel.isAppActive.collectAsState()
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
+    val logoutSuccess by viewModel.logoutSuccess.collectAsState()
+
+    LaunchedEffect(logoutSuccess) {
+        if (logoutSuccess) {
+            SnackbarManager.showMessage(scope, "Logout Success")
+            withContext(Dispatchers.Main){
+                navController.navigate(Route.Login.name){
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
+    }
+
 
     DrawerScaffoldScreen(
         navController = navController,
         topBarTitle = "$greetings, $agentFirstName",
+        onLogout = { viewModel.logoutUser() }
     ) {
         Scaffold(
             floatingActionButton = {

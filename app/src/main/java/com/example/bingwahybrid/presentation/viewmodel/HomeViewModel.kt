@@ -79,6 +79,11 @@ class HomeViewModel @Inject constructor(
         list.count { it.status == TransactionStatus.SCHEDULED }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
+
+    // logout
+    private val _logoutSuccess = MutableStateFlow(false)
+    val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
+
     init {
         loadTransactions()
         loadAgent()
@@ -156,6 +161,17 @@ class HomeViewModel @Inject constructor(
                 formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
             dialUssdUseCase(ussdCode, transaction.id.toString())
+        }
+    }
+
+    fun logoutUser() {
+        viewModelScope.launch {
+            try {
+                authRepository.logoutUser()
+                _logoutSuccess.value = true
+            } catch (e: Exception) {
+                _logoutSuccess.value = false
+            }
         }
     }
 }
