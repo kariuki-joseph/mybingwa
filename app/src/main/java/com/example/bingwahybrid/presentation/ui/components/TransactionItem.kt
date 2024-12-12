@@ -58,7 +58,7 @@ fun TransactionItem(
                     }
                 },
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(48.dp)
                     .padding(end = 4.dp)
             ) {
                 Icon(
