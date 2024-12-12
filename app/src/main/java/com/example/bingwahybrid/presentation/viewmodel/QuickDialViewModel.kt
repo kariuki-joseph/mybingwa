@@ -86,7 +86,7 @@ class QuickDialViewModel @Inject constructor(
                     id = UUID.randomUUID(),
                     amount = selectedOffer.price,
                     customer = customer,
-                    mpesaMessage = "QUICK DIAL",
+                    mpesaMessage = "Unavailable: Reason - QuickDial",
                     offer = selectedOffer,
                 )
                 createTransactionUseCase(transaction)
