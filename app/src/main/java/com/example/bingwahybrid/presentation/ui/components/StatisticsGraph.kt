@@ -1,14 +1,11 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import android.widget.Toast
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
@@ -39,7 +36,7 @@ fun StatisticsGraph(
     val maxCommission = agentCommissions.maxOf { it.amount }
 
     fun roundUpToNearest(value: Float, multiple: Float): Float {
-        return (ceil(value / multiple) * multiple).toFloat()
+        return (ceil(value / multiple) * multiple)
     }
 
     fun getBestMultiple(value: Float): Float {
@@ -55,7 +52,8 @@ fun StatisticsGraph(
         }
         val hour = calendar.get(Calendar.HOUR_OF_DAY).toFloat()
         val minute = calendar.get(Calendar.MINUTE).toFloat()
-        val x = hour + (minute / 60) // Calculate continuous time as a float (e.g., 14.5 for 2:30 PM)
+        val x =
+            hour + (minute / 60) // Calculate continuous time as a float (e.g., 14.5 for 2:30 PM)
 
         val y = if (maxCommission != minCommission) {
             (commission.amount - minCommission).toFloat() / (maxCommission - minCommission) * 100f

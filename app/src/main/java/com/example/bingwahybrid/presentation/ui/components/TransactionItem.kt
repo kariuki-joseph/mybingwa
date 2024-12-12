@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
@@ -42,7 +44,8 @@ fun TransactionItem(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = modifier
             .fillMaxWidth()
-            .padding(4.dp)
+            .padding(horizontal = 4.dp)
+            .wrapContentHeight()
     ) {
         Column {
             val icon = getIconForTransactionStatus(transaction.status)
@@ -55,7 +58,7 @@ fun TransactionItem(
                     }
                 },
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(24.dp)
                     .padding(end = 4.dp)
             ) {
                 Icon(
@@ -78,7 +81,8 @@ fun TransactionItem(
                 Text(
                     text = transaction.customer.name,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 10.sp
                     )
                 )
                 Text(
@@ -88,15 +92,19 @@ fun TransactionItem(
                     ),
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(.5.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = transaction.offer?.name ?: "Unavailable", style = MaterialTheme.typography.titleSmall
+                    text = transaction.offer?.name ?: "Unavailable", style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 10.sp
+                    )
                 )
                 Text(
-                    text = "Ksh. ${transaction.amount}", style = MaterialTheme.typography.titleSmall
+                    text = "Ksh. ${transaction.amount}", style = MaterialTheme.typography.titleSmall.copy(
+                        fontSize = 10.sp
+                    )
                 )
             }
         }

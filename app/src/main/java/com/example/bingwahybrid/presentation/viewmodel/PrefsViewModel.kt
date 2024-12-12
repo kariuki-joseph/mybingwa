@@ -52,7 +52,7 @@ class PrefsViewModel @Inject constructor(
             val isLoggedIn = prefsRepository.getAgentId() != null
 
             if(isOnBoarded && isLoggedIn){
-                _initialRoute.value = Route.PinLogin
+                _initialRoute.value = Route.Home
             }
             if (isOnBoarded && !isLoggedIn) {
                 delay(1500)
