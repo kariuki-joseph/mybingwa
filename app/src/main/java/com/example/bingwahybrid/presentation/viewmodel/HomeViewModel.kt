@@ -7,8 +7,10 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -31,11 +33,13 @@ private const val TAG = "HomeViewModel"
 class HomeViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val authRepository: AuthRepository,
-    private val observeWebsocketMessages: ObserveWebsocketMessages,
-    private val prefsRepository: PrefsRepository
+    private val prefsRepository: PrefsRepository,
+    private val dialUssdUseCase: DialUssdUseCase,
+    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+    private val formatUssdUseCase: FormatUssdUseCase,
 ) : ViewModel() {
 
-    val isAppActive: StateFlow<Boolean>  = prefsRepository.isAppActive
+    val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -74,6 +78,11 @@ class HomeViewModel @Inject constructor(
     val scheduledCount: StateFlow<Int> = transactions.map { list ->
         list.count { it.status == TransactionStatus.SCHEDULED }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
+
+    // logout
+    private val _logoutSuccess = MutableStateFlow(false)
+    val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
 
     init {
         loadTransactions()
@@ -141,6 +150,28 @@ class HomeViewModel @Inject constructor(
             is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
             is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
             is FilterChipState.Scheduled -> transactions.filter { it.status == TransactionStatus.SCHEDULED }
+        }
+    }
+
+    fun retryTransaction(transaction: Transaction) {
+        viewModelScope.launch(Dispatchers.IO) {
+            if(transaction.offer == null) return@launch
+
+            val ussdCode =
+                formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+            dialUssdUseCase(ussdCode, transaction.id.toString())
+        }
+    }
+
+    fun logoutUser() {
+        viewModelScope.launch {
+            try {
+                authRepository.logoutUser()
+                _logoutSuccess.value = true
+            } catch (e: Exception) {
+                _logoutSuccess.value = false
+            }
         }
     }
 }

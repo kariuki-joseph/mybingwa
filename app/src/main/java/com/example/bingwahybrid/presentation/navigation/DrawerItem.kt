@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.DialerSip
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Link
@@ -9,6 +10,7 @@ import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class DrawerItem(val title: String, val icon: ImageVector) {
@@ -19,4 +21,6 @@ sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Profile : DrawerItem("Profile", Icons.Outlined.Person)
     data object QuickDial: DrawerItem("Quick Dial", Icons.Outlined.Phone)
     data object SiteLink: DrawerItem("Site Link", Icons.Outlined.Link)
+    data object Subscription: DrawerItem("Subscriptions", Icons.Outlined.Subscriptions)
+    data object Logout: DrawerItem("Logout", Icons.AutoMirrored.Outlined.Logout)
 }

@@ -21,8 +21,7 @@ class ProfileViewModel @Inject constructor(
     private val _isLoggingOut = MutableStateFlow(false)
     val isLoggingOut: StateFlow<Boolean> = _isLoggingOut
 
-    private val _logoutSuccess = MutableStateFlow(false)
-    val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
+
 
 
     init {
@@ -36,16 +35,6 @@ class ProfileViewModel @Inject constructor(
     }
 
     fun logout() {
-        viewModelScope.launch {
-            try {
-                _isLoggingOut.value = true
-                authRepository.logoutUser()
-                _isLoggingOut.value = false
-                _logoutSuccess.value = true
-            } catch (e: Exception) {
-                _isLoggingOut.value = false
-                _logoutSuccess.value = false
-            }
-        }
+
     }
 }

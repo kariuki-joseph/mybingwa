@@ -1,14 +1,11 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import android.widget.Toast
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
@@ -39,7 +36,7 @@ fun StatisticsGraph(
     val maxCommission = agentCommissions.maxOf { it.amount }
 
     fun roundUpToNearest(value: Float, multiple: Float): Float {
-        return (ceil(value / multiple) * multiple).toFloat()
+        return (ceil(value / multiple) * multiple)
     }
 
     fun getBestMultiple(value: Float): Float {
@@ -55,7 +52,8 @@ fun StatisticsGraph(
         }
         val hour = calendar.get(Calendar.HOUR_OF_DAY).toFloat()
         val minute = calendar.get(Calendar.MINUTE).toFloat()
-        val x = hour + (minute / 60) // Calculate continuous time as a float (e.g., 14.5 for 2:30 PM)
+        val x =
+            hour + (minute / 60) // Calculate continuous time as a float (e.g., 14.5 for 2:30 PM)
 
         val y = if (maxCommission != minCommission) {
             (commission.amount - minCommission).toFloat() / (maxCommission - minCommission) * 100f
@@ -67,32 +65,50 @@ fun StatisticsGraph(
 
     val bestMultiple = getBestMultiple(maxCommission.toFloat())
     val maxY = roundUpToNearest(maxCommission.toFloat(), bestMultiple)
-    val ySteps = (maxY / bestMultiple).toInt()
+    val ySteps = ((maxY - minCommission) / 1000).toInt() + 1 // Ensure enough steps for max range
 
+    val xAxisLabels = sortedCommissions.map { commission ->
+        val calendar = Calendar.getInstance(TimeZone.getTimeZone("Africa/Nairobi")).apply {
+            timeInMillis = commission.time
+        }
+        val dayOfWeek = when (calendar.get(Calendar.DAY_OF_WEEK)) {
+            Calendar.SUNDAY -> "Sun"
+            Calendar.MONDAY -> "Mon"
+            Calendar.TUESDAY -> "Tue"
+            Calendar.WEDNESDAY -> "Wed"
+            Calendar.THURSDAY -> "Thu"
+            Calendar.FRIDAY -> "Fri"
+            Calendar.SATURDAY -> "Sat"
+            else -> ""
+        }
+        val date = calendar.get(Calendar.DAY_OF_MONTH)
+        "$dayOfWeek-$date"
+    }
+
+    // X-Axis Data
     val xAxisData = AxisData.Builder()
         .axisStepSize(15.dp)
-        .steps(24)
+        .steps(sortedCommissions.size) // Steps based on the number of unique labels
         .axisLineColor(MaterialTheme.colorScheme.primaryContainer)
         .labelData { i ->
-            if (i % 2 == 0) {
-                "$i.00"
-            } else ""
+            xAxisLabels.getOrNull(i) ?: ""
         }
         .axisLabelFontSize(TextUnit(11F, TextUnitType.Sp))
         .labelAndAxisLinePadding(5.dp)
         .build()
 
+    // Y-Axis Data
     val yAxisData = AxisData.Builder()
         .steps(ySteps)
         .axisLabelFontSize(TextUnit(11F, TextUnitType.Sp))
         .axisLineColor(MaterialTheme.colorScheme.primaryContainer)
         .labelAndAxisLinePadding(25.dp)
         .labelData { i ->
-            val scale = maxY / ySteps
-            (i * scale).toInt().toString()
+            (i * 1000).toString() // Y-axis steps in 1000 increments
         }
         .build()
 
+    // Line Chart Data
     val lineChartData = LineChartData(
         linePlotData = LinePlotData(
             lines = listOf(
@@ -125,16 +141,15 @@ fun StatisticsGraph(
     )
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = false)
 @Composable
 private fun StatisticsGraphPreview() {
     val agentCommissions = listOf(
         AgentCommission(id = 14, amount = 54, time = 1731512400000),
         AgentCommission(id = 23, amount = 94, time = 1731493200000),
-        AgentCommission(id = 11, amount = 170, time = 1731502800000),
+        AgentCommission(id = 11, amount = 1200, time = 1731502800000),
         AgentCommission(id = 57, amount = 53, time = 1731498000000),
-        AgentCommission(id = 82, amount = 77, time = 1731507600000),
-        AgentCommission(id = 82, amount = 77, time = System.currentTimeMillis()),
+        AgentCommission(id = 82, amount = 77, time = 1731507600000)
     )
 
     StatisticsGraph(

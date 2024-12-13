@@ -1,7 +1,11 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.enums.SimCard
+import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,13 +19,14 @@ import javax.inject.Inject
 @HiltViewModel
 class PrefsViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
+    private val authRepository: AuthRepository,
 ) : ViewModel() {
 
-    private val _ussdSimSlot = MutableStateFlow(1)
-    val ussdSimSlot: StateFlow<Int> = _ussdSimSlot
+    private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
+    val ussdSimCard: StateFlow<SimCard> = _ussdSimCard
 
-    private val _paymentSimSlots = MutableStateFlow<List<Int>>(emptyList())
-    val paymentSimSlots: StateFlow<List<Int>> = _paymentSimSlots
+    private val _paymentSimCards = MutableStateFlow<List<SimCard>>(emptyList())
+    val paymentSimCards: StateFlow<List<SimCard>> = _paymentSimCards
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
@@ -29,21 +34,34 @@ class PrefsViewModel @Inject constructor(
     private val _initialRoute = MutableStateFlow<Route>(Route.SplashScreen)
     val initialRoute: StateFlow<Route> = _initialRoute
 
+    val agent: StateFlow<Agent?> = authRepository.agent
+
     init {
+        getAgent()
         viewModelScope.launch {
-            _ussdSimSlot.value = prefsRepository.getUssdSimSlot()
-            _paymentSimSlots.value = prefsRepository.getPaymentsSimSlots()
+            _ussdSimCard.value = prefsRepository.getUssdSimCard()
+            _paymentSimCards.value = prefsRepository.getPaymentsSimCards()
         }
     }
 
-    fun setUssdSimSlot(simSlot: Int) {
-        _ussdSimSlot.value = simSlot
+    private fun getAgent() {
+        viewModelScope.launch(Dispatchers.IO) {
+            authRepository.fetchAgent()
+        }
     }
 
-    fun addPaymentsSimSlot(simSlot: Int) {
-        val currentSlots = _paymentSimSlots.value.toMutableList()
-        currentSlots.add(simSlot)
-        _paymentSimSlots.value = currentSlots
+    fun setUssdSimCard(simCard: SimCard) {
+        _ussdSimCard.value = simCard
+    }
+
+    fun onPaymentSimChanged(simCard: SimCard) {
+        val currentSimCards = _paymentSimCards.value.toMutableList()
+        if(currentSimCards.contains(simCard)){
+            currentSimCards.remove(simCard)
+        } else {
+            currentSimCards.add(simCard)
+        }
+        _paymentSimCards.value = currentSimCards
     }
 
     fun getInitialDestination() {
@@ -52,7 +70,7 @@ class PrefsViewModel @Inject constructor(
             val isLoggedIn = prefsRepository.getAgentId() != null
 
             if(isOnBoarded && isLoggedIn){
-                _initialRoute.value = Route.PinLogin
+                _initialRoute.value = Route.Home
             }
             if (isOnBoarded && !isLoggedIn) {
                 delay(1500)
@@ -71,14 +89,17 @@ class PrefsViewModel @Inject constructor(
         }
     }
 
-    fun updateSimSettings() {
+    fun updateSimSettings(){
         viewModelScope.launch(Dispatchers.IO) {
-            prefsRepository.setUssdSimSlot(_ussdSimSlot.value)
-            _paymentSimSlots.value.forEach{slot ->
-                prefsRepository.addPaymentsSimSlot(slot)
-            }
+            prefsRepository.setUssdSimCard(_ussdSimCard.value)
+            prefsRepository.setPaymentSimCards(_paymentSimCards.value)
             _snackbarMessage.value = "Sim settings updated"
         }
+    }
+
+    fun updateSettings() {
+        updateSimSettings()
+        // more settings to be updated here
     }
 
     fun resetSnackbarMessage() {

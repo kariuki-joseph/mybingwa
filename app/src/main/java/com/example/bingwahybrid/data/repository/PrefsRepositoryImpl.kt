@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.enums.PrefKey
+import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
@@ -27,6 +28,7 @@ class PrefsRepositoryImpl @Inject constructor(
     init {
         getAppActiveStatus()
     }
+
     override suspend fun setOnBoardingCompleted() {
         sharedPrefsManager.set<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, true)
     }
@@ -35,28 +37,27 @@ class PrefsRepositoryImpl @Inject constructor(
         return sharedPrefsManager.get<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, false)
     }
 
-    override suspend fun setUssdSimSlot(slot: Int) {
-        sharedPrefsManager.set<Int>(PrefKey.USSD_SIM_SLOT.name, slot)
+    override suspend fun setUssdSimCard(simCard: SimCard) {
+        sharedPrefsManager.set<String>(PrefKey.USSD_SIM_SLOT.name, simCard.name)
     }
 
-    override suspend fun getUssdSimSlot(): Int {
-        return sharedPrefsManager.get<Int>(PrefKey.USSD_SIM_SLOT.name, 1)
+    override suspend fun getUssdSimCard(): SimCard {
+        val simCard =
+            sharedPrefsManager.get<String>(PrefKey.USSD_SIM_SLOT.name, SimCard.SIM_ONE.name)
+        return SimCard.valueOf(simCard)
     }
 
-    override suspend fun addPaymentsSimSlot(slot: Int) {
-        val slots = getPaymentsSimSlots().toMutableList()
-        if (!slots.contains(slot)) {
-            slots.add(slot)
-            sharedPrefsManager.set<String>(PrefKey.PAYMENTS_SIM_SLOTS.name, slots.joinToString(","))
-        }
+    override suspend fun setPaymentSimCards(simCards: List<SimCard>) {
+        sharedPrefsManager.set<String>(PrefKey.PAYMENTS_SIM_CARDS.name, simCards.joinToString(","))
     }
 
-    override suspend fun getPaymentsSimSlots(): List<Int> {
-        val slotsString = sharedPrefsManager.get<String>(PrefKey.PAYMENTS_SIM_SLOTS.name, "")
-        return if (slotsString.isEmpty()) {
+
+    override suspend fun getPaymentsSimCards(): List<SimCard> {
+        val simCards = sharedPrefsManager.get<String>(PrefKey.PAYMENTS_SIM_CARDS.name, "")
+        return if (simCards.isEmpty()) {
             emptyList()
         } else {
-            slotsString.split(",").map { it.toInt() }
+            simCards.split(",").map { SimCard.valueOf(it) }
         }
     }
 

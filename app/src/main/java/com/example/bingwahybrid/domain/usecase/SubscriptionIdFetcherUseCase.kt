@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.usecase
 import android.annotation.SuppressLint
 import android.content.Context
 import android.telephony.SubscriptionManager
+import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import javax.inject.Inject
 
@@ -13,7 +14,11 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
 
     @SuppressLint("MissingPermission")
     suspend fun getUssdSubscriptionId(): Int {
-        val simSlot = prefsRepository.getUssdSimSlot()
+        val simCard = prefsRepository.getUssdSimCard()
+        val simSlot = when(simCard){
+            SimCard.SIM_ONE -> 1
+            SimCard.SIM_TWO -> 2
+        }
         return getSubscriptionIdForSimSlot(simSlot) ?: throw Exception("Invalid SIM Card for Dialing USSD")
     }
 

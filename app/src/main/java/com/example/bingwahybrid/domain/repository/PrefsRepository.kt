@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.repository
 
+import com.example.bingwahybrid.data.enums.SimCard
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
@@ -10,13 +11,13 @@ interface PrefsRepository {
 
     suspend fun isOnBoardingCompleted(): Boolean
 
-    suspend fun setUssdSimSlot(slot: Int)
+    suspend fun setUssdSimCard(simCard: SimCard)
 
-    suspend fun getUssdSimSlot(): Int
+    suspend fun getUssdSimCard(): SimCard
 
-    suspend fun addPaymentsSimSlot(slot: Int)
+    suspend fun setPaymentSimCards(simCards: List<SimCard>)
 
-    suspend fun getPaymentsSimSlots(): List<Int>
+    suspend fun getPaymentsSimCards(): List<SimCard>
 
     suspend fun setAppActive(isActive: Boolean)
 
