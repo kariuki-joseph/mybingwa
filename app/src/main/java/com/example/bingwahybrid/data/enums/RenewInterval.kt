@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.enums
 
-enum class RepeatInterval {
+enum class RenewInterval {
     MINUTE,
     HOUR,
     DAY,
