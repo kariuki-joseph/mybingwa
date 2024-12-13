@@ -42,6 +42,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
+import com.example.bingwahybrid.presentation.viewmodel.RescheduleViewModel
 import com.example.bingwahybrid.presentation.viewmodel.TransactionDetailsViewModel
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -57,24 +58,45 @@ fun TransactionDetailsScreen(
     transactionId: UUID,
 ) {
     val scope = rememberCoroutineScope()
+    val rescheduleViewModel: RescheduleViewModel = hiltViewModel()
+
     val scaffoldState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     )
-
     var showDeleteDialog by remember { mutableStateOf(false) }
     val onDeleteSuccess by viewModel.onDeleteSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
 
+    // reschedule ViewModel
+    val offers by rescheduleViewModel.offers.collectAsState()
+    val rescheduleSuccess by rescheduleViewModel.rescheduleSuccess.collectAsState()
+    val rescheduleSnackbarMessage by rescheduleViewModel.snackbarMessage.collectAsState()
+
+    LaunchedEffect(rescheduleSnackbarMessage) {
+        rescheduleSnackbarMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+            rescheduleViewModel.resetSnackbar()
+        }
+    }
+
+    LaunchedEffect(rescheduleSuccess) {
+        if (rescheduleSuccess) {
+            scaffoldState.bottomSheetState.hide()
+        }
+    }
+
     LaunchedEffect(transactionId) {
         viewModel.getTransaction(transactionId)
     }
+
     LaunchedEffect(onDeleteSuccess) {
         if (onDeleteSuccess) {
             navController.popBackStack()
         }
     }
+
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             SnackbarManager.showMessage(scope, it)
@@ -90,7 +112,7 @@ fun TransactionDetailsScreen(
         })
     }) { paddingValues ->
         Column(
-            modifier = Modifier
+            modifier = modifier
                 .padding(paddingValues)
                 .padding(16.dp)
         ) {
@@ -113,18 +135,18 @@ fun TransactionDetailsScreen(
         }
     }
 
-    RescheduleBottomSheet(
-        onDismiss = {
-            scope.launch {
-                if (!scaffoldState.bottomSheetState.isVisible) {
-                    scaffoldState.bottomSheetState.expand()
-                } else {
-                    scaffoldState.bottomSheetState.hide()
-                }
+    transaction?.let { failedTransaction ->
+        RescheduleBottomSheet(
+            scaffoldState = scaffoldState,
+            onReschedule = { offer, time ->
+                rescheduleViewModel.rescheduleOffer(failedTransaction, offer, time)
+            },
+            offers = offers,
+            onAutoRenew = { renewCount, interval ->
+                rescheduleViewModel.onAutoRenew(renewCount, interval)
             }
-        },
-        scaffoldState = scaffoldState,
-    )
+        )
+    }
 
     if (showDeleteDialog) {
         AlertDialog(onDismissRequest = { showDeleteDialog = false },
