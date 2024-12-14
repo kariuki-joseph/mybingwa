@@ -28,11 +28,12 @@ class SiteLinkRepositoryImpl(
     private val _siteLink = MutableStateFlow<SiteLink?>(null)
     override val siteLink: StateFlow<SiteLink?> = _siteLink.asStateFlow()
 
-    override suspend fun getSiteLink() {
+    override suspend fun getSiteLink(): SiteLink? {
         val siteLink = siteLinkDao.getSiteLink()
         siteLink?.let {
             _siteLink.value = it.toDomain()
         }
+        return siteLink?.toDomain()
     }
 
     override suspend fun requestSiteLink(
@@ -83,6 +84,15 @@ class SiteLinkRepositoryImpl(
             siteLinkDao.update(siteLink.toEntity())
         } catch (e: Exception) {
             Log.d(TAG, e.message ?: "Unknown error updating siteLink")
+            throw e
+        }
+    }
+
+    override suspend fun deleteSiteLink(siteLink: SiteLink) {
+        try{
+            siteLinkDao.deleteSiteLink(siteLink.toEntity())
+        } catch(e: Exception){
+            Log.d(TAG, e.message ?: "Unknown error deleting siteLink")
             throw e
         }
     }
