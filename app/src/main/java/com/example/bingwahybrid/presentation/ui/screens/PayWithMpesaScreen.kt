@@ -67,7 +67,7 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MakePaymentScreen(
+fun PayWithMpesaScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: MakePaymentViewModel = hiltViewModel(),
@@ -111,7 +111,7 @@ fun MakePaymentScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Make Payment") },
+                title = { Text("Pay with M-Pesa") },
                 navigationIcon = {
                     IconButton(onClick = { navController?.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -324,5 +324,5 @@ fun MakePaymentScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MakePaymentScreenPreview() {
-    MakePaymentScreen(subscriptionId = "a3b2cff3cda", amount = 1)
+    PayWithMpesaScreen(subscriptionId = "a3b2cff3cda", amount = 1)
 }
