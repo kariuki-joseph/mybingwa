@@ -5,7 +5,8 @@ import com.google.gson.annotations.SerializedName
 
 data class SignInResponse(
     val token: String,
-    val agent: ApiAgent
+    val agent: ApiAgent,
+    val siteLink: ApiSiteLink?
 )
 
 data class ApiAgent(
@@ -19,16 +20,12 @@ data class ApiAgent(
     val isActive: Boolean,
     @SerializedName("is_verified")
     val isVerified: Boolean,
-    @SerializedName("sitelink")
-    val siteLink: ApiSiteLink?
 )
 
 data class ApiSiteLink (
-    @SerializedName("_id")
-    val id: String,
+    val siteLinkId: String,
+    val siteLinkUrl: String,
     val siteName: String,
     val accountType: SiteLinkAccountType,
     val accountNumber: String,
-    @SerializedName("sitelinkURL")
-    val siteLinkURL: String,
 )

@@ -7,6 +7,6 @@ fun SignInResponse.toAuthDetails(): AuthDetails {
     return AuthDetails(
         token = this.token,
         agent = this.agent.toDomain(),
-        siteLink = this.agent.siteLink?.toDomain()
+        siteLink = this.siteLink?.toDomain()
     )
 }
