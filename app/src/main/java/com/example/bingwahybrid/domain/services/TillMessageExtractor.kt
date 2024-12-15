@@ -14,10 +14,7 @@ class TillMessageExtractor : MessageExtractor {
     }
 
     private fun extractSenderName(message: String): String {
-        val sender = extractWithRegex(message, "from \\d{12} (.+?)\\. New", 0) ?: "Unknown"
-        val sender1 = extractWithRegex(message, "from \\d{12} (.+?)\\. New", 1) ?: "Unknown"
-        val sender2 = extractWithRegex(message, "from \\d{12} (.+?)\\. New", 2) ?: "Unknown"
-        Log.d("Sender", "${sender}, ${sender1}, $sender2 $message")
+        val sender = extractWithRegex(message, "from \\d{12} (.+?)\\. New", 1) ?: "Unknown"
         return sender
     }
 
