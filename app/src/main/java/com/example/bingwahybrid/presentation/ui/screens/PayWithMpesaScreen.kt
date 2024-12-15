@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,12 +66,10 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MakePaymentScreen(
+fun PayWithMpesaScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
     viewModel: MakePaymentViewModel = hiltViewModel(),
-    subscriptionId: String,
-    amount: Int,
 ) {
     val scope = rememberCoroutineScope()
     val mpesaNumber by viewModel.mpesaNumber.collectAsState()
@@ -87,13 +84,7 @@ fun MakePaymentScreen(
     val mpesaTextFieldErrorMessage by viewModel.mpesaTextFieldErrorMessage.collectAsState()
     val isAwaitingPayment by viewModel.isAwaitingPayment.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
-
-    LaunchedEffect(subscriptionId) {
-        viewModel.setSubscriptionId(subscriptionId)
-    }
-    LaunchedEffect(amount) {
-        viewModel.setAmount(amount)
-    }
+    val subscription by viewModel.subscription.collectAsState()
 
     if (isCopied) {
         LaunchedEffect(Unit) {
@@ -111,7 +102,7 @@ fun MakePaymentScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Make Payment") },
+                title = { Text("Pay with M-Pesa") },
                 navigationIcon = {
                     IconButton(onClick = { navController?.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -169,7 +160,7 @@ fun MakePaymentScreen(
 
             if (payViaStkPush) {
                 OutlinedTextField(
-                    value = amount.toString(),
+                    value = subscription?.price.toString() ?: "0",
                     readOnly = true,
                     onValueChange = { },
                     label = { Text("Amount") },
@@ -194,7 +185,7 @@ fun MakePaymentScreen(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Pay KES $amount")
+                    Text("Pay KES ${subscription?.price ?: 0}")
                 }
             }
             if (!payViaStkPush) {
@@ -226,7 +217,7 @@ fun MakePaymentScreen(
                     Text(text = buildAnnotatedString {
                         append("5. Enter amount ")
                         withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                            append("KES $amount")
+                            append("KES ${subscription?.price ?: 0}")
                         }
                     })
                     Spacer(modifier = Modifier.height(8.dp))
@@ -278,7 +269,7 @@ fun MakePaymentScreen(
                                 }
                                 append(" to confirm payment of ")
                                 withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                    append("KES ${amount}. ")
+                                    append("KES ${subscription?.price ?: 0}. ")
                                 }
                                 append("Enter your M-Pesa PIN to accept")
                             },
@@ -324,5 +315,5 @@ fun MakePaymentScreen(
 @Preview(showBackground = true)
 @Composable
 private fun MakePaymentScreenPreview() {
-    MakePaymentScreen(subscriptionId = "a3b2cff3cda", amount = 1)
+    PayWithMpesaScreen()
 }

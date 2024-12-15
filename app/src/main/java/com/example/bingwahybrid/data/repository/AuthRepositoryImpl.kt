@@ -14,6 +14,7 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AuthDetails
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -24,6 +25,7 @@ class AuthRepositoryImpl(
     private val agentDao: AgentDao,
     private val prefsRepository: PrefsRepository,
     private val apiService: ApiService,
+    private val siteLinkRepository: SiteLinkRepository,
 ) : AuthRepository {
 
     private val _agent = MutableStateFlow<Agent?>(null)
@@ -65,7 +67,7 @@ class AuthRepositoryImpl(
                 throw Exception(
                     response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN"
                 )
-            }   
+            }
             if (response.body() == null) {
                 throw Exception("Null body received")
             }
@@ -115,6 +117,7 @@ class AuthRepositoryImpl(
             val agentId = prefsRepository.getAgentId() ?: return
             val agent = agentDao.getAgent(agentId) ?: return
             agentDao.deleteAgent(agent)
+            siteLinkRepository.getSiteLink()?.let { siteLinkRepository.deleteSiteLink(it) }
             prefsRepository.savePin(null)
             prefsRepository.saveAgentId(null)
             _agent.value = null

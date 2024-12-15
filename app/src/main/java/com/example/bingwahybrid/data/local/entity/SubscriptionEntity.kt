@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.data.local.entity
 
-import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import java.util.UUID
@@ -12,7 +11,7 @@ data class SubscriptionEntity(
     val name: String,
     val price: Int,
     val description: String,
-    @ColumnInfo(defaultValue = "0")
+    val duration: Long,
     val isSubscribed: Boolean = false,
     val expiryTime: Long? = null,
     val updatedAt: Long? = null

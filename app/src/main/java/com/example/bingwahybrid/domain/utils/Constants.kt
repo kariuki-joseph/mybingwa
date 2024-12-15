@@ -26,4 +26,13 @@ object Constants {
     const val SETTING_IS_USER_LOGGED_IN = "is_user_logged_in"
     const val SETTING_IS_ACCOUNT_SUSPENDED = "is_account_suspended"
     const val IS_APP_ACTIVE = "is_app_active"
+
+    // admin
+    const val KEY_ADMIN_PHONE = "admin_phone"
+
+    // airtime (BH = Admin phone)
+    const val AIRTIME_SUBSCRIPTION_USSD_CODE = "*140*AMT*BH#"
+
+    // subscription
+    const val KEY_SUBSCRIPTION_EXPIRY_TIME = "subscription_expiry_time"
 }

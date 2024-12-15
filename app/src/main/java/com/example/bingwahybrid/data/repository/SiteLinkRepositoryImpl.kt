@@ -16,7 +16,6 @@ import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import java.util.UUID
 
 private const val TAG = "SiteLinkRepositoryImpl"
 
@@ -28,11 +27,12 @@ class SiteLinkRepositoryImpl(
     private val _siteLink = MutableStateFlow<SiteLink?>(null)
     override val siteLink: StateFlow<SiteLink?> = _siteLink.asStateFlow()
 
-    override suspend fun getSiteLink() {
+    override suspend fun getSiteLink(): SiteLink? {
         val siteLink = siteLinkDao.getSiteLink()
         siteLink?.let {
             _siteLink.value = it.toDomain()
         }
+        return siteLink?.toDomain()
     }
 
     override suspend fun requestSiteLink(
@@ -57,7 +57,7 @@ class SiteLinkRepositoryImpl(
 
             response.body()?.data?.let { site ->
                 val siteLink = SiteLink(
-                    id = UUID.fromString(site.id),
+                    id = site.siteLinkId,
                     siteName = site.siteName,
                     url = site.siteLinkUrl,
                     accountNumber = accountNumber,
@@ -83,6 +83,16 @@ class SiteLinkRepositoryImpl(
             siteLinkDao.update(siteLink.toEntity())
         } catch (e: Exception) {
             Log.d(TAG, e.message ?: "Unknown error updating siteLink")
+            throw e
+        }
+    }
+
+    override suspend fun deleteSiteLink(siteLink: SiteLink) {
+        try{
+            siteLinkDao.deleteSiteLink(siteLink.toEntity())
+            _siteLink.value = null
+        } catch(e: Exception){
+            Log.d(TAG, e.message ?: "Unknown error deleting siteLink")
             throw e
         }
     }

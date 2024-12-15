@@ -12,9 +12,10 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         time = this.time,
         mpesaMessage = this.mpesaMessage,
         responseMessage = this.responseMessage,
-        status = this.status,
         customer = customer,
         offer = offer,
-        isRescheduled = this.isRescheduled
+        isRescheduled = this.isRescheduled,
+        status = this.status,
+        type = this.type
     )
 }

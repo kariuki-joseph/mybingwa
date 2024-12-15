@@ -1,0 +1,7 @@
+package com.example.bingwahybrid.domain.enums
+
+enum class SmsType {
+    MPESA,
+    TILL,
+    SITE_LINK
+}

@@ -9,6 +9,7 @@ fun SubscriptionEntity.toDomain(): Subscription {
         name = this.name,
         price = this.price,
         description = this.description,
+        duration = this.duration,
         isSubscribed = this.isSubscribed,
         expiryTime = this.expiryTime
     )

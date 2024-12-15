@@ -1,10 +1,11 @@
 package com.example.bingwahybrid.data.remote.api.response
 
-import com.google.gson.annotations.SerializedName
+import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 
 data class SiteLinkResponse(
-    @SerializedName("_id")
-    val id: String,
+    val siteLinkId: String,
     val siteLinkUrl: String,
     val siteName: String,
+    val accountType: SiteLinkAccountType,
+    val accountNumber: String,
 )

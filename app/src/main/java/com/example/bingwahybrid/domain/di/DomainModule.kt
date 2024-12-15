@@ -1,17 +1,24 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
+import com.example.bingwahybrid.data.PaymentRepositoryImpl
+import com.example.bingwahybrid.data.local.dao.PrefsDao
+import com.example.bingwahybrid.data.local.database.AppDatabase
+import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.DefaultMessageValidator
+import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
+import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
@@ -19,6 +26,7 @@ import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
@@ -69,6 +77,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Named
 import javax.inject.Singleton
 
 @Module
@@ -83,9 +92,25 @@ object DomainModule {
 
     @Provides
     @Singleton
+    @Named("mpesaMessageExtractor")
     fun provideMessageExtractor(): MessageExtractor {
         return DefaultMessageExtractor()
     }
+
+    @Provides
+    @Singleton
+    @Named("tillMessageExtractor")
+    fun provideTillMessageExtractor(): MessageExtractor {
+        return TillMessageExtractor()
+    }
+
+    @Provides
+    @Singleton
+    @Named("siteLinkMessageExtractor")
+    fun provideSiteLinkMessageExtractor(): MessageExtractor {
+        return SiteLinkMessageExtractor()
+    }
+
 
     @Provides
     @Singleton
@@ -109,6 +134,12 @@ object DomainModule {
             formatUssdUseCase,
             incrementCustomerBalanceUseCase
         )
+    }
+
+    @Provides
+    @Singleton
+    fun providePaymentRepository(prefsDao: PrefsDao) : PaymentRepository {
+        return PaymentRepositoryImpl(prefsDao)
     }
 
     @Provides
@@ -179,8 +210,12 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideExtractMessageDetailsUseCase(messageExtractor: MessageExtractor): ExtractMessageDetailsUseCase {
-        return ExtractMessageDetailsUseCase(messageExtractor)
+    fun provideExtractMessageDetailsUseCase(
+        @Named("mpesaMessageExtractor") mpesaMessageExtractor: MessageExtractor,
+        @Named("tillMessageExtractor") tillMessagesExtractor: MessageExtractor,
+        @Named("siteLinkMessageExtractor") siteLinkMessageExtractor: MessageExtractor
+    ): ExtractMessageDetailsUseCase {
+        return ExtractMessageDetailsUseCase(mpesaMessageExtractor, tillMessagesExtractor, siteLinkMessageExtractor)
     }
 
     @Provides
@@ -420,5 +455,11 @@ object DomainModule {
     @Singleton
     fun provideObserveMessagesUseCase(socketService: SocketService): ObserveWebsocketMessages {
         return ObserveWebsocketMessages(socketService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAddSubscriptionUseCase(subscriptionRepository: SubscriptionRepository): AddSubscriptionUseCase {
+        return AddSubscriptionUseCase(subscriptionRepository)
     }
 }

@@ -3,18 +3,31 @@ package com.example.bingwahybrid.presentation.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.usecase.UpdateActiveSubscriptionUseCase
+import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
+import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
+import com.example.bingwahybrid.domain.utils.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -29,9 +42,14 @@ class MakePaymentViewModel @Inject constructor(
     private val subscribeToPackageUseCase: SubscribeToPackageUseCase,
     private val getSubscriptionUseCase: GetSubscriptionUseCase,
     private val observeWebsocketMessages: ObserveWebsocketMessages,
-    private val updateActiveSubscriptionUseCase: UpdateActiveSubscriptionUseCase
+    private val paymentRepository: PaymentRepository,
+    private val formatUssdUseCase: FormatUssdUseCase,
+    private val dialUssdUseCase: DialUssdUseCase,
+    private val createTransactionUseCase: CreateTransactionUseCase,
+    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+    private val addSubscriptionUseCase: AddSubscriptionUseCase,
 ) : ViewModel() {
-    private val _amount = MutableStateFlow(0)
     private val agent: StateFlow<Agent?> = authRepository.agent
 
     private val _mpesaNumber = MutableStateFlow("")
@@ -61,10 +79,20 @@ class MakePaymentViewModel @Inject constructor(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
 
-    private var subscriptionId: String = ""
+    private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
+    val subscription: StateFlow<Subscription?> = _subscription
+
+    private val _airtimeNumberError = MutableStateFlow<String?>(null)
+    val airtimeNumberError: StateFlow<String?> = _airtimeNumberError
+
+    private val _subscriptionResponse = MutableStateFlow<String?>(null)
+    val subscriptionResponse: StateFlow<String?> = _subscriptionResponse
+
+    private val _subscriptionSuccess = MutableStateFlow(false)
+    val subscriptionSuccess: StateFlow<Boolean> = _subscriptionSuccess
 
     init {
-        getAgentPhoneNumber()
+        getAgent()
         observePaymentStatus()
     }
 
@@ -83,14 +111,6 @@ class MakePaymentViewModel @Inject constructor(
 
     fun onPayViaStkPushChanged(payViaStkPush: Boolean) {
         _payViaStkPush.value = payViaStkPush
-    }
-
-    fun setAmount(amount: Int) {
-        _amount.value = amount
-    }
-
-    fun setSubscriptionId(subscriptionId: String) {
-        this.subscriptionId = subscriptionId
     }
 
     fun onShowStkStatusDialogChanged(show: Boolean) {
@@ -113,7 +133,7 @@ class MakePaymentViewModel @Inject constructor(
     }
 
 
-    private fun getAgentPhoneNumber() {
+    private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
             authRepository.fetchAgent()
         }
@@ -134,7 +154,7 @@ class MakePaymentViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             _isLoading.value = true
-            val subscription = getSubscriptionUseCase(UUID.fromString(subscriptionId))
+            val subscription = _subscription.value?.id?.let { getSubscriptionUseCase(it) }
                 ?: throw Exception("Please select subscription package first")
             try {
                 subscribeToPackageUseCase(subscription, mpesaNumber.value)
@@ -156,11 +176,10 @@ class MakePaymentViewModel @Inject constructor(
             viewModelScope.launch {
                 _isAwaitingPayment.value = false
                 _showConfirmationDialog.value = false
-
                 if (status.toInt() == 1) {
                     _showStkSuccessDialog.value = true
-                    withContext(Dispatchers.IO){
-                        updateActiveSubscriptionUseCase()
+                    withContext(Dispatchers.IO) {
+                        subscription.value?.let { addSubscriptionUseCase(it) }
                     }
                 } else {
                     _errorMessage.value =
@@ -169,4 +188,120 @@ class MakePaymentViewModel @Inject constructor(
             }
         }
     }
+
+    fun payWithAirtime(airtimeNumber: String) {
+        val subscription = subscription.value
+        val agent = agent.value
+
+        _airtimeNumberError.value = null
+        if (!isValidPhoneNumber(airtimeNumber)) {
+            _airtimeNumberError.value = "Invalid airtime number. Please check then try again"
+            return
+        }
+
+        if (subscription == null) {
+            _errorMessage.value = "Please select a subscription plan first"
+            return
+        }
+        if (agent == null) {
+            _errorMessage.value = "You need to be logged in to renew subscription"
+            return
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isLoading.value = true
+                val adminPhone = paymentRepository.getAdminSubscriptionNumber()
+                val ussdCode =
+                    formatUssdUseCase(Constants.AIRTIME_SUBSCRIPTION_USSD_CODE, adminPhone).replace(
+                        "AMT",
+                        subscription.price.toString()
+                    )
+
+                val customer = getOrCreateCustomerUseCase(agent.phoneNumber, "Me")
+                val subscriptionTransaction = Transaction(
+                    amount = subscription.price,
+                    customer = customer,
+                    type = TransactionType.SUBSCRIPTION_RENEWAL,
+                    offer = null,
+                )
+
+                createTransactionUseCase(subscriptionTransaction)
+                dialUssdUseCase(
+                    ussdCode,
+                    subscriptionTransaction.id.toString()
+                )
+                observeTransactionStatus(subscriptionTransaction.id) { success, message ->
+                    _isLoading.value = false
+                    _subscriptionResponse.value = message
+                    if (success) {
+                        viewModelScope.launch(Dispatchers.IO) {
+                            addSubscriptionUseCase(subscription)
+                        }
+                    }
+                }
+
+            } catch (e: Exception) {
+                Log.e(TAG, e.toString())
+                e.printStackTrace()
+                _errorMessage.value = e.message
+            } finally {
+                _isLoading.value = false
+                _errorMessage.value = null
+            }
+        }
+
+
+    }
+
+    private fun isValidPhoneNumber(phoneNumber: String): Boolean {
+        val pattern = Regex("^0\\d{9}$")
+        return pattern.matches(phoneNumber)
+    }
+
+    fun resetSnackbarMessage() {
+        _errorMessage.value = null
+    }
+
+    fun resetSubscriptionResponseMessage() {
+        _subscriptionResponse.value = null
+    }
+
+    private suspend fun observeTransactionStatus(
+        transactionId: UUID,
+        callback: (Boolean, String) -> Unit,
+    ) {
+        var isProcessed = false
+
+        observeTransactionsUseCase.transactions
+            .filter { transactions ->
+                transactions.any { it.id == transactionId }
+            }
+            .map { transactions ->
+                transactions.first { it.id == transactionId }
+            }
+            .collect { transaction ->
+                if (isProcessed) {
+                    return@collect
+                }
+
+                Log.d(TAG, transaction.toString())
+                when (transaction.status) {
+                    TransactionStatus.SUCCESS -> {
+                        isProcessed = true
+                        _isLoading.value = false
+                        callback(true, "Subscription Successful: ${transaction.responseMessage}")
+                    }
+
+                    TransactionStatus.FAILED -> {
+                        isProcessed = true
+                        _isLoading.value = false
+                        callback(false, "Subscription Failed: ${transaction.responseMessage}")
+                    }
+
+                    else -> {}
+                }
+            }
+    }
+
 }

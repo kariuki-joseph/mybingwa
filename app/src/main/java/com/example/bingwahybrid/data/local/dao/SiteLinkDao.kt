@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
@@ -16,4 +17,7 @@ interface SiteLinkDao {
 
     @Update
     suspend fun update(siteLink: SiteLinkEntity)
+
+    @Delete
+    suspend fun deleteSiteLink(siteLink: SiteLinkEntity)
 }

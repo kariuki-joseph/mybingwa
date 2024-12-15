@@ -82,6 +82,7 @@ fun SiteLinkScreen(
 
     LaunchedEffect(successMessage) {
         successMessage?.let {
+            scaffoldState.bottomSheetState.hide()
             SnackbarManager.showMessage(scope, it)
             delay(2000)
             viewModel.resetSnackbarMessage()
@@ -122,7 +123,7 @@ fun SiteLinkScreen(
                     onClick = {
                         scope.launch {
                             if (!scaffoldState.bottomSheetState.isVisible) {
-                                scaffoldState.bottomSheetState.expand()
+                                scaffoldState.bottomSheetState.show()
                             }
                         }
                     },
@@ -237,7 +238,7 @@ fun openCustomShareSheet(context: Context, link: String) {
 @Composable
 private fun SiteLinkScreenPreview() {
     val siteLink = SiteLink(
-        id = UUID.randomUUID(),
+        id = "2ab3cd4f",
         siteName = "Mwirigi Enterprises",
         url = "https://bingwa.co.ke/sites/f4d3a72b",
         accountType = SiteLinkAccountType.TILL,
@@ -246,7 +247,7 @@ private fun SiteLinkScreenPreview() {
     SiteLinkScreenContent(
         siteLink = siteLink,
         offers = emptyList(),
-        onToggleSync = { offer, isSiteLinked ->
+        onToggleSync = { _, _ ->
 
         }
     )

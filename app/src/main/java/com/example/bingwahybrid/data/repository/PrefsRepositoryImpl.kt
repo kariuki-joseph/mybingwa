@@ -63,7 +63,7 @@ class PrefsRepositoryImpl @Inject constructor(
 
     override suspend fun setAppActive(isActive: Boolean) {
         val activeStatus = PrefEntity(Constants.IS_APP_ACTIVE, isActive.toString())
-        prefsDao.insert(activeStatus)
+        prefsDao.set(activeStatus)
         _isAppActive.value = isActive
     }
 
@@ -88,7 +88,6 @@ class PrefsRepositoryImpl @Inject constructor(
     override suspend fun getPin(): String {
         return sharedPrefsManager.get(Constants.KEY_LOGIN_PIN, "")
     }
-
 
     override suspend fun isAccountSuspended(): Boolean {
         val pref = prefsDao.getSetting(Constants.SETTING_IS_ACCOUNT_SUSPENDED)
@@ -125,7 +124,7 @@ class PrefsRepositoryImpl @Inject constructor(
         val currentRetries = this.getUssdRetriesForTransaction(transactionId)
         val key = "${Constants.KEY_MAX_USSD_RETRIES}:$transactionId"
         val pref = PrefEntity(key, "${currentRetries + 1}")
-        prefsDao.insert(pref)
+        prefsDao.set(pref)
     }
 
     private fun getAppActiveStatus() {

@@ -1,10 +1,11 @@
 package com.example.bingwahybrid.domain.model
 
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import java.util.UUID
 
 data class Transaction(
-    val id: UUID,
+    val id: UUID = UUID.randomUUID(),
     val amount: Int,
     val time: Long = System.currentTimeMillis(),
     val mpesaMessage: String = "",
@@ -12,5 +13,6 @@ data class Transaction(
     val status: TransactionStatus = TransactionStatus.SCHEDULED,
     val customer: Customer,
     val offer: Offer?,
-    val isRescheduled: Boolean = false
+    val isRescheduled: Boolean = false,
+    val type: TransactionType = TransactionType.TILL
 )

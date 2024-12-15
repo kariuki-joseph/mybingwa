@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
-import com.example.bingwahybrid.domain.model.Subscription
 import java.util.UUID
 
 @Dao
@@ -20,7 +19,7 @@ interface SubscriptionDao {
     suspend fun getSubscriptionById(id: UUID): SubscriptionEntity?
 
     @Query("SELECT * FROM subscriptions WHERE isSubscribed = 1")
-    suspend fun getActiveSubscription(): SubscriptionEntity?
+    suspend fun getActiveSubscriptions(): List<SubscriptionEntity>
 
     @Update
     suspend fun update(subscription: SubscriptionEntity)

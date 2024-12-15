@@ -6,12 +6,14 @@ import com.example.bingwahybrid.domain.model.Transaction
 fun Transaction.toEntity(): TransactionEntity {
     return TransactionEntity(
         id = this.id,
+        amount = this.amount,
+        time = this.time,
+        mpesaMessage = this.mpesaMessage,
+        responseMessage = this.responseMessage,
         customerId = this.customer.id,
         offerId = this.offer?.id,
-        amount = this.amount,
-        mpesaMessage = this.mpesaMessage,
-        time = this.time,
-        responseMessage = this.responseMessage,
-        status = this.status
+        isRescheduled = this.isRescheduled,
+        status = this.status,
+        type = this.type
     )
 }

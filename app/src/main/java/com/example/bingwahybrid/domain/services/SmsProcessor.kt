@@ -27,6 +27,7 @@ class SmsProcessor @Inject constructor(
     fun processMessage(message: String, sender: String, subscriptionId: Int) {
         try {
             validateMessageUseCase(sender, subscriptionId, message)
+
             val sms = extractMessageDetailsUseCase(message)
 
             CoroutineScope(Dispatchers.IO).launch {

@@ -57,6 +57,7 @@ private fun SubscriptionItemComponentPreview() {
             id = UUID.randomUUID(),
             name = "Weekly Plan",
             price = 1000,
+            duration = (10*60*10),
             description = "Save KES 10/-"
         ),
         onClick = {},

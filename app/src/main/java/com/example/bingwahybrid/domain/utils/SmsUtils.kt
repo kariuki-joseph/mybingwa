@@ -1,0 +1,19 @@
+package com.example.bingwahybrid.domain.utils
+
+import com.example.bingwahybrid.domain.enums.SmsType
+
+fun checkSmsType(message: String): SmsType {
+    return when {
+        // Check for SiteLink message by specific code pattern at the start
+        message.startsWith("BHSL") -> SmsType.SITE_LINK
+
+        // Check for Till message by regex pattern
+        Regex("received from \\d{9,12}", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.TILL
+
+        // Check for Mpesa message by regex pattern
+        Regex("received Ksh\\d+(\\.\\d{2})?", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.MPESA
+
+        // Default case if none match
+        else -> throw IllegalArgumentException("Unknown SMS type")
+    }
+}

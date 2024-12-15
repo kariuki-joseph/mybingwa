@@ -143,6 +143,7 @@ object AppModule {
     fun provideCommissionRateDao(db: AppDatabase): CommissionRateDao {
         return db.getCommissionRateDao()
     }
+
     @Provides
     fun provideSiteLinkDao(db: AppDatabase): SiteLinkDao {
         return db.siteLinkDao()
@@ -185,8 +186,12 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSubscriptionRepository(subscriptionDao: SubscriptionDao, apiService: ApiService): SubscriptionRepository {
-        return SubscriptionRepositoryImpl(subscriptionDao, apiService)
+    fun provideSubscriptionRepository(
+        subscriptionDao: SubscriptionDao,
+        apiService: ApiService,
+        prefsDao: PrefsDao,
+    ): SubscriptionRepository {
+        return SubscriptionRepositoryImpl(subscriptionDao, apiService, prefsDao)
     }
 
     @Provides
@@ -195,8 +200,9 @@ object AppModule {
         agentDao: AgentDao,
         prefsRepository: PrefsRepository,
         apiService: ApiService,
+        siteLinkRepository: SiteLinkRepository,
     ): AuthRepository {
-        return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
+        return AuthRepositoryImpl(agentDao, prefsRepository, apiService, siteLinkRepository)
     }
 
     @Provides

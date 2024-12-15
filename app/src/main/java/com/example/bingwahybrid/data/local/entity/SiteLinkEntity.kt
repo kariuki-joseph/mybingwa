@@ -9,7 +9,7 @@ import java.util.UUID
     tableName = "site_link"
 )
 data class SiteLinkEntity(
-    @PrimaryKey val id: UUID,
+    @PrimaryKey val id: String,
     val siteName: String,
     val accountType: SiteLinkAccountType,
     val accountNumber: String,

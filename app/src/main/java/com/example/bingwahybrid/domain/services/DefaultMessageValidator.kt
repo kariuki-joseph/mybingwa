@@ -13,7 +13,11 @@ class DefaultMessageValidator : MessageValidator {
     }
 
     private fun checkValidMessage(message: String) {
-        val regex = "\\w{10} Confirmed.You have received".toRegex()
+        // Updated regex to validate the message format for the three cases
+        val regex = Regex(
+            pattern = "(^BHSL)|((received from \\d{9,12})|(received Ksh\\d+(\\.\\d{2})?))",
+            options = setOf(RegexOption.IGNORE_CASE)
+        )
         if (regex.find(message) == null) {
             throw InvalidMessageFormatException("Invalid message format: $message")
         }

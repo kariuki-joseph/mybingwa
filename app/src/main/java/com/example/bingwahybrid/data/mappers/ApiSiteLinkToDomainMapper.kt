@@ -6,9 +6,9 @@ import java.util.UUID
 
 fun ApiSiteLink.toDomain(): SiteLink {
     return SiteLink(
-        id = UUID.fromString(this.id),
+        id = this.siteLinkId,
         siteName = this.siteName,
-        url = this.siteLinkURL,
+        url = this.siteLinkUrl,
         accountType = this.accountType,
         accountNumber = this.accountNumber
     )

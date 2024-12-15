@@ -7,6 +7,7 @@ data class Subscription(
     val name: String,
     val price: Int,
     val description: String,
+    val duration: Long,
     val isSubscribed: Boolean = false,
     val expiryTime: Long? = System.currentTimeMillis(),
 )

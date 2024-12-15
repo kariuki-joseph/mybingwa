@@ -1,13 +1,15 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,8 +25,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import co.yml.charts.common.extensions.isNotNull
 import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SubscriptionItemComponent
 import com.example.bingwahybrid.presentation.viewmodel.SubscriptionsViewModel
 
@@ -35,18 +39,17 @@ fun MySubscriptionScreen(
     navController: NavHostController? = null,
     viewModel: SubscriptionsViewModel = hiltViewModel(),
 ) {
-    val subscriptions by viewModel.plans.collectAsState()
-    val activePlan by viewModel.activePlan.collectAsState()
-    val hasPlan = activePlan != null
-    val otherPlans = subscriptions.filter { it.id != activePlan?.id }
+    val plans by viewModel.plans.collectAsState()
     val chosenPlan by viewModel.chosenPlan.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    val isLoadingSubscriptionPlans by viewModel.isLoadingSubscriptionPlans.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = if (hasPlan) "My Subscription" else "Select Subscription Plan"
+                        text = "Subscription Plans"
                     )
                 },
                 navigationIcon = {
@@ -56,80 +59,95 @@ fun MySubscriptionScreen(
                 }
             )
         },
-
-        ) { paddingValues ->
+    ) { paddingValues ->
         Column(
             modifier = modifier
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            MySubscriptionScreenContent(
-                activePlan = activePlan,
-                otherPlans = otherPlans,
-                selectedPlan = chosenPlan,
-                onSelectPlan = { subscription -> viewModel.setChosenPlan(subscription) },
-                onContinue = {
-                    chosenPlan?.let {
-                        navController?.navigate("payment/${it.id}/${it.price}")
+            if (isLoadingSubscriptionPlans) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(top = 16.dp),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                Spacer(modifier = Modifier.height(16.dp))
+            } else if (errorMessage.isNotNull()) {
+                Text(
+                    text = "Error: $errorMessage",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    CustomButton(
+                        onClick = { navController?.popBackStack() },
+                    ) {
+                        Text(
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            text = "Go Back"
+                        )
                     }
                 }
-            )
+
+            } else {
+                MySubscriptionScreenContent(
+                    plans = plans,
+                    selectedPlan = chosenPlan,
+                    onSelectPlan = { subscription -> viewModel.setChosenPlan(subscription) },
+                    onContinue = {
+                        chosenPlan?.let {
+                            navController?.navigate(Route.PayWith.name)
+                        }
+                    }
+                )
+            }
         }
     }
 }
 
 @Composable
 fun MySubscriptionScreenContent(
-    activePlan: Subscription?,
-    otherPlans: List<Subscription>,
+    plans: List<Subscription>,
     selectedPlan: Subscription?,
     onSelectPlan: (Subscription) -> Unit,
     onContinue: () -> Unit,
 ) {
-    val hasPlan = activePlan != null
-    activePlan?.let {
-        Text("Your current plan", style = MaterialTheme.typography.titleMedium)
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SubscriptionItemComponent(
-            subscription = it,
-            onClick = {},
-            isActive = true
-        )
-    }
-
-    Spacer(modifier = Modifier.height(16.dp))
-    if (hasPlan) {
-        Text(
-            "Would you like to change your plan?",
-            style = MaterialTheme.typography.titleMedium
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-    }
-
-    otherPlans.forEach { subscription ->
+    plans.forEach { subscription ->
         SubscriptionItemComponent(
             subscription = subscription,
             onClick = { onSelectPlan(subscription) },
-            isActive = selectedPlan?.id == subscription.id
+            isActive = subscription.isSubscribed || selectedPlan?.id == subscription.id
         )
         Spacer(modifier = Modifier.height(16.dp))
     }
 
     Spacer(modifier = Modifier.height(24.dp))
-    Button(
-        onClick = onContinue,
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center
     ) {
-        Text(
-            text = if (hasPlan) "Change Plan" else "Continue"
-        )
+        CustomButton(
+            onClick = onContinue,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                text = "Continue"
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MySubscriptionScreenPreview() {
-    MySubscriptionScreen()
+    MySubscriptionScreen(navController = null)
 }

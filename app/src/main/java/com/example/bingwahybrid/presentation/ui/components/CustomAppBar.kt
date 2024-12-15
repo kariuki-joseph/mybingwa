@@ -2,8 +2,10 @@ package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.outlined.Notifications
@@ -28,23 +30,23 @@ fun CustomTopAppBar(
             .fillMaxWidth()
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.Start
     ) {
         IconButton(onClick = onMenuClick) {
             Icon(Icons.Default.Menu, contentDescription = "Menu")
         }
+        Spacer(modifier = Modifier.width(8.dp))
         Text(
             text = topBarTitle,
             style = MaterialTheme.typography.titleLarge
         )
-        IconButton(onClick = { /* Handle notification click */ }) {
-            Icon(Icons.Outlined.Notifications, contentDescription = "Notifications")
-        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 fun CustomTopAppBarPreview() {
-    CustomTopAppBar(onMenuClick = { /* Preview action */ })
+    CustomTopAppBar(
+        topBarTitle = "Good Morning, Agent",
+        onMenuClick = { /* Preview action */ })
 }

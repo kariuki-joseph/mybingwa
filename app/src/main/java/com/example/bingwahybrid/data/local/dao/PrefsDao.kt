@@ -9,7 +9,7 @@ import com.example.bingwahybrid.data.local.entity.PrefEntity
 @Dao
 interface PrefsDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(setting: PrefEntity)
+    suspend fun set(setting: PrefEntity)
 
     @Query("SELECT * FROM preferences WHERE `key` = :key LIMIT 1")
     suspend fun getSetting(key: String): PrefEntity?

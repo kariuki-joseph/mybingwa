@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import java.util.UUID
 
 @Entity(
@@ -36,8 +37,8 @@ data class TransactionEntity(
     val mpesaMessage: String,
     val time: Long,
     var responseMessage: String = "",
-    @ColumnInfo(defaultValue = "SCHEDULED")
-    var status: TransactionStatus,
+    var status: TransactionStatus = TransactionStatus.SCHEDULED,
     var parentTransactionId: UUID? = null,
     var isRescheduled: Boolean = false,
+    val type: TransactionType = TransactionType.TILL
 )
