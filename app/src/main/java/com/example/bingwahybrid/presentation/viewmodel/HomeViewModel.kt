@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -14,6 +15,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -37,11 +39,15 @@ class HomeViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
+    private val subscriptionRepository: SubscriptionRepository
 ) : ViewModel() {
 
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
+
+    private val _countdownTimer = MutableStateFlow<Long>(0L)
+    val countdownTimer: StateFlow<Long> = _countdownTimer.asStateFlow()
 
     private val _agentFirstName = MutableStateFlow<String?>(null)
     val agentFirstName: StateFlow<String?> = _agentFirstName.asStateFlow()
@@ -85,6 +91,7 @@ class HomeViewModel @Inject constructor(
     val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
 
     init {
+        startCountdownTimer()
         loadTransactions()
         loadAgent()
         observeAgentFullName()
@@ -113,6 +120,7 @@ class HomeViewModel @Inject constructor(
             prefsRepository.setAppActive(!prefsRepository.isAppActive.value)
         }
     }
+
 
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -171,6 +179,22 @@ class HomeViewModel @Inject constructor(
                 _logoutSuccess.value = true
             } catch (e: Exception) {
                 _logoutSuccess.value = false
+            }
+        }
+    }
+
+    private fun startCountdownTimer() {
+        viewModelScope.launch {
+            val expiryTime = subscriptionRepository.getSubscriptionExpiryTime()
+            while (true) {
+                val remainingTime = expiryTime - System.currentTimeMillis()
+                if (remainingTime <= 0) {
+                    _countdownTimer.value = 0L // Timer expired
+                    break
+                } else {
+                    _countdownTimer.value = remainingTime
+                }
+                delay(1000L) // Update every second
             }
         }
     }

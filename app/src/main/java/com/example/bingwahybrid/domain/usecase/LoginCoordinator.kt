@@ -10,7 +10,6 @@ private const val TAG = "LoginCoordinator"
 class LoginCoordinator @Inject constructor(
     private val loginUserUseCase: LoginUserUseCase,
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
-    private val updateActiveSubscriptionUseCase: UpdateActiveSubscriptionUseCase,
 ) {
     suspend operator fun invoke(email: String, pin: String) {
         try {
@@ -18,7 +17,6 @@ class LoginCoordinator @Inject constructor(
             val siteLink = authDetails.siteLink
             Log.d(TAG, "siteLink: $siteLink")
             siteLink?.let { updateSiteLinkUseCase(it) }
-            updateActiveSubscriptionUseCase()
         } catch (e: Exception) {
             throw e
         }

@@ -13,6 +13,7 @@ fun SubscriptionResponse.toEntity(): SubscriptionEntity {
         name = this.name,
         price = this.amount,
         description = this.description,
+        duration = this.duration,
         updatedAt = convertToEpochMillis(this.updatedAt)
     )
 }

@@ -13,7 +13,7 @@ class DefaultMessageValidator : MessageValidator {
     }
 
     private fun checkValidMessage(message: String) {
-        val regex = "\\w{10} Confirmed.You have received".toRegex()
+        val regex = "\\w{10} Confirmed".toRegex()
         if (regex.find(message) == null) {
             throw InvalidMessageFormatException("Invalid message format: $message")
         }

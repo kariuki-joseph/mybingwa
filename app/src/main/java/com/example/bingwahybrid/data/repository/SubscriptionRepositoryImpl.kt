@@ -1,7 +1,9 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
+import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
+import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
@@ -10,6 +12,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.NewSubscriptionRequest
 import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.utils.Constants
 import java.util.UUID
 
 private const val TAG = "SubscriptionRepositoryImpl"
@@ -17,6 +20,7 @@ private const val TAG = "SubscriptionRepositoryImpl"
 class SubscriptionRepositoryImpl(
     private val subscriptionDao: SubscriptionDao,
     private val apiService: ApiService,
+    private val prefsDao: PrefsDao,
 ) : SubscriptionRepository {
     override suspend fun getSubscriptions(): List<Subscription> {
         try {
@@ -43,30 +47,75 @@ class SubscriptionRepositoryImpl(
         }
     }
 
-    override suspend fun getActiveSubscription(): Subscription? {
+    override suspend fun getActiveSubscriptions(): List<Subscription> {
+        try {
+            return subscriptionDao.getActiveSubscriptions().map { it.toDomain() }
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override suspend fun getSubscriptionExpiryTime(): Long {
         try {
             val response = apiService.getActiveSubscription()
+
             if (!response.isSuccessful) {
-                val errorMessage = response.errorBody().toApiError()?.message
+                val errorMessage = response.errorBody()?.toApiError()?.message
                     ?: "Error getting active subscription"
                 throw Exception(errorMessage)
             }
 
-            val subscriptionId = response.body()?.data?.subscriptionId
             val expiryTime = response.body()?.data?.expiryTime
-            if (subscriptionId == null || expiryTime == null) {
-                return null
-            }
-            val subscription = subscriptionDao.getSubscriptionById(UUID.fromString(subscriptionId))
-                ?: return null
+                ?: System.currentTimeMillis()
 
-            subscriptionDao.update(subscription.copy(
-                    isSubscribed = true,
-                    expiryTime = expiryTime
-                ))
-            return subscriptionDao.getActiveSubscription()?.toDomain()
+            val expiryTimeSetting =
+                PrefEntity(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME, expiryTime.toString())
+            prefsDao.set(expiryTimeSetting)
+
+            Log.d(TAG, "Subscription expiry time fetched: $expiryTime")
+            return expiryTime
         } catch (e: Exception) {
-            Log.e(TAG, e.message.toString())
+            Log.e(
+                TAG,
+                "Error fetching subscription expiry time, falling back to local settings: ${e.message}"
+            )
+
+            val localExpiryTimeSetting = prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)
+            return if (localExpiryTimeSetting == null) {
+                Log.d(TAG, "No local expiry time found, using current time as fallback")
+                System.currentTimeMillis()
+            } else {
+                Log.d(TAG, "Using local expiry time: ${localExpiryTimeSetting.value}")
+                localExpiryTimeSetting.value.toLong()
+            }
+        }
+    }
+
+    override suspend fun addSubscription(subscription: Subscription) {
+        try {
+            val currentExpiryTime =
+                prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)?.value?.toLong()
+                    ?: System.currentTimeMillis()
+
+            val updatedExpiryTime = currentExpiryTime + subscription.duration
+
+            val updatedSubscription = subscription.copy(
+                isSubscribed = true,
+                expiryTime = updatedExpiryTime
+            )
+            subscriptionDao.update(updatedSubscription.toEntity())
+
+            val expiryTimeSetting =
+                PrefEntity(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME, updatedExpiryTime.toString())
+            prefsDao.set(expiryTimeSetting)
+
+            Log.d(
+                TAG,
+                "Subscription added successfully: $updatedSubscription. Subscription expiry time updated to $updatedExpiryTime."
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error adding subscription: ${e.message}")
             throw e
         }
     }
@@ -80,7 +129,10 @@ class SubscriptionRepositoryImpl(
         }
     }
 
-    override suspend fun subscribeToPackage(subscription: Subscription, mpesaNumber: String): Long {
+    override suspend fun subscribeToPackage(
+        subscription: Subscription,
+        mpesaNumber: String,
+    ): Long {
         try {
             val request = NewSubscriptionRequest(
                 phone = mpesaNumber,

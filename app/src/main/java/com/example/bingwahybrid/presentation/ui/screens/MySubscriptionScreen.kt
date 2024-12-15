@@ -56,7 +56,6 @@ fun MySubscriptionScreen(
                 }
             )
         },
-
         ) { paddingValues ->
         Column(
             modifier = modifier
@@ -71,7 +70,7 @@ fun MySubscriptionScreen(
                 onSelectPlan = { subscription -> viewModel.setChosenPlan(subscription) },
                 onContinue = {
                     chosenPlan?.let {
-                        navController?.navigate("payment/${it.id}/${it.price}")
+                        navController?.navigate(Route.PayWith.name)
                     }
                 }
             )

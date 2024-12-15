@@ -28,15 +28,8 @@ interface PrefsRepository {
     suspend fun saveAgentId(agentId: UUID?)
 
     suspend fun savePin(pin: String?)
-
     suspend fun getPin(): String
-
-    suspend fun setAdminPaymentPhoneNumber(phoneNumber: String)
-
-    suspend fun getAdminSubscriptionNumber(): String
-
     suspend fun isAccountSuspended(): Boolean
-
     suspend fun isUserLoggedIn(): Boolean
     fun getAccessToken(): String
     suspend fun saveAccessToken(token: String)

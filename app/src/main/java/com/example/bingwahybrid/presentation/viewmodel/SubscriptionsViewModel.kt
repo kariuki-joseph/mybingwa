@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,6 +22,7 @@ import javax.inject.Inject
 class SubscriptionsViewModel @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository,
     private val getSubscriptionsUseCase: GetSubscriptionsUseCase,
+    private val paymentRepository: PaymentRepository
 ) : ViewModel() {
     val plans: StateFlow<List<Subscription>> = getSubscriptionsUseCase.subscriptions
 
@@ -57,6 +59,8 @@ class SubscriptionsViewModel @Inject constructor(
     }
 
     fun setChosenPlan(subscription: Subscription) {
+        paymentRepository.setSubscription(subscription)
+
         if (_chosenPlan.value == subscription) {
             _chosenPlan.value = null
             return

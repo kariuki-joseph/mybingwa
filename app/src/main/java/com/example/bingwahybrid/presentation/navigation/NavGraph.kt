@@ -16,13 +16,15 @@ import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
-import com.example.bingwahybrid.presentation.ui.screens.MakePaymentScreen
+import com.example.bingwahybrid.presentation.ui.screens.PayWithMpesaScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
 import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
+import com.example.bingwahybrid.presentation.ui.screens.PayWithAirtimeScreen
+import com.example.bingwahybrid.presentation.ui.screens.PayWithScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.ProfileScreen
@@ -153,13 +155,9 @@ fun NavGraph(
         composable(Route.MySubscription.name) {
             MySubscriptionScreen(navController = navController)
         }
-        composable(Route.PaymentScreen.name) {
-            val amount = it.arguments?.getString("amount")?.toInt() ?: 0
-            val subscriptionId = it.arguments?.getString("subscriptionId") ?: ""
-            MakePaymentScreen(
+        composable(Route.PayWithMpesa.name) {
+            PayWithMpesaScreen(
                 navController = navController,
-                subscriptionId = subscriptionId,
-                amount = amount
             )
         }
         composable(Route.EditProfile.name) {
@@ -176,6 +174,12 @@ fun NavGraph(
         }
         composable(Route.Login.name) {
             LoginScreen(navController = navController)
+        }
+        composable(Route.PayWith.name) {
+            PayWithScreen(navController = navController)
+        }
+        composable(Route.PayWithAirtime.name) {
+            PayWithAirtimeScreen(navController = navController)
         }
 
     }

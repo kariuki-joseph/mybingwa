@@ -18,9 +18,11 @@ sealed class Route(val name: String, val title: String) {
     data object Profile : Route("profile", "Profile")
     data object MySubscription : Route("my-subscription", "My Subscription")
     data object EditProfile : Route("profile/edit", "Edit Profile")
-    data object PaymentScreen : Route("payment/{subscriptionId}/{amount}", "Payment")
     data object Customers: Route("customers", "My Customers")
     data object QuickDial: Route("quick-dial", "Quick Dial")
     data object SiteLink: Route("site-link", "Site Link")
     data object Login: Route("login", "Login")
+    data object PayWithMpesa : Route("payment/mpesa", "Payment")
+    data object PayWith: Route("payment", "Pay With")
+    data object PayWithAirtime: Route("payment/airtime", "Pay with Airtime")
 }
