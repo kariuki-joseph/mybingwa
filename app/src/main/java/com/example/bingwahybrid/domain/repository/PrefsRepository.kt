@@ -30,8 +30,10 @@ interface PrefsRepository {
     suspend fun savePin(pin: String?)
 
     suspend fun getPin(): String
-//
-//    suspend fun getAirtimeBalance(): Int
+
+    suspend fun setAdminPaymentPhoneNumber(phoneNumber: String)
+
+    suspend fun getAdminSubscriptionNumber(): String
 
     suspend fun isAccountSuspended(): Boolean
 

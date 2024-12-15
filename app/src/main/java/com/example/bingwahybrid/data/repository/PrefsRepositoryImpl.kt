@@ -89,6 +89,17 @@ class PrefsRepositoryImpl @Inject constructor(
         return sharedPrefsManager.get(Constants.KEY_LOGIN_PIN, "")
     }
 
+    override suspend fun setAdminPaymentPhoneNumber(phoneNumber: String) {
+        val setting = PrefEntity(Constants.KEY_ADMIN_PHONE, phoneNumber)
+        prefsDao.insert(setting)
+    }
+
+    override suspend fun getAdminSubscriptionNumber(): String {
+        val setting = prefsDao.getSetting(Constants.KEY_ADMIN_PHONE)
+        val phone = setting?.value ?: "0758826552"
+        return phone
+    }
+
 
     override suspend fun isAccountSuspended(): Boolean {
         val pref = prefsDao.getSetting(Constants.SETTING_IS_ACCOUNT_SUSPENDED)
