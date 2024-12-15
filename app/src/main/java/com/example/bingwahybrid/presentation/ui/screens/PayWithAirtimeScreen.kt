@@ -46,7 +46,6 @@ fun PayWithAirtimeScreen(
 ) {
     val scope = rememberCoroutineScope()
     val subscription by viewModel.subscription.collectAsState()
-    val airtimeNumberError by viewModel.airtimeNumberError.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val subscriptionResponse by viewModel.subscriptionResponse.collectAsState()
     val subscriptionSuccess by viewModel.subscriptionSuccess.collectAsState()
@@ -85,8 +84,7 @@ fun PayWithAirtimeScreen(
         ) {
             PayWithAirtimeScreenContent(
                 subscription = subscription,
-                airtimeNumberError = airtimeNumberError,
-                onPay = { airtimeNumber -> viewModel.payWithAirtime(airtimeNumber) },
+                onPay = { viewModel.payWithAirtime() },
                 isLoading = isLoading
             )
         }
@@ -103,11 +101,9 @@ fun PayWithAirtimeScreen(
 @Composable
 fun PayWithAirtimeScreenContent(
     subscription: Subscription?,
-    airtimeNumberError: String? = null,
-    onPay: (airtimeNumber: String) -> Unit,
+    onPay: () -> Unit,
     isLoading: Boolean = false,
 ) {
-    var airtimeNumber by remember { mutableStateOf("") }
 
     Column {
         OutlinedTextField(
@@ -117,19 +113,11 @@ fun PayWithAirtimeScreenContent(
             label = { Text("Amount") },
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(16.dp))
-        ValidatedTextField(
-            value = airtimeNumber,
-            onValueChange = { airtimeNumber = it },
-            label = "Airtime Number",
-            isError = airtimeNumberError != null,
-            errorMessage = airtimeNumberError,
-            keyboardType = KeyboardType.Phone,
-            modifier = Modifier.fillMaxWidth()
-        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(text = "NOTE: Your default Bingwa USSD Sim will be used to complete this request" )
         Spacer(modifier = Modifier.height(24.dp))
         CustomButton(
-            onClick = { onPay(airtimeNumber) },
+            onClick = onPay,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(text = if (isLoading) "Paying..." else "Pay KES ${subscription?.price ?: 0}")
@@ -152,7 +140,6 @@ private fun PayWithAirtimeScreenPreview() {
 
     PayWithAirtimeScreenContent(
         subscription = subscription,
-        airtimeNumberError = null,
         onPay = {},
         isLoading = true
     )
