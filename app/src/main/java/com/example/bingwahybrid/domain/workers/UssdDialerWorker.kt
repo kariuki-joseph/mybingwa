@@ -177,8 +177,8 @@ class UssdDialerWorker(
             Log.d(TAG, "USSD Success with response : $response")
 
             CoroutineScope(Dispatchers.IO).launch {
-                updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.SUCCESS)
                 updateTransactionResponseUseCase(UUID.fromString(id), response)
+                updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.SUCCESS)
 
                 res.complete(Result.success())
             }
@@ -186,8 +186,8 @@ class UssdDialerWorker(
             Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
 
             CoroutineScope(Dispatchers.IO).launch {
-                updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.FAILED)
                 updateTransactionResponseUseCase(UUID.fromString(id), response)
+                updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.FAILED)
 
                 val transaction = getTransactionUseCase(UUID.fromString(id))
                 incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
