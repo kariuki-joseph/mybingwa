@@ -122,7 +122,7 @@ fun HomeScreen(
                     )
                     StatisticsBox(
                         label = "Tokens",
-                        value = if(countdownTime > 0) String.format("%02d:%02d:%02d", hours, minutes, seconds)  else "Subscription expired!",
+                        value = if(countdownTime > 0) String.format("%02d:%02d:%02d", hours, minutes, seconds)  else "Expired!",
                         boxType = StatisticsBoxType.TOKENS
                     )
                 }

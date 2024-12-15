@@ -17,6 +17,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.DefaultMessageValidator
+import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
@@ -95,12 +96,21 @@ object DomainModule {
     fun provideMessageExtractor(): MessageExtractor {
         return DefaultMessageExtractor()
     }
+
     @Provides
     @Singleton
     @Named("tillMessageExtractor")
     fun provideTillMessageExtractor(): MessageExtractor {
         return TillMessageExtractor()
     }
+
+    @Provides
+    @Singleton
+    @Named("siteLinkMessageExtractor")
+    fun provideSiteLinkMessageExtractor(): MessageExtractor {
+        return SiteLinkMessageExtractor()
+    }
+
 
     @Provides
     @Singleton
@@ -202,9 +212,10 @@ object DomainModule {
     @Singleton
     fun provideExtractMessageDetailsUseCase(
         @Named("mpesaMessageExtractor") mpesaMessageExtractor: MessageExtractor,
-        @Named("tillMessageExtractor") tillMessagesExtractor: MessageExtractor
+        @Named("tillMessageExtractor") tillMessagesExtractor: MessageExtractor,
+        @Named("siteLinkMessageExtractor") siteLinkMessageExtractor: MessageExtractor
     ): ExtractMessageDetailsUseCase {
-        return ExtractMessageDetailsUseCase(mpesaMessageExtractor, tillMessagesExtractor)
+        return ExtractMessageDetailsUseCase(mpesaMessageExtractor, tillMessagesExtractor, siteLinkMessageExtractor)
     }
 
     @Provides
