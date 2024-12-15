@@ -62,7 +62,6 @@ fun HomeScreen(
     // Format the remaining time as hours, minutes, and seconds
     val hours = (countdownTime / (1000 * 60 * 60)) % 24
     val minutes = (countdownTime / (1000 * 60)) % 60
-    val seconds = (countdownTime / 1000) % 60
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
@@ -122,7 +121,7 @@ fun HomeScreen(
                     )
                     StatisticsBox(
                         label = "Tokens",
-                        value = if(countdownTime > 0) String.format("%02d:%02d:%02d", hours, minutes, seconds)  else "Expired!",
+                        value = if(countdownTime > 0) String.format("%02dh %02dmin", hours, minutes)  else "Expired!",
                         boxType = StatisticsBoxType.TOKENS
                     )
                 }
