@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.utils
 
 import android.annotation.SuppressLint
 import android.telephony.TelephonyManager
+import android.util.Log
 
 private const val TAG = "CustomUssdResponseCallback"
 
@@ -24,9 +25,12 @@ class CustomUssdResponseCallback(
         response: CharSequence,
     ) {
         val responseText = response.toString()
+        Log.d(TAG, responseText)
         if (FAILURE_REGEX.containsMatchIn(responseText)) {
+            Log.d(TAG, "Failed ussd response: $responseText")
             onFailure(transactionId, -1, responseText)
         } else {
+            Log.d(TAG, "Successful ussd response: $responseText")
             onSuccess(transactionId, responseText)
         }
     }
