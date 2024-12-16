@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -48,6 +50,8 @@ fun AddOfferScreen(
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             SnackbarManager.showMessage(scope, it)
+            delay(1500)
+            viewModel.resetSnackbarMessage()
         }
     }
     LaunchedEffect(addOfferSuccess) {
@@ -81,6 +85,7 @@ fun AddOfferScreen(
                 .fillMaxSize()
                 .padding(paddingValues)
                 .padding(16.dp)
+                .imePadding()
         ) {
             OutlinedTextField(
                 value = offerDetails.offerName,
