@@ -67,28 +67,56 @@ object AppModule {
                             val defaultOffers = listOf(
                                 Offer(
                                     id = UUID.randomUUID(),
-                                    name = "5 GB for 3 Hrs",
+                                    name = "1.5Gb valid 3Hrs",
                                     ussdCode = "*180*5*2*BH*1*1#",
                                     price = 50,
-                                    type = OfferType.VOICE
+                                    type = OfferType.DATA
                                 ), Offer(
                                     id = UUID.randomUUID(),
-                                    name = "350 MB Valid 7 Days",
-                                    ussdCode = "*180*5*2*BH*3*1#",
+                                    name = "350Mbs valid 7 Days",
+                                    ussdCode = "*180*5*2*BH*2*1#",
                                     price = 49,
                                     type = OfferType.DATA
                                 ), Offer(
                                     id = UUID.randomUUID(),
-                                    name = "6 GB Valid 7 Days",
-                                    ussdCode = "*180*5*2*BH*4*1#",
+                                    name = " 2.5Gb valid 7 Days",
+                                    ussdCode = "*180*5*2*BH*3*1#",
                                     price = 300,
-                                    type = OfferType.SMS
+                                    type = OfferType.DATA
                                 ), Offer(
                                     id = UUID.randomUUID(),
-                                    name = "1 GB Valid 1 Hour",
+                                    name = "6Gb valid 7 Days",
+                                    ussdCode = "*180*5*2*BH*4*1#",
+                                    price = 700,
+                                    type = OfferType.DATA
+                                ),
+                                Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "1Gb valid 1Hr",
                                     ussdCode = "*180*5*2*BH*5*1#",
                                     price = 19,
-                                    type = OfferType.SMS
+                                    type = OfferType.DATA
+                                ),
+                                Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "250Mbs valid 24Hrs",
+                                    ussdCode = "*180*5*2*BH*6*1#",
+                                    price = 20,
+                                    type = OfferType.DATA
+                                ),
+                                Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "1.25Gb valid till Midnight",
+                                    ussdCode = "*180*5*2*BH*7*1#",
+                                    price = 99,
+                                    type = OfferType.DATA
+                                ),
+                                Offer(
+                                    id = UUID.randomUUID(),
+                                    name = "6Gb for 7 Days",
+                                    ussdCode = "*180*5*2*BH*8*1#",
+                                    price = 55,
+                                    type = OfferType.DATA
                                 )
                             )
                             defaultOffers.forEach { offer ->
