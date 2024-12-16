@@ -117,8 +117,8 @@ class AuthRepositoryImpl(
 
     override suspend fun logoutUser() {
         try {
-            val agentId = prefsRepository.getAgentId() ?: return
-            val agent = agentDao.getAgent(agentId) ?: return
+            val agentId = prefsRepository.getAgentId() ?: throw Exception("AgentId not found")
+            val agent = agentDao.getAgent(agentId) ?: throw Exception("No agent records were found locally")
             agentDao.deleteAgent(agent)
             siteLinkRepository.getSiteLink()?.let { siteLinkRepository.deleteSiteLink(it) }
             prefsRepository.savePin(null)
