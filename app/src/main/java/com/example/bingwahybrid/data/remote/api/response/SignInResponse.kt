@@ -10,6 +10,7 @@ data class SignInResponse(
 )
 
 data class ApiAgent(
+    @SerializedName("_id")
     val userId: String,
     val name: String,
     val phone: String,

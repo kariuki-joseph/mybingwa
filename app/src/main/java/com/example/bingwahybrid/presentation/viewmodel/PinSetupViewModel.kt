@@ -99,21 +99,7 @@ class PinSetupViewModel @Inject constructor(
     }
 
     private suspend fun attemptPinSetup() {
-        val agentId = _agentId.value
         val pin = _pin.value
-
-        if (agentId == null) {
-            _snackbarMessage.value = "Seems like you don't have an account. Please register first"
-            viewModelScope.launch {
-                delay(3000)
-                clearPin()
-                _pinSetupSuccess.value = false
-                _isConfirming.value = false
-            }
-
-            return
-        }
-
         try {
             _isLoading.value = true
             delay(1000)
