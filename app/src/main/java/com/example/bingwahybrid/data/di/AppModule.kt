@@ -106,14 +106,14 @@ object AppModule {
                                 ),
                                 Offer(
                                     id = UUID.randomUUID(),
-                                    name = "1.25Gb valid till Midnight",
+                                    name = "1Gb valid 24Hrs",
                                     ussdCode = "*180*5*2*BH*7*1#",
                                     price = 99,
                                     type = OfferType.DATA
                                 ),
                                 Offer(
                                     id = UUID.randomUUID(),
-                                    name = "6Gb for 7 Days",
+                                    name = "1.25Gb valid till Midnight",
                                     ussdCode = "*180*5*2*BH*8*1#",
                                     price = 55,
                                     type = OfferType.DATA
