@@ -88,7 +88,10 @@ fun DrawerScaffoldScreen(
     LogoutConfirmationDialog(
         showDialog = showLogoutDialog,
         isLoggingOut = false,
-        onConfirm = onLogout,
+        onConfirm = {
+            showLogoutDialog = false
+            onLogout()
+        },
         onDismiss = { showLogoutDialog = false }
     )
 }
