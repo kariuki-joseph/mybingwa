@@ -41,7 +41,7 @@ class RegisterViewModel @Inject constructor(
     private val _email = MutableStateFlow("")
     val email: StateFlow<String> = _email
 
-    private val _pin = MutableStateFlow("0000")
+    private val _pin = MutableStateFlow("1234")
 
     private val _firstNameError = MutableStateFlow<String?>(null)
     val firstNameError: StateFlow<String?> = _firstNameError
@@ -99,7 +99,6 @@ class RegisterViewModel @Inject constructor(
                 registerUserUseCase(agent)
                 _isLoading.value = false
                 _registerSuccess.value = true
-                _snackbarMessage.value = "Your account has been created successfully"
             } catch (e: Exception) {
                 _isLoading.value = false
                 _snackbarMessage.value = e.message

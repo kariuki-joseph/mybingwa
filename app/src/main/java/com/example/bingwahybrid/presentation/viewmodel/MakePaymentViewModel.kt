@@ -82,9 +82,6 @@ class MakePaymentViewModel @Inject constructor(
     private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
     val subscription: StateFlow<Subscription?> = _subscription
 
-    private val _airtimeNumberError = MutableStateFlow<String?>(null)
-    val airtimeNumberError: StateFlow<String?> = _airtimeNumberError
-
     private val _subscriptionResponse = MutableStateFlow<String?>(null)
     val subscriptionResponse: StateFlow<String?> = _subscriptionResponse
 
@@ -189,15 +186,9 @@ class MakePaymentViewModel @Inject constructor(
         }
     }
 
-    fun payWithAirtime(airtimeNumber: String) {
+    fun payWithAirtime() {
         val subscription = subscription.value
         val agent = agent.value
-
-        _airtimeNumberError.value = null
-        if (!isValidPhoneNumber(airtimeNumber)) {
-            _airtimeNumberError.value = "Invalid airtime number. Please check then try again"
-            return
-        }
 
         if (subscription == null) {
             _errorMessage.value = "Please select a subscription plan first"

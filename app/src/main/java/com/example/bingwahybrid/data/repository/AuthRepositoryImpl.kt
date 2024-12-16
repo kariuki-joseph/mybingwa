@@ -7,6 +7,7 @@ import com.example.bingwahybrid.data.mappers.toAuthDetails
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
@@ -46,9 +47,11 @@ class AuthRepositoryImpl(
                         ?: "Error creating your account. Please try again"
                 )
             }
-            agentDao.createAgent(agent.toEntity())
-            prefsRepository.saveAgentId(agent.id)
-            _agent.value = agent
+            val token = response.body()?.data?.token
+            if (token.isNullOrEmpty()) {
+                throw Exception("Couldn't get registration token. Please try again")
+            }
+            prefsRepository.saveAccessToken(token)
         } catch (e: Exception) {
             throw e
         }
@@ -132,18 +135,40 @@ class AuthRepositoryImpl(
         _agent.value = agentDao.getAgent(agent.id)?.toDomain()
     }
 
-    override suspend fun resendOtp() {
-        Log.d("AuthRepositoryImpl", "OTP sent")
+    override suspend fun resendOtp(email: String) {
+        val resendOtpRequest = ResendOtpRequest(email = email)
+        try {
+            val response = apiService.resendOtp(resendOtpRequest)
+            if (!response.isSuccessful) {
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message
+                        ?: "Unable to resend OTP at this time. Please try again later"
+                )
+            }
+            val token = response.body()?.data?.token
+                ?: throw Exception("Invalid OTP response, please try again later")
+            prefsRepository.saveAccessToken(token)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to verify OTP ${e.message}")
+            throw e
+        }
     }
 
     override suspend fun verifyOtp(otp: String) {
         val otpRequest = VerifyOtpRequest(otp = otp)
         try {
             val response = apiService.verifyOtp(otpRequest)
-
-            if (response.body()?.success == false) {
-                throw Exception(response.body()?.msg)
+            if (!response.isSuccessful) {
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message
+                        ?: "Unable to verify OTP at this time. Please try again later"
+                )
             }
+            val apiAgent = response.body()?.data
+                ?: throw Exception("Could not get your account. You may need to register again")
+
+            val agent = apiAgent.toDomain()
+            agentDao.createAgent(agent.toEntity())
         } catch (e: Exception) {
             Log.e(TAG, "Failed to verify OTP ${e.message}")
             throw e

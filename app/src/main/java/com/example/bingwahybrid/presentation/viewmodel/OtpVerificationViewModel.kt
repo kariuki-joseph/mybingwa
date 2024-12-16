@@ -18,13 +18,10 @@ import javax.inject.Inject
 class OtpVerificationViewModel @Inject constructor(
     private val authRepository: AuthRepository,
 ) : ViewModel() {
-    private val agent: StateFlow<Agent?> = authRepository.agent
-
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    private val _email = MutableStateFlow("")
-    val email: StateFlow<String> = _email
+    private var email = ""
 
     private val _otp = MutableStateFlow(mutableListOf("", "", "", "", "", ""))
     val otp: StateFlow<MutableList<String>> = _otp
@@ -40,24 +37,24 @@ class OtpVerificationViewModel @Inject constructor(
 
 
     init {
-        fetchAgent()
         updateTimer()
     }
 
-    fun onOtpChanged(otp: List<String>) {
-        _otp.value = otp.toMutableList()
+    fun onOtpChanged(index: Int, digit: String) {
+        _otp.value = _otp.value.toMutableList().apply {
+            if (digit.isEmpty()) {
+                // Handle backspace: Clear the field at the given index
+                this[index] = ""
+            } else {
+                // Handle adding the digit
+                this[index] = digit
+            }
+        }
     }
 
-    private fun fetchAgent() {
-        viewModelScope.launch(Dispatchers.IO) {
-            authRepository.fetchAgent()
-        }
 
-        agent.onEach { value ->
-            if (value != null) {
-                _email.value = value.email
-            }
-        }.launchIn(viewModelScope)
+    fun setEmail(email: String) {
+        this.email = email
     }
 
     private fun updateTimer() {
@@ -89,7 +86,7 @@ class OtpVerificationViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _isLoading.value = true
-                authRepository.resendOtp()
+                authRepository.resendOtp(email)
                 _isLoading.value = false
                 _timerSeconds.value = 120
                 updateTimer()

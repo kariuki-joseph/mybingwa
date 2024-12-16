@@ -30,7 +30,7 @@ class PaymentRepositoryImpl @Inject constructor(
 
     override suspend fun getAdminSubscriptionNumber(): String {
         val setting = prefsDao.getSetting(Constants.KEY_ADMIN_PHONE)
-        val phone = setting?.value ?: "0758826552"
+        val phone = setting?.value ?: "0740382150"
         return phone
     }
 }

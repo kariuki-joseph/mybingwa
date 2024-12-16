@@ -2,14 +2,17 @@ package com.example.bingwahybrid.data.remote.api
 
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.NewSubscriptionRequest
+import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
+import com.example.bingwahybrid.data.remote.api.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
+import com.example.bingwahybrid.data.remote.api.response.ResendOtpResponse
 import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
@@ -24,17 +27,23 @@ interface ApiService {
     @POST("signup")
     suspend fun signUp(
         @Body request: SignUpRequest,
-    ): retrofit2.Response<SignUpResponse>
+    ): retrofit2.Response<ApiResponse<SignUpResponse>>
 
     @POST("signin")
     suspend fun signIn(
         @Body request: SignInRequest,
     ): retrofit2.Response<ApiResponse<SignInResponse>>
 
+
     @POST("verify")
     suspend fun verifyOtp(
         @Body request: VerifyOtpRequest,
-    ): retrofit2.Response<ApiResponse<Unit>>
+    ): retrofit2.Response<ApiResponse<ApiAgent>>
+
+    @POST("resendcode")
+    suspend fun resendOtp(
+        @Body request: ResendOtpRequest,
+    ): retrofit2.Response<ApiResponse<ResendOtpResponse>>
 
     @POST("stk")
     suspend fun sendStkPush(
