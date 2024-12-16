@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -224,13 +225,16 @@ fun OffersScreen(
             Column(
                 modifier = modifier
                     .padding(paddingValues)
+                    .fillMaxWidth()
             ) {
                 OfferScreenFilterChips(
                     onOfferTypeSelected = { offerType -> viewModel.onOfferTypeSelected(offerType) },
                     selectedOfferType = selectedOfferType
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                LazyColumn {
+                LazyColumn(
+                    modifier = Modifier.weight(1f)
+                ) {
                     items(offers) { offer ->
                         OfferItem(
                             offer = offer,
