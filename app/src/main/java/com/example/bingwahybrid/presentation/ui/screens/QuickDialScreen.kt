@@ -65,21 +65,12 @@ fun QuickDialScreen(
     val customerPhone by viewModel.customerPhone.collectAsState()
     val offers by viewModel.offers.collectAsState()
     val selectedOffer by viewModel.selectedOffer.collectAsState()
-    val errorMessage by viewModel.errorMessage.collectAsState()
     val isDialing by viewModel.isDialing.collectAsState()
-    val ussdDialSuccess by viewModel.ussdDialSuccess.collectAsState()
+    val ussdResponse by viewModel.ussdResponse.collectAsState()
 
-    LaunchedEffect(errorMessage) {
-        errorMessage?.let {
+    LaunchedEffect(ussdResponse) {
+        ussdResponse?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
-        }
-    }
-
-    LaunchedEffect(ussdDialSuccess) {
-        if (ussdDialSuccess) {
-            SnackbarManager.showMessage(scope, "Dial Success")
-            viewModel.onCustomerPhoneChanged("")
         }
     }
 
