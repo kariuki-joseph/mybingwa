@@ -152,12 +152,15 @@ class HomeViewModel @Inject constructor(
         chip: FilterChipState,
         transactions: List<Transaction>,
     ): List<Transaction> {
+        // Exclude transactions with status PROCESSING
+        val filteredTransactions = transactions.filter { it.status != TransactionStatus.PROCESSING }
+
         return when (chip) {
-            is FilterChipState.All -> transactions
-            is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
-            is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
-            is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
-            is FilterChipState.Scheduled -> transactions.filter { it.status == TransactionStatus.SCHEDULED }
+            is FilterChipState.All -> filteredTransactions
+            is FilterChipState.Failed -> filteredTransactions.filter { it.status == TransactionStatus.FAILED }
+            is FilterChipState.Successful -> filteredTransactions.filter { it.status == TransactionStatus.SUCCESS }
+            is FilterChipState.Unmatched -> filteredTransactions.filter { it.status == TransactionStatus.UNMATCHED }
+            is FilterChipState.Scheduled -> filteredTransactions.filter { it.status == TransactionStatus.SCHEDULED }
         }
     }
 
