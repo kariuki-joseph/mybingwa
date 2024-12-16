@@ -19,7 +19,7 @@ class TillMessageExtractor : MessageExtractor {
     }
 
     private fun extractPhoneNumber(message: String): String {
-        return extractWithRegex(message, "(\\d{12})", 0) ?: "Unknown"
+        return extractWithRegex(message, "(\\d{12})", 0)?.takeLast(9)?.let { "0$it" } ?: "Unknown"
     }
 
     private fun extractAmount(message: String): Int {
