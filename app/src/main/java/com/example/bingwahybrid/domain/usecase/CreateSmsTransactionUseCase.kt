@@ -20,7 +20,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
             amount = offer?.price ?: sms.amount,
             time = System.currentTimeMillis(),
             mpesaMessage = sms.message,
-            status = if (offer == null) TransactionStatus.UNMATCHED else TransactionStatus.PROCESSING,
+            status = if (offer == null) TransactionStatus.UNMATCHED else TransactionStatus.SUCCESS,
             responseMessage = "",
             customer = customer,
             offer = offer,
