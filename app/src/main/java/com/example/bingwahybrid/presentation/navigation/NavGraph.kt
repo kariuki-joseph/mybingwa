@@ -93,7 +93,8 @@ fun NavGraph(
             RegisterScreen(navController = navController)
         }
         composable(Route.OtpVerification.name) {
-            OtpVerificationScreen(navController = navController)
+            val email = it.arguments?.getString("email") ?: "user@example.com"
+            OtpVerificationScreen(navController = navController, email = email)
         }
         composable(Route.PinLogin.name) {
             val email = it.arguments?.getString("email") ?: ""

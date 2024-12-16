@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,15 +9,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +30,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.SpanStyle
@@ -47,13 +54,13 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 fun OtpVerificationScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
+    email: String,
     viewModel: OtpVerificationViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
-    val otpCode by viewModel.otp.collectAsState()
+    val otpCode by viewModel.otp.collectAsState() // OTP code as a list of digits
     val timerSeconds by viewModel.timerSeconds.collectAsState()
-    val email by viewModel.email.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val otpVerificationSuccess by viewModel.otpVerificationSuccess.collectAsState()
 
@@ -63,17 +70,57 @@ fun OtpVerificationScreen(
         }
     }
 
+    LaunchedEffect(email) {
+        if (email.isNotEmpty()) {
+            viewModel.setEmail(email)
+        }
+    }
+
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
         }
     }
+    Scaffold { paddingValues ->
+        // This is where we wrap the content in a scrollable column
+        Column(
+            modifier = modifier
+                .padding(paddingValues)
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .verticalScroll(rememberScrollState())
+                .imePadding(),
+            verticalArrangement = Arrangement.Center
+        ) {
+            OtpVerificationScreenContent(
+                otpCode = otpCode,
+                timerSeconds = timerSeconds,
+                email = email,
+                isLoading = isLoading,
+                onOtpSubmit = { viewModel.verifyOtp() },
+                onOtpResend = { viewModel.resendOtp() },
+                onOtpCodeChange = { index, digit -> viewModel.onOtpChanged(index, digit) } // Pass OTP change to ViewModel
+            )
+        }
+    }
 
+}
+
+@Composable
+fun OtpVerificationScreenContent(
+    modifier: Modifier = Modifier,
+    otpCode: List<String>, // OTP code as a list of digits
+    timerSeconds: Int,
+    email: String,
+    isLoading: Boolean,
+    onOtpSubmit: () -> Unit,
+    onOtpResend: () -> Unit,
+    onOtpCodeChange: (Int, String) -> Unit // Function to handle OTP changes, now takes index and digit
+) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp)
             .background(MaterialTheme.colorScheme.background),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -97,32 +144,31 @@ fun OtpVerificationScreen(
             style = MaterialTheme.typography.bodyLarge.copy(
                 textAlign = TextAlign.Center,
             ),
+            modifier = Modifier.padding(horizontal = 24.dp)
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(
-            text = formatTime(timerSeconds),
-            color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        )
+//        Text(
+//            text = formatTime(timerSeconds),
+//            color = MaterialTheme.colorScheme.primary,
+//            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+//        )
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        OTPInputBoxes(otpCode)
+        OTPInputBoxes(otpCode, onOtpCodeChange) // Pass OTP code change callback
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         OtpResendText {
-            viewModel.resendOtp()
+            onOtpResend()
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
         Button(
-            onClick = {
-                viewModel.verifyOtp()
-            },
+            onClick = onOtpSubmit,
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading
         ) {
@@ -150,23 +196,33 @@ fun formatTime(seconds: Int): String {
 }
 
 @Composable
-fun OTPInputBoxes(otpCode: MutableList<String>) {
+fun OTPInputBoxes(otpCode: List<String>, onOtpCodeChange: (Int, String) -> Unit) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val focusRequesterList = List(6) { FocusRequester() }
 
     Row(
+        modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        otpCode.forEachIndexed { index, _ ->
+        // Create individual input boxes for each digit in the OTP code
+        repeat(6) { index ->
             OutlinedTextField(
-                value = otpCode[index],
+                value = otpCode.getOrElse(index) { "" },
                 onValueChange = { value ->
-                    if (value.length <= 1) {
-                        otpCode[index] = value
-                        if (value.isNotEmpty() && index < otpCode.size - 1) {
-                            // Move to the next input box
-                            otpCode[index + 1] = ""
+                    if (value.length == 1 && value.first().isDigit()) {
+                        // Handle adding a digit to the OTP code
+                        val digit = value.first().toString()
+                        onOtpCodeChange(index, digit) // Emit the updated digit
+                        if (index < 5) {
+                            focusRequesterList[index + 1].requestFocus() // Move to next field
                         }
+                    } else if (value.isEmpty()) {
+                        // Handle backspace: If the field is cleared, move to the previous field
+                        if (index > 0) {
+                            focusRequesterList[index - 1].requestFocus()
+                        }
+                        onOtpCodeChange(index, "") // Clear the digit in the OTP list
                     }
                 },
                 keyboardOptions = KeyboardOptions(
@@ -180,11 +236,13 @@ fun OTPInputBoxes(otpCode: MutableList<String>) {
                 ),
                 modifier = Modifier
                     .size(48.dp)
-                    .background(Color.Transparent),
-                textStyle = MaterialTheme.typography.titleLarge.copy(
+                    .padding(0.dp)
+                    .focusRequester(focusRequesterList[index]),
+                textStyle = MaterialTheme.typography.titleSmall.copy(
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 ),
+                singleLine = true
             )
         }
     }
@@ -193,7 +251,11 @@ fun OTPInputBoxes(otpCode: MutableList<String>) {
 @Composable
 fun OtpResendText(onResendClick: () -> Unit) {
     val annotatedText = buildAnnotatedString {
-        append("Didn't receive the code? ")
+        withStyle(style = SpanStyle(
+            color = MaterialTheme.colorScheme.onBackground,
+        )){
+            append("Didn't receive the code? ")
+        }
         pushStringAnnotation(
             tag = "RESEND",
             annotation = "resend"
@@ -226,5 +288,13 @@ fun OtpResendText(onResendClick: () -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun OtpVerificationScreenPreview() {
-    OtpVerificationScreen()
+    OtpVerificationScreenContent(
+        otpCode = MutableList(6) { "2" },
+        timerSeconds = 120,
+        email = "example@mail.com",
+        isLoading = false,
+        onOtpSubmit = {},
+        onOtpResend = {},
+        onOtpCodeChange = { _, _ -> },
+    )
 }

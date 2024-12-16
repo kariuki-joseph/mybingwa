@@ -68,7 +68,7 @@ fun RegisterScreen(
 
     LaunchedEffect(registerSuccess) {
         if (registerSuccess) {
-            navController?.navigate(Route.PinSetup.name)
+            navController?.navigate("verify-otp/${email}")
         }
     }
 
@@ -93,7 +93,8 @@ fun RegisterScreen(
                 onLastNameChanged = { viewModel.onLastNameChanged(it) },
                 onPhoneNumberChanged = { viewModel.onPhoneNumberChanged(it) },
                 onEmailChanged = { viewModel.onEmailChanged(it) },
-                onRegister = { viewModel.register() },
+                onRegister = { viewModel.register()
+                             },
                 onRegisterWithGoogle = { viewModel.registerWithGoogle() },
                 onGoToLogin = { navController?.navigate(Route.Login.name) }
             )

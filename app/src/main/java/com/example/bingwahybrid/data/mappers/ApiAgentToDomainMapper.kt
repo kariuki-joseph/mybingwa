@@ -6,7 +6,7 @@ import java.util.UUID
 
 fun ApiAgent.toDomain(): Agent {
     return Agent(
-        id = UUID.fromString(this.id),
+        id = UUID.fromString(this.userId),
         firstName = getFirstName(this.name),
         lastName = getLastName(this.name),
         phoneNumber = this.phone,

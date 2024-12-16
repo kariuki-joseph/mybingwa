@@ -99,7 +99,6 @@ class RegisterViewModel @Inject constructor(
                 registerUserUseCase(agent)
                 _isLoading.value = false
                 _registerSuccess.value = true
-                _snackbarMessage.value = "Your account has been created successfully"
             } catch (e: Exception) {
                 _isLoading.value = false
                 _snackbarMessage.value = e.message
