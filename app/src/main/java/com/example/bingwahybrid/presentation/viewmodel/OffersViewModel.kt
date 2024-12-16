@@ -114,7 +114,6 @@ class OffersViewModel @Inject constructor(
                 _addOfferSuccess.value = true
                 _snackbarMessage.value = "Offer added successfully"
                 clearOfferFields()
-                resetSnackbarMessage()
             }
         } catch (e: Exception) {
             _snackbarMessage.value = e.message
