@@ -1,9 +1,13 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,8 +17,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -27,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -43,8 +46,7 @@ import kotlinx.coroutines.withContext
 @Composable
 fun HomeScreen(
     navController: NavHostController,
-    modifier: Modifier = Modifier
-        .padding(vertical = 8.dp, horizontal = 16.dp),
+    modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
@@ -69,45 +71,34 @@ fun HomeScreen(
     LaunchedEffect(logoutSuccess) {
         if (logoutSuccess) {
             SnackbarManager.showMessage(scope, "Logout Success")
-            withContext(Dispatchers.Main){
-                navController.navigate(Route.Login.name){
+            withContext(Dispatchers.Main) {
+                navController.navigate(Route.Login.name) {
                     popUpTo(0) { inclusive = true }
                 }
             }
         }
     }
 
-
-    DrawerScaffoldScreen(
-        navController = navController,
-        topBarTitle = "$greetings, $agentFirstName",
-        onLogout = { viewModel.logoutUser() }
+    Box(
+        modifier = modifier
+            .fillMaxSize()
     ) {
-        Scaffold(
-            floatingActionButton = {
-                FloatingActionButton(
-                    onClick = {
-                        if (isAppActive) {
-                            showStopAppWarningDialog = true
-                        } else {
-                            viewModel.toggleAppState()
-                        }
-                    },
-                    modifier = Modifier
-                        .padding(16.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = if (isAppActive) "Stop App" else "Start App"
-                    )
-                }
-            }
-        ) { paddingValues ->
-            Column(modifier = modifier.padding(paddingValues)) {
+        DrawerScaffoldScreen(
+            navController = navController,
+            topBarTitle = "$greetings, $agentFirstName",
+            onLogout = { viewModel.logoutUser() }
+        ) {
+            Column(
+                modifier = modifier
+                    .fillMaxHeight()
+            ) {
                 Row(
                     modifier = modifier
                         .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        28.dp,
+                        Alignment.CenterHorizontally
+                    ),
                 ) {
                     StatisticsBox(
                         label = "Successful",
@@ -121,7 +112,11 @@ fun HomeScreen(
                     )
                     StatisticsBox(
                         label = "Tokens",
-                        value = if(countdownTime > 0) String.format("%02dh %02dmin", hours, minutes)  else "Expired!",
+                        value = if (countdownTime > 0) String.format(
+                            "%02dh %02dmin",
+                            hours,
+                            minutes
+                        ) else "Expired!",
                         boxType = StatisticsBoxType.TOKENS
                     )
                 }
@@ -136,14 +131,31 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 TransactionList(transactions = transactions,
                     onTransactionClick = {
-                    navController.navigate("transactions/${it.id}")
-                },
-                    onRetry = { transaction -> viewModel.retryTransaction(transaction)}
-                    )
+                        navController.navigate("transactions/${it.id}")
+                    },
+                    onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+                )
             }
         }
-    }
 
+        FloatingActionButton(
+            onClick = {
+                if (isAppActive) {
+                    showStopAppWarningDialog = true
+                } else {
+                    viewModel.toggleAppState()
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = 35.dp, end = 52.dp)
+        ) {
+            Icon(
+                imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,
+                contentDescription = if (isAppActive) "Stop App" else "Start App"
+            )
+        }
+    }
 
     if (showStopAppWarningDialog) {
         AlertDialog(
