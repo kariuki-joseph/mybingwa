@@ -30,11 +30,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.data.enums.OfferType
@@ -53,14 +55,14 @@ import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.OfferItem
 import com.example.bingwahybrid.presentation.ui.components.OfferScreenFilterChips
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
-import com.example.bingwahybrid.presentation.viewmodel.SharedOffersRepository
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OffersScreen(
     navController: NavHostController,
     viewModel: OffersViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
-        .padding(vertical = 8.dp, horizontal = 16.dp),
+        .padding(horizontal = 16.dp, vertical = 8.dp),
 ) {
     val offers by viewModel.filteredOffers.collectAsState()
     val selectedOfferType by viewModel.selectedOfferType.collectAsState()
@@ -68,181 +70,184 @@ fun OffersScreen(
     var isFabExpanded by remember { mutableStateOf(false) }
     val rotationAngle by animateFloatAsState(if (isFabExpanded) 45f else 0f, label = "")
 
-    DrawerScaffoldScreen(
-        navController = navController,
-        topBarTitle = "My Offers"
+    Box(
+        modifier = modifier
+            .fillMaxSize()
     ) {
-        Scaffold(
-            floatingActionButton = {
-                // Add a Box to hold the overlay and the FAB
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                ) {
-                    if (isFabExpanded) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.4f))
-                                .clickable(
-                                    onClick = {},
-                                    indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
-                                )
-                        )
-                    }
-
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .align(Alignment.BottomEnd)
-                    ) {
-                        // AnimatedVisibility for Bundles
-                        AnimatedVisibility(visible = isFabExpanded) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.clickable {
-                                    viewModel.setOfferTypeToAdd(OfferType.DATA)
-                                    navController.navigate(Route.AddOffer.name)
-                                }
-                            ) {
-                                Text(
-                                    text = "Bundles",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.animateEnterExit(
-                                        enter = slideInHorizontally() + fadeIn(),
-                                        exit = slideOutHorizontally() + fadeOut()
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                FloatingActionButton(
-                                    onClick = {
-                                        viewModel.setOfferTypeToAdd(OfferType.DATA)
-                                        navController.navigate(Route.AddOffer.name)
-                                    },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .animateEnterExit(
-                                            enter = scaleIn() + fadeIn(),
-                                            exit = scaleOut() + fadeOut()
-                                        )
-                                ) {
-                                    Icon(Icons.Default.Language, contentDescription = "Bundles")
-                                }
-                            }
+        Column {
+            TopAppBar(title = { Text("My Offers") })
+            OfferScreenFilterChips(
+                onOfferTypeSelected = { offerType -> viewModel.onOfferTypeSelected(offerType) },
+                selectedOfferType = selectedOfferType
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+            ) {
+                items(offers) { offer ->
+                    OfferItem(
+                        offer = offer,
+                        onEditClick = {
+                            navController.navigate("offers/edit/${offer.id}")
                         }
-
-                        // AnimatedVisibility for Airtime
-                        AnimatedVisibility(visible = isFabExpanded) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.clickable {
-                                    viewModel.setOfferTypeToAdd(OfferType.VOICE)
-                                    navController.navigate(Route.AddOffer.name)
-                                }
-                            ) {
-                                Text(
-                                    text = "Airtime",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.animateEnterExit(
-                                        enter = slideInHorizontally() + fadeIn(),
-                                        exit = slideOutHorizontally() + fadeOut()
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                FloatingActionButton(
-                                    onClick = {
-                                        viewModel.setOfferTypeToAdd(OfferType.VOICE)
-                                        navController.navigate(Route.AddOffer.name)
-                                    },
-                                    modifier = Modifier
-                                        .animateEnterExit(
-                                            enter = scaleIn() + fadeIn(),
-                                            exit = scaleOut() + fadeOut()
-                                        )
-                                ) {
-                                    Icon(Icons.Default.Phone, contentDescription = "Airtime")
-                                }
-                            }
-                        }
-
-                        // AnimatedVisibility for SMS
-                        AnimatedVisibility(visible = isFabExpanded) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.clickable {
-                                    viewModel.setOfferTypeToAdd(OfferType.SMS)
-                                    navController.navigate(Route.AddOffer.name)
-                                }
-                            ) {
-                                Text(
-                                    text = "SMS",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    modifier = Modifier.animateEnterExit(
-                                        enter = slideInHorizontally() + fadeIn(),
-                                        exit = slideOutHorizontally() + fadeOut()
-                                    )
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                FloatingActionButton(
-                                    onClick = {
-                                        viewModel.setOfferTypeToAdd(OfferType.SMS)
-                                        navController.navigate(Route.AddOffer.name)
-                                    },
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .animateEnterExit(
-                                            enter = scaleIn() + fadeIn(),
-                                            exit = scaleOut() + fadeOut()
-                                        )
-                                ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.Message,
-                                        contentDescription = "SMS"
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        // Main FAB
-                        FloatingActionButton(
-                            onClick = { isFabExpanded = !isFabExpanded },
-                            modifier = Modifier
-                                .rotate(rotationAngle)
-                                .align(Alignment.End)
-                        ) {
-                            Icon(
-                                imageVector = if (isFabExpanded) Icons.Default.Close else Icons.Default.Add,
-                                contentDescription = if (isFabExpanded) "Close" else "Add"
-                            )
-                        }
-                    }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
-        ) { paddingValues ->
-            Column(
-                modifier = modifier
-                    .padding(paddingValues)
-                    .fillMaxWidth()
-            ) {
-                OfferScreenFilterChips(
-                    onOfferTypeSelected = { offerType -> viewModel.onOfferTypeSelected(offerType) },
-                    selectedOfferType = selectedOfferType
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(if (isFabExpanded) Color.Black.copy(alpha = 0.3f) else Color.Transparent)
+                .then(
+                    if (isFabExpanded) Modifier.clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() }
+                    ) { isFabExpanded = false }
+                    else Modifier
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                LazyColumn(
-                    modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    modifier = Modifier
+                        .padding(bottom = 35.dp, end = 52.dp)
                 ) {
-                    items(offers) { offer ->
-                        OfferItem(
-                            offer = offer,
-                            onEditClick = {
-                                navController.navigate("offers/edit/${offer.id}")
+                    if (isFabExpanded) {
+                        Column(
+                            horizontalAlignment = Alignment.End,
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
+                            modifier = Modifier
+                                .align(Alignment.End)
+                        ) {
+                            // AnimatedVisibility for Bundles
+                            AnimatedVisibility(visible = isFabExpanded) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.clickable {
+                                        viewModel.setOfferTypeToAdd(OfferType.DATA)
+                                        navController.navigate(Route.AddOffer.name)
+                                    }
+                                ) {
+                                    Text(
+                                        text = "Bundles",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.animateEnterExit(
+                                            enter = slideInHorizontally() + fadeIn(),
+                                            exit = slideOutHorizontally() + fadeOut()
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    FloatingActionButton(
+                                        onClick = {
+                                            viewModel.setOfferTypeToAdd(OfferType.DATA)
+                                            navController.navigate(Route.AddOffer.name)
+                                        },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .animateEnterExit(
+                                                enter = scaleIn() + fadeIn(),
+                                                exit = scaleOut() + fadeOut()
+                                            )
+                                    ) {
+                                        Icon(Icons.Default.Language, contentDescription = "Bundles")
+                                    }
+                                }
                             }
+
+                            // AnimatedVisibility for Airtime
+                            AnimatedVisibility(visible = isFabExpanded) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.clickable {
+                                        viewModel.setOfferTypeToAdd(OfferType.VOICE)
+                                        navController.navigate(Route.AddOffer.name)
+                                    }
+                                ) {
+                                    Text(
+                                        text = "Airtime",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.animateEnterExit(
+                                            enter = slideInHorizontally() + fadeIn(),
+                                            exit = slideOutHorizontally() + fadeOut()
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    FloatingActionButton(
+                                        onClick = {
+                                            viewModel.setOfferTypeToAdd(OfferType.VOICE)
+                                            navController.navigate(Route.AddOffer.name)
+                                        },
+                                        modifier = Modifier
+                                            .animateEnterExit(
+                                                enter = scaleIn() + fadeIn(),
+                                                exit = scaleOut() + fadeOut()
+                                            )
+                                    ) {
+                                        Icon(Icons.Default.Phone, contentDescription = "Airtime")
+                                    }
+                                }
+                            }
+
+                            // AnimatedVisibility for SMS
+                            AnimatedVisibility(visible = isFabExpanded) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.clickable {
+                                        viewModel.setOfferTypeToAdd(OfferType.SMS)
+                                        navController.navigate(Route.AddOffer.name)
+                                    }
+                                ) {
+                                    Text(
+                                        text = "SMS",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.animateEnterExit(
+                                            enter = slideInHorizontally() + fadeIn(),
+                                            exit = slideOutHorizontally() + fadeOut()
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    FloatingActionButton(
+                                        onClick = {
+                                            viewModel.setOfferTypeToAdd(OfferType.SMS)
+                                            navController.navigate(Route.AddOffer.name)
+                                        },
+                                        modifier = Modifier
+                                            .size(48.dp)
+                                            .animateEnterExit(
+                                                enter = scaleIn() + fadeIn(),
+                                                exit = scaleOut() + fadeOut()
+                                            )
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.Message,
+                                            contentDescription = "SMS"
+                                        )
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    }
+
+                    FloatingActionButton(
+                        onClick = { isFabExpanded = !isFabExpanded },
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .zIndex(2f)
+                    ) {
+                        Icon(
+                            modifier = Modifier
+                                .rotate(rotationAngle),
+                            imageVector = if (isFabExpanded) Icons.Default.Close else Icons.Default.Add,
+                            contentDescription = if (isFabExpanded) "Close" else "Add"
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
