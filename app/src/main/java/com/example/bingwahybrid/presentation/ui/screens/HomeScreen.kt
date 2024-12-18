@@ -158,7 +158,7 @@ fun HomeScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 35.dp, end = 52.dp)
+                .padding(bottom = 32.dp, end = 32.dp)
         ) {
             Icon(
                 imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,

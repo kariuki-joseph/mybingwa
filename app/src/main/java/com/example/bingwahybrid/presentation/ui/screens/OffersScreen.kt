@@ -106,6 +106,10 @@ fun OffersScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
+
+                item {
+                    Spacer(modifier = Modifier.height(84.dp))
+                }
             }
         }
 
@@ -128,7 +132,7 @@ fun OffersScreen(
                 Column(
                     horizontalAlignment = Alignment.End,
                     modifier = Modifier
-                        .padding(bottom = 35.dp, end = 52.dp)
+                        .padding(bottom = 32.dp, end = 32.dp)
                 ) {
                     if (isFabExpanded) {
                         Column(
