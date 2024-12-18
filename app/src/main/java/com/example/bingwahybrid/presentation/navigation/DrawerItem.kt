@@ -16,11 +16,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Home : DrawerItem("Home", Icons.Outlined.Home)
     data object Offers : DrawerItem("Offers", Icons.Outlined.LocalOffer)
-    data object Customers: DrawerItem("My Customers", Icons.Outlined.People)
+    data object Customers : DrawerItem("My Customers", Icons.Outlined.People)
     data object Settings : DrawerItem("Settings", Icons.Outlined.Settings)
-    data object Profile : DrawerItem("Profile", Icons.Outlined.Person)
-    data object QuickDial: DrawerItem("Quick Dial", Icons.Outlined.Phone)
-    data object SiteLink: DrawerItem("Site Link", Icons.Outlined.Link)
-    data object Subscription: DrawerItem("Subscriptions", Icons.Outlined.Subscriptions)
-    data object Logout: DrawerItem("Logout", Icons.AutoMirrored.Outlined.Logout)
+    data object QuickDial : DrawerItem("Quick Dial", Icons.Outlined.Phone)
+    data object SiteLink : DrawerItem("Site Link", Icons.Outlined.Link)
+    data object Subscription : DrawerItem("Subscriptions", Icons.Outlined.Subscriptions)
+    data object Logout : DrawerItem("Logout", Icons.AutoMirrored.Outlined.Logout)
 }
