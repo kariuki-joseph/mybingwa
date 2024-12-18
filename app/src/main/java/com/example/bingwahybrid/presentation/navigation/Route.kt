@@ -15,7 +15,6 @@ sealed class Route(val name: String, val title: String) {
     data object EditOffer : Route("offers/edit/{offerId}", "Edit Offer")
     data object Settings : Route("settings", "Settings")
     data object TransactionDetails : Route("transactions/{transactionId}", "Transaction Details")
-    data object Profile : Route("profile", "Profile")
     data object MySubscription : Route("my-subscription", "My Subscription")
     data object EditProfile : Route("profile/edit", "Edit Profile")
     data object Customers: Route("customers", "My Customers")

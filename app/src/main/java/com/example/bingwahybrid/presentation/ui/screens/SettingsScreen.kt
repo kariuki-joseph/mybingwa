@@ -1,7 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,16 +7,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.SimCard
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -33,39 +27,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.R
-import com.example.bingwahybrid.data.enums.SimCard
-import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
-import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
-import java.util.UUID
+import com.example.bingwahybrid.presentation.ui.components.ProfileScreenContent
+import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     navController: NavHostController,
-    viewModel: PrefsViewModel = hiltViewModel(),
-    onBackClick: () -> Unit = { navController.popBackStack() },
+    viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val scope = rememberCoroutineScope()
-    val paymentSimCards by viewModel.paymentSimCards.collectAsState()
-    val ussdSimCard by viewModel.ussdSimCard.collectAsState()
     val agent by viewModel.agent.collectAsState()
-
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val settings by viewModel.settings.collectAsState()
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
@@ -74,35 +56,35 @@ fun SettingsScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Settings") },
-                navigationIcon = {
-                    IconButton(onClick = onBackClick) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Settings") },
+            navigationIcon = {
+                IconButton(onClick = {
+                    navController.popBackStack()
+                }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
-            )
-        }
-    ) { paddingValues ->
+            }
+        )
+    }) { paddingValues ->
         Column(
-            modifier = modifier
-                .padding(paddingValues)
-                .padding(16.dp),
+            modifier = modifier.padding(paddingValues),
             horizontalAlignment = Alignment.Start
         ) {
+            agent?.let {
+                ProfileScreenContent(
+                    agent = it,
+                    onEditProfile = {
+                        navController.navigate(Route.EditProfile.name)
+                    },
+                )
+            }
+
             SettingsScreenContent(
-                paymentSimCards = paymentSimCards,
-                ussdSimCard = ussdSimCard,
-                onPaymentSimChanged = { sim -> viewModel.onPaymentSimChanged(sim) },
-                onUssdSimChanged = { sim -> viewModel.setUssdSimCard(sim) },
-                agent = agent,
-                onUpdateSettings = {
-                    viewModel.updateSettings()
-                },
-                onEditProfile = {
-                    navController.navigate(Route.EditProfile.name)
+                settings = settings,
+                onSettingChange = { setting, isChecked ->
+                    viewModel.updateSetting(setting, isChecked)
                 }
             )
         }
@@ -111,211 +93,165 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsScreenContent(
-    paymentSimCards: List<SimCard>,
-    ussdSimCard: SimCard,
-    onPaymentSimChanged: (SimCard) -> Unit,
-    onUssdSimChanged: (SimCard) -> Unit,
-    onUpdateSettings: () -> Unit,
-    agent: Agent?,
-    onEditProfile: () -> Unit,
+    settings: Map<AppSetting, Boolean>,
+    onSettingChange: (AppSetting, Boolean) -> Unit,
 ) {
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .verticalScroll(scrollState)
     ) {
-
-        agent?.let {
-            ProfileScreenContent(
-                agent = agent,
-                onEditProfile = onEditProfile,
-            )
-        }
-        // **Main Section: Header**
-        Text(
-            text = "Sim Setup",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-
-        // **Main Section: SIM to Receive Payments**
+        SectionTitle("SIM Setup")
         Text(
             text = "SIM to receive payments",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-
-        // Settings Item: SIM 1 for Payments
         SettingItem {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = paymentSimCards.contains(SimCard.SIM_ONE),
-                    onCheckedChange = { onPaymentSimChanged(SimCard.SIM_ONE) }
-                )
-            }
+            SwitchSettingItem(
+                setting = AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1,
+                title = "SIM 1",
+                isChecked = settings[AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1] ?: false,
+                onCheckedChange = onSettingChange,
+                icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
+            )
         }
-
-        // Settings Item: SIM 2 for Payments
         SettingItem {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = paymentSimCards.contains(SimCard.SIM_TWO),
-                    onCheckedChange = { onPaymentSimChanged(SimCard.SIM_TWO) }
-                )
-            }
+            SwitchSettingItem(
+                setting = AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2,
+                title = "SIM 2",
+                isChecked = settings[AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2] ?: false,
+                onCheckedChange = onSettingChange,
+                icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-
-        // **Main Section: Bingwa SIM (USSD SIM)**
         Text(
             text = "Bingwa SIM (To run USSDs)",
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
-
-        // Settings Item: SIM 1 for USSD
         SettingItem {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 1", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = ussdSimCard == SimCard.SIM_ONE,
-                    onCheckedChange = {
-                        if (it) onUssdSimChanged(SimCard.SIM_ONE)
-                    }
-                )
-            }
+            SwitchSettingItem(
+                setting = AppSetting.DIAL_USSD_VIA_SIM_1,
+                title = "SIM 1",
+                isChecked = settings[AppSetting.DIAL_USSD_VIA_SIM_1] ?: false,
+                onCheckedChange = onSettingChange,
+                icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
+            )
+        }
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.DIAL_USSD_VIA_SIM_2,
+                title = "SIM 2",
+                isChecked = settings[AppSetting.DIAL_USSD_VIA_SIM_2] ?: false,
+                onCheckedChange = onSettingChange,
+                icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
+            )
         }
 
-        // Settings Item: SIM 2 for USSD
+        Spacer(modifier = Modifier.height(16.dp))
+        SectionTitle("Message Processing")
         SettingItem {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.SimCard, contentDescription = "SIM")
-                Text(text = "SIM 2", modifier = Modifier.padding(start = 8.dp))
-                Spacer(modifier = Modifier.weight(1f))
-                Switch(
-                    checked = ussdSimCard == SimCard.SIM_TWO,
-                    onCheckedChange = {
-                        if (it) onUssdSimChanged(SimCard.SIM_TWO)
-                    }
-                )
-            }
+            SwitchSettingItem(
+                setting = AppSetting.PROCESS_MPESA_MESSAGES,
+                title = "Process M-Pesa Messages",
+                isChecked = settings[AppSetting.PROCESS_MPESA_MESSAGES] ?: false,
+                onCheckedChange = onSettingChange
+            )
+        }
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.PROCESS_TILL_MESSAGES,
+                title = "Process Till Messages",
+                isChecked = settings[AppSetting.PROCESS_TILL_MESSAGES] ?: false,
+                onCheckedChange = onSettingChange
+            )
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-
-        // **Main Section: Update Settings Button**
-        CustomButton(
-            onClick = onUpdateSettings,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
-        ) {
-            Text("Update")
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.PROCESS_SITE_LINK_MESSAGES,
+                title = "Process SiteLink Messages",
+                isChecked = settings[AppSetting.PROCESS_SITE_LINK_MESSAGES] ?: false,
+                onCheckedChange = onSettingChange
+            )
+        }
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.AUTO_RETRY_PENDING_REQUESTS,
+                title = "Auto-Retry Pending Requests",
+                isChecked = settings[AppSetting.AUTO_RETRY_PENDING_REQUESTS] ?: false,
+                onCheckedChange = onSettingChange
+            )
         }
     }
+}
+
+@Composable
+fun SectionTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.headlineSmall.copy(
+            color = MaterialTheme.colorScheme.primary
+        ),
+        modifier = Modifier.padding(bottom = 16.dp)
+    )
 }
 
 @Composable
 fun SettingItem(
     content: @Composable () -> Unit,
 ) {
-    Card(
-        elevation = CardDefaults.cardElevation(0.5.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f) // Slightly transparent
-        ),
+    Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp)
+            .padding(vertical = 2.dp)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         content()
     }
 }
 
 @Composable
-fun ProfileScreenContent(
-    agent: Agent,
-    onEditProfile: () -> Unit,
+fun SwitchSettingItem(
+    setting: AppSetting,
+    title: String,
+    isChecked: Boolean,
+    onCheckedChange: (AppSetting, Boolean) -> Unit,
+    icon: @Composable (() -> Unit)? = null,
 ) {
-
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Image(
-            painter = painterResource(id = R.drawable.profile),
-            contentDescription = "Profile Picture",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .size(60.dp)
-                .clip(CircleShape),
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurface)
-        )
-
+        icon?.let { it() }
         Text(
-            text = agent.firstName + " " + agent.lastName,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(start = 16.dp)
+            text = title,
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .weight(1f),
+            style = MaterialTheme.typography.bodyLarge
         )
-
+        Switch(
+            checked = isChecked,
+            onCheckedChange = { onCheckedChange(setting, it) }
+        )
     }
-    Spacer(modifier = Modifier.height(16.dp))
-    Text(text = "Edit Profile", style = MaterialTheme.typography.bodyMedium.copy(
-        fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline
-    ), modifier = Modifier
-        .clickable { onEditProfile() }
-        .padding(16.dp))
-    HorizontalDivider()
-    Spacer(modifier = Modifier.height(8.dp))
 }
+
 
 @Preview(showBackground = true)
 @Composable
 fun SettingsScreenPreview() {
-    val agent = Agent(
-        id = UUID.randomUUID(),
-        firstName = "",
-        lastName = "",
-        phoneNumber = "",
-        email = "kariuki.joseph121",
-        pin = "0000"
-    )
+    val settings = mapOf<AppSetting, Boolean>()
     SettingsScreenContent(
-        paymentSimCards = listOf(SimCard.SIM_ONE),
-        ussdSimCard = SimCard.SIM_ONE,
-        onPaymentSimChanged = {},
-        onUssdSimChanged = {},
-        onUpdateSettings = {},
-        agent = agent,
-        onEditProfile = {}
+        settings = settings,
+        onSettingChange = { setting, isChecked -> },
     )
 }

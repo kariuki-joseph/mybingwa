@@ -22,15 +22,13 @@ class SmsProcessor @Inject constructor(
     private val createTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
-    private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
+    private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
 ) {
     fun processMessage(message: String, sender: String, subscriptionId: Int) {
-        try {
-            validateMessageUseCase(sender, subscriptionId, message)
-
-            val sms = extractMessageDetailsUseCase(message)
-
-            CoroutineScope(Dispatchers.IO).launch {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                validateMessageUseCase(sender, subscriptionId, message)
+                val sms = extractMessageDetailsUseCase(message)
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)
                 val transaction = createTransactionUseCase(customer, offer, sms)
@@ -40,14 +38,14 @@ class SmsProcessor @Inject constructor(
                     dialUssdUseCase(ussdCode, transaction.id.toString())
                 }
 
-                if(offer == null){
+                if (offer == null) {
                     incrementCustomerBalanceUseCase(customer, sms.amount)
                 }
+            } catch (e: InvalidMessageFormatException) {
+                println("Invalid message format: ${e.message}")
+            } catch (e: Exception) {
+                println("Error: ${e.message}")
             }
-        } catch (e: InvalidMessageFormatException) {
-            println("Invalid message format: ${e.message}")
-        } catch (e: Exception) {
-            println("An unexpected error occurred: ${e.message}")
         }
     }
 }

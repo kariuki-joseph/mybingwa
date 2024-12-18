@@ -10,6 +10,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AuthDetails
@@ -131,8 +132,27 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun updateAgent(agent: Agent) {
-        agentDao.updateAgent(agent.toEntity())
-        _agent.value = agentDao.getAgent(agent.id)?.toDomain()
+        try {
+            val updateProfileRequest = UpdateProfileRequest(
+                name = agent.firstName + " " + agent.lastName,
+                email = agent.email,
+                phone = agent.phoneNumber,
+                pin = agent.pin,
+            )
+
+            val response = apiService.updateProfile(agent.id.toString(), request = updateProfileRequest)
+
+            if(!response.isSuccessful){
+                val errorMessage = response.errorBody().toApiError()?.message ?: "Unable to update your profile at the moment. Please try again later"
+                throw Exception(errorMessage)
+            }
+            // update to local if online was successful
+            agentDao.updateAgent(agent.toEntity())
+            _agent.value = agentDao.getAgent(agent.id)?.toDomain()
+        } catch(e: Exception){
+            Log.e(TAG, e.toString())
+            throw e
+        }
     }
 
     override suspend fun resendOtp(email: String) {

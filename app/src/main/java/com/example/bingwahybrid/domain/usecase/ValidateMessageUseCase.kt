@@ -6,7 +6,7 @@ import javax.inject.Inject
 class ValidateMessageUseCase @Inject constructor(
     private val messageValidator: MessageValidator
 ) {
-    operator fun invoke(sender: String, subscriptionId: Int, message: String){
+    suspend operator fun invoke(sender: String, subscriptionId: Int, message: String){
         messageValidator.validate(sender, subscriptionId, message)
     }
 }

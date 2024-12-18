@@ -16,7 +16,6 @@ import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
-import com.example.bingwahybrid.presentation.ui.screens.PayWithMpesaScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
 import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
@@ -24,10 +23,10 @@ import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
 import com.example.bingwahybrid.presentation.ui.screens.PayWithAirtimeScreen
+import com.example.bingwahybrid.presentation.ui.screens.PayWithMpesaScreen
 import com.example.bingwahybrid.presentation.ui.screens.PayWithScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
-import com.example.bingwahybrid.presentation.ui.screens.ProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
@@ -35,7 +34,7 @@ import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
-import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
+import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import java.util.UUID
 
 @Composable
@@ -43,16 +42,16 @@ fun NavGraph(
     navController: NavHostController,
     modifier: Modifier = Modifier,
 ) {
-    val prefsViewModel: PrefsViewModel = hiltViewModel()
+    val settingsViewModel: SettingsViewModel = hiltViewModel()
     val isNavigated = remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        prefsViewModel.getInitialDestination()
+        settingsViewModel.getInitialDestination()
         isNavigated.value = true
     }
 
     // Collect the onboarding completion status
-    val startRoute by prefsViewModel.initialRoute.collectAsState()
+    val startRoute by settingsViewModel.initialRoute.collectAsState()
 
     val startDestination = if (isNavigated.value) {
         startRoute.name
@@ -84,7 +83,7 @@ fun NavGraph(
                     navController.popBackStack()
                 },
                 onNext = {
-                    prefsViewModel.setOnboardingCompleted()
+                    settingsViewModel.setOnboardingCompleted()
                     navController.navigate(Route.Register.name)
                 }
             )
@@ -149,9 +148,6 @@ fun NavGraph(
                     navController = navController
                 )
             }
-        }
-        composable(Route.Profile.name) {
-            ProfileScreen(navController = navController)
         }
         composable(Route.MySubscription.name) {
             MySubscriptionScreen(navController = navController)

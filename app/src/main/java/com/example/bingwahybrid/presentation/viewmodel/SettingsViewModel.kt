@@ -1,10 +1,10 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class PrefsViewModel @Inject constructor(
+class SettingsViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
     private val authRepository: AuthRepository,
 ) : ViewModel() {
@@ -36,17 +36,49 @@ class PrefsViewModel @Inject constructor(
 
     val agent: StateFlow<Agent?> = authRepository.agent
 
+    private val _settings = MutableStateFlow<Map<AppSetting, Boolean>>(emptyMap())
+    val settings: StateFlow<Map<AppSetting, Boolean>> = _settings
+
     init {
         getAgent()
-        viewModelScope.launch {
-            _ussdSimCard.value = prefsRepository.getUssdSimCard()
-            _paymentSimCards.value = prefsRepository.getPaymentsSimCards()
-        }
+        getSettings()
     }
 
     private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
             authRepository.fetchAgent()
+        }
+    }
+
+    private fun getSettings() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val settingsMap = mutableMapOf<AppSetting, Boolean>()
+            AppSetting.entries.forEach { setting ->
+                val settingKey = setting.name
+                val settingValue = prefsRepository.getSetting(settingKey).toBoolean()
+                settingsMap[setting] = settingValue
+            }
+
+            _settings.value = settingsMap
+        }
+    }
+
+    fun updateSetting(setting: AppSetting, value: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val settingKey = setting.name
+
+            // handle special cases
+            if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && value) {
+                updateSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false)
+            } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && value) {
+                updateSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false)
+            }
+
+            prefsRepository.saveSetting(settingKey, value.toString())
+
+            val updatedSettings = _settings.value.toMutableMap()
+            updatedSettings[setting] = value
+            _settings.value = updatedSettings
         }
     }
 
@@ -56,7 +88,7 @@ class PrefsViewModel @Inject constructor(
 
     fun onPaymentSimChanged(simCard: SimCard) {
         val currentSimCards = _paymentSimCards.value.toMutableList()
-        if(currentSimCards.contains(simCard)){
+        if (currentSimCards.contains(simCard)) {
             currentSimCards.remove(simCard)
         } else {
             currentSimCards.add(simCard)
@@ -69,14 +101,14 @@ class PrefsViewModel @Inject constructor(
             val isOnBoarded = prefsRepository.isOnBoardingCompleted()
             val isLoggedIn = prefsRepository.getAgentId() != null
 
-            if(isOnBoarded && isLoggedIn){
+            if (isOnBoarded && isLoggedIn) {
                 _initialRoute.value = Route.Home
             }
             if (isOnBoarded && !isLoggedIn) {
                 delay(1500)
                 _initialRoute.value = Route.Login
             }
-            if(!isOnBoarded && !isLoggedIn){
+            if (!isOnBoarded && !isLoggedIn) {
                 delay(200)
                 _initialRoute.value = Route.OnboardingScreen1
             }
@@ -89,17 +121,12 @@ class PrefsViewModel @Inject constructor(
         }
     }
 
-    fun updateSimSettings(){
+    fun updateSimSettings() {
         viewModelScope.launch(Dispatchers.IO) {
             prefsRepository.setUssdSimCard(_ussdSimCard.value)
             prefsRepository.setPaymentSimCards(_paymentSimCards.value)
             _snackbarMessage.value = "Sim settings updated"
         }
-    }
-
-    fun updateSettings() {
-        updateSimSettings()
-        // more settings to be updated here
     }
 
     fun resetSnackbarMessage() {

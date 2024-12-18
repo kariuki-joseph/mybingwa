@@ -192,10 +192,6 @@ fun handleDrawerItemClick(
             navController.navigate(Route.Customers.name)
         }
 
-        is DrawerItem.Profile -> {
-            navController.navigate(Route.Profile.name)
-        }
-
         is DrawerItem.QuickDial -> {
             navController.navigate(Route.QuickDial.name)
         }

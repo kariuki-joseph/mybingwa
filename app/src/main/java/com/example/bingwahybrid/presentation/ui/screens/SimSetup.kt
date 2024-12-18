@@ -23,10 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.viewmodel.PrefsViewModel
+import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 
 @Composable
-fun SimSetup(onSimSetup: () -> Unit, viewModel: PrefsViewModel = hiltViewModel()) {
+fun SimSetup(onSimSetup: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val paymentSimCards by viewModel.paymentSimCards.collectAsState()
     val ussdSimCard by viewModel.ussdSimCard.collectAsState()
 
