@@ -96,6 +96,9 @@ class HomeViewModel @Inject constructor(
     private val _logoutSuccess = MutableStateFlow(false)
     val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
 
+    private val _snackbarMessage = MutableStateFlow<String?>(null)
+    val snackbarMessage: StateFlow<String?> = _snackbarMessage
+
     init {
         startCountdownTimer()
         loadTransactions()
@@ -123,7 +126,13 @@ class HomeViewModel @Inject constructor(
 
     fun toggleAppState() {
         viewModelScope.launch {
-            prefsRepository.setAppActive(!prefsRepository.isAppActive.value)
+            val newState = !prefsRepository.isAppActive.value
+            prefsRepository.setAppActive(newState)
+            if (newState) {
+                _snackbarMessage.value = "Requests processing started successfully"
+            } else {
+                _snackbarMessage.value = "Requests processing has been paused"
+            }
         }
     }
 
@@ -207,5 +216,9 @@ class HomeViewModel @Inject constructor(
                 delay(1000L) // Update every second
             }
         }
+    }
+
+    fun resetSnackbarMessage(){
+        _snackbarMessage.value = null
     }
 }

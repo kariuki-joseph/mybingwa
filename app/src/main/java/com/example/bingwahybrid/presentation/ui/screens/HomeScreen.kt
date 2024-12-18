@@ -68,6 +68,7 @@ fun HomeScreen(
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
+    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
     LaunchedEffect(logoutSuccess) {
         if (logoutSuccess) {
@@ -77,6 +78,13 @@ fun HomeScreen(
                     popUpTo(0) { inclusive = true }
                 }
             }
+        }
+    }
+
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+            viewModel.resetSnackbarMessage()
         }
     }
 
