@@ -473,7 +473,10 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideDeleteCustomerUseCase(customerRepository: CustomerRepository): DeleteCustomerUseCase {
-        return DeleteCustomerUseCase(customerRepository)
+    suspend fun provideDeleteCustomerUseCase(
+        customerRepository: CustomerRepository,
+        transactionRepository: TransactionRepository
+    ): DeleteCustomerUseCase {
+        return DeleteCustomerUseCase(customerRepository, transactionRepository)
     }
 }

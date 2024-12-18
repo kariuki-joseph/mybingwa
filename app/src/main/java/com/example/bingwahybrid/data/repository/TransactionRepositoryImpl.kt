@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.repository
 
+import android.util.Log
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
@@ -13,6 +14,8 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
+
+private const val TAG = "TransactionRepositoryImpl"
 
 class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
@@ -35,10 +38,12 @@ class TransactionRepositoryImpl(
         transaction.parentTransactionId = originalTransaction.id
         transactionDao.insert(transaction)
         // update the original transaction as scheduled
-        transactionDao.update(originalTransaction.toEntity().copy(
-            status = TransactionStatus.SCHEDULED,
-            isRescheduled = true,
-        ))
+        transactionDao.update(
+            originalTransaction.toEntity().copy(
+                status = TransactionStatus.SCHEDULED,
+                isRescheduled = true,
+            )
+        )
     }
 
     override suspend fun getTransactions() {
@@ -54,6 +59,15 @@ class TransactionRepositoryImpl(
         return transactionDao.getTransactionsByCustomerId(customer.id).map {
             val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }
             it.toDomain(customer, offer)
+        }
+    }
+
+    override suspend fun deleteTransactionsForCustomer(customer: Customer) {
+        try {
+            transactionDao.deleteTransactionsForCustomer(customer.id)
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
         }
     }
 

@@ -166,7 +166,7 @@ fun DeleteCustomerConfirmationDialog(
                 Text(text = "Confirm Delete")
             },
             text = {
-                Text(text = "Are you sure you want to delete this customer?")
+                Text(text = "This action will also delete all transactions made by this customer. Proceed?")
             },
             confirmButton = {
                 TextButton(onClick = onConfirm) {

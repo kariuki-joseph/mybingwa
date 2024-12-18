@@ -18,6 +18,8 @@ interface TransactionRepository {
 
     suspend fun getTransactionsForCustomer(customer: Customer): List<Transaction>
 
+    suspend fun deleteTransactionsForCustomer(customer: Customer)
+
     suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction>
 
     suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction>

@@ -1,13 +1,11 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,7 +38,6 @@ import com.example.bingwahybrid.domain.utils.formatCurrency
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.presentation.ui.components.EditCustomerBottomSheet
 import com.example.bingwahybrid.presentation.viewmodel.CustomersViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -96,7 +93,7 @@ fun MyCustomersScreen(
                 viewModel.onSelectCustomer(customer)
 
                 scope.launch {
-                    if(!scaffoldState.bottomSheetState.isVisible){
+                    if (!scaffoldState.bottomSheetState.isVisible) {
                         scaffoldState.bottomSheetState.show()
                     }
                 }
@@ -116,7 +113,7 @@ fun MyCustomersScreen(
             isLoading = isLoading,
             onSave = { viewModel.updateCustomer() },
             onDelete = { viewModel.deleteCustomer() },
-            onDismiss = { viewModel.onSelectCustomer(null)}
+            onDismiss = { viewModel.onSelectCustomer(null) }
         )
     }
 }
