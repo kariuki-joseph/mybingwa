@@ -82,6 +82,8 @@ class UssdDialerWorker(
         val retryCount =
             prefsRepository.getUssdRetriesForTransaction(UUID.fromString(transactionId))
 
+        Log.d(TAG, "Dialing USSD using parameters: ussd: $ussd, subscriptionId: $subscriptionId, transactionId: $transactionId")
+
         if (retryCount >= prefsRepository.getMaxUssdRetries()) {
             Log.e(TAG, "Max reties reached for transactionId: $transactionId")
             CoroutineScope(Dispatchers.IO).launch {

@@ -7,7 +7,7 @@ import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
-import com.example.bingwahybrid.domain.utils.checkSmsType
+import com.example.bingwahybrid.domain.utils.getSmsType
 
 class DefaultMessageValidator(
     private val prefsRepository: PrefsRepository
@@ -21,7 +21,7 @@ class DefaultMessageValidator(
 
 
     private suspend fun checkShouldProcessMessage(message: String){
-        val smsType = checkSmsType(message)
+        val smsType = getSmsType(message)
 
         val shouldProcessMpesaMessages = prefsRepository.getSetting(AppSetting.PROCESS_MPESA_MESSAGES.name).toBoolean()
         if(smsType == SmsType.MPESA && !shouldProcessMpesaMessages){

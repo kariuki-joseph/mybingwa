@@ -4,7 +4,7 @@ import android.util.Log
 import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.model.SmsMessage
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
-import com.example.bingwahybrid.domain.utils.checkSmsType
+import com.example.bingwahybrid.domain.utils.getSmsType
 import javax.inject.Inject
 import javax.inject.Named
 
@@ -14,7 +14,7 @@ class ExtractMessageDetailsUseCase @Inject constructor(
     @Named("siteLinkMessageExtractor") private val siteLinkMessageExtractor: MessageExtractor
 ) {
     operator fun invoke(message: String): SmsMessage {
-        return when (checkSmsType(message)) {
+        return when (getSmsType(message)) {
             SmsType.TILL -> {
                 Log.d("ExtractMessageUseCase", "Extracting as Till message")
                 tillMessageExtractor.extractDetails(message)
