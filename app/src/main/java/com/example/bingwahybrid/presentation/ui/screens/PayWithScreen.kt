@@ -75,31 +75,6 @@ fun PayWithScreenContent(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onMpesaSelected() },
-        ) {
-            Row(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "M-Pesa",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = "Go to M-Pesa",
-                    tint = Color.Gray
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
                 .clickable { onAirtimeSelected() },
         ) {
             Row(
@@ -117,6 +92,31 @@ fun PayWithScreenContent(
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = "Go to Airtime",
+                    tint = Color.Gray
+                )
+            }
+        }
+
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onMpesaSelected() },
+        ) {
+            Row(
+                modifier = Modifier
+                    .padding(16.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "M-Pesa",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = "Go to M-Pesa",
                     tint = Color.Gray
                 )
             }

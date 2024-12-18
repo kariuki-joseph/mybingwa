@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
 
 private const val TAG = "MakePaymentViewModel"
 
@@ -56,7 +57,7 @@ class MakePaymentViewModel @Inject constructor(
     val mpesaNumber: StateFlow<String> = _mpesaNumber.asStateFlow()
 
     private val _showConfirmationDialog = MutableStateFlow(false)
-    val showConfirmationDialog: StateFlow<Boolean> = _showConfirmationDialog.asStateFlow()
+    val showConfirmationDialog: StateFlow<Boolean> = _showConfirmationDialog
 
     private val _showStkSuccessDialog = MutableStateFlow(false)
     val showStkSuccessDialog: StateFlow<Boolean> = _showStkSuccessDialog.asStateFlow()
@@ -90,7 +91,6 @@ class MakePaymentViewModel @Inject constructor(
 
     init {
         getAgent()
-        observePaymentStatus()
     }
 
     fun onMpesaNumberChanged(number: String) {
@@ -104,6 +104,7 @@ class MakePaymentViewModel @Inject constructor(
 
     fun onShowConfirmationDialogChanged(show: Boolean) {
         _showConfirmationDialog.value = show
+        _isAwaitingPayment.value = false
     }
 
     fun onPayViaStkPushChanged(payViaStkPush: Boolean) {
@@ -150,15 +151,32 @@ class MakePaymentViewModel @Inject constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
-            _isLoading.value = true
             val subscription = _subscription.value?.id?.let { getSubscriptionUseCase(it) }
                 ?: throw Exception("Please select subscription package first")
             try {
+                _isLoading.value = true
                 subscribeToPackageUseCase(subscription, mpesaNumber.value)
+                observePaymentStatus { status ->
+                    if (status == 1) {
+                        _showConfirmationDialog.value = false
+                        _isAwaitingPayment.value = false
+                        Log.d(TAG, "Payment was successful, proceeding")
+                        _showStkSuccessDialog.value = true
+//                            addSubscriptionUseCase(subscription)
+
+                    } else {
+                        Log.d(TAG, "Payment was not successful, please try again")
+                        _showConfirmationDialog.value = false
+                        _isAwaitingPayment.value = false
+                        _errorMessage.value =
+                            "Payment could not complete successfully. Please try again"
+                    }
+                }
                 _isAwaitingPayment.value = true
                 _isLoading.value = false
             } catch (e: Exception) {
                 _isLoading.value = false
+                _isAwaitingPayment.value = false
                 _showConfirmationDialog.value = false
                 _mpesaTextFieldError.value = true
                 _mpesaTextFieldErrorMessage.value =
@@ -168,21 +186,10 @@ class MakePaymentViewModel @Inject constructor(
         }
     }
 
-    private fun observePaymentStatus() {
+    private fun observePaymentStatus(callback: (status: Int) -> Unit) {
         observeWebsocketMessages("PAYMENT_STATUS") { status ->
-            viewModelScope.launch {
-                _isAwaitingPayment.value = false
-                _showConfirmationDialog.value = false
-                if (status.toInt() == 1) {
-                    _showStkSuccessDialog.value = true
-                    withContext(Dispatchers.IO) {
-                        subscription.value?.let { addSubscriptionUseCase(it) }
-                    }
-                } else {
-                    _errorMessage.value =
-                        "Payment could not complete successfully. Please try again"
-                }
-            }
+            Log.d(TAG, "Payment Status changed to $status")
+            callback(status.toInt())
         }
     }
 
