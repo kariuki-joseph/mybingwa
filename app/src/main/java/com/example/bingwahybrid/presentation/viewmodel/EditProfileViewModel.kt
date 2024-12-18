@@ -37,8 +37,6 @@ class EditProfileViewModel @Inject constructor(
     private val _email = MutableStateFlow(agent.value?.email ?: "")
     val email: StateFlow<String> = _email
 
-    private val _pin = MutableStateFlow("")
-
     // errors
     private val _firstNameError = MutableStateFlow<String?>(null)
     val firstNameError: StateFlow<String?> = _firstNameError

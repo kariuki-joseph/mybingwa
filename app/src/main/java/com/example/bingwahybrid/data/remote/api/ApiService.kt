@@ -7,6 +7,7 @@ import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiAgent
@@ -21,7 +22,9 @@ import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
+import java.util.UUID
 
 interface ApiService {
     @POST("signup")
@@ -78,4 +81,10 @@ interface ApiService {
 
     @GET("manage/subscription")
     suspend fun getActiveSubscription(): retrofit2.Response<ApiResponse<ActiveSubscriptionResponse>>
+
+    @PUT("manage/agent/{agentId}")
+    suspend fun updateProfile(
+        @Path("agentId") agentId: String,
+        @Body request: UpdateProfileRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
 }
