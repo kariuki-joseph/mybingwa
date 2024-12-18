@@ -79,8 +79,6 @@ class SettingsViewModel @Inject constructor(
             val updatedSettings = _settings.value.toMutableMap()
             updatedSettings[setting] = value
             _settings.value = updatedSettings
-
-            _snackbarMessage.value = "${setting.name} updated to $value"
         }
     }
 

@@ -86,8 +86,8 @@ object DomainModule {
     // USSD
     @Provides
     @Singleton
-    fun provideMessageValidator(): MessageValidator {
-        return DefaultMessageValidator()
+    fun provideMessageValidator(prefsRepository: PrefsRepository): MessageValidator {
+        return DefaultMessageValidator(prefsRepository)
     }
 
     @Provides
