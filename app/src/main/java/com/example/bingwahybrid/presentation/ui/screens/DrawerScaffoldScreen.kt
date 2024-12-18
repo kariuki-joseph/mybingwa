@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
@@ -29,6 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.presentation.navigation.DrawerItem
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomTopAppBar
@@ -85,15 +89,10 @@ fun DrawerScaffoldScreen(
         }
     })
 
-    LogoutConfirmationDialog(
-        showDialog = showLogoutDialog,
-        isLoggingOut = false,
-        onConfirm = {
-            showLogoutDialog = false
-            onLogout()
-        },
-        onDismiss = { showLogoutDialog = false }
-    )
+    LogoutConfirmationDialog(showDialog = showLogoutDialog, isLoggingOut = false, onConfirm = {
+        showLogoutDialog = false
+        onLogout()
+    }, onDismiss = { showLogoutDialog = false })
 }
 
 
@@ -109,15 +108,34 @@ fun AppDrawer(
     ModalDrawerSheet(
         modifier = Modifier.width(screenWidth / 1.5f),
     ) {
-        items.forEach { item ->
-            NavigationDrawerItem(label = item.title, icon = item.icon, onClick = {
-                handleDrawerItemClick(item, navController, closeDrawer)
-            })
+        Spacer(modifier = Modifier.height(30.dp))
+
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = Constants.APP_NAME,
+                style = androidx.compose.material3.MaterialTheme.typography.headlineLarge,
+            )
         }
 
-        Spacer(modifier = Modifier.weight(1f))
-        NavigationDrawerItem(DrawerItem.Logout.title, DrawerItem.Logout.icon, onClick = onLogout)
-        Spacer(modifier = Modifier.height(40.dp))
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            items(items) { item ->
+                NavigationDrawerItem(label = item.title, icon = item.icon, onClick = {
+                    handleDrawerItemClick(item, navController, closeDrawer)
+                })
+            }
+
+            item {
+                Spacer(modifier = Modifier.height(40.dp))
+                HorizontalDivider()
+                NavigationDrawerItem(
+                    label = DrawerItem.Logout.title,
+                    icon = DrawerItem.Logout.icon,
+                    onClick = onLogout
+                )
+            }
+        }
     }
 }
 
@@ -129,25 +147,19 @@ fun LogoutConfirmationDialog(
     onDismiss: () -> Unit,
 ) {
     if (showDialog) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = {
-                Text(text = "Confirm Logout")
-            },
-            text = {
-                Text(text = "Are you sure you want to log out?")
-            },
-            confirmButton = {
-                TextButton(onClick = onConfirm) {
-                    Text(text = if (isLoggingOut) "Logging out.." else "Log out")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onDismiss) {
-                    Text(text = "Cancel")
-                }
+        AlertDialog(onDismissRequest = onDismiss, title = {
+            Text(text = "Confirm Logout")
+        }, text = {
+            Text(text = "Are you sure you want to log out?")
+        }, confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(text = if (isLoggingOut) "Logging out.." else "Log out")
             }
-        )
+        }, dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = "Cancel")
+            }
+        })
     }
 }
 

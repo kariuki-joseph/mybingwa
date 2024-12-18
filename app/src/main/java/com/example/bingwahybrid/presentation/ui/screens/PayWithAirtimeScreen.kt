@@ -18,12 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -33,7 +29,6 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.PaymentSuccessDialog
-import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
 import com.example.bingwahybrid.presentation.viewmodel.MakePaymentViewModel
 import java.util.UUID
 
@@ -114,7 +109,7 @@ fun PayWithAirtimeScreenContent(
             modifier = Modifier.fillMaxWidth()
         )
         Spacer(modifier = Modifier.height(24.dp))
-        Text(text = "NOTE: Your default Bingwa USSD Sim will be used to complete this request" )
+        Text(text = "NOTE: Your default Bingwa USSD Sim will be used to complete this request")
         Spacer(modifier = Modifier.height(24.dp))
         CustomButton(
             onClick = onPay,
@@ -133,7 +128,7 @@ private fun PayWithAirtimeScreenPreview() {
         name = "Daily Plan",
         price = 1000,
         description = "Enjoy exclusive features and benefits.",
-        duration = (10*60*100),
+        duration = (10 * 60 * 100),
         isSubscribed = true,
         expiryTime = System.currentTimeMillis() + (30 * 24 * 60 * 60 * 1000)
     )

@@ -96,6 +96,7 @@ fun PayWithMpesaScreen(
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
+            viewModel.resetSnackbarMessage()
         }
     }
 
@@ -160,7 +161,7 @@ fun PayWithMpesaScreen(
 
             if (payViaStkPush) {
                 OutlinedTextField(
-                    value = subscription?.price.toString() ?: "0",
+                    value = subscription?.price.toString(),
                     readOnly = true,
                     onValueChange = { },
                     label = { Text("Amount") },
@@ -257,25 +258,21 @@ fun PayWithMpesaScreen(
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = buildAnnotatedString {
+                            append("A prompt will be sent to ")
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(mpesaNumber)
+                            }
+                            append(" to confirm payment of ")
+                            withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append("KES ${subscription?.price ?: 0}. ")
+                            }
+                            append("Enter your M-Pesa PIN to accept")
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
 
-                    if (isAwaitingPayment) {
-                        Text("Checking payment ...")
-                    } else {
-                        Text(
-                            text = buildAnnotatedString {
-                                append("A prompt will be sent to ")
-                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                    append(mpesaNumber)
-                                }
-                                append(" to confirm payment of ")
-                                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                                    append("KES ${subscription?.price ?: 0}. ")
-                                }
-                                append("Enter your M-Pesa PIN to accept")
-                            },
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically
@@ -293,10 +290,10 @@ fun PayWithMpesaScreen(
                             onClick = {
                                 viewModel.initiatePayment()
                             },
-                            enabled = !isAwaitingPayment,
+                            enabled = !isAwaitingPayment || isLoading,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(text = if(isLoading) "Paying..." else "Pay")
+                            Text(text = if (isLoading) "Paying..." else "Pay")
                         }
                     }
                 }

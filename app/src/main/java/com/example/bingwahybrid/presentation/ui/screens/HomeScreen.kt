@@ -68,6 +68,7 @@ fun HomeScreen(
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
+    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
 
     LaunchedEffect(logoutSuccess) {
         if (logoutSuccess) {
@@ -77,6 +78,13 @@ fun HomeScreen(
                     popUpTo(0) { inclusive = true }
                 }
             }
+        }
+    }
+
+    LaunchedEffect(snackbarMessage) {
+        snackbarMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+            viewModel.resetSnackbarMessage()
         }
     }
 
@@ -150,7 +158,7 @@ fun HomeScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 35.dp, end = 52.dp)
+                .padding(bottom = 32.dp, end = 32.dp)
         ) {
             Icon(
                 imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,
