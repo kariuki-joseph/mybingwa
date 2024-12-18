@@ -19,4 +19,6 @@ interface CustomerRepository {
     suspend fun decrementAccountBalance(customer: Customer, amount: Int)
 
     suspend fun updateLastPurchaseTime(customer: Customer, lastPurchaseTime: Long)
+    suspend fun updateCustomerInfo(customer: Customer)
+    suspend fun deleteCustomer(customer: Customer)
 }

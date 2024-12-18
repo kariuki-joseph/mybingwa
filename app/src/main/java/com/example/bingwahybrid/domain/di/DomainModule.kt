@@ -68,6 +68,8 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionsUseCase
@@ -461,5 +463,20 @@ object DomainModule {
     @Singleton
     fun provideAddSubscriptionUseCase(subscriptionRepository: SubscriptionRepository): AddSubscriptionUseCase {
         return AddSubscriptionUseCase(subscriptionRepository)
+    }
+
+    @Provides
+    @Singleton
+    suspend fun provideUpdateCustomerInfoUseCase(customerRepository: CustomerRepository): UpdateCustomerInfoUseCase {
+        return UpdateCustomerInfoUseCase(customerRepository)
+    }
+
+    @Provides
+    @Singleton
+    suspend fun provideDeleteCustomerUseCase(
+        customerRepository: CustomerRepository,
+        transactionRepository: TransactionRepository
+    ): DeleteCustomerUseCase {
+        return DeleteCustomerUseCase(customerRepository, transactionRepository)
     }
 }
