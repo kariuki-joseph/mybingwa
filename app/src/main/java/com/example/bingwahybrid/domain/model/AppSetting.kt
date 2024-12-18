@@ -1,0 +1,12 @@
+package com.example.bingwahybrid.domain.model
+
+enum class AppSetting {
+    RECEIVE_PAYMENTS_VIA_SIM_1,
+    RECEIVE_PAYMENTS_VIA_SIM_2,
+    DIAL_USSD_VIA_SIM_1,
+    DIAL_USSD_VIA_SIM_2,
+    PROCESS_MPESA_MESSAGES,
+    PROCESS_TILL_MESSAGES,
+    PROCESS_SITE_LINK_MESSAGES,
+    AUTO_RETRY_PENDING_REQUESTS,
+}
