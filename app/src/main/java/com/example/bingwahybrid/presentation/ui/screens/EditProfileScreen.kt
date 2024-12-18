@@ -199,7 +199,9 @@ fun EditProfileScreenContent(
                 .fillMaxWidth()
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.CenterHorizontally)
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
@@ -207,13 +209,14 @@ fun EditProfileScreenContent(
                             .size(32.dp)
                             .align(Alignment.CenterStart)
                     )
+                } else {
+                    Text(
+                        text = "Update",
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
                 }
-                Text(
-                    text = if (isLoading) "Updating..." else "Update",
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
             }
         }
     }

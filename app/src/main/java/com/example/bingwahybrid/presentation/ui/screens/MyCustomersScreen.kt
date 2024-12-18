@@ -1,14 +1,16 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -18,9 +20,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -29,18 +35,48 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatCurrency
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
+import com.example.bingwahybrid.presentation.ui.components.EditCustomerBottomSheet
 import com.example.bingwahybrid.presentation.viewmodel.CustomersViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyCustomersScreen(
     navController: NavHostController? = null,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
+        .padding(horizontal = 16.dp, vertical = 8.dp),
     viewModel: CustomersViewModel = hiltViewModel(),
 ) {
+    val scope = rememberCoroutineScope()
+    val scaffoldState = rememberBottomSheetScaffoldState(
+        bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    )
     val customers by viewModel.customers.collectAsState()
+    val selectedCustomer by viewModel.selectedCustomer.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    val successMessage by viewModel.successMessage.collectAsState()
+
+    val customerName by viewModel.customerName.collectAsState()
+    val accountBalance by viewModel.accountBalance.collectAsState()
+
+    LaunchedEffect(errorMessage) {
+        errorMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+        }
+    }
+
+    LaunchedEffect(successMessage) {
+        successMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+            viewModel.resetSnackbarMessage()
+        }
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -56,7 +92,31 @@ fun MyCustomersScreen(
         CustomersScreenContent(
             modifier = modifier.padding(paddingValues),
             customers = customers,
-            onCustomerClick = { }
+            onCustomerClick = { customer ->
+                viewModel.onSelectCustomer(customer)
+
+                scope.launch {
+                    if(!scaffoldState.bottomSheetState.isVisible){
+                        scaffoldState.bottomSheetState.show()
+                    }
+                }
+
+            }
+        )
+    }
+
+    selectedCustomer?.let { customer ->
+        EditCustomerBottomSheet(
+            scaffoldState = scaffoldState,
+            customerName = customerName,
+            customerPhone = customer.phone,
+            accountBalance = accountBalance,
+            onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
+            onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
+            isLoading = isLoading,
+            onSave = { viewModel.updateCustomer() },
+            onDelete = { viewModel.deleteCustomer() },
+            onDismiss = { viewModel.onSelectCustomer(null)}
         )
     }
 }
@@ -104,9 +164,9 @@ fun CustomersScreenContent(
             )
         }
 
-        customers.forEach { customer ->
-            CustomerItem(customer = customer) {
-                onCustomerClick(customer)
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            items(customers) { customer ->
+                CustomerItem(customer = customer, onCustomerClick = onCustomerClick)
             }
         }
     }
@@ -129,13 +189,13 @@ fun CustomerItem(
             text = customer.name,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Start
         )
         Text(
             text = customer.phone,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.End
         )
         Text(
             text = formatCurrency(customer.accountBalance),

@@ -1,11 +1,13 @@
 package com.example.bingwahybrid.data.repository
 
+import android.util.Log
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 
+private const val TAG = "CustomerRepositoryImpl"
 class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRepository {
     override suspend fun insertCustomer(customer: Customer) {
         customerDao.insert(customer.toEntity())
@@ -39,5 +41,23 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
 
     override suspend fun updateLastPurchaseTime(customer: Customer, lastPurchaseTime: Long) {
         customerDao.updateLastPurchaseTime(customer.id, lastPurchaseTime)
+    }
+
+    override suspend fun updateCustomerInfo(customer: Customer) {
+        try {
+            customerDao.updateCustomerInfo(customer.toEntity())
+        } catch(e: Exception){
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override suspend fun deleteCustomer(customer: Customer) {
+        try{
+            customerDao.deleteCustomer(customer.toEntity())
+        } catch(e: Exception){
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
     }
 }

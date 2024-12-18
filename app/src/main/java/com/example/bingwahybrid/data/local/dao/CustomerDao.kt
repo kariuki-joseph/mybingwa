@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.data.local.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
+import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
 
 @Dao
@@ -27,4 +29,10 @@ interface CustomerDao {
 
     @Query("UPDATE customers SET lastPurchaseTime = :lastPurchaseTime WHERE id = :id")
     suspend fun updateLastPurchaseTime(id: Int, lastPurchaseTime: Long)
+
+    @Update
+    suspend fun updateCustomerInfo(customer: CustomerEntity)
+
+    @Delete
+    suspend fun deleteCustomer(customer: CustomerEntity)
 }
