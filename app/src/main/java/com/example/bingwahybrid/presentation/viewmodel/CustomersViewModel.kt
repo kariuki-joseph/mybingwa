@@ -71,7 +71,7 @@ class CustomersViewModel @Inject constructor(
             return
         }
 
-        if (customer.name.length < 3) {
+        if (_customerName.value.length < 3) {
             _errorMessage.value = "Customer name should be at least 3 characters"
             return
         }
