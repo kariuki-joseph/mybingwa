@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.provider.Telephony.Sms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -19,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
@@ -85,6 +88,9 @@ class HomeViewModel @Inject constructor(
         list.count { it.status == TransactionStatus.SCHEDULED }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
+    val siteLinkCount: StateFlow<Int> = transactions.map { list ->
+        list.count { it.type == TransactionType.SITE_LINK }
+    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     // logout
     private val _logoutSuccess = MutableStateFlow(false)
@@ -161,6 +167,7 @@ class HomeViewModel @Inject constructor(
             is FilterChipState.Successful -> filteredTransactions.filter { it.status == TransactionStatus.SUCCESS }
             is FilterChipState.Unmatched -> filteredTransactions.filter { it.status == TransactionStatus.UNMATCHED }
             is FilterChipState.Scheduled -> filteredTransactions.filter { it.status == TransactionStatus.SCHEDULED }
+            is FilterChipState.SiteLink -> filteredTransactions.filter { it.type == TransactionType.SITE_LINK }
         }
     }
 

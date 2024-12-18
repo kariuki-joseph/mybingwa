@@ -57,6 +57,7 @@ fun HomeScreen(
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
     val unmatchedCount by viewModel.unmatchedCount.collectAsState()
+    val siteLinkCount by viewModel.siteLinkCount.collectAsState()
     val scheduledCount by viewModel.scheduledCount.collectAsState()
     val isAppActive by viewModel.isAppActive.collectAsState()
     val countdownTime by viewModel.countdownTimer.collectAsState()
@@ -126,7 +127,8 @@ fun HomeScreen(
                     successCount = successCount,
                     failedCount = failedCount,
                     unmatchedCount = unmatchedCount,
-                    scheduledCount = scheduledCount
+                    scheduledCount = scheduledCount,
+                    siteLinkCount = siteLinkCount
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 TransactionList(transactions = transactions,

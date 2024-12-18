@@ -6,4 +6,5 @@ sealed class FilterChipState {
     data class Failed(val count: Int) : FilterChipState()
     data class Unmatched(val count: Int) : FilterChipState()
     data class Scheduled(val count: Int): FilterChipState()
+    data class SiteLink(val count: Int) : FilterChipState()
 }

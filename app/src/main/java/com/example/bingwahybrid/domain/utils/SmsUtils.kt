@@ -2,7 +2,7 @@ package com.example.bingwahybrid.domain.utils
 
 import com.example.bingwahybrid.domain.enums.SmsType
 
-fun checkSmsType(message: String): SmsType {
+fun getSmsType(message: String): SmsType {
     return when {
         // Check for SiteLink message by specific code pattern at the start
         message.startsWith("BHSL") -> SmsType.SITE_LINK
