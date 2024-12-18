@@ -7,6 +7,10 @@ import java.util.UUID
 interface PrefsRepository {
     val isAppActive: StateFlow<Boolean>
 
+    suspend fun saveSetting(key: String, value: String)
+    suspend fun getSetting(key: String): String
+    suspend fun deleteSetting(key: String)
+
     suspend fun setOnBoardingCompleted()
 
     suspend fun isOnBoardingCompleted(): Boolean

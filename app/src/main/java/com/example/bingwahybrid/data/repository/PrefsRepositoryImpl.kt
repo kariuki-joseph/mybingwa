@@ -25,6 +25,20 @@ class PrefsRepositoryImpl @Inject constructor(
     private val _isAppActive = MutableStateFlow(true)
     override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
 
+    override suspend fun saveSetting(key: String, value: String) {
+        val setting = PrefEntity(key, value)
+        prefsDao.set(setting)
+    }
+    override suspend fun getSetting(key: String): String {
+        val setting = prefsDao.getSetting(key)
+        return setting?.value ?: ""
+    }
+
+    override suspend fun deleteSetting(key: String) {
+        val setting = prefsDao.getSetting(key)
+        setting?.let { prefsDao.deleteSetting(it) }
+    }
+
     init {
         getAppActiveStatus()
     }
