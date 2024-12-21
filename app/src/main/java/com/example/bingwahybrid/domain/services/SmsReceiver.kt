@@ -1,32 +1,40 @@
 package com.example.bingwahybrid.domain.services
 
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
+import android.telephony.SubscriptionManager
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
-    @Inject lateinit var smsProcessor: SmsProcessor
-    @Inject lateinit var prefsRepository: PrefsRepository
+    @Inject
+    lateinit var smsProcessor: SmsProcessor
+
+    @Inject
+    lateinit var prefsRepository: PrefsRepository
 
     private val messageParts = mutableMapOf<String, StringBuilder>()
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == "android.provider.Telephony.SMS_RECEIVED" && prefsRepository.isAppActive()) {
-            decodeSms(intent)
+            decodeSms(context, intent)
         }
     }
 
-    private fun decodeSms(intent: Intent) {
+    private fun decodeSms(context: Context, intent: Intent) {
         val bundle: Bundle? = intent.extras
         if (bundle != null) {
             val pdus = bundle["pdus"] as? Array<*>
             if (pdus != null) {
+                val subscriptionId = bundle.getInt("subscription", -1)
+                val simSlot = getSimSlotForSubscription(context, subscriptionId)
+
                 // Extract sender information from the first PDU
                 val smsMessage = SmsMessage.createFromPdu(pdus[0] as ByteArray)
                 val sender = smsMessage.displayOriginatingAddress
@@ -53,8 +61,19 @@ class SmsReceiver : BroadcastReceiver() {
                 // Clean up the message parts map for this messageId
                 messageParts.remove(messageId)
                 // Process the full message
-                smsProcessor.processMessage(fullMessage, sender, 0)
+                smsProcessor.processMessage(fullMessage, sender, simSlot)
             }
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun getSimSlotForSubscription(context: Context, subscriptionId: Int): Int {
+        if (subscriptionId == -1) {
+            return -1 // Unknown sim slot
+        }
+        val subscriptionManager =
+            context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+        val subscriptionInfo = subscriptionManager.getActiveSubscriptionInfo(subscriptionId)
+        return subscriptionInfo?.simSlotIndex ?: -1
     }
 }
