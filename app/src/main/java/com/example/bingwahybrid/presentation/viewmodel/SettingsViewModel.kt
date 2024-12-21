@@ -54,8 +54,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val settingsMap = mutableMapOf<AppSetting, Boolean>()
             AppSetting.entries.forEach { setting ->
-                val settingKey = setting.name
-                val settingValue = prefsRepository.getSetting(settingKey).toBoolean()
+                val settingValue = prefsRepository.getSetting(setting).toBoolean()
                 settingsMap[setting] = settingValue
             }
 
@@ -65,19 +64,18 @@ class SettingsViewModel @Inject constructor(
 
     fun updateSetting(setting: AppSetting, value: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            val settingKey = setting.name
-
+            val updatedSettings = _settings.value.toMutableMap()
             // handle special cases
             if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && value) {
-                updateSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false)
+                prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false.toString())
+                updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_2] = false
             } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && value) {
-                updateSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false)
+                prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false.toString())
+                updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_1] = false
             }
 
-            prefsRepository.saveSetting(settingKey, value.toString())
-
-            val updatedSettings = _settings.value.toMutableMap()
             updatedSettings[setting] = value
+            prefsRepository.saveSetting(setting, value.toString())
             _settings.value = updatedSettings
         }
     }
