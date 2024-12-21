@@ -290,7 +290,7 @@ fun PayWithMpesaScreen(
                             onClick = {
                                 viewModel.initiatePayment()
                             },
-                            enabled = !isAwaitingPayment || isLoading,
+                            enabled = !isAwaitingPayment || !isLoading,
                             modifier = Modifier.weight(1f)
                         ) {
                             Text(text = if (isLoading) "Paying..." else "Pay")
