@@ -1,15 +1,16 @@
 package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.data.enums.SimCard
+import com.example.bingwahybrid.domain.model.AppSetting
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
 interface PrefsRepository {
     val isAppActive: StateFlow<Boolean>
 
-    suspend fun saveSetting(key: String, value: String)
-    suspend fun getSetting(key: String): String
-    suspend fun deleteSetting(key: String)
+    suspend fun saveSetting(setting: AppSetting, value: String)
+    suspend fun getSetting(setting: AppSetting): String
+    suspend fun deleteSetting(setting: AppSetting)
 
     suspend fun setOnBoardingCompleted()
 

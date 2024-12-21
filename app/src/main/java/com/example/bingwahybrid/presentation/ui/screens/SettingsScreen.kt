@@ -138,7 +138,7 @@ fun SettingsScreenContent(
             SwitchSettingItem(
                 setting = AppSetting.DIAL_USSD_VIA_SIM_1,
                 title = "SIM 1",
-                isChecked = settings[AppSetting.DIAL_USSD_VIA_SIM_1] ?: true,
+                isChecked = settings[AppSetting.DIAL_USSD_VIA_SIM_1] ?: false,
                 onCheckedChange = onSettingChange,
                 icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
             )

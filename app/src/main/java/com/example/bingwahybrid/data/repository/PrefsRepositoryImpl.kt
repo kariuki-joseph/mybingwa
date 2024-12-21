@@ -5,6 +5,7 @@ import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
@@ -25,18 +26,18 @@ class PrefsRepositoryImpl @Inject constructor(
     private val _isAppActive = MutableStateFlow(true)
     override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
 
-    override suspend fun saveSetting(key: String, value: String) {
-        val setting = PrefEntity(key, value)
-        prefsDao.set(setting)
+    override suspend fun saveSetting(setting: AppSetting, value: String) {
+        val pref = PrefEntity(setting.name, value)
+        prefsDao.set(pref)
     }
-    override suspend fun getSetting(key: String): String {
-        val setting = prefsDao.getSetting(key)
-        return setting?.value ?: ""
+    override suspend fun getSetting(setting: AppSetting): String {
+        val pref = prefsDao.getSetting(setting.name)
+        return pref?.value ?: ""
     }
 
-    override suspend fun deleteSetting(key: String) {
-        val setting = prefsDao.getSetting(key)
-        setting?.let { prefsDao.deleteSetting(it) }
+    override suspend fun deleteSetting(setting: AppSetting) {
+        val pref = prefsDao.getSetting(setting.name)
+        pref?.let { prefsDao.deleteSetting(it) }
     }
 
     init {

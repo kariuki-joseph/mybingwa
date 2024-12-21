@@ -24,10 +24,10 @@ class SmsProcessor @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
 ) {
-    fun processMessage(message: String, sender: String, subscriptionId: Int) {
+    fun processMessage(message: String, sender: String, simSlot: Int) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                validateMessageUseCase(sender, subscriptionId, message)
+                validateMessageUseCase(message, sender, simSlot)
                 val sms = extractMessageDetailsUseCase(message)
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)

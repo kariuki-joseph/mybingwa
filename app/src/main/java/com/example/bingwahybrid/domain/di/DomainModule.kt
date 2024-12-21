@@ -16,13 +16,11 @@ import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
-import com.example.bingwahybrid.domain.services.DefaultMessageValidator
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
-import com.example.bingwahybrid.domain.services.interfaces.MessageValidator
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
@@ -85,12 +83,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DomainModule {
-    // USSD
-    @Provides
-    @Singleton
-    fun provideMessageValidator(prefsRepository: PrefsRepository): MessageValidator {
-        return DefaultMessageValidator(prefsRepository)
-    }
 
     @Provides
     @Singleton
@@ -206,8 +198,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideValidateMessageUseCase(messageValidator: MessageValidator): ValidateMessageUseCase {
-        return ValidateMessageUseCase(messageValidator)
+    fun provideValidateMessageUseCase(prefsRepository: PrefsRepository): ValidateMessageUseCase {
+        return ValidateMessageUseCase(prefsRepository)
     }
 
     @Provides
