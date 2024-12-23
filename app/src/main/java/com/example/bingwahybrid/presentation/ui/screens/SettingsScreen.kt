@@ -174,14 +174,6 @@ fun SettingsScreenContent(
 
         SettingItem {
             SwitchSettingItem(
-                setting = AppSetting.PROCESS_SITE_LINK_MESSAGES,
-                title = "Process SiteLink Messages",
-                isChecked = settings[AppSetting.PROCESS_SITE_LINK_MESSAGES] ?: false,
-                onCheckedChange = onSettingChange
-            )
-        }
-        SettingItem {
-            SwitchSettingItem(
                 setting = AppSetting.AUTO_RETRY_PENDING_REQUESTS,
                 title = "Auto-Retry Pending Requests",
                 isChecked = settings[AppSetting.AUTO_RETRY_PENDING_REQUESTS] ?: false,
