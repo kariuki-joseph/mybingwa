@@ -77,7 +77,7 @@ fun MyCustomersScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("My Customers") },
+                title = { Text("Customer Balances") },
                 navigationIcon = {
                     IconButton(onClick = { navController?.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
