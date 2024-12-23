@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.provider.Telephony.Sms
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
@@ -21,7 +20,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
@@ -42,7 +40,7 @@ class HomeViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
-    private val subscriptionRepository: SubscriptionRepository
+    private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
 
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
@@ -85,7 +83,7 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val scheduledCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.SCHEDULED }
+        list.count { it.parentTransactionId == null &&  it.status == TransactionStatus.SCHEDULED }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val siteLinkCount: StateFlow<Int> = transactions.map { list ->
@@ -157,7 +155,8 @@ class HomeViewModel @Inject constructor(
     private fun observeFilteredTransactions() {
         // Combine selectedChip and transactions to produce filtered transactions
         combine(selectedChip, observeTransactionsUseCase.transactions) { chip, transactions ->
-            filterTransactions(chip, transactions)
+            val parentTransactions = transactions.filter { it.parentTransactionId == null }
+            filterTransactions(chip, parentTransactions)
         }.onEach { filtered ->
             _filteredTransactions.value = filtered
         }.launchIn(viewModelScope)
@@ -182,7 +181,7 @@ class HomeViewModel @Inject constructor(
 
     fun retryTransaction(transaction: Transaction) {
         viewModelScope.launch(Dispatchers.IO) {
-            if(transaction.offer == null) return@launch
+            if (transaction.offer == null) return@launch
 
             val ussdCode =
                 formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
@@ -218,7 +217,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun resetSnackbarMessage(){
+    fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }
 }

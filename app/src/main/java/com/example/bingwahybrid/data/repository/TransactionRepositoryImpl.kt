@@ -35,8 +35,14 @@ class TransactionRepositoryImpl(
         scheduledTransaction: Transaction,
     ) {
         val transaction = scheduledTransaction.toEntity()
-        transaction.parentTransactionId = originalTransaction.id
-        transactionDao.insert(transaction)
+        transactionDao.insert(transaction.copy(
+            parentTransactionId = originalTransaction.id
+        ))
+        // update the stateflow
+        _transactions.value += scheduledTransaction.copy(
+            parentTransactionId = originalTransaction.id
+        )
+
         // update the original transaction as scheduled
         transactionDao.update(
             originalTransaction.toEntity().copy(

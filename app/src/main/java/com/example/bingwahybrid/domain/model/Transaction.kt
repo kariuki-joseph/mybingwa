@@ -14,5 +14,6 @@ data class Transaction(
     val customer: Customer,
     val offer: Offer?,
     val isRescheduled: Boolean = false,
+    val parentTransactionId: UUID? = null,
     val type: TransactionType = TransactionType.TILL
 )
