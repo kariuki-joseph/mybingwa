@@ -2,9 +2,11 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
@@ -26,6 +28,7 @@ class SiteLinkViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
     private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
+    private val prefsRepository: PrefsRepository
 ) : ViewModel() {
     val siteLink: StateFlow<SiteLink?> = getSiteLinkUseCase.siteLink
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
@@ -50,10 +53,35 @@ class SiteLinkViewModel @Inject constructor(
 
     private var accountType = SiteLinkAccountType.TILL
 
+    private val _processSiteLinkMessages = MutableStateFlow(false)
+    val isSiteLinkActive: StateFlow<Boolean> = _processSiteLinkMessages.asStateFlow()
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             getSiteLinkUseCase()
             getOffersUseCase()
+
+        }
+        getSiteLinkActiveStatus()
+    }
+
+    private fun getSiteLinkActiveStatus() {
+        viewModelScope.launch {
+            try {
+                val processMessages = prefsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES).toBoolean()
+                if (processMessages) {
+                    _processSiteLinkMessages.value = true
+                }
+            } catch (e: Exception) {
+                _processSiteLinkMessages.value = false
+            }
+        }
+    }
+
+    fun onSiteLinkActiveStatusChanged(status: Boolean) {
+        viewModelScope.launch {
+            prefsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, status.toString())
+            _processSiteLinkMessages.value = status
         }
     }
 
