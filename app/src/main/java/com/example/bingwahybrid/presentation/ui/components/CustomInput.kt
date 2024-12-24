@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -26,7 +27,7 @@ fun CustomInput(
     label: String = "",
     enabled: Boolean = true,
     textStyle: TextStyle = TextStyle.Default,
-    labelStyle: TextStyle = TextStyle.Default.copy(color = Color.Gray),
+    labelStyle: TextStyle = TextStyle.Default.copy(color = MaterialTheme.colorScheme.primaryContainer),
 ) {
    OutlinedTextField(
     value = value,

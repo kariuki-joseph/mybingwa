@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -30,10 +32,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.R
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.OtpVerificationViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
@@ -125,7 +130,8 @@ fun OtpVerificationScreenContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("OTP VERIFICATION", style = MaterialTheme.typography.headlineMedium)
+        Text("OTP VERIFICATION", style = MaterialTheme.typography.headlineMedium,
+            color = colorResource(id = R.color.primary),)
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -165,25 +171,34 @@ fun OtpVerificationScreenContent(
             onOtpResend()
         }
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(34.dp))
 
         Button(
             onClick = onOtpSubmit,
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(RoundedCornerShape(12.dp)),
+            enabled = !isLoading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colorResource(id = R.color.primary))
         ) {
             Text(
                 "Submit",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
-                )
+                ),
+                color = colorResource(id = R.color.white),
             )
         }
 
         if (isLoading) {
             Spacer(modifier = Modifier.height(16.dp))
-            CircularProgressIndicator()
+            CircularProgressIndicator(
+                color = colorResource(id = R.color.white),
+            )
         }
+
     }
 }
 
@@ -262,7 +277,7 @@ fun OtpResendText(onResendClick: () -> Unit) {
         )
         withStyle(
             style = SpanStyle(
-                color = MaterialTheme.colorScheme.primary,
+                color = colorResource(id = R.color.primary),
                 fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                 fontWeight = MaterialTheme.typography.bodyLarge.fontWeight,
                 textDecoration = TextDecoration.Underline // Optional: underline for emphasis

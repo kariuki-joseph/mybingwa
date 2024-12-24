@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +11,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,11 +22,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.R
 import com.example.bingwahybrid.presentation.navigation.Route
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +80,9 @@ fun PayWithScreenContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onAirtimeSelected() },
+                    colors = CardDefaults.cardColors(
+                    containerColor = colorResource(id = R.color.secondary)
+                    )
         ) {
             Row(
                 modifier = Modifier
@@ -87,12 +94,13 @@ fun PayWithScreenContent(
                     text = "Airtime",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFFFFF),
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = "Go to Airtime",
-                    tint = Color.Gray
+                    tint = Color.White
                 )
             }
         }
@@ -101,6 +109,9 @@ fun PayWithScreenContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onMpesaSelected() },
+            colors = CardDefaults.cardColors(
+                containerColor = colorResource(id = R.color.secondary)
+            )
         ) {
             Row(
                 modifier = Modifier
@@ -112,12 +123,13 @@ fun PayWithScreenContent(
                     text = "M-Pesa",
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFFFFFF),
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
                     contentDescription = "Go to M-Pesa",
-                    tint = Color.Gray
+                    tint = Color.White
                 )
             }
         }
