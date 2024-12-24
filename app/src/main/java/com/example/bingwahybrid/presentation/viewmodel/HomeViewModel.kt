@@ -75,7 +75,20 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val successCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.SUCCESS }
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfDay = calendar.timeInMillis
+
+        calendar.set(Calendar.HOUR_OF_DAY, 23)
+        calendar.set(Calendar.MINUTE, 59)
+        calendar.set(Calendar.SECOND, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
+        val endOfDay = calendar.timeInMillis
+
+        list.count { it.status == TransactionStatus.SUCCESS && it.time in startOfDay..endOfDay }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val unmatchedCount: StateFlow<Int> = transactions.map { list ->
