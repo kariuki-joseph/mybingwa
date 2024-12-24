@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
@@ -7,13 +8,16 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
-import com.example.bingwahybrid.domain.usecase.GetScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -23,16 +27,23 @@ class TransactionDetailsViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    private val getScheduledTransactionsUseCase: GetScheduledTransactionsUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
 ) : ViewModel() {
 
+    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
+
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
-    private val _scheduledTransactions = MutableStateFlow<List<Transaction>>(emptyList())
-    val scheduledTransactions: StateFlow<List<Transaction>> = _scheduledTransactions.asStateFlow()
+    val scheduledTransactions: StateFlow<List<Transaction>> =
+        combine(transactions, transaction) { transactionsList, currentTransaction ->
+            if (currentTransaction != null) {
+                transactionsList.filter {  it.parentTransactionId == currentTransaction.id }
+            } else {
+                emptyList()
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -40,16 +51,20 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _onDeleteSuccess = MutableStateFlow(false)
     val onDeleteSuccess: StateFlow<Boolean> = _onDeleteSuccess.asStateFlow()
 
-    suspend fun getTransaction(transactionId: UUID) {
-        observeTransactionsUseCase().collect { list ->
-            val transaction = list.find { it.id == transactionId }
-            _transaction.value = transaction
+    init {
+        getTransactions()
+    }
 
-            transaction?.let {
-                if (it.isRescheduled) {
-                    _scheduledTransactions.value = getScheduledTransactionsUseCase(it.id)
-                }
-            }
+    private fun getTransactions() {
+        viewModelScope.launch {
+            observeTransactionsUseCase()
+        }
+    }
+
+    fun getTransaction(transactionId: UUID) {
+        val transaction = transactions.value.find { it.id == transactionId }
+        if (transaction != null) {
+            _transaction.value = transaction
         }
     }
 

@@ -13,6 +13,7 @@ fun Transaction.toEntity(): TransactionEntity {
         customerId = this.customer.id,
         offerId = this.offer?.id,
         isRescheduled = this.isRescheduled,
+        parentTransactionId = this.parentTransactionId,
         status = this.status,
         type = this.type
     )

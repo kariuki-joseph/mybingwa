@@ -24,4 +24,5 @@ sealed class Route(val name: String, val title: String) {
     data object PayWithMpesa : Route("payment/mpesa", "Payment")
     data object PayWith: Route("payment", "Pay With")
     data object PayWithAirtime: Route("payment/airtime", "Pay with Airtime")
+    data object Transactions: Route("transactions", "Transactions")
 }

@@ -2,7 +2,6 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,12 +14,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberBottomSheetScaffoldState
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.model.Offer
@@ -48,7 +50,6 @@ import com.example.bingwahybrid.presentation.ui.components.SiteLinkOfferItem
 import com.example.bingwahybrid.presentation.viewmodel.SiteLinkViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +68,8 @@ fun SiteLinkScreen(
 
     val siteName by viewModel.siteName.collectAsState()
     val accountNumber by viewModel.accountNumber.collectAsState()
+
+    val isSiteLinkActive by viewModel.isSiteLinkActive.collectAsState()
 
     val scaffoldState = rememberBottomSheetScaffoldState(
         bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -133,8 +136,9 @@ fun SiteLinkScreen(
             }
 
             siteLink?.let { siteLink ->
-                SiteLinkScreenContent(
-                    siteLink = siteLink,
+                SiteLinkScreenContent(siteLink = siteLink,
+                    isSiteLinkActive = isSiteLinkActive,
+                    onSiteLinkActiveStatusChanged = { viewModel.onSiteLinkActiveStatusChanged(it) },
                     offers = offers,
                     onToggleSync = { offer, isLinked ->
                         if (isLinked) {
@@ -142,8 +146,7 @@ fun SiteLinkScreen(
                         } else {
                             viewModel.addSiteLinkOffer(offer)
                         }
-                    }
-                )
+                    })
             }
         }
 
@@ -164,6 +167,8 @@ fun SiteLinkScreen(
 fun SiteLinkScreenContent(
     siteLink: SiteLink,
     offers: List<Offer>,
+    isSiteLinkActive: Boolean,
+    onSiteLinkActiveStatusChanged: (Boolean) -> Unit,
     onToggleSync: (Offer, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
@@ -171,32 +176,57 @@ fun SiteLinkScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
         Column {
             Text(
-                text = siteLink.siteName,
-                style = MaterialTheme.typography.bodyLarge
+                text = siteLink.siteName, style = MaterialTheme.typography.bodyLarge
             )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = siteLink.url,
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    text = siteLink.url, style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline
                     )
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                IconButton(
-                    onClick = { openCustomShareSheet(context, siteLink.url) }
-                ) {
+                Spacer(modifier = Modifier.weight(1F))
+                IconButton(onClick = { openCustomShareSheet(context, siteLink.url) }) {
                     Icon(
                         imageVector = Icons.Default.Share,
                         contentDescription = "Share",
                         tint = MaterialTheme.colorScheme.onBackground,
                     )
                 }
+
+                IconButton(
+                    onClick = { openInBrowser(context, siteLink.url) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = "Open in Browser",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .padding(vertical = 4.dp)
+                    .fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Process SiteLink Messages",
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .weight(1f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Switch(
+                    checked = isSiteLinkActive,
+                    onCheckedChange = { onSiteLinkActiveStatusChanged(it) }
+                )
             }
         }
 
@@ -205,10 +235,8 @@ fun SiteLinkScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn {
             items(offers) { offer ->
-                SiteLinkOfferItem(
-                    offer = offer,
-                    onToggleSync = { isChecked -> onToggleSync(offer, isChecked) }
-                )
+                SiteLinkOfferItem(offer = offer,
+                    onToggleSync = { isChecked -> onToggleSync(offer, isChecked) })
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
@@ -233,6 +261,10 @@ fun openCustomShareSheet(context: Context, link: String) {
     context.startActivity(chooserIntent)
 }
 
+fun openInBrowser(context: Context, link: String) {
+    val browserIntent = Intent(Intent.ACTION_VIEW, link.toUri())
+    context.startActivity(browserIntent)
+}
 
 @Preview(showBackground = true)
 @Composable
@@ -244,11 +276,13 @@ private fun SiteLinkScreenPreview() {
         accountType = SiteLinkAccountType.TILL,
         accountNumber = "1287"
     )
-    SiteLinkScreenContent(
-        siteLink = siteLink,
+    SiteLinkScreenContent(siteLink = siteLink,
         offers = emptyList(),
+        isSiteLinkActive = false,
+        onSiteLinkActiveStatusChanged = { _ ->
+
+        },
         onToggleSync = { _, _ ->
 
-        }
-    )
+        })
 }
