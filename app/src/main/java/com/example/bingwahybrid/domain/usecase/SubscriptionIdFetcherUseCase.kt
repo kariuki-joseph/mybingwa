@@ -15,7 +15,7 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
 
     @SuppressLint("MissingPermission")
     suspend fun getUssdSubscriptionId(): Int {
-        val useSim2 = prefsRepository.getSetting(AppSetting.DIAL_USSD_VIA_SIM_1).toBoolean()
+        val useSim2 = prefsRepository.getSetting(AppSetting.DIAL_USSD_VIA_SIM_2).toBoolean()
         val simSlot = if(useSim2) 2 else 1
         
         return getSubscriptionIdForSimSlot(simSlot) ?: throw Exception("Invalid SIM Card for Dialing USSD")
