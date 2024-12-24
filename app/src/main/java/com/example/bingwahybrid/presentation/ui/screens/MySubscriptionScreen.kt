@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -20,12 +22,18 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import co.yml.charts.common.extensions.isNotNull
+import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
@@ -138,11 +146,26 @@ fun MySubscriptionScreenContent(
             onClick = onContinue,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
+            Row(
                 modifier = Modifier.padding(horizontal = 20.dp),
-                text = "Continue"
-            )
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.crone1),
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = "  Subscribe",
+                    style = TextStyle(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.W700
+                    ),
+                    modifier = Modifier.padding(end = 8.dp)
+                )
+            }
         }
+
     }
 }
 

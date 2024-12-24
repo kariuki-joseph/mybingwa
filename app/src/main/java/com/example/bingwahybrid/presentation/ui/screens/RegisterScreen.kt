@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -31,6 +32,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
@@ -129,6 +131,7 @@ fun RegisterScreenContent(
         Text(
             text = "Create an Account With Us",
             style = MaterialTheme.typography.titleLarge,
+            color = colorResource(id = R.color.primary),
         )
         Spacer(modifier = Modifier.height(16.dp))
         Row(
@@ -173,7 +176,7 @@ fun RegisterScreenContent(
             keyboardType = KeyboardType.Email,
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         CustomButton(
             onClick = onRegister,
@@ -186,12 +189,14 @@ fun RegisterScreenContent(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier
-                            .size(32.dp)
-                            .align(Alignment.CenterStart)
+                            .size(28.dp)
+                            .align(Alignment.CenterStart),
+                        color = colorResource(id = R.color.white),
                     )
                 }
                 Text(
                     text = if(isLoading) "Creating Account..." else "Create Account",
+                    color = colorResource(id = R.color.white),
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -214,7 +219,7 @@ fun RegisterScreenContent(
                 Text(
                     text = AnnotatedString("Login"),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = colorResource(id = R.color.primary),
                         fontWeight = FontWeight.Bold,
                     )
                 )
@@ -229,6 +234,7 @@ fun RegisterScreenContent(
             Text(
                 text = "or",
                 style = MaterialTheme.typography.bodyMedium,
+                color = colorResource(id = R.color.primary),
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
             HorizontalDivider(modifier = Modifier.weight(1f))
@@ -241,6 +247,7 @@ fun RegisterScreenContent(
         ) {
             Text(
                 text = "Sign in with Google",
+                color = colorResource(id = R.color.primary),
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }

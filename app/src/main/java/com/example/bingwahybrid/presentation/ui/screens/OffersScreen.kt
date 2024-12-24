@@ -102,7 +102,7 @@ fun OffersScreen(
                         offer = offer,
                         onEditClick = {
                             navController.navigate("offers/edit/${offer.id}")
-                        }
+                        },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
