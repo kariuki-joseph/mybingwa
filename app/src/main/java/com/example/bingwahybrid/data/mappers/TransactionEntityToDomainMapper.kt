@@ -15,6 +15,7 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         customer = customer,
         offer = offer,
         isRescheduled = this.isRescheduled,
+        parentTransactionId = this.parentTransactionId,
         status = this.status,
         type = this.type
     )

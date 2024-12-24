@@ -21,6 +21,7 @@ import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseC
 import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,10 +31,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
-import kotlin.coroutines.CoroutineContext
 
 private const val TAG = "MakePaymentViewModel"
 
@@ -156,24 +155,20 @@ class MakePaymentViewModel @Inject constructor(
             try {
                 _isLoading.value = true
                 subscribeToPackageUseCase(subscription, mpesaNumber.value)
-                observePaymentStatus { status ->
-                    if (status == 1) {
-                        _showConfirmationDialog.value = false
-                        _isAwaitingPayment.value = false
-                        Log.d(TAG, "Payment was successful, proceeding")
-                        _showStkSuccessDialog.value = true
-//                            addSubscriptionUseCase(subscription)
+                _isLoading.value = false
+                _showConfirmationDialog.value = false
+                _showStkSuccessDialog.value = true
 
-                    } else {
-                        Log.d(TAG, "Payment was not successful, please try again")
-                        _showConfirmationDialog.value = false
-                        _isAwaitingPayment.value = false
-                        _errorMessage.value =
-                            "Payment could not complete successfully. Please try again"
+                observePaymentStatus { status ->
+                    CoroutineScope(Dispatchers.IO).launch {
+                        if (status == 1) {
+                            Log.d(TAG, "Payment successful, adding subscription")
+                            addSubscriptionUseCase(subscription)
+                        } else {
+                            Log.d(TAG, "Payment not successful. Cannot add to subscription")
+                        }
                     }
                 }
-                _isAwaitingPayment.value = true
-                _isLoading.value = false
             } catch (e: Exception) {
                 _isLoading.value = false
                 _isAwaitingPayment.value = false
@@ -250,11 +245,6 @@ class MakePaymentViewModel @Inject constructor(
         }
 
 
-    }
-
-    private fun isValidPhoneNumber(phoneNumber: String): Boolean {
-        val pattern = Regex("^0\\d{9}$")
-        return pattern.matches(phoneNumber)
     }
 
     fun resetSnackbarMessage() {

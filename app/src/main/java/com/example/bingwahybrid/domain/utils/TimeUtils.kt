@@ -10,7 +10,7 @@ fun formatTimeAgo(timeInMillis: Long): String {
     val durationInMillis = now - timeInMillis
 
     return when {
-        durationInMillis < TimeUnit.MINUTES.toMillis(1) -> "${TimeUnit.MILLISECONDS.toSeconds(durationInMillis)}s ago"
+        durationInMillis < TimeUnit.MINUTES.toMillis(1) -> "Just now"
         durationInMillis < TimeUnit.HOURS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toMinutes(durationInMillis)}min ago"
         durationInMillis < TimeUnit.DAYS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toHours(durationInMillis)}h ago"
         else -> {

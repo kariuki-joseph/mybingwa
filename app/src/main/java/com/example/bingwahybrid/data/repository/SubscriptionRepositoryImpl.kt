@@ -98,7 +98,8 @@ class SubscriptionRepositoryImpl(
                 prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)?.value?.toLong()
                     ?: System.currentTimeMillis()
 
-            val updatedExpiryTime = currentExpiryTime + subscription.duration
+            val addedTime = subscription.duration * 60 * 60 * 1000L
+            val updatedExpiryTime = currentExpiryTime + addedTime
 
             val updatedSubscription = subscription.copy(
                 isSubscribed = true,

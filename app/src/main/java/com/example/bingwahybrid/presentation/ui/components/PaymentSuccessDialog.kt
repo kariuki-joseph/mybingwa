@@ -39,6 +39,21 @@ fun PaymentSuccessDialog(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_check),
+                            contentDescription = "Success",
+                            tint = Color.White,
+                            modifier = Modifier.size(38.dp)
+                        )
+                    }
                     Spacer(modifier = Modifier.height(32.dp)) // Offset for the check circle
                     Text(
                         text = "Success",
@@ -49,7 +64,7 @@ fun PaymentSuccessDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Payment completed successfully",
+                        text = "Your subscription will be added automatically on successful payment",
                         style = MaterialTheme.typography.bodyMedium.copy(
                             textAlign = TextAlign.Center
                         ),
@@ -59,27 +74,12 @@ fun PaymentSuccessDialog(
                         onClick = onFinishClick,
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        Text(text = "Ok")
+                        Text(text = "Finish")
                     }
                 }
             }
 
-            Box(
-                modifier = Modifier
-                    .size(64.dp)
-                    .align(Alignment.TopCenter)
-                    .offset(y = (.5f).dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_check),  // Replace with your check icon resource
-                    contentDescription = "Success",
-                    tint = Color.White,
-                    modifier = Modifier.size(32.dp)
-                )
-            }
+
         }
     }
 }

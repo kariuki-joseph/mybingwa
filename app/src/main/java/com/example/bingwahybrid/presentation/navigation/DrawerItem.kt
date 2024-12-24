@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Home : DrawerItem("Home", Icons.Outlined.Home)
     data object Offers : DrawerItem("Offers", Icons.Outlined.LocalOffer)
-    data object Customers : DrawerItem("My Customers", Icons.Outlined.People)
+    data object Customers : DrawerItem("Customer Balances", Icons.Outlined.People)
     data object Settings : DrawerItem("Settings", Icons.Outlined.Settings)
     data object QuickDial : DrawerItem("Quick Dial", Icons.Outlined.Phone)
     data object SiteLink : DrawerItem("Site Link", Icons.Outlined.Link)

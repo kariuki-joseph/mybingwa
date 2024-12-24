@@ -15,7 +15,7 @@ interface CustomerDao {
     @Query("SELECT * FROM customers WHERE id = :id")
     suspend fun getCustomerById(id: Int): CustomerEntity
 
-    @Query("SELECT * FROM customers")
+    @Query("SELECT * FROM customers WHERE accountBalance != 0 ORDER BY lastPurchaseTime DESC")
     suspend fun getAllCustomers(): List<CustomerEntity>
 
     @Query("SELECT * FROM customers WHERE phone = :phone")
