@@ -44,6 +44,10 @@ fun CustomButton(
             modifier = modifier
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .height(52.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.onPrimary,
+                contentColor = MaterialTheme.colorScheme.primaryContainer
+            ),
             enabled = enabled,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), // Set border radius to 12
         ) {

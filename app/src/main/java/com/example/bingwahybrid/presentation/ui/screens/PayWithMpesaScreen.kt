@@ -184,7 +184,7 @@ fun PayWithMpesaScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(modifier = Modifier.height(24.dp))
-                Button(
+                CustomButton(
                     onClick = {
                         if (viewModel.verifyInputs()) {
                             viewModel.onShowConfirmationDialogChanged(true)

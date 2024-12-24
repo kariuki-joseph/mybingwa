@@ -2,7 +2,7 @@ package com.example.bingwahybrid.presentation.theme
 
 import androidx.compose.ui.graphics.Color
 
-val primaryLight = Color(0xFF001FBF)
+val primaryLight = Color(0xFF009544)
 val onPrimaryLight = Color(0xFFFFFFFF)
 val primaryContainerLight = Color(0xFF001FBF)
 val onPrimaryContainerLight = Color(0xFFFFFFFF)
@@ -111,9 +111,9 @@ val surfaceContainerLightHighContrast = Color(0xFFEDEDF4)
 val surfaceContainerHighLightHighContrast = Color(0xFFE8E7EE)
 val surfaceContainerHighestLightHighContrast = Color(0xFFE2E2E9)
 
-val primaryDark = Color(0xFFABC7FF)
-val onPrimaryDark = Color(0xFF0D2F5F)
-val primaryContainerDark = Color(0xFF294677)
+val primaryDark = Color(0xFF009544)
+val onPrimaryDark = Color(0xFFFFFFFF)
+val primaryContainerDark = Color(0xFF001FBF)
 val onPrimaryContainerDark = Color(0xFFD7E2FF)
 val secondaryDark = Color(0xFF96CDF8)
 val onSecondaryDark = Color(0xFF00344F)
