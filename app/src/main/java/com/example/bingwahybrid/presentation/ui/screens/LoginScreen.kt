@@ -18,6 +18,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import co.yml.charts.common.extensions.isNotNull
+import com.example.bingwahybrid.R
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
@@ -45,7 +47,8 @@ fun LoginScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Login") }
+                title = { Text("Login",
+                    color = colorResource(id = R.color.primary),) }
             )
         }
     ) { paddingValues ->
@@ -95,7 +98,7 @@ fun LoginScreenContent(
             keyboardType = KeyboardType.Email,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(32.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
@@ -105,6 +108,7 @@ fun LoginScreenContent(
             ) {
                 Text(
                     text = "Next",
+                    color = colorResource(id = R.color.white),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.SemiBold
                     ),
@@ -130,7 +134,7 @@ fun LoginScreenContent(
                 Text(
                     text = AnnotatedString("Register"),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
+                        color = colorResource(id = R.color.primary),
                         fontWeight = FontWeight.Bold,
                     )
                 )
