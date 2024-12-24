@@ -13,9 +13,15 @@ fun formatTimeAgo(timeInMillis: Long): String {
         durationInMillis < TimeUnit.MINUTES.toMillis(1) -> "Just now"
         durationInMillis < TimeUnit.HOURS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toMinutes(durationInMillis)}min ago"
         durationInMillis < TimeUnit.DAYS.toMillis(1) -> "${TimeUnit.MILLISECONDS.toHours(durationInMillis)}h ago"
+        durationInMillis < TimeUnit.DAYS.toMillis(2) -> {
+            val date = Date(timeInMillis)
+            val formatter = SimpleDateFormat("HH:mm", Locale.getDefault())
+            "Yesterday, ${formatter.format(date)}"
+        }
+
         else -> {
             val date = Date(timeInMillis)
-            val formatter = SimpleDateFormat("hh:mm a", Locale.getDefault())
+            val formatter = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault())
             formatter.format(date)
         }
     }
