@@ -24,7 +24,7 @@ fun StatisticsBox(
     boxType: StatisticsBoxType = StatisticsBoxType.SUCCESSFUL,
 ) {
     val backgroundColor: Color = when (boxType) {
-        StatisticsBoxType.SUCCESSFUL -> MaterialTheme.colorScheme.secondary
+        StatisticsBoxType.SUCCESSFUL -> MaterialTheme.colorScheme.primaryContainer
         StatisticsBoxType.FAILED -> MaterialTheme.colorScheme.errorContainer
         StatisticsBoxType.TOKENS -> MaterialTheme.colorScheme.tertiaryContainer
     }

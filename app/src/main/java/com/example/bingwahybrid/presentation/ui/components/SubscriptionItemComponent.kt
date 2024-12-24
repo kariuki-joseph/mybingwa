@@ -76,11 +76,6 @@ fun SubscriptionItemComponent(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.crone),
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp)
-                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = subscription.name,
