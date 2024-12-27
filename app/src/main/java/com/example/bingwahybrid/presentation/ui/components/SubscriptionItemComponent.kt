@@ -50,63 +50,44 @@ fun SubscriptionItemComponent(
             .clickable { onClick(subscription) }
             .border(
                 width = 2.dp,
-                color = if (isActive) MaterialTheme.colorScheme.secondary else Color.Transparent,
+                color = if (isActive) lighterPrimaryColor else Color.Transparent,
                 shape = MaterialTheme.shapes.medium
             ),
         colors = CardDefaults.cardColors(
             containerColor = Color.Transparent
         )
     ) {
-        Box(
-            modifier = Modifier
-                .height(104.dp)
-                .background(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color(0xFFF0F1FF), // Start color
-                            Color(0xFFFFF6F3)  // End color
-                        ),
-                        startX = Float.POSITIVE_INFINITY,
-                        endX = 0f
-                    )
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = subscription.name,
+                    style = MaterialTheme.typography.bodyLarge.copy(
+                        fontWeight = FontWeight.W500
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
                 )
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = subscription.name,
-                        style = TextStyle(
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.W500
-                        ),
-                        color = colorResource(id = R.color.primary),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("KES ${subscription.price} /-",
-                    style = TextStyle(
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.W600
-                    ),
-                    color = Color(0xFF1C1C1C) ,)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(subscription.description,
-                    style = TextStyle(
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.W400
-                    ),
-                    color = Color(0xFF1C1C1C) ,)
             }
-
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "KES ${subscription.price} /-",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.W600
+                ),
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                subscription.description,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontWeight = FontWeight.W400
+                ),
+            )
         }
-
-}
     }
+}
 
 @Preview
 @Composable
@@ -116,7 +97,7 @@ private fun SubscriptionItemComponentPreview() {
             id = UUID.randomUUID(),
             name = "Weekly Plan",
             price = 1000,
-            duration = (10*60*10),
+            duration = (10 * 60 * 10),
             description = "Save KES 10/-"
         ),
         onClick = {},

@@ -37,11 +37,11 @@ fun TransactionList(
     val listState = rememberLazyListState()
 
     // Optional: delay scrolling for a smoother experience
-    LaunchedEffect(transactions.size) {
-        if (transactions.isNotEmpty()) {
-            listState.animateScrollToItem(transactions.size - 1)
-        }
-    }
+//    LaunchedEffect(transactions.size) {
+//        if (transactions.isNotEmpty()) {
+//            listState.animateScrollToItem(transactions.size - 1)
+//        }
+//    }
 
     LazyColumn(
         state = listState,

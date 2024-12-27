@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -83,7 +84,10 @@ fun OnBoardingScreen1(
                         ) {
                             Text(
                                 text = "Skip",
-                                color = colorResource(id = R.color.primary),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary,
+                                ),
                                 modifier = Modifier.padding(horizontal = 20.dp)
                             )
                         }
@@ -94,7 +98,10 @@ fun OnBoardingScreen1(
                         ) {
                             Text(
                                 text = "Next",
-                                color = colorResource(id = R.color.white),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                ),
                                 modifier = Modifier.padding(horizontal = 20.dp)
                             )
                         }

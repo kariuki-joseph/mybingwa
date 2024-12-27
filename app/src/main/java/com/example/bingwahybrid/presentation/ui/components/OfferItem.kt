@@ -78,7 +78,7 @@ fun OfferItem(
                         Text(
                             text = offer.name,
                             style = MaterialTheme.typography.bodyLarge,
-                            color = colorResource(id = R.color.secondary)
+                            color = MaterialTheme.colorScheme.primary
                         )
 
                         Text(
@@ -110,7 +110,7 @@ fun OfferItem(
                                     .size(42.dp)
                                     .padding(8.dp)
                                     .alignByBaseline(),
-                                tint = colorResource(id = R.color.primary)
+                                tint = MaterialTheme.colorScheme.primary
                             )
                         }
 

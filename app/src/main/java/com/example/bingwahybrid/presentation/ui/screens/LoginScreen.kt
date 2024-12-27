@@ -18,7 +18,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -27,7 +26,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import co.yml.charts.common.extensions.isNotNull
-import com.example.bingwahybrid.R
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
@@ -47,8 +45,15 @@ fun LoginScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Login",
-                    color = colorResource(id = R.color.primary),) }
+                title = {
+                    Text(
+                        "Login",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
             )
         }
     ) { paddingValues ->
@@ -108,9 +113,9 @@ fun LoginScreenContent(
             ) {
                 Text(
                     text = "Next",
-                    color = colorResource(id = R.color.white),
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
                     ),
                     modifier = Modifier
                         .padding(horizontal = 32.dp, vertical = 6.dp)
@@ -134,7 +139,7 @@ fun LoginScreenContent(
                 Text(
                     text = AnnotatedString("Register"),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = colorResource(id = R.color.primary),
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                     )
                 )
