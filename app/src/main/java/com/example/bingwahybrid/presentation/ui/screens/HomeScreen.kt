@@ -54,15 +54,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    val transactions by viewModel.filteredTransactions.collectAsState()
+    val transactions by viewModel.transactions.collectAsState()
     val agentFirstName by viewModel.agentFirstName.collectAsState()
     val greetings by viewModel.greetings.collectAsState()
-    val selectedChip by viewModel.selectedChip.collectAsState()
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
-    val unmatchedCount by viewModel.unmatchedCount.collectAsState()
-    val siteLinkCount by viewModel.siteLinkCount.collectAsState()
-    val scheduledCount by viewModel.scheduledCount.collectAsState()
     val isAppActive by viewModel.isAppActive.collectAsState()
     val countdownTime by viewModel.countdownTimer.collectAsState()
 
@@ -133,15 +129,6 @@ fun HomeScreen(
                         boxType = StatisticsBoxType.TOKENS
                     )
                 }
-                FilterChips(
-                    onChipSelected = { chip -> viewModel.onChipSelected(chip) },
-                    selectedChip = selectedChip,
-                    successCount = successCount,
-                    failedCount = failedCount,
-                    unmatchedCount = unmatchedCount,
-                    scheduledCount = scheduledCount,
-                    siteLinkCount = siteLinkCount
-                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth()
