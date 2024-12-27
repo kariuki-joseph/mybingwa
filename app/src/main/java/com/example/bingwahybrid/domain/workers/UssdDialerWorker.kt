@@ -101,7 +101,7 @@ class UssdDialerWorker(
             return@withContext try {
                 CoroutineScope(Dispatchers.IO).launch {
                     updateTransactionStatusUseCase(
-                        UUID.fromString(transactionId), TransactionStatus.PROCESSING
+                        UUID.fromString(transactionId), TransactionStatus.SUCCESS
                     )
                     prefsRepository.incrementUssdRetriesForTransaction(UUID.fromString(transactionId))
                 }
