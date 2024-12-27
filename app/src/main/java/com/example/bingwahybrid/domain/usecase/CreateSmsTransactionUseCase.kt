@@ -28,7 +28,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
         val transaction = Transaction(
             id = UUID.randomUUID(),
             amount = offer?.price ?: sms.amount,
-            time = System.currentTimeMillis(),
+            time = sms.time,
             mpesaMessage = sms.message,
             status = if (offer == null) TransactionStatus.UNMATCHED else TransactionStatus.SUCCESS,
             responseMessage = "",

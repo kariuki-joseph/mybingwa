@@ -5,5 +5,5 @@ data class MpesaMessage(
     override val senderPhone: String,
     override val amount: Int,
     override val message: String,
-    override val time: Long = System.currentTimeMillis(),
+    override val time: Long,
 ): SmsMessage
