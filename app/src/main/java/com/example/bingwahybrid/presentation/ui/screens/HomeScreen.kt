@@ -46,6 +46,7 @@ import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -54,15 +55,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    val transactions by viewModel.filteredTransactions.collectAsState()
+    val transactions by viewModel.transactions.collectAsState()
     val agentFirstName by viewModel.agentFirstName.collectAsState()
     val greetings by viewModel.greetings.collectAsState()
-    val selectedChip by viewModel.selectedChip.collectAsState()
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
-    val unmatchedCount by viewModel.unmatchedCount.collectAsState()
-    val siteLinkCount by viewModel.siteLinkCount.collectAsState()
-    val scheduledCount by viewModel.scheduledCount.collectAsState()
     val isAppActive by viewModel.isAppActive.collectAsState()
     val countdownTime by viewModel.countdownTimer.collectAsState()
 
@@ -126,22 +123,17 @@ fun HomeScreen(
                     StatisticsBox(
                         label = "Tokens",
                         value = if (countdownTime > 0) String.format(
+                            Locale.getDefault(),
                             "%02dh %02dmin",
                             hours,
                             minutes
                         ) else "Expired!",
-                        boxType = StatisticsBoxType.TOKENS
+                        boxType = StatisticsBoxType.TOKENS,
+                        onClick = {
+                            navController.navigate(Route.MySubscription.name)
+                        }
                     )
                 }
-                FilterChips(
-                    onChipSelected = { chip -> viewModel.onChipSelected(chip) },
-                    selectedChip = selectedChip,
-                    successCount = successCount,
-                    failedCount = failedCount,
-                    unmatchedCount = unmatchedCount,
-                    scheduledCount = scheduledCount,
-                    siteLinkCount = siteLinkCount
-                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth()

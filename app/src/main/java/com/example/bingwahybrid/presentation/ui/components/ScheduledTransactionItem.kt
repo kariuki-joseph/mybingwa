@@ -96,7 +96,7 @@ fun ScheduledTransactionItem(
                 Text(
                     text = "${transaction.offer?.name}",
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.primary
                     ),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

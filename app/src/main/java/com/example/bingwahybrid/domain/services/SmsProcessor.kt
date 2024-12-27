@@ -19,7 +19,7 @@ class SmsProcessor @Inject constructor(
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
     private val getOfferByPriceUseCase: GetOfferByPriceUseCase,
-    private val createTransactionUseCase: CreateSmsTransactionUseCase,
+    private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
@@ -31,7 +31,7 @@ class SmsProcessor @Inject constructor(
                 val sms = extractMessageDetailsUseCase(message)
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)
-                val transaction = createTransactionUseCase(customer, offer, sms)
+                val transaction = createSmsTransactionUseCase(customer, offer, sms)
 
                 offer?.let {
                     val ussdCode = formatUssdUseCase(it.ussdCode, sms.senderPhone)

@@ -1,8 +1,9 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkManager
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
@@ -11,14 +12,16 @@ import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
@@ -29,6 +32,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
@@ -39,7 +43,7 @@ class TransactionDetailsViewModel @Inject constructor(
     val scheduledTransactions: StateFlow<List<Transaction>> =
         combine(transactions, transaction) { transactionsList, currentTransaction ->
             if (currentTransaction != null) {
-                transactionsList.filter {  it.parentTransactionId == currentTransaction.id }
+                transactionsList.filter { it.parentTransactionId == currentTransaction.id }
             } else {
                 emptyList()
             }
@@ -68,18 +72,16 @@ class TransactionDetailsViewModel @Inject constructor(
         }
     }
 
-    fun retryOffer() {
+    fun retryTransaction(transaction: Transaction) {
         viewModelScope.launch {
-            _transaction.value?.let { transaction ->
-                if (transaction.offer == null) {
-                    _snackbarMessage.value = "Cannot retry. Offer is not available"
-                    return@launch
-                }
-                val ussdCode =
-                    formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-                updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
-                dialUssdUseCase(ussdCode, transaction.id.toString())
+            if (transaction.offer == null) {
+                _snackbarMessage.value = "Cannot retry. Offer is not available"
+                return@launch
             }
+            val ussdCode =
+                formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+            dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }
 
@@ -87,6 +89,9 @@ class TransactionDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             _transaction.value?.let { transaction ->
                 deleteTransactionUseCase(transaction.id)
+                withContext(Dispatchers.Main) {
+                    WorkManager.getInstance(context).cancelAllWorkByTag(transaction.id.toString())
+                }
                 _onDeleteSuccess.value = true
             }
         }

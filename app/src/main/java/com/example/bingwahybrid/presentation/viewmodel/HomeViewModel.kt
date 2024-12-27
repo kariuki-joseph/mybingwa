@@ -3,7 +3,6 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -13,7 +12,6 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
-import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -21,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
@@ -58,13 +55,6 @@ class HomeViewModel @Inject constructor(
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
 
-    // Filtered transactions StateFlow
-    private val _filteredTransactions = MutableStateFlow<List<Transaction>>(emptyList())
-    val filteredTransactions: StateFlow<List<Transaction>> = _filteredTransactions.asStateFlow()
-
-    private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.All)
-    val selectedChip: StateFlow<FilterChipState> = _selectedChip
-
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
         val calendar = Calendar.getInstance()
@@ -84,19 +74,20 @@ class HomeViewModel @Inject constructor(
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val failedCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.FAILED }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfDay = calendar.timeInMillis
 
-    val unmatchedCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.UNMATCHED }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+        calendar.set(Calendar.HOUR_OF_DAY, 23)
+        calendar.set(Calendar.MINUTE, 59)
+        calendar.set(Calendar.SECOND, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
+        val endOfDay = calendar.timeInMillis
 
-    val scheduledCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.parentTransactionId == null &&  it.status == TransactionStatus.SCHEDULED }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
-
-    val siteLinkCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.type == TransactionType.SITE_LINK }
+        list.count { it.status == TransactionStatus.FAILED && it.time in startOfDay..endOfDay }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     // logout
@@ -112,7 +103,6 @@ class HomeViewModel @Inject constructor(
         loadAgent()
         observeAgentFullName()
         createGreetings()
-        observeFilteredTransactions()
     }
 
     private fun loadTransactions() {
@@ -125,10 +115,6 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             authRepository.fetchAgent()
         }
-    }
-
-    fun onChipSelected(chip: FilterChipState) {
-        _selectedChip.value = chip
     }
 
     fun toggleAppState() {
@@ -159,33 +145,6 @@ class HomeViewModel @Inject constructor(
         agent.onEach { agent ->
             _agentFirstName.value = agent?.firstName
         }.launchIn(viewModelScope)
-    }
-
-    private fun observeFilteredTransactions() {
-        // Combine selectedChip and transactions to produce filtered transactions
-        combine(selectedChip, observeTransactionsUseCase.transactions) { chip, transactions ->
-            val parentTransactions = transactions.filter { it.parentTransactionId == null }
-            filterTransactions(chip, parentTransactions)
-        }.onEach { filtered ->
-            _filteredTransactions.value = filtered
-        }.launchIn(viewModelScope)
-    }
-
-    private fun filterTransactions(
-        chip: FilterChipState,
-        transactions: List<Transaction>,
-    ): List<Transaction> {
-        // Exclude transactions with status PROCESSING
-        val filteredTransactions = transactions.filter { it.status != TransactionStatus.PROCESSING }
-
-        return when (chip) {
-            is FilterChipState.All -> filteredTransactions
-            is FilterChipState.Failed -> filteredTransactions.filter { it.status == TransactionStatus.FAILED }
-            is FilterChipState.Successful -> filteredTransactions.filter { it.status == TransactionStatus.SUCCESS }
-            is FilterChipState.Unmatched -> filteredTransactions.filter { it.status == TransactionStatus.UNMATCHED }
-            is FilterChipState.Scheduled -> filteredTransactions.filter { it.status == TransactionStatus.SCHEDULED }
-            is FilterChipState.SiteLink -> filteredTransactions.filter { it.type == TransactionType.SITE_LINK }
-        }
     }
 
     fun retryTransaction(transaction: Transaction) {
