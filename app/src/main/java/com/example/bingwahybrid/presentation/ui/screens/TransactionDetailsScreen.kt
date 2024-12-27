@@ -117,9 +117,10 @@ fun TransactionDetailsScreen(
                 .padding(16.dp)
         ) {
             transaction?.let { transaction ->
-                TransactionDetailsScreenContent(transaction = transaction,
+                TransactionDetailsScreenContent(
+                    transaction = transaction,
                     scheduledTransactions = scheduledTransactions,
-                    onRetry = { viewModel.retryOffer() },
+                    onRetry = { trans -> viewModel.retryTransaction(trans) },
                     onDelete = { showDeleteDialog = true },
                     onReschedule = {
                         scope.launch {
@@ -129,7 +130,10 @@ fun TransactionDetailsScreen(
                                 scaffoldState.bottomSheetState.show()
                             }
                         }
-                    }
+                    },
+                    onViewTransaction = {
+                        navController.navigate("transactions/${it.id}")
+                    },
                 )
             }
         }
@@ -172,13 +176,14 @@ fun TransactionDetailsScreen(
 fun TransactionDetailsScreenContent(
     transaction: Transaction,
     scheduledTransactions: List<Transaction>,
-    onRetry: () -> Unit,
+    onRetry: (transaction: Transaction) -> Unit,
     onDelete: () -> Unit,
     onReschedule: (Transaction) -> Unit,
+    onViewTransaction: (Transaction) -> Unit
 ) {
     Column {
         InfoCard(transaction = transaction,
-            onRetry = { onRetry() },
+            onRetry = {  onRetry(it) },
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) }
         )
@@ -192,7 +197,7 @@ fun TransactionDetailsScreenContent(
                 modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(scheduledTransactions) { transaction ->
-                    ScheduledTransactionItem(transaction = transaction, onClick = {}, onRetry = {})
+                    ScheduledTransactionItem(transaction = transaction, onClick = { onViewTransaction(it) } , onRetry = { onRetry(it) })
                 }
             }
         }
@@ -231,6 +236,7 @@ private fun TransactionDetailsScreenPreview() {
         scheduledTransactions = listOf(transaction),
         onRetry = {},
         onDelete = {},
-        onReschedule = {}
+        onReschedule = {},
+        onViewTransaction = {},
     )
 }
