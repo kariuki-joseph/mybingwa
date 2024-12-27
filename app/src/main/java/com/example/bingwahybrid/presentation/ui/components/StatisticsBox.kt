@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
@@ -22,6 +23,7 @@ fun StatisticsBox(
     label: String,
     value: String,
     boxType: StatisticsBoxType = StatisticsBoxType.SUCCESSFUL,
+    onClick: () -> Unit = {},
 ) {
     val backgroundColor: Color = when (boxType) {
         StatisticsBoxType.SUCCESSFUL -> MaterialTheme.colorScheme.primaryContainer
@@ -38,7 +40,8 @@ fun StatisticsBox(
         modifier = Modifier
             .width(100.dp)
             .height(75.dp)
-            .background(backgroundColor, RoundedCornerShape(8.dp)),
+            .background(backgroundColor, RoundedCornerShape(8.dp))
+            .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Column(

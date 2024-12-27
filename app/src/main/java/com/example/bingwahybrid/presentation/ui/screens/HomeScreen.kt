@@ -46,6 +46,7 @@ import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 @Composable
 fun HomeScreen(
@@ -122,11 +123,15 @@ fun HomeScreen(
                     StatisticsBox(
                         label = "Tokens",
                         value = if (countdownTime > 0) String.format(
+                            Locale.getDefault(),
                             "%02dh %02dmin",
                             hours,
                             minutes
                         ) else "Expired!",
-                        boxType = StatisticsBoxType.TOKENS
+                        boxType = StatisticsBoxType.TOKENS,
+                        onClick = {
+                            navController.navigate(Route.MySubscription.name)
+                        }
                     )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
