@@ -130,8 +130,10 @@ fun RegisterScreenContent(
     ) {
         Text(
             text = "Create an Account With Us",
-            style = MaterialTheme.typography.titleLarge,
-            color = colorResource(id = R.color.primary),
+            style = MaterialTheme.typography.titleLarge.copy(
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Bold
+            ),
         )
         Spacer(modifier = Modifier.height(16.dp))
         Row(
@@ -191,12 +193,14 @@ fun RegisterScreenContent(
                         modifier = Modifier
                             .size(28.dp)
                             .align(Alignment.CenterStart),
-                        color = colorResource(id = R.color.white),
                     )
                 }
                 Text(
                     text = if(isLoading) "Creating Account..." else "Create Account",
-                    color = colorResource(id = R.color.white),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        fontWeight = FontWeight.Bold
+                    ),
                     modifier = Modifier
                         .align(Alignment.Center)
                         .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -218,8 +222,8 @@ fun RegisterScreenContent(
             ) {
                 Text(
                     text = AnnotatedString("Login"),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = colorResource(id = R.color.primary),
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
                     )
                 )
@@ -234,7 +238,7 @@ fun RegisterScreenContent(
             Text(
                 text = "or",
                 style = MaterialTheme.typography.bodyMedium,
-                color = colorResource(id = R.color.primary),
+                color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
             HorizontalDivider(modifier = Modifier.weight(1f))
@@ -247,7 +251,9 @@ fun RegisterScreenContent(
         ) {
             Text(
                 text = "Sign in with Google",
-                color = colorResource(id = R.color.primary),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    color = MaterialTheme.colorScheme.primary
+                ),
                 modifier = Modifier.padding(horizontal = 16.dp),
             )
         }

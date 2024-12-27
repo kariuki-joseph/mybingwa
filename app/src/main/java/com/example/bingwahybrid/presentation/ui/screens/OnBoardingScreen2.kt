@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -81,7 +82,10 @@ fun OnBoardingScreen2(
                         ) {
                             Text(
                                 text = "Prev",
-                                color = colorResource(id = R.color.primary),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                                 modifier = Modifier.padding(horizontal = 20.dp)
                             )
                         }
@@ -92,7 +96,10 @@ fun OnBoardingScreen2(
                         ) {
                             Text(
                                 text = "Next",
-                                color = colorResource(id = R.color.white),
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                                 modifier = Modifier.padding(horizontal = 20.dp),
                             )
                         }

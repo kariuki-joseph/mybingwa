@@ -32,9 +32,9 @@ fun CustomButton(
             enabled = enabled,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             ),
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
         ) {
             content()
         }
@@ -45,11 +45,11 @@ fun CustomButton(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .height(52.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.onPrimary,
-                contentColor = MaterialTheme.colorScheme.primaryContainer
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary
             ),
             enabled = enabled,
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), // Set border radius to 12
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
         ) {
             content()
         }
@@ -59,7 +59,7 @@ fun CustomButton(
 @Preview(showBackground = true)
 @Composable
 fun PreviewCustomButton() {
-    CustomButton(onClick = {}, primary = false) {
+    CustomButton(onClick = {}, primary = true) {
         Text("Custom Button")
     }
 }
