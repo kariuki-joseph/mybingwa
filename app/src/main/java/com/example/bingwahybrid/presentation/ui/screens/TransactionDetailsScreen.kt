@@ -114,7 +114,7 @@ fun TransactionDetailsScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             transaction?.let { transaction ->
                 TransactionDetailsScreenContent(
@@ -190,7 +190,7 @@ fun TransactionDetailsScreenContent(
 
         if (transaction.isRescheduled) {
             Spacer(modifier = Modifier.height(16.dp))
-            Text("Scheduled To:")
+            Text("Scheduled To")
             Spacer(modifier = Modifier.height(8.dp))
 
             LazyColumn(
