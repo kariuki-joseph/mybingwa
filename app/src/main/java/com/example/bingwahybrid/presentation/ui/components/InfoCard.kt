@@ -98,7 +98,7 @@ fun InfoCard(
                     text = formatDateTime(transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.secondary
+                        color = MaterialTheme.colorScheme.secondary,
                     )
                 )
             }
@@ -157,8 +157,9 @@ fun InfoCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.End
+                    .padding(start = 16.dp, end = 2.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.Bottom
             ) {
                 ActionButtons(
                     transactionStatus = transaction.status,
@@ -179,7 +180,8 @@ fun ActionButtons(
     onRetry: () -> Unit = {},
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
         IconButton(onClick = onDelete) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
@@ -216,7 +218,6 @@ private fun InfoCardPreview() {
         responseMessage = "Request Submitted Successfully",
         status = TransactionStatus.UNMATCHED,
         offer = offer,
-        isRescheduled = true
     )
 
     InfoCard(transaction = transaction, onRetry = {}, onReschedule = {}, onDelete = {})

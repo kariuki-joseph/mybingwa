@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -34,22 +35,7 @@ class TransactionRepositoryImpl(
         originalTransaction: Transaction,
         scheduledTransaction: Transaction,
     ) {
-        val transaction = scheduledTransaction.toEntity()
-        transactionDao.insert(transaction.copy(
-            parentTransactionId = originalTransaction.id
-        ))
-        // update the stateflow
-        _transactions.value += scheduledTransaction.copy(
-            parentTransactionId = originalTransaction.id
-        )
 
-        // update the original transaction as scheduled
-        transactionDao.update(
-            originalTransaction.toEntity().copy(
-                status = TransactionStatus.SCHEDULED,
-                isRescheduled = true,
-            )
-        )
     }
 
     override suspend fun getTransactions() {

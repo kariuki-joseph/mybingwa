@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
@@ -43,7 +44,7 @@ class TransactionDetailsViewModel @Inject constructor(
     val scheduledTransactions: StateFlow<List<Transaction>> =
         combine(transactions, transaction) { transactionsList, currentTransaction ->
             if (currentTransaction != null) {
-                transactionsList.filter { it.parentTransactionId == currentTransaction.id }
+                transactionsList.filter { it.rescheduleInfo?.parentTransactionId == currentTransaction.id }
             } else {
                 emptyList()
             }

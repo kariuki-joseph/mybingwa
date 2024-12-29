@@ -14,6 +14,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -30,16 +31,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
 import com.example.bingwahybrid.presentation.viewmodel.RescheduleViewModel
@@ -179,28 +187,48 @@ fun TransactionDetailsScreenContent(
     onRetry: (transaction: Transaction) -> Unit,
     onDelete: () -> Unit,
     onReschedule: (Transaction) -> Unit,
-    onViewTransaction: (Transaction) -> Unit
+    onViewTransaction: (Transaction) -> Unit,
 ) {
     Column {
         InfoCard(transaction = transaction,
-            onRetry = {  onRetry(it) },
+            onRetry = { onRetry(it) },
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) }
         )
 
-        if (transaction.isRescheduled) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Scheduled To")
-            Spacer(modifier = Modifier.height(8.dp))
+        transaction.rescheduleInfo?.let { rescheduleInfo ->
+            if (transaction.status == TransactionStatus.SCHEDULED && rescheduleInfo.rescheduleMode == RescheduleMode.ONCE) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(text = buildAnnotatedString {
+                    append("Rescheduled to ")
+                    withStyle(
+                        style = SpanStyle(
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    ) {
+                        append(transaction.rescheduleInfo.time.let { formatDateTime(it) })
+                    }
+                })
+            }
+        }
 
+        if(scheduledTransactions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text("Rescheduled To")
+            Spacer(modifier = Modifier.height(8.dp))
             LazyColumn(
                 modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(scheduledTransactions) { transaction ->
-                    ScheduledTransactionItem(transaction = transaction, onClick = { onViewTransaction(it) } , onRetry = { onRetry(it) })
+                    ScheduledTransactionItem(
+                        transaction = transaction,
+                        onClick = { onViewTransaction(it) },
+                        onRetry = { onRetry(it) })
                 }
             }
         }
+
     }
 }
 
@@ -228,7 +256,9 @@ private fun TransactionDetailsScreenPreview() {
         responseMessage = "Request Submitted Successfully",
         status = TransactionStatus.SCHEDULED,
         offer = offer,
-        isRescheduled = true
+        rescheduleInfo = RescheduleInfo(
+            time = System.currentTimeMillis()
+        )
     )
 
     TransactionDetailsScreenContent(

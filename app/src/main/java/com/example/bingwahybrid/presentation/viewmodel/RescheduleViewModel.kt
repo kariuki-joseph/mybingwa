@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.RenewInterval
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.usecase.CreateScheduledTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
@@ -27,10 +30,11 @@ class RescheduleViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val observeOffersUseCase: ObserveOffersUseCase,
-    private val createScheduledTransactionUseCase: CreateScheduledTransactionUseCase,
+    private val createTransactionUseCase: CreateTransactionUseCase,
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val getCustomerBalanceUseCase: GetCustomerBalanceUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+    private val deleteTransactionUseCase: DeleteTransactionUseCase,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 
@@ -75,24 +79,18 @@ class RescheduleViewModel @Inject constructor(
                         throw Exception("Insufficient funds. Available customer account balance is Ksh. $customerBalance")
                     }
 
-                    val scheduledTransaction = Transaction(
-                        id = UUID.randomUUID(),
-                        amount = offer.price,
-                        time = time,
-                        mpesaMessage = "",
-                        responseMessage = "",
+                    val scheduledTransaction = originalTransaction.copy(
                         status = TransactionStatus.SCHEDULED,
-                        customer = customer,
-                        offer = offer
+                        offer = offer,
+                        rescheduleInfo = RescheduleInfo(time = time)
                     )
 
+                    deleteTransactionUseCase(originalTransaction.id)
+                    createTransactionUseCase(scheduledTransaction)
                     dialUssdUseCase(ussdCode, "${scheduledTransaction.id}", time)
                     decrementCustomerBalanceUseCase(customer, offer.price)
                     customerBalance -= offer.price
-                    updateTransactionStatusUseCase(
-                        originalTransaction.id, TransactionStatus.SCHEDULED
-                    )
-                    createScheduledTransactionUseCase(originalTransaction, scheduledTransaction)
+                    updateTransactionStatusUseCase(scheduledTransaction.id, TransactionStatus.SCHEDULED)
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {
@@ -122,13 +120,16 @@ class RescheduleViewModel @Inject constructor(
                         responseMessage = "",
                         status = TransactionStatus.SCHEDULED,
                         customer = customer,
-                        offer = offer
+                        offer = offer,
+                        rescheduleInfo = RescheduleInfo(
+                            parentTransactionId = originalTransaction.id,
+                            time = calendar.timeInMillis,
+                            rescheduleMode = RescheduleMode.AUTO_RENEW
+                        )
                     )
 
-                    createScheduledTransactionUseCase(originalTransaction, scheduledTransaction)
-                    dialUssdUseCase(
-                        ussdCode, scheduledTransaction.id.toString(), calendar.timeInMillis
-                    )
+                    createTransactionUseCase(scheduledTransaction)
+                    dialUssdUseCase(ussdCode, scheduledTransaction.id.toString(), calendar.timeInMillis)
                     decrementCustomerBalanceUseCase(customer, offer.price)
                     customerBalance -= offer.price
 
@@ -140,9 +141,8 @@ class RescheduleViewModel @Inject constructor(
                     }
                 }
 
-                updateTransactionStatusUseCase(
-                    originalTransaction.id, TransactionStatus.SCHEDULED
-                )
+                updateTransactionStatusUseCase(originalTransaction.id, TransactionStatus.SCHEDULED)
+
                 _rescheduleSuccess.value = true
                 _snackbarMessage.value = "Offer rescheduled successfully"
             } catch (e: Exception) {
