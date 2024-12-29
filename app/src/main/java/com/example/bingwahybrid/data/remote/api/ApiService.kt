@@ -87,4 +87,14 @@ interface ApiService {
         @Path("agentId") agentId: String,
         @Body request: UpdateProfileRequest
     ): retrofit2.Response<ApiResponse<Unit>>
+
+    @POST("sitelink/{linkId}/activate")
+    suspend fun activateSiteLink(
+        @Path("linkId") linkId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @POST("sitelink/{linkId}/deactivate")
+    suspend fun deactivateSiteLink(
+        @Path("linkId") linkId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
 }

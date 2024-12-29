@@ -8,6 +8,7 @@ import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
+import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
@@ -33,6 +34,42 @@ class SiteLinkRepositoryImpl(
             _siteLink.value = it.toDomain()
         }
         return siteLink?.toDomain()
+    }
+
+    override suspend fun activateSiteLink() {
+        try{
+            val siteLink = siteLinkDao.getSiteLink() ?: throw Exception("No SiteLink found")
+
+            val response = apiService.activateSiteLink(siteLink.id)
+            if(!response.isSuccessful){
+                val errorCode = response.code()
+                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message ?: "Error activating SiteLink"
+                )
+            }
+        } catch (e: Exception){
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override suspend fun deactivateSiteLink() {
+        try{
+            val siteLink = siteLinkDao.getSiteLink() ?: throw Exception("No SiteLink found")
+
+            val response = apiService.deactivateSiteLink(siteLink.id)
+            if(!response.isSuccessful){
+                val errorCode = response.code()
+                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message ?: "Error deactivating SiteLink"
+                )
+            }
+        } catch (e: Exception){
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
     }
 
     override suspend fun requestSiteLink(
