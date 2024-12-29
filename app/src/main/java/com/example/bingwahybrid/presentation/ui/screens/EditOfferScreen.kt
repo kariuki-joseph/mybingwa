@@ -98,7 +98,6 @@ fun EditOfferScreen(
                     }) {
                         Icon(
                             imageVector = Icons.Outlined.Delete,
-                            tint = Color.Red,
                             contentDescription = "Delete Offer"
                         )
                     }
