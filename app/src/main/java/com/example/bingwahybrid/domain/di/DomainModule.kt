@@ -22,6 +22,7 @@ import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
+import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
@@ -470,5 +471,14 @@ object DomainModule {
         transactionRepository: TransactionRepository
     ): DeleteCustomerUseCase {
         return DeleteCustomerUseCase(customerRepository, transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    suspend fun provideActivateSiteLinkUseCase(
+        prefsRepository: PrefsRepository,
+        siteLinkRepository: SiteLinkRepository
+    ): ActivateSiteLinkUseCase {
+        return ActivateSiteLinkUseCase(prefsRepository,siteLinkRepository)
     }
 }

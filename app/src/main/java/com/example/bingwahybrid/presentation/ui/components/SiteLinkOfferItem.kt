@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.OfferType
@@ -41,7 +42,8 @@ fun SiteLinkOfferItem(
             Icon(
                 imageVector = getIconForOfferType(offer.type),
                 contentDescription = "Offer Type",
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primaryContainer
             )
 
             Column(
@@ -53,7 +55,9 @@ fun SiteLinkOfferItem(
                 ) {
                     Text(
                         text = offer.name,
-                        style = MaterialTheme.typography.bodyLarge
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     )
 
                     Text(
@@ -74,7 +78,8 @@ fun SiteLinkOfferItem(
                     )
                     Switch(
                         checked = offer.isSiteLinked,
-                        onCheckedChange = { onToggleSync(offer.isSiteLinked) }
+                        onCheckedChange = { onToggleSync(offer.isSiteLinked) },
+                        modifier = Modifier.scale(.8f)
                     )
 
                 }

@@ -13,7 +13,6 @@ data class Transaction(
     val status: TransactionStatus = TransactionStatus.SCHEDULED,
     val customer: Customer,
     val offer: Offer?,
-    val isRescheduled: Boolean = false,
-    val parentTransactionId: UUID? = null,
-    val type: TransactionType = TransactionType.TILL
+    val type: TransactionType = TransactionType.TILL,
+    val rescheduleInfo: RescheduleInfo? = null,
 )

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.data.enums.RenewInterval
 import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SingleLineTextField
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -84,7 +85,8 @@ fun RescheduleBottomSheet(
     BottomSheetScaffold(
         scaffoldState = scaffoldState, sheetContent = {
             Column(
-                modifier = modifier.padding(16.dp)
+                modifier = modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Box(modifier = Modifier
                     .fillMaxWidth()
@@ -245,13 +247,18 @@ fun RescheduleBottomSheet(
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(modifier = Modifier.fillMaxWidth(), onClick = {
-                onReschedule(selectedOffer, selectedDateTime)
-            }) {
-                Text(text = "Reschedule")
+                Spacer(modifier = Modifier.height(24.dp))
+                CustomButton(modifier = Modifier.fillMaxWidth(), onClick = {
+                    onReschedule(selectedOffer, selectedDateTime)
+                }) {
+                    Text(
+                        text = "Reschedule",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
             }
         }, sheetPeekHeight = 500.dp
     ) {

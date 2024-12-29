@@ -31,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -223,7 +224,8 @@ fun SiteLinkScreenContent(
                 )
                 Switch(
                     checked = isSiteLinkActive,
-                    onCheckedChange = { onSiteLinkActiveStatusChanged(it) }
+                    onCheckedChange = { onSiteLinkActiveStatusChanged(it) },
+                    modifier = Modifier.scale(.8f)
                 )
             }
         }

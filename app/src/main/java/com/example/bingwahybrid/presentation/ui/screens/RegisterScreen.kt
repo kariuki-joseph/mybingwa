@@ -230,33 +230,6 @@ fun RegisterScreenContent(
             }
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f))
-            Text(
-                text = "or",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f))
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        CustomButton(
-            onClick = onRegisterWithGoogle,
-            primary = false,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "Sign in with Google",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    color = MaterialTheme.colorScheme.primary
-                ),
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
-        }
     }
 }
 

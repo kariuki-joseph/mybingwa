@@ -105,7 +105,9 @@ fun ScheduledTransactionItem(
 
                 Text(
                     text = "Ksh. ${transaction.amount}",
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleSmall.copy(
+                        color = MaterialTheme.colorScheme.primary
+                    )
                 )
             }
         }

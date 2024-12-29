@@ -18,6 +18,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -54,6 +55,8 @@ class HomeViewModel @Inject constructor(
     val greetings: StateFlow<String> = _greetings.asStateFlow()
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
+        .map { list -> list.filter { it.rescheduleInfo?.parentTransactionId == null } }
+        .stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
@@ -153,7 +156,7 @@ class HomeViewModel @Inject constructor(
 
             val ussdCode =
                 formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
             dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }

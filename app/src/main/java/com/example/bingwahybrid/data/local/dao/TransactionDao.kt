@@ -24,7 +24,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE time BETWEEN :startTime AND :endTime")
     suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<TransactionEntity>
 
-    @Query("SELECT * FROM transactions WHERE parentTransactionId = :transactionId")
+    @Query("SELECT * FROM transactions WHERE reschedule_parentTransactionId = :transactionId")
     suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<TransactionEntity>
 
     @Update

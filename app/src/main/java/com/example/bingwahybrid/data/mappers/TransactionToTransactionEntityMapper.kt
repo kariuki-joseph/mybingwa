@@ -12,9 +12,8 @@ fun Transaction.toEntity(): TransactionEntity {
         responseMessage = this.responseMessage,
         customerId = this.customer.id,
         offerId = this.offer?.id,
-        isRescheduled = this.isRescheduled,
-        parentTransactionId = this.parentTransactionId,
         status = this.status,
-        type = this.type
+        type = this.type,
+        rescheduleInfo = this.rescheduleInfo?.toEntity()
     )
 }

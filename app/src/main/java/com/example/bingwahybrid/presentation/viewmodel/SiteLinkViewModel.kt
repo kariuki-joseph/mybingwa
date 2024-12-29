@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.model.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
@@ -28,7 +29,8 @@ class SiteLinkViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
     private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
-    private val prefsRepository: PrefsRepository
+    private val prefsRepository: PrefsRepository,
+    private val activateSiteLinkUseCase: ActivateSiteLinkUseCase
 ) : ViewModel() {
     val siteLink: StateFlow<SiteLink?> = getSiteLinkUseCase.siteLink
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
@@ -80,8 +82,14 @@ class SiteLinkViewModel @Inject constructor(
 
     fun onSiteLinkActiveStatusChanged(status: Boolean) {
         viewModelScope.launch {
-            prefsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, status.toString())
-            _processSiteLinkMessages.value = status
+            try {
+                _processSiteLinkMessages.value = status
+                activateSiteLinkUseCase(status)
+                _successMessage.value = "SiteLink ${if (status) "activated" else "deactivated"} successfully"
+            } catch (e: Exception){
+                _processSiteLinkMessages.value = !status
+                _errorMessage.value = e.message
+            }
         }
     }
 

@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 interface SiteLinkRepository {
     val siteLink: StateFlow<SiteLink?>
     suspend fun getSiteLink(): SiteLink?
+    suspend fun activateSiteLink()
+    suspend fun deactivateSiteLink()
     suspend fun requestSiteLink(siteName: String, accountNumber: String, accountType: SiteLinkAccountType)
     suspend fun updateSiteLink(siteLink: SiteLink)
     suspend fun deleteSiteLink(siteLink: SiteLink)

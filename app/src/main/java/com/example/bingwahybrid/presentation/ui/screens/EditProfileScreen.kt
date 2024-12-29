@@ -212,6 +212,9 @@ fun EditProfileScreenContent(
                 } else {
                     Text(
                         text = "Update",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(horizontal = 16.dp, vertical = 8.dp)

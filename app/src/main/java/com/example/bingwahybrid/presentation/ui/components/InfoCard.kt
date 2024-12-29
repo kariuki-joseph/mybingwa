@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,6 +44,7 @@ import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
+
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
@@ -59,9 +59,9 @@ fun InfoCard(
 
     Card(
         modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(2.dp),
+        elevation = CardDefaults.cardElevation(0.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface
         )
     ) {
@@ -72,27 +72,34 @@ fun InfoCard(
             ) {
                 Text(
                     text = transaction.customer.phone,
-                    style = MaterialTheme.typography.titleSmall
+                    style = MaterialTheme.typography.titleMedium
                 )
-                Icon(
-                    imageVector = if (isCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
-                    contentDescription = if (isCopied) "Copied" else "Copy",
+                IconButton(
                     modifier = Modifier
-                        .size(23.dp)
                         .padding(start = 5.dp)
-                        .clickable {
-                            clipboardManager.setText(AnnotatedString(transaction.customer.phone))
-                            isCopied = true
-                            scope.launch {
-                                delay(2000)
-                                isCopied = false
-                            }
+                        .size(24.dp),
+                    onClick = {
+                        clipboardManager.setText(AnnotatedString(transaction.customer.phone))
+                        isCopied = true
+                        scope.launch {
+                            delay(2000)
+                            isCopied = false
                         }
-                )
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (isCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
+                        contentDescription = if (isCopied) "Copied" else "Copy",
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
                     text = formatDateTime(transaction.time),
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.secondary,
+                    )
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -115,7 +122,7 @@ fun InfoCard(
                 }
 
                 Text(
-                    text = "Ksh ${transaction.amount}",
+                    text = "Ksh. ${transaction.amount}",
                     style = MaterialTheme.typography.titleSmall.copy(
                         fontWeight = FontWeight(700)
                     )
@@ -124,7 +131,9 @@ fun InfoCard(
 
             if (transaction.status != TransactionStatus.UNMATCHED) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Response", style = MaterialTheme.typography.titleSmall)
+                Text(text = "Response",
+                    style = MaterialTheme.typography.titleMedium
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = transaction.responseMessage,
@@ -134,18 +143,23 @@ fun InfoCard(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Mpesa Message", style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = "Mpesa Message",
+                style = MaterialTheme.typography.titleMedium
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = transaction.mpesaMessage, style = MaterialTheme.typography.bodySmall
+                text = transaction.mpesaMessage,
+                style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp),
-                horizontalArrangement = Arrangement.End
+                    .padding(start = 16.dp, end = 2.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.Bottom
             ) {
                 ActionButtons(
                     transactionStatus = transaction.status,
@@ -166,7 +180,8 @@ fun ActionButtons(
     onRetry: () -> Unit = {},
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom
     ) {
         IconButton(onClick = onDelete) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
@@ -203,7 +218,6 @@ private fun InfoCardPreview() {
         responseMessage = "Request Submitted Successfully",
         status = TransactionStatus.UNMATCHED,
         offer = offer,
-        isRescheduled = true
     )
 
     InfoCard(transaction = transaction, onRetry = {}, onReschedule = {}, onDelete = {})
