@@ -147,10 +147,10 @@ fun MySubscriptionScreenContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "  Subscribe",
+                    text = "Subscribe",
                     style = TextStyle(
                         fontSize = 16.sp,
-                        fontWeight = FontWeight.W700
+                        fontWeight = FontWeight.Bold
                     ),
                     modifier = Modifier.padding(end = 8.dp)
                 )
