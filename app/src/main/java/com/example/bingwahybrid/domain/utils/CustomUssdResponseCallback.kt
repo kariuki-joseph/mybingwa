@@ -15,7 +15,7 @@ class CustomUssdResponseCallback(
 
     companion object {
         val FAILURE_REGEX = Regex(
-            "(?i)\\b(sorry|error|failed|fail|not available|invalid|denied|unavailable|unsupported|try again|does not exist|timeout|not recognized|insufficient|blocked|restricted|forbidden|service not reachable|balance too low|expired|network problem|cancelled|connection problem|terminated|invalid input|unregistered|unsuccessful)\\b"
+            "(?i)\\b(sorry|error|failed|fail|not available|invalid|denied|unavailable|unsupported|try again|does not exist|timeout|not recognized|insufficient|blocked|restricted|forbidden|service not reachable|balance too low|expired|network problem|cancelled|connection problem|terminated|invalid input|unregistered|unsuccessful|Max Number of Menu Retries)\\b"
         )
     }
 
