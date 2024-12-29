@@ -156,7 +156,7 @@ class HomeViewModel @Inject constructor(
 
             val ussdCode =
                 formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
             dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }
