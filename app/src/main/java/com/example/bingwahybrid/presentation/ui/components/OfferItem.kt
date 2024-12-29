@@ -65,7 +65,8 @@ fun OfferItem(
                 Icon(
                     imageVector = getIconForOfferType(offer.type),
                     contentDescription = "Offer Type",
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.primaryContainer
                 )
 
                 Column(
@@ -77,8 +78,9 @@ fun OfferItem(
                     ) {
                         Text(
                             text = offer.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.primary
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                color = MaterialTheme.colorScheme.primary
+                            ),
                         )
 
                         Text(
@@ -110,7 +112,7 @@ fun OfferItem(
                                     .size(42.dp)
                                     .padding(8.dp)
                                     .alignByBaseline(),
-                                tint = MaterialTheme.colorScheme.primary
+                                tint = MaterialTheme.colorScheme.primaryContainer
                             )
                         }
 

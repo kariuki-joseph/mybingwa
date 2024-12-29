@@ -41,7 +41,8 @@ fun SiteLinkOfferItem(
             Icon(
                 imageVector = getIconForOfferType(offer.type),
                 contentDescription = "Offer Type",
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.primaryContainer
             )
 
             Column(

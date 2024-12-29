@@ -134,11 +134,14 @@ fun InfoCard(
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "Mpesa Message", style = MaterialTheme.typography.titleSmall)
+            Text(text = "Mpesa Message",
+                style = MaterialTheme.typography.titleSmall
+            )
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = transaction.mpesaMessage, style = MaterialTheme.typography.bodySmall
+                text = transaction.mpesaMessage,
+                style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.height(16.dp))
             Row(

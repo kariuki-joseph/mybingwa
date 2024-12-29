@@ -86,7 +86,7 @@ fun TransactionItem(
                 Text(
                     text = formatTimeAgo(transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.secondary
                     ),
                 )
             }

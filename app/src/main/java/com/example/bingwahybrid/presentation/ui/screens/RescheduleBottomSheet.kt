@@ -84,7 +84,8 @@ fun RescheduleBottomSheet(
     BottomSheetScaffold(
         scaffoldState = scaffoldState, sheetContent = {
             Column(
-                modifier = modifier.padding(16.dp)
+                modifier = modifier
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
                 Box(modifier = Modifier
                     .fillMaxWidth()
@@ -245,13 +246,18 @@ fun RescheduleBottomSheet(
                         }
                     }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
-            Button(modifier = Modifier.fillMaxWidth(), onClick = {
-                onReschedule(selectedOffer, selectedDateTime)
-            }) {
-                Text(text = "Reschedule")
+                Spacer(modifier = Modifier.height(24.dp))
+                Button(modifier = Modifier.fillMaxWidth(), onClick = {
+                    onReschedule(selectedOffer, selectedDateTime)
+                }) {
+                    Text(
+                        text = "Reschedule",
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
             }
         }, sheetPeekHeight = 500.dp
     ) {
