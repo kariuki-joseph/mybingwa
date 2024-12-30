@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
@@ -56,6 +55,9 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _onDeleteSuccess = MutableStateFlow(false)
     val onDeleteSuccess: StateFlow<Boolean> = _onDeleteSuccess.asStateFlow()
 
+    private val _isRetrying = MutableStateFlow(false)
+    val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
+
     init {
         getTransactions()
     }
@@ -74,15 +76,23 @@ class TransactionDetailsViewModel @Inject constructor(
     }
 
     fun retryTransaction(transaction: Transaction) {
+        if (transaction.offer == null) {
+            _snackbarMessage.value = "Cannot retry. Offer is not available"
+            return
+        }
+
         viewModelScope.launch {
-            if (transaction.offer == null) {
-                _snackbarMessage.value = "Cannot retry. Offer is not available"
-                return@launch
+            try {
+                _isRetrying.value = true
+                val ussdCode =
+                    formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
+                updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+                dialUssdUseCase(ussdCode, transaction.id.toString())
+                _isRetrying.value = false
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+                _isRetrying.value = false
             }
-            val ussdCode =
-                formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
-            dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }
 
