@@ -3,7 +3,9 @@ package com.example.bingwahybrid.presentation.ui.screens
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,6 +57,8 @@ import com.example.bingwahybrid.R
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.OtpVerificationViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
+import java.util.Locale
 
 @Composable
 fun OtpVerificationScreen(
@@ -131,7 +136,7 @@ fun OtpVerificationScreenContent(
         verticalArrangement = Arrangement.Center
     ) {
         Text("OTP VERIFICATION", style = MaterialTheme.typography.headlineMedium,
-            color = colorResource(id = R.color.primary),)
+            color = MaterialTheme.colorScheme.primary,)
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -173,22 +178,16 @@ fun OtpVerificationScreenContent(
 
         Spacer(modifier = Modifier.height(34.dp))
 
-        Button(
+        CustomButton(
             onClick = onOtpSubmit,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(RoundedCornerShape(12.dp)),
             enabled = !isLoading,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colorResource(id = R.color.primary))
+            modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 "Submit",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 ),
-                color = colorResource(id = R.color.white),
             )
         }
 
@@ -207,7 +206,7 @@ fun OtpVerificationScreenContent(
 fun formatTime(seconds: Int): String {
     val minutes = seconds / 60
     val secondsLeft = seconds % 60
-    return String.format("%02d:%02d", minutes, secondsLeft)
+    return String.format(Locale.ENGLISH,"%02d:%02d", minutes, secondsLeft)
 }
 
 @Composable
@@ -217,10 +216,9 @@ fun OTPInputBoxes(otpCode: List<String>, onOtpCodeChange: (Int, String) -> Unit)
 
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Create individual input boxes for each digit in the OTP code
         repeat(6) { index ->
             OutlinedTextField(
                 value = otpCode.getOrElse(index) { "" },
@@ -257,7 +255,9 @@ fun OTPInputBoxes(otpCode: List<String>, onOtpCodeChange: (Int, String) -> Unit)
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
                 ),
-                singleLine = true
+                singleLine = true,
+                maxLines = 1,
+                shape = MaterialTheme.shapes.medium,
             )
         }
     }
@@ -277,7 +277,7 @@ fun OtpResendText(onResendClick: () -> Unit) {
         )
         withStyle(
             style = SpanStyle(
-                color = colorResource(id = R.color.primary),
+                color = MaterialTheme.colorScheme.primary,
                 fontSize = MaterialTheme.typography.bodyLarge.fontSize,
                 fontWeight = MaterialTheme.typography.bodyLarge.fontWeight,
                 textDecoration = TextDecoration.Underline // Optional: underline for emphasis
