@@ -7,8 +7,7 @@ import androidx.room.PrimaryKey
     tableName = "agent_commissions"
 )
 data class AgentCommissionEntity(
-    @PrimaryKey(autoGenerate = true)
-    val id: Int = 0,
-    val amount: Int,
-    val time: Long = System.currentTimeMillis(),
+    @PrimaryKey
+    val date: String,
+    val amount: Double
 )

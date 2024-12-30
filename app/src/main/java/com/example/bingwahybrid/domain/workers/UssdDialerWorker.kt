@@ -18,6 +18,7 @@ import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
@@ -29,6 +30,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
@@ -45,6 +48,7 @@ class UssdDialerWorker(
     private var getTransactionUseCase: GetTransactionUseCase
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
+    private val incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
 
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
@@ -54,6 +58,7 @@ class UssdDialerWorker(
         getTransactionUseCase = entryPoint.getTransactionUseCase()
         updateTransactionStatusUseCase = entryPoint.getUpdateTransactionStatusUseCase()
         updateTransactionResponseUseCase = entryPoint.getUpdateTransactionReposeUseCase()
+        incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
     }
 
     private val simSlotName = arrayOf(
@@ -76,7 +81,8 @@ class UssdDialerWorker(
     )
 
     override suspend fun doWork(): Result {
-        val transactionId = UUID.fromString(inputData.getString(Constants.KEY_TRANSACTION_ID) ?: "") ?: return Result.failure()
+        val transactionId = UUID.fromString(inputData.getString(Constants.KEY_TRANSACTION_ID) ?: "")
+            ?: return Result.failure()
         val ussd = inputData.getString(Constants.KEY_USSD) ?: ""
         val subscriptionId = inputData.getInt(Constants.KEY_SUBSCRIPTION_ID, 0)
         val retryCount =
@@ -108,7 +114,8 @@ class UssdDialerWorker(
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     Log.d(TAG, "Dialing USSD using newer versions")
-                    val result = updatedUssdService(ussd, subscriptionId, transactionId.toString()).await()
+                    val result =
+                        updatedUssdService(ussd, subscriptionId, transactionId.toString()).await()
                     result
                 } else {
                     Log.d(TAG, "Dialing USSD using older versions")
@@ -180,6 +187,13 @@ class UssdDialerWorker(
                 updateTransactionResponseUseCase(UUID.fromString(id), response)
                 updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.SUCCESS)
 
+                val transaction = getTransactionUseCase(UUID.fromString(id))
+                transaction.offer?.price?.let { price ->
+                    val now = System.currentTimeMillis()
+                    val dateFormatter = SimpleDateFormat("yyyy-MM-dd",Locale.getDefault())
+                    val currentDate = dateFormatter.format(now)
+                    incrementAgentCommissionUseCase(currentDate, price)
+                }
                 res.complete(Result.success())
             }
         }, onFailure = { id, failureCode, response ->
@@ -190,7 +204,9 @@ class UssdDialerWorker(
                 updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.FAILED)
 
                 val transaction = getTransactionUseCase(UUID.fromString(id))
-                incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
+                transaction.offer?.price?.let {
+                    incrementCustomerBalanceUseCase(transaction.customer, it)
+                }
                 res.complete(Result.failure())
             }
         })

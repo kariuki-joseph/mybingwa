@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
@@ -12,6 +13,7 @@ import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
 import com.example.bingwahybrid.data.local.entity.CommissionRateEntity
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
@@ -30,6 +32,7 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         SubscriptionEntity::class,
         AgentEntity::class,
         CommissionRateEntity::class,
+        AgentCommissionEntity::class,
         SiteLinkEntity::class
     ],
     version = 1,
@@ -43,6 +46,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun agentDao(): AgentDao
     abstract fun getCommissionRateDao(): CommissionRateDao
+    abstract fun agentCommissionDao(): AgentCommissionDao
     abstract fun siteLinkDao(): SiteLinkDao
 
     companion object {

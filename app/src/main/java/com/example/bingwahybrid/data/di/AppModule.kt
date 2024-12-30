@@ -6,6 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
@@ -18,6 +19,7 @@ import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
@@ -27,6 +29,7 @@ import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -173,6 +176,11 @@ object AppModule {
     }
 
     @Provides
+    fun provideAgentCommissionDao(db: AppDatabase): AgentCommissionDao {
+        return db.agentCommissionDao()
+    }
+
+    @Provides
     fun provideSiteLinkDao(db: AppDatabase): SiteLinkDao {
         return db.siteLinkDao()
     }
@@ -250,5 +258,13 @@ object AppModule {
         apiService: ApiService,
     ): SiteLinkRepository {
         return SiteLinkRepositoryImpl(siteLinkDao, offerRepository, apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAgentCommissionRepository(
+        agentCommissionDao: AgentCommissionDao,
+    ): AgentCommissionRepository {
+        return AgentCommissionRepositoryImpl(agentCommissionDao)
     }
 }

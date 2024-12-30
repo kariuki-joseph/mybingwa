@@ -1,10 +1,8 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
-import com.example.bingwahybrid.data.PaymentRepositoryImpl
+import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.data.local.dao.PrefsDao
-import com.example.bingwahybrid.data.local.database.AppDatabase
-import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
@@ -36,7 +34,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
-import com.example.bingwahybrid.domain.usecase.GetCommissionTodayUseCase
+import com.example.bingwahybrid.domain.usecase.GetCommissionForDateUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
@@ -49,6 +47,7 @@ import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
+import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
@@ -310,8 +309,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetCommissionTodayUseCase(agentCommissionRateRepository: AgentCommissionRepository): GetCommissionTodayUseCase {
-        return GetCommissionTodayUseCase(agentCommissionRateRepository)
+    fun provideGetCommissionTodayUseCase(agentCommissionRateRepository: AgentCommissionRepository): GetCommissionForDateUseCase {
+        return GetCommissionForDateUseCase(agentCommissionRateRepository)
     }
 
     @Provides
@@ -480,5 +479,13 @@ object DomainModule {
         siteLinkRepository: SiteLinkRepository
     ): ActivateSiteLinkUseCase {
         return ActivateSiteLinkUseCase(prefsRepository,siteLinkRepository)
+    }
+
+    @Provides
+    @Singleton
+    suspend fun provideIncrementAgentCommissionUseCase(
+        agentCommissionRepository: AgentCommissionRepository
+    ): IncrementAgentCommissionUseCase {
+        return IncrementAgentCommissionUseCase(agentCommissionRepository)
     }
 }

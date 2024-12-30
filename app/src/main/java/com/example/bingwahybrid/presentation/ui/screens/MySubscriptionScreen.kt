@@ -29,7 +29,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import co.yml.charts.common.extensions.isNotNull
 import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
@@ -80,7 +79,7 @@ fun MySubscriptionScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-            } else if (errorMessage.isNotNull()) {
+            } else if (errorMessage != null) {
                 Text(
                     text = "Error: $errorMessage",
                     style = MaterialTheme.typography.bodySmall,

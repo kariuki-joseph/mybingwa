@@ -25,7 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import co.yml.charts.common.extensions.isNotNull
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
@@ -98,7 +97,7 @@ fun LoginScreenContent(
             value = email,
             onValueChange = { onEmailChanged(it) },
             label = "Enter your Email",
-            isError = emailError.isNotNull(),
+            isError = emailError != null,
             errorMessage = emailError,
             keyboardType = KeyboardType.Email,
             modifier = Modifier.fillMaxWidth(),

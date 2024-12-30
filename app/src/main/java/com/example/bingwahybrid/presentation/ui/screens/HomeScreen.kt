@@ -39,6 +39,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
+import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
@@ -131,7 +132,10 @@ fun HomeScreen(
                         }
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                StatisticsGraph(
+                    modifier = Modifier.fillMaxWidth().height(150.dp),
+                    agentCommissions = viewModel.agentCommissions
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = 8.dp),

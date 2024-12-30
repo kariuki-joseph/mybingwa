@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data
+package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity

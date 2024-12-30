@@ -76,6 +76,7 @@ fun TransactionDetailsScreen(
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
+    val isRetrying by viewModel.isRetrying.collectAsState()
 
     // reschedule ViewModel
     val offers by rescheduleViewModel.offers.collectAsState()
@@ -128,6 +129,7 @@ fun TransactionDetailsScreen(
                 TransactionDetailsScreenContent(
                     transaction = transaction,
                     scheduledTransactions = scheduledTransactions,
+                    isRetrying = isRetrying,
                     onRetry = { trans -> viewModel.retryTransaction(trans) },
                     onDelete = { showDeleteDialog = true },
                     onReschedule = {
@@ -184,13 +186,16 @@ fun TransactionDetailsScreen(
 fun TransactionDetailsScreenContent(
     transaction: Transaction,
     scheduledTransactions: List<Transaction>,
+    isRetrying: Boolean,
     onRetry: (transaction: Transaction) -> Unit,
     onDelete: () -> Unit,
     onReschedule: (Transaction) -> Unit,
     onViewTransaction: (Transaction) -> Unit,
 ) {
     Column {
-        InfoCard(transaction = transaction,
+        InfoCard(
+            transaction = transaction,
+            isRetrying = isRetrying,
             onRetry = { onRetry(it) },
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) }
@@ -264,6 +269,7 @@ private fun TransactionDetailsScreenPreview() {
     TransactionDetailsScreenContent(
         transaction = transaction,
         scheduledTransactions = listOf(transaction),
+        isRetrying = true,
         onRetry = {},
         onDelete = {},
         onReschedule = {},

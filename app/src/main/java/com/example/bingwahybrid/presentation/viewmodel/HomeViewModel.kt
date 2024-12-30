@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
@@ -41,6 +42,16 @@ class HomeViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
+
+    val agentCommissions: List<AgentCommission> = listOf(
+        AgentCommission("2021-09-01", 100.0),
+        AgentCommission("2021-09-02", 200.0),
+        AgentCommission("2021-09-03", 670.0),
+        AgentCommission("2021-09-04", 400.0),
+        AgentCommission("2021-09-05", 1200.0),
+        AgentCommission("2021-09-06", 600.0),
+        AgentCommission("2021-09-06", 200.0),
+    )
 
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
