@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -32,6 +33,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -87,6 +89,7 @@ class TransactionDetailsViewModel @Inject constructor(
                 val ussdCode =
                     formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
                 updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+                decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
                 dialUssdUseCase(ussdCode, transaction.id.toString())
                 _isRetrying.value = false
             } catch (e: Exception) {

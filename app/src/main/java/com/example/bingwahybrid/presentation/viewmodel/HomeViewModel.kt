@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -18,7 +19,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -37,6 +37,7 @@ class HomeViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
@@ -151,12 +152,12 @@ class HomeViewModel @Inject constructor(
     }
 
     fun retryTransaction(transaction: Transaction) {
+        if (transaction.offer == null) return
         viewModelScope.launch(Dispatchers.IO) {
-            if (transaction.offer == null) return@launch
-
-            val ussdCode =
+           val ussdCode =
                 formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
+            decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
             dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }

@@ -76,22 +76,25 @@ class UssdDialerWorker(
     )
 
     override suspend fun doWork(): Result {
-        val transactionId = inputData.getString(Constants.KEY_TRANSACTION_ID) ?: ""
+        val transactionId = UUID.fromString(inputData.getString(Constants.KEY_TRANSACTION_ID) ?: "") ?: return Result.failure()
         val ussd = inputData.getString(Constants.KEY_USSD) ?: ""
         val subscriptionId = inputData.getInt(Constants.KEY_SUBSCRIPTION_ID, 0)
         val retryCount =
-            prefsRepository.getUssdRetriesForTransaction(UUID.fromString(transactionId))
+            prefsRepository.getUssdRetriesForTransaction(transactionId)
 
-        Log.d(TAG, "Dialing USSD using parameters: ussd: $ussd, subscriptionId: $subscriptionId, transactionId: $transactionId")
+        Log.d(
+            TAG,
+            "Dialing USSD using parameters: ussd: $ussd, subscriptionId: $subscriptionId, transactionId: $transactionId"
+        )
 
         if (retryCount >= prefsRepository.getMaxUssdRetries()) {
             Log.e(TAG, "Max reties reached for transactionId: $transactionId")
             CoroutineScope(Dispatchers.IO).launch {
-                updateTransactionStatusUseCase(
-                    UUID.fromString(transactionId), TransactionStatus.FAILED
-                )
-                val transaction = getTransactionUseCase(UUID.fromString(transactionId))
-                incrementCustomerBalanceUseCase(transaction.customer, transaction.amount)
+                updateTransactionStatusUseCase(transactionId, TransactionStatus.FAILED)
+                val transaction = getTransactionUseCase(transactionId)
+                transaction.offer?.price?.let {
+                    incrementCustomerBalanceUseCase(transaction.customer, it)
+                }
             }
 
             return Result.failure()
@@ -100,12 +103,12 @@ class UssdDialerWorker(
         return withContext(Dispatchers.IO) {
             return@withContext try {
                 CoroutineScope(Dispatchers.IO).launch {
-                    prefsRepository.incrementUssdRetriesForTransaction(UUID.fromString(transactionId))
+                    prefsRepository.incrementUssdRetriesForTransaction(transactionId)
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                     Log.d(TAG, "Dialing USSD using newer versions")
-                    val result = updatedUssdService(ussd, subscriptionId, transactionId).await()
+                    val result = updatedUssdService(ussd, subscriptionId, transactionId.toString()).await()
                     result
                 } else {
                     Log.d(TAG, "Dialing USSD using older versions")
@@ -123,9 +126,7 @@ class UssdDialerWorker(
                     TAG, "Failed to run USSD for transaction $transactionId, retrying...", throwable
                 )
                 CoroutineScope(Dispatchers.IO).launch {
-                    updateTransactionStatusUseCase(
-                        UUID.fromString(transactionId), TransactionStatus.FAILED
-                    )
+                    updateTransactionStatusUseCase(transactionId, TransactionStatus.FAILED)
                 }
                 return@withContext Result.retry()
             }
