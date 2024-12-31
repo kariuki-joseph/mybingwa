@@ -60,6 +60,7 @@ fun HomeScreen(
     val failedCount by viewModel.failedCount.collectAsState()
     val isAppActive by viewModel.isAppActive.collectAsState()
     val countdownTime by viewModel.countdownTimer.collectAsState()
+    val agentCommissions by viewModel.agentCommissions.collectAsState()
 
     // Format the remaining time as hours, minutes, and seconds
     val hours = (countdownTime / (1000 * 60 * 60)) % 24
@@ -134,7 +135,7 @@ fun HomeScreen(
                 }
                 StatisticsGraph(
                     modifier = Modifier.fillMaxWidth().height(150.dp),
-                    agentCommissions = viewModel.agentCommissions
+                    agentCommissions = agentCommissions
                 )
                 Row(
                     modifier = Modifier.fillMaxWidth()

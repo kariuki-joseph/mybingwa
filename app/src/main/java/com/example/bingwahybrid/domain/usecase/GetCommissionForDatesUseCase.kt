@@ -1,12 +1,17 @@
 package com.example.bingwahybrid.domain.usecase
 
+import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
+import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
-class GetCommissionForDateUseCase @Inject constructor(
+class GetCommissionForDatesUseCase @Inject constructor(
     private val agentCommissionRepository: AgentCommissionRepository,
 ) {
-    suspend operator fun invoke(date: String): Double {
-        return agentCommissionRepository.getCommissionForDate(date)
+    private val agentCommissions: StateFlow<List<AgentCommission>> = agentCommissionRepository.agentCommissions
+
+    suspend operator fun invoke(dates: List<String>): StateFlow<List<AgentCommission>> {
+        agentCommissionRepository.fetchCommissionForDates(dates)
+        return agentCommissions
     }
 }

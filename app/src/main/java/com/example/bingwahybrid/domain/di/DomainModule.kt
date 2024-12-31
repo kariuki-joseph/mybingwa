@@ -34,7 +34,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
-import com.example.bingwahybrid.domain.usecase.GetCommissionForDateUseCase
+import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
@@ -309,8 +309,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetCommissionTodayUseCase(agentCommissionRateRepository: AgentCommissionRepository): GetCommissionForDateUseCase {
-        return GetCommissionForDateUseCase(agentCommissionRateRepository)
+    fun provideGetCommissionTodayUseCase(agentCommissionRateRepository: AgentCommissionRepository): GetCommissionForDatesUseCase {
+        return GetCommissionForDatesUseCase(agentCommissionRateRepository)
     }
 
     @Provides

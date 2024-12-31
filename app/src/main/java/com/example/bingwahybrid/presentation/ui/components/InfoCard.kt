@@ -185,22 +185,24 @@ fun ActionButtons(
     onRetry: () -> Unit = {},
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(15.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        IconButton(onClick = onDelete) {
+        IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
         }
-        IconButton(onClick = onReschedule) {
+        IconButton(onClick = onReschedule, modifier = Modifier.size(24.dp)) {
             Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
         }
         if (isRetrying) {
-            IconButton(onClick = {}) {
+            IconButton(onClick = {}, modifier = Modifier.size(24.dp)) {
                 CircularProgressIndicator()
             }
         } else {
             IconButton(
-                onClick = onRetry, enabled = transactionStatus == TransactionStatus.FAILED
+                onClick = onRetry,
+                modifier = Modifier.size(24.dp),
+                enabled = transactionStatus == TransactionStatus.FAILED
             ) {
                 Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
             }

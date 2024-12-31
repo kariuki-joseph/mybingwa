@@ -2,17 +2,22 @@ package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.bingwahybrid.domain.model.AgentCommission
 import ir.ehsannarmani.compose_charts.LineChart
 import ir.ehsannarmani.compose_charts.models.AnimationMode
@@ -20,7 +25,6 @@ import ir.ehsannarmani.compose_charts.models.DotProperties
 import ir.ehsannarmani.compose_charts.models.DrawStyle
 import ir.ehsannarmani.compose_charts.models.GridProperties
 import ir.ehsannarmani.compose_charts.models.HorizontalIndicatorProperties
-import ir.ehsannarmani.compose_charts.models.LabelProperties
 import ir.ehsannarmani.compose_charts.models.Line
 import ir.ehsannarmani.compose_charts.models.PopupProperties
 import ir.ehsannarmani.compose_charts.models.StrokeStyle
@@ -38,14 +42,18 @@ fun StatisticsGraph(
     LineChart(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(start = 4.dp, end = 16.dp),
         minValue = 0.0,
         maxValue = values.maxOrNull() ?: 0.0,
         indicatorProperties = HorizontalIndicatorProperties(
             enabled = true,
             textStyle = MaterialTheme.typography.labelSmall.copy(
-                color = MaterialTheme.colorScheme.secondary
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 8.sp
             ),
+            contentBuilder = { value ->
+                "%.2f".format(value)
+            }
         ),
         popupProperties = PopupProperties(
             enabled = true,
@@ -63,47 +71,60 @@ fun StatisticsGraph(
                 "Ksh. %.2f".format(value)
             }
         ),
-        data = remember {
-            listOf(
+        data = listOf(
                 Line(
-                    label = "Agent Commissions",
-                    curvedEdges = false,
+                    label = "",
+                    curvedEdges = true,
                     dotProperties = DotProperties(
                         enabled = true,
-                        radius = 4.dp,
+                        radius = 2.dp,
                         color = SolidColor(Color.Red),
                         strokeWidth = 3.dp,
                         strokeStyle = StrokeStyle.Normal,
-                        animationEnabled = true,
-                        animationSpec = tween(500)
+                        animationEnabled = false,
                     ),
                     values = values,
                     color = SolidColor(Color(0xFF009544)),
                     firstGradientFillColor = Color(0xFF009544).copy(alpha = .5f),
                     secondGradientFillColor = Color.Transparent,
-                    strokeAnimationSpec = tween(1500, easing = EaseInOutCubic),
-                    gradientAnimationDelay = 700,
+                    strokeAnimationSpec = tween(0, easing = EaseInOutCubic),
+                    gradientAnimationDelay = 0,
                     drawStyle = DrawStyle.Stroke(width = 2.dp),
                 )
-            )
-        },
-        gridProperties = GridProperties(enabled = true),
-        animationMode = AnimationMode.Together(delayBuilder = {
-            it * 500L
-        }),
-        labelProperties = LabelProperties(
-            textStyle = MaterialTheme.typography.labelSmall.copy(
-                color = MaterialTheme.colorScheme.secondary
             ),
+        gridProperties = GridProperties(
             enabled = true,
-            padding = 2.dp,
-            labels = labels,
-            rotation = LabelProperties.Rotation(
-                mode = LabelProperties.Rotation.Mode.Force,
-                degree = 0f
+            yAxisProperties = GridProperties.AxisProperties(
+                enabled = false
             ),
-        )
+            xAxisProperties = GridProperties.AxisProperties(
+                thickness = .2.dp,
+                style = StrokeStyle.Dashed()
+            )
+        ),
+        animationDelay = 0,
+        animationMode = AnimationMode.Together(delayBuilder = {
+            it * 1500L
+        }),
     )
+
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 34.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        items(labels) { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.Start,
+                    fontSize = 6.sp
+                ),
+            )
+        }
+    }
 }
 
 private fun formatDate(dateString: String): String {

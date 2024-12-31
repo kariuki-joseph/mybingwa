@@ -12,6 +12,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,6 +27,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -41,18 +45,8 @@ class HomeViewModel @Inject constructor(
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val subscriptionRepository: SubscriptionRepository,
+    private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase
 ) : ViewModel() {
-
-    val agentCommissions: List<AgentCommission> = listOf(
-        AgentCommission("2021-09-01", 100.0),
-        AgentCommission("2021-09-02", 200.0),
-        AgentCommission("2021-09-03", 670.0),
-        AgentCommission("2021-09-04", 400.0),
-        AgentCommission("2021-09-05", 1200.0),
-        AgentCommission("2021-09-06", 600.0),
-        AgentCommission("2021-09-06", 200.0),
-    )
-
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
@@ -105,6 +99,9 @@ class HomeViewModel @Inject constructor(
         list.count { it.status == TransactionStatus.FAILED && it.time in startOfDay..endOfDay }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
+    private val _agentCommissions = MutableStateFlow<List<AgentCommission>>(emptyList())
+    val agentCommissions: StateFlow<List<AgentCommission>> = _agentCommissions.asStateFlow()
+
     // logout
     private val _logoutSuccess = MutableStateFlow(false)
     val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
@@ -118,6 +115,7 @@ class HomeViewModel @Inject constructor(
         loadAgent()
         observeAgentFullName()
         createGreetings()
+        getAgentCommissions()
     }
 
     private fun loadTransactions() {
@@ -142,6 +140,22 @@ class HomeViewModel @Inject constructor(
                 _snackbarMessage.value = "Requests processing has been paused"
             }
         }
+    }
+
+    private fun getAgentCommissions(){
+        viewModelScope.launch(Dispatchers.IO) {
+            getCommissionForDatesUseCase(getCurrentWeekDates()).collect { newCommissions ->
+                _agentCommissions.value = newCommissions
+            }
+        }
+    }
+
+    private fun getCurrentWeekDates(): List<String> {
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        val today = LocalDate.now()
+        val startOfWeek = today.with(DayOfWeek.MONDAY)
+
+        return (0..6).map { startOfWeek.plusDays(it.toLong()).format(formatter) }
     }
 
 
