@@ -1,9 +1,11 @@
 package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.domain.model.AgentCommission
+import kotlinx.coroutines.flow.StateFlow
 
 interface AgentCommissionRepository {
-    suspend fun addCommission(amount: Int)
+    val agentCommissions: StateFlow<List<AgentCommission>>
+    suspend fun addCommission(commission: AgentCommission)
+    suspend fun fetchCommissionForDates(dates: List<String>): List<AgentCommission>
     suspend fun getCommissions(): List<AgentCommission>
-    suspend fun getCommissionBetween(startTime:Long, endTime: Long): List<AgentCommission>
 }

@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -29,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import co.yml.charts.common.extensions.isNotNull
 import com.example.bingwahybrid.domain.model.Subscription
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
@@ -80,7 +80,7 @@ fun MySubscriptionScreen(
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
-            } else if (errorMessage.isNotNull()) {
+            } else if (errorMessage != null) {
                 Text(
                     text = "Error: $errorMessage",
                     style = MaterialTheme.typography.bodySmall,
@@ -91,11 +91,15 @@ fun MySubscriptionScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center
                 ) {
-                    CustomButton(
+                    TextButton(
                         onClick = { navController?.popBackStack() },
                     ) {
                         Text(
                             modifier = Modifier.padding(horizontal = 20.dp),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold
+                            ),
                             text = "Go Back"
                         )
                     }

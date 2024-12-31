@@ -1,155 +1,158 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import android.util.Log
+import androidx.compose.animation.core.EaseInOutCubic
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
-import co.yml.charts.axis.AxisData
-import co.yml.charts.common.model.Point
-import co.yml.charts.ui.linechart.LineChart
-import co.yml.charts.ui.linechart.model.GridLines
-import co.yml.charts.ui.linechart.model.IntersectionPoint
-import co.yml.charts.ui.linechart.model.Line
-import co.yml.charts.ui.linechart.model.LineChartData
-import co.yml.charts.ui.linechart.model.LinePlotData
-import co.yml.charts.ui.linechart.model.LineStyle
-import co.yml.charts.ui.linechart.model.SelectionHighlightPoint
-import co.yml.charts.ui.linechart.model.SelectionHighlightPopUp
-import co.yml.charts.ui.linechart.model.ShadowUnderLine
+import androidx.compose.ui.unit.sp
 import com.example.bingwahybrid.domain.model.AgentCommission
-import java.util.Calendar
-import java.util.TimeZone
-import kotlin.math.ceil
+import ir.ehsannarmani.compose_charts.LineChart
+import ir.ehsannarmani.compose_charts.models.AnimationMode
+import ir.ehsannarmani.compose_charts.models.DotProperties
+import ir.ehsannarmani.compose_charts.models.DrawStyle
+import ir.ehsannarmani.compose_charts.models.GridProperties
+import ir.ehsannarmani.compose_charts.models.HorizontalIndicatorProperties
+import ir.ehsannarmani.compose_charts.models.Line
+import ir.ehsannarmani.compose_charts.models.PopupProperties
+import ir.ehsannarmani.compose_charts.models.StrokeStyle
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
 fun StatisticsGraph(
     modifier: Modifier = Modifier,
     agentCommissions: List<AgentCommission>,
 ) {
-    val minCommission = agentCommissions.minOf { it.amount }
-    val maxCommission = agentCommissions.maxOf { it.amount }
-
-    fun roundUpToNearest(value: Float, multiple: Float): Float {
-        return (ceil(value / multiple) * multiple)
-    }
-
-    fun getBestMultiple(value: Float): Float {
-        return if (value > 50) 10f else 5f
-    }
-
-    val sortedCommissions = agentCommissions.sortedBy { it.time }
-
-    // Map the sorted agent commissions to Points with continuous time as `x`
-    val pointsData: List<Point> = sortedCommissions.map { commission ->
-        val calendar = Calendar.getInstance(TimeZone.getTimeZone("Africa/Nairobi")).apply {
-            timeInMillis = commission.time
-        }
-        val hour = calendar.get(Calendar.HOUR_OF_DAY).toFloat()
-        val minute = calendar.get(Calendar.MINUTE).toFloat()
-        val x =
-            hour + (minute / 60) // Calculate continuous time as a float (e.g., 14.5 for 2:30 PM)
-
-        val y = if (maxCommission != minCommission) {
-            (commission.amount - minCommission).toFloat() / (maxCommission - minCommission) * 100f
-        } else {
-            50f
-        }
-        Point(x, y)
-    }
-
-    val bestMultiple = getBestMultiple(maxCommission.toFloat())
-    val maxY = roundUpToNearest(maxCommission.toFloat(), bestMultiple)
-    val ySteps = ((maxY - minCommission) / 1000).toInt() + 1 // Ensure enough steps for max range
-
-    val xAxisLabels = sortedCommissions.map { commission ->
-        val calendar = Calendar.getInstance(TimeZone.getTimeZone("Africa/Nairobi")).apply {
-            timeInMillis = commission.time
-        }
-        val dayOfWeek = when (calendar.get(Calendar.DAY_OF_WEEK)) {
-            Calendar.SUNDAY -> "Sun"
-            Calendar.MONDAY -> "Mon"
-            Calendar.TUESDAY -> "Tue"
-            Calendar.WEDNESDAY -> "Wed"
-            Calendar.THURSDAY -> "Thu"
-            Calendar.FRIDAY -> "Fri"
-            Calendar.SATURDAY -> "Sat"
-            else -> ""
-        }
-        val date = calendar.get(Calendar.DAY_OF_MONTH)
-        "$dayOfWeek-$date"
-    }
-
-    // X-Axis Data
-    val xAxisData = AxisData.Builder()
-        .axisStepSize(15.dp)
-        .steps(sortedCommissions.size) // Steps based on the number of unique labels
-        .axisLineColor(MaterialTheme.colorScheme.primaryContainer)
-        .labelData { i ->
-            xAxisLabels.getOrNull(i) ?: ""
-        }
-        .axisLabelFontSize(TextUnit(11F, TextUnitType.Sp))
-        .labelAndAxisLinePadding(5.dp)
-        .build()
-
-    // Y-Axis Data
-    val yAxisData = AxisData.Builder()
-        .steps(ySteps)
-        .axisLabelFontSize(TextUnit(11F, TextUnitType.Sp))
-        .axisLineColor(MaterialTheme.colorScheme.primaryContainer)
-        .labelAndAxisLinePadding(25.dp)
-        .labelData { i ->
-            (i * 1000).toString() // Y-axis steps in 1000 increments
-        }
-        .build()
-
-    // Line Chart Data
-    val lineChartData = LineChartData(
-        linePlotData = LinePlotData(
-            lines = listOf(
-                Line(
-                    dataPoints = pointsData,
-                    lineStyle = LineStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        width = 3f
-                    ),
-                    intersectionPoint = IntersectionPoint(
-                        color = MaterialTheme.colorScheme.primary,
-                        radius = 2.5.dp
-                    ),
-                    selectionHighlightPoint = SelectionHighlightPoint(),
-                    shadowUnderLine = ShadowUnderLine(),
-                    selectionHighlightPopUp = SelectionHighlightPopUp()
-                )
-            ),
-        ),
-        xAxisData = xAxisData,
-        yAxisData = yAxisData,
-        gridLines = GridLines(),
-        backgroundColor = Color.White
-    )
+    val labels = agentCommissions.map { formatDate(it.date) }
+    val values = agentCommissions.map { it.amount }
 
     LineChart(
         modifier = modifier
-            .wrapContentWidth()
-            .height(300.dp), lineChartData = lineChartData
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 16.dp),
+        minValue = 0.0,
+        maxValue = values.maxOrNull() ?: 0.0,
+        indicatorProperties = HorizontalIndicatorProperties(
+            enabled = true,
+            textStyle = MaterialTheme.typography.labelSmall.copy(
+                color = MaterialTheme.colorScheme.secondary,
+                fontSize = 8.sp
+            ),
+            contentBuilder = { value ->
+                "%.2f".format(value)
+            }
+        ),
+        popupProperties = PopupProperties(
+            enabled = true,
+            mode = PopupProperties.Mode.PointMode(),
+            animationSpec = tween(300),
+            duration = 5000L,
+            textStyle = MaterialTheme.typography.labelSmall.copy(
+                color = MaterialTheme.colorScheme.onSurface
+            ),
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+            cornerRadius = 8.dp,
+            contentHorizontalPadding = 4.dp,
+            contentVerticalPadding = 2.dp,
+            contentBuilder = { value ->
+                "Ksh. %.2f".format(value)
+            }
+        ),
+        data = remember(values) {
+            listOf(
+                Line(
+                    label = "",
+                    curvedEdges = true,
+                    dotProperties = DotProperties(
+                        enabled = true,
+                        radius = 2.dp,
+                        color = SolidColor(Color.Red),
+                        strokeWidth = 3.dp,
+                        strokeStyle = StrokeStyle.Normal,
+                        animationEnabled = false,
+                    ),
+                    values = values,
+                    color = SolidColor(Color(0xFF009544)),
+                    firstGradientFillColor = Color(0xFF009544).copy(alpha = .5f),
+                    secondGradientFillColor = Color.Transparent,
+                    strokeAnimationSpec = tween(0, easing = EaseInOutCubic),
+                    gradientAnimationDelay = 0,
+                    drawStyle = DrawStyle.Stroke(width = 2.dp),
+                )
+            )
+        },
+        gridProperties = GridProperties(
+            enabled = true,
+            yAxisProperties = GridProperties.AxisProperties(
+                enabled = false
+            ),
+            xAxisProperties = GridProperties.AxisProperties(
+                thickness = .2.dp,
+                style = StrokeStyle.Dashed()
+            )
+        ),
+        animationDelay = 0,
+        animationMode = AnimationMode.Together(delayBuilder = {
+            it * 1500L
+        }),
     )
+
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 34.dp, end = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        items(labels) { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    color = MaterialTheme.colorScheme.secondary,
+                    textAlign = TextAlign.Start,
+                    fontSize = 6.sp
+                ),
+            )
+        }
+    }
 }
 
-@Preview(showBackground = false)
+private fun formatDate(dateString: String): String {
+    val formatter = SimpleDateFormat("EEE'-'dd", Locale.getDefault())
+
+    try {
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(dateString)
+            ?: throw Exception("Invalid or null date")
+        return formatter.format(date)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        return "" // Handle the exception gracefully (e.g., return an empty string or a default value)
+    }
+}
+
+@Preview(showBackground = true)
 @Composable
 private fun StatisticsGraphPreview() {
     val agentCommissions = listOf(
-        AgentCommission(id = 14, amount = 54, time = 1731512400000),
-        AgentCommission(id = 23, amount = 94, time = 1731493200000),
-        AgentCommission(id = 11, amount = 1200, time = 1731502800000),
-        AgentCommission(id = 57, amount = 53, time = 1731498000000),
-        AgentCommission(id = 82, amount = 77, time = 1731507600000)
+        AgentCommission("2024-12-20", 100.50),
+        AgentCommission("2024-12-21", 130.50),
+        AgentCommission("2024-12-22", 300.50),
+        AgentCommission("2024-12-23", 230.50),
+        AgentCommission("2024-12-24", 470.50),
     )
 
     StatisticsGraph(

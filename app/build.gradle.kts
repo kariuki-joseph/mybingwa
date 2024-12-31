@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.bingwahybrid"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
@@ -95,7 +95,7 @@ dependencies {
     implementation("com.squareup.okhttp3:logging-interceptor:4.9.3")
 
     // charts
-    implementation("co.yml:ycharts:2.1.0")
+    implementation ("io.github.ehsannarmani:compose-charts:0.1.0")
 
     // socket.io
 

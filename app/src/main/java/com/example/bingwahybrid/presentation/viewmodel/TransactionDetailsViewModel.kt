@@ -1,12 +1,12 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
 import android.content.Context
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -33,6 +33,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -56,6 +57,9 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _onDeleteSuccess = MutableStateFlow(false)
     val onDeleteSuccess: StateFlow<Boolean> = _onDeleteSuccess.asStateFlow()
 
+    private val _isRetrying = MutableStateFlow(false)
+    val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
+
     init {
         getTransactions()
     }
@@ -74,15 +78,24 @@ class TransactionDetailsViewModel @Inject constructor(
     }
 
     fun retryTransaction(transaction: Transaction) {
+        if (transaction.offer == null) {
+            _snackbarMessage.value = "Cannot retry. Offer is not available"
+            return
+        }
+
         viewModelScope.launch {
-            if (transaction.offer == null) {
-                _snackbarMessage.value = "Cannot retry. Offer is not available"
-                return@launch
+            try {
+                _isRetrying.value = true
+                val ussdCode =
+                    formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
+                updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
+                decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
+                dialUssdUseCase(ussdCode, transaction.id.toString())
+                _isRetrying.value = false
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+                _isRetrying.value = false
             }
-            val ussdCode =
-                formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
-            dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }
 

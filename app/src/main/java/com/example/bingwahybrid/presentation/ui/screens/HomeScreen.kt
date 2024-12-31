@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +38,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
+import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +59,7 @@ fun HomeScreen(
     val failedCount by viewModel.failedCount.collectAsState()
     val isAppActive by viewModel.isAppActive.collectAsState()
     val countdownTime by viewModel.countdownTimer.collectAsState()
+    val agentCommissions by viewModel.agentCommissions.collectAsState()
 
     // Format the remaining time as hours, minutes, and seconds
     val hours = (countdownTime / (1000 * 60 * 60)) % 24
@@ -121,7 +122,7 @@ fun HomeScreen(
                         label = "Tokens",
                         value = if (countdownTime > 0) String.format(
                             Locale.getDefault(),
-                            "%02dh %02dmin",
+                            "%02dh %02d min",
                             hours,
                             minutes
                         ) else "Expired!",
@@ -131,12 +132,18 @@ fun HomeScreen(
                         }
                     )
                 }
-                Spacer(modifier = Modifier.height(8.dp))
+                StatisticsGraph(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(150.dp),
+                    agentCommissions = agentCommissions
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .padding(horizontal = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
-                ){
+                ) {
                     Text(
                         text = "Transactions",
                         style = MaterialTheme.typography.titleMedium.copy(
@@ -148,12 +155,13 @@ fun HomeScreen(
                         onClick = {
                             navController.navigate(Route.Transactions.name)
                         }
-                    ){
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                             contentDescription = "All Transactions",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(8.dp)
+                            modifier = Modifier
+                                .padding(8.dp)
                                 .width(40.dp)
                         )
                     }

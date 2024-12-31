@@ -5,8 +5,7 @@ import com.example.bingwahybrid.domain.model.AgentCommission
 
 fun AgentCommissionEntity.toDomain(): AgentCommission {
     return AgentCommission(
-        id = this.id,
-        amount = this.amount,
-        time = this.time
+        date = this.date,
+        amount = this.amount
     )
 }

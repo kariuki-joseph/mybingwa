@@ -4,12 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,13 +21,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -37,10 +42,11 @@ class HomeViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val subscriptionRepository: SubscriptionRepository,
+    private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase
 ) : ViewModel() {
-
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
@@ -60,38 +66,14 @@ class HomeViewModel @Inject constructor(
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
-        val calendar = Calendar.getInstance()
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        calendar.set(Calendar.MILLISECOND, 999)
-        val endOfDay = calendar.timeInMillis
-
-        list.count { it.status == TransactionStatus.SUCCESS && it.time in startOfDay..endOfDay }
+        list.count { it.status == TransactionStatus.SUCCESS && it.time in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val failedCount: StateFlow<Int> = transactions.map { list ->
-        val calendar = Calendar.getInstance()
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        calendar.set(Calendar.MILLISECOND, 999)
-        val endOfDay = calendar.timeInMillis
-
-        list.count { it.status == TransactionStatus.FAILED && it.time in startOfDay..endOfDay }
+      list.count { it.status == TransactionStatus.FAILED && it.time in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+
+    val agentCommissions: StateFlow<List<AgentCommission>> = getCommissionForDatesUseCase.agentCommissions
 
     // logout
     private val _logoutSuccess = MutableStateFlow(false)
@@ -106,6 +88,7 @@ class HomeViewModel @Inject constructor(
         loadAgent()
         observeAgentFullName()
         createGreetings()
+        getAgentCommissions()
     }
 
     private fun loadTransactions() {
@@ -132,6 +115,20 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun getAgentCommissions(){
+        viewModelScope.launch(Dispatchers.IO) {
+            getCommissionForDatesUseCase(getCurrentWeekDates())
+        }
+    }
+
+    private fun getCurrentWeekDates(): List<String> {
+        val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+        val today = LocalDate.now()
+        val startOfWeek = today.with(DayOfWeek.MONDAY)
+
+        return (0..6).map { startOfWeek.plusDays(it.toLong()).format(formatter) }
+    }
+
 
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
@@ -151,12 +148,12 @@ class HomeViewModel @Inject constructor(
     }
 
     fun retryTransaction(transaction: Transaction) {
+        if (transaction.offer == null) return
         viewModelScope.launch(Dispatchers.IO) {
-            if (transaction.offer == null) return@launch
-
-            val ussdCode =
+           val ussdCode =
                 formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
+            decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
             dialUssdUseCase(ussdCode, transaction.id.toString())
         }
     }
@@ -186,6 +183,23 @@ class HomeViewModel @Inject constructor(
                 delay(1000L) // Update every second
             }
         }
+    }
+
+    private fun todayRange(): LongRange {
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfDay = calendar.timeInMillis
+
+        calendar.set(Calendar.HOUR_OF_DAY, 23)
+        calendar.set(Calendar.MINUTE, 59)
+        calendar.set(Calendar.SECOND, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
+        val endOfDay = calendar.timeInMillis
+
+        return startOfDay..endOfDay
     }
 
     fun resetSnackbarMessage() {

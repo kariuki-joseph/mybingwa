@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.di
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
@@ -19,4 +20,5 @@ interface WorkerEntryPoint {
     fun getTransactionUseCase(): GetTransactionUseCase
     fun getUpdateTransactionStatusUseCase(): UpdateTransactionStatusUseCase
     fun getUpdateTransactionReposeUseCase(): UpdateTransactionResponseUseCase
+    fun incrementAgentCommissionUseCase(): IncrementAgentCommissionUseCase
 }

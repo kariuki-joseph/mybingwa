@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ fun InfoCard(
     modifier: Modifier = Modifier,
     transaction: Transaction,
     onRetry: (transaction: Transaction) -> Unit = {},
+    isRetrying: Boolean,
     onReschedule: (transaction: Transaction) -> Unit = {},
     onDelete: (transaction: Transaction) -> Unit = {},
 ) {
@@ -131,7 +133,8 @@ fun InfoCard(
 
             if (transaction.status != TransactionStatus.UNMATCHED) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(text = "Response",
+                Text(
+                    text = "Response",
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -163,6 +166,7 @@ fun InfoCard(
             ) {
                 ActionButtons(
                     transactionStatus = transaction.status,
+                    isRetrying = isRetrying,
                     onDelete = { onDelete(transaction) },
                     onReschedule = { onReschedule(transaction) },
                     onRetry = { onRetry(transaction) }
@@ -175,24 +179,33 @@ fun InfoCard(
 @Composable
 fun ActionButtons(
     transactionStatus: TransactionStatus,
+    isRetrying: Boolean,
     onDelete: () -> Unit = {},
     onReschedule: () -> Unit = {},
     onRetry: () -> Unit = {},
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(15.dp),
         verticalAlignment = Alignment.Bottom
     ) {
-        IconButton(onClick = onDelete) {
+        IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
         }
-        IconButton(onClick = onReschedule) {
+        IconButton(onClick = onReschedule, modifier = Modifier.size(24.dp)) {
             Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
         }
-        IconButton(
-            onClick = onRetry, enabled = transactionStatus == TransactionStatus.FAILED
-        ) {
-            Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
+        if (isRetrying) {
+            IconButton(onClick = {}, modifier = Modifier.size(24.dp)) {
+                CircularProgressIndicator()
+            }
+        } else {
+            IconButton(
+                onClick = onRetry,
+                modifier = Modifier.size(24.dp),
+                enabled = transactionStatus == TransactionStatus.FAILED
+            ) {
+                Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
+            }
         }
     }
 }
@@ -220,5 +233,10 @@ private fun InfoCardPreview() {
         offer = offer,
     )
 
-    InfoCard(transaction = transaction, onRetry = {}, onReschedule = {}, onDelete = {})
+    InfoCard(
+        transaction = transaction,
+        isRetrying = false,
+        onRetry = {},
+        onReschedule = {},
+        onDelete = {})
 }
