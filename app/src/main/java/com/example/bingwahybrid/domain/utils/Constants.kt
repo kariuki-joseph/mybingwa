@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.utils
 object Constants {
     const val APP_NAME = "Bingwa Hybrid"
     const val DATABASE_NAME = "app_database"
+    const val BASE_URL = "https://api.bingwahybrid.com"
     const val KEY_USSD = "ussd"
     const val KEY_SUBSCRIPTION_ID = "sid"
     const val KEY_USSD_SUCCESS = "success"

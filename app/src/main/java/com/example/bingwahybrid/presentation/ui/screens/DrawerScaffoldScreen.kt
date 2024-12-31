@@ -55,6 +55,7 @@ fun DrawerScaffoldScreen(
         DrawerItem.Customers,
         DrawerItem.QuickDial,
         DrawerItem.SiteLink,
+        DrawerItem.AutoReply,
         DrawerItem.Settings,
         DrawerItem.Subscription
     )
@@ -210,6 +211,10 @@ fun handleDrawerItemClick(
 
         is DrawerItem.SiteLink -> {
             navController.navigate(Route.SiteLink.name)
+        }
+
+        is DrawerItem.AutoReply -> {
+            navController.navigate(Route.AutoReply.name)
         }
 
         is DrawerItem.Subscription -> {

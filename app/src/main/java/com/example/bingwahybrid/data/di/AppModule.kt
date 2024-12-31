@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
+import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
@@ -16,11 +17,13 @@ import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
+import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
+import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
@@ -28,9 +31,12 @@ import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
@@ -61,10 +67,12 @@ object AppModule {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)
                     CoroutineScope(Dispatchers.IO).launch {
-                        val offerDao = Room.databaseBuilder(
+                        val database = Room.databaseBuilder(
                             app, AppDatabase::class.java, Constants.DATABASE_NAME
-                        ).build().offerDao()
-
+                        ).build()
+                        val offerDao = database.offerDao()
+                        val autoReplyDao = database.autoReplyDao()
+                        
                         // create default offers
                         if (offerDao.getAllOffers().isEmpty()) {
                             val defaultOffers = listOf(
@@ -126,6 +134,39 @@ object AppModule {
                                 offerDao.insert(offer.toEntity())
                             }
                         }
+                        
+                        if (autoReplyDao.getAutoReplies().isEmpty()){
+                            val defaultAutoReplies = listOf(
+                                AutoReply(
+                                    title = "Successful Request AutoReply",
+                                    type = AutoReplyType.SUCCESS,
+                                    message = "Thank you for purchasing from Bingwa Hybrid",
+                                    isActive = false
+                                ),
+                                AutoReply(
+                                    title = "Failed Request AutoReply",
+                                    type = AutoReplyType.FAILED,
+                                    message = "Request failed. Please hold as we look into the issue",
+                                    isActive = false
+                                ),
+                                AutoReply(
+                                    title = "Out Of Service AutoReply",
+                                    type = AutoReplyType.OUT_OF_SERVICE,
+                                    message = "Bingwa Hybrid is currently unavailable. We apologize for any inconvenience caused",
+                                    isActive = false
+                                ),
+                                AutoReply(
+                                    title = "Unavailable Offer AutoReply",
+                                    type = AutoReplyType.OFFER_UNAVAILABLE,
+                                    message = "There is no offer matching the amount you have entered. Please pay the correct amount then try again",
+                                    isActive = false
+                                ),
+                            )
+
+                            defaultAutoReplies.forEach { reply ->
+                                autoReplyDao.insertAutoReply(reply.toEntity())
+                            }
+                        }
 
                     }
                 }
@@ -183,6 +224,11 @@ object AppModule {
     @Provides
     fun provideSiteLinkDao(db: AppDatabase): SiteLinkDao {
         return db.siteLinkDao()
+    }
+
+    @Provides
+    fun provideAutoReplyDao(db: AppDatabase): AutoReplyDao{
+        return db.autoReplyDao()
     }
 
 
@@ -266,5 +312,11 @@ object AppModule {
         agentCommissionDao: AgentCommissionDao,
     ): AgentCommissionRepository {
         return AgentCommissionRepositoryImpl(agentCommissionDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAutoReplyRepository(autoReplyDao: AutoReplyDao): AutoReplyRepository {
+        return AutoReplyRepositoryImpl(autoReplyDao)
     }
 }

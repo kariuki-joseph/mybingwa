@@ -70,7 +70,7 @@ fun EditCustomerBottomSheet(
 }
 
 @Composable
-fun BottomSheetContent(
+private fun BottomSheetContent(
     customerName: String,
     accountBalance: String,
     customerPhone: String,
