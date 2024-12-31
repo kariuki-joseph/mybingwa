@@ -14,6 +14,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
+import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
@@ -188,11 +189,13 @@ class UssdDialerWorker(
                 updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.SUCCESS)
 
                 val transaction = getTransactionUseCase(UUID.fromString(id))
-                transaction.offer?.price?.let { price ->
+                transaction.offer?.let { offer ->
+                    if(offer.type != OfferType.DATA) return@launch
+
                     val now = System.currentTimeMillis()
                     val dateFormatter = SimpleDateFormat("yyyy-MM-dd",Locale.getDefault())
                     val currentDate = dateFormatter.format(now)
-                    incrementAgentCommissionUseCase(currentDate, price)
+                    incrementAgentCommissionUseCase(currentDate, offer.price)
                 }
                 res.complete(Result.success())
             }
