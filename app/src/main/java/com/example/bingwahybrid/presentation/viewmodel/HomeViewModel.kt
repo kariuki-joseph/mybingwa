@@ -66,37 +66,11 @@ class HomeViewModel @Inject constructor(
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
-        val calendar = Calendar.getInstance()
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        calendar.set(Calendar.MILLISECOND, 999)
-        val endOfDay = calendar.timeInMillis
-
-        list.count { it.status == TransactionStatus.SUCCESS && it.time in startOfDay..endOfDay }
+        list.count { it.status == TransactionStatus.SUCCESS && it.time in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     val failedCount: StateFlow<Int> = transactions.map { list ->
-        val calendar = Calendar.getInstance()
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        calendar.set(Calendar.MILLISECOND, 999)
-        val endOfDay = calendar.timeInMillis
-
-        list.count { it.status == TransactionStatus.FAILED && it.time in startOfDay..endOfDay }
+      list.count { it.status == TransactionStatus.FAILED && it.time in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
     private val _agentCommissions = MutableStateFlow<List<AgentCommission>>(emptyList())
@@ -212,6 +186,23 @@ class HomeViewModel @Inject constructor(
                 delay(1000L) // Update every second
             }
         }
+    }
+
+    private fun todayRange(): LongRange {
+        val calendar = Calendar.getInstance()
+        calendar.set(Calendar.HOUR_OF_DAY, 0)
+        calendar.set(Calendar.MINUTE, 0)
+        calendar.set(Calendar.SECOND, 0)
+        calendar.set(Calendar.MILLISECOND, 0)
+        val startOfDay = calendar.timeInMillis
+
+        calendar.set(Calendar.HOUR_OF_DAY, 23)
+        calendar.set(Calendar.MINUTE, 59)
+        calendar.set(Calendar.SECOND, 59)
+        calendar.set(Calendar.MILLISECOND, 999)
+        val endOfDay = calendar.timeInMillis
+
+        return startOfDay..endOfDay
     }
 
     fun resetSnackbarMessage() {
