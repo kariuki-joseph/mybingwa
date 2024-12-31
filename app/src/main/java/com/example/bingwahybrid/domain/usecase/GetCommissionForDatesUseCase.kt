@@ -8,7 +8,8 @@ import javax.inject.Inject
 class GetCommissionForDatesUseCase @Inject constructor(
     private val agentCommissionRepository: AgentCommissionRepository,
 ) {
-    private val agentCommissions: StateFlow<List<AgentCommission>> = agentCommissionRepository.agentCommissions
+    val agentCommissions: StateFlow<List<AgentCommission>> =
+        agentCommissionRepository.agentCommissions
 
     suspend operator fun invoke(dates: List<String>): StateFlow<List<AgentCommission>> {
         agentCommissionRepository.fetchCommissionForDates(dates)

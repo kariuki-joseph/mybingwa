@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import android.util.Log
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -71,7 +73,8 @@ fun StatisticsGraph(
                 "Ksh. %.2f".format(value)
             }
         ),
-        data = listOf(
+        data = remember(values) {
+            listOf(
                 Line(
                     label = "",
                     curvedEdges = true,
@@ -91,7 +94,8 @@ fun StatisticsGraph(
                     gradientAnimationDelay = 0,
                     drawStyle = DrawStyle.Stroke(width = 2.dp),
                 )
-            ),
+            )
+        },
         gridProperties = GridProperties(
             enabled = true,
             yAxisProperties = GridProperties.AxisProperties(

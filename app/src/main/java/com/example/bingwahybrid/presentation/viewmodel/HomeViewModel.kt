@@ -73,8 +73,7 @@ class HomeViewModel @Inject constructor(
       list.count { it.status == TransactionStatus.FAILED && it.time in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
 
-    private val _agentCommissions = MutableStateFlow<List<AgentCommission>>(emptyList())
-    val agentCommissions: StateFlow<List<AgentCommission>> = _agentCommissions.asStateFlow()
+    val agentCommissions: StateFlow<List<AgentCommission>> = getCommissionForDatesUseCase.agentCommissions
 
     // logout
     private val _logoutSuccess = MutableStateFlow(false)
@@ -118,9 +117,7 @@ class HomeViewModel @Inject constructor(
 
     private fun getAgentCommissions(){
         viewModelScope.launch(Dispatchers.IO) {
-            getCommissionForDatesUseCase(getCurrentWeekDates()).collect { newCommissions ->
-                _agentCommissions.value = newCommissions
-            }
+            getCommissionForDatesUseCase(getCurrentWeekDates())
         }
     }
 
