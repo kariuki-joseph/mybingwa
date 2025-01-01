@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.model
 
 enum class AppSetting {
+    DB_INITIALIZED,
     RECEIVE_PAYMENTS_VIA_SIM_1,
     RECEIVE_PAYMENTS_VIA_SIM_2,
     DIAL_USSD_VIA_SIM_1,
