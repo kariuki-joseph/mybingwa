@@ -112,7 +112,7 @@ fun MySubscriptionScreen(
                     onSelectPlan = { subscription -> viewModel.setChosenPlan(subscription) },
                     onContinue = {
                         chosenPlan?.let {
-                            navController?.navigate(Route.PayWith.name)
+                            navController?.navigate(Route.PayWithAirtime.name)
                         }
                     }
                 )
