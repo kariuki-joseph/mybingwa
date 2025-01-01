@@ -57,6 +57,8 @@ fun MyCustomersScreen(
     val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
+    val editSuccess by viewModel.editSuccess.collectAsState()
+    val deleteSuccess by viewModel.deleteSuccess.collectAsState()
 
     val customerName by viewModel.customerName.collectAsState()
     val accountBalance by viewModel.accountBalance.collectAsState()
@@ -72,6 +74,20 @@ fun MyCustomersScreen(
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
         }
+    }
+    
+    LaunchedEffect(editSuccess) {
+        if(editSuccess && scaffoldState.bottomSheetState.isVisible){
+            scaffoldState.bottomSheetState.hide()
+        }
+        viewModel.resetEditSuccess()
+    }
+
+    LaunchedEffect(deleteSuccess) {
+        if(deleteSuccess && scaffoldState.bottomSheetState.isVisible){
+            scaffoldState.bottomSheetState.hide()
+        }
+        viewModel.resetDeleteSuccess()
     }
 
     Scaffold(
@@ -107,6 +123,7 @@ fun MyCustomersScreen(
         customerName = customerName,
         customerPhone = selectedCustomer?.phone ?: "",
         accountBalance = accountBalance,
+        deleteSuccess = deleteSuccess,
         onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
         onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
         isLoading = isLoading,

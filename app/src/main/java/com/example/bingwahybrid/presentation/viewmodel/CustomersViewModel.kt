@@ -40,6 +40,12 @@ class CustomersViewModel @Inject constructor(
     private val _accountBalance = MutableStateFlow("")
     val accountBalance: StateFlow<String> = _accountBalance
 
+    private val _editSuccess = MutableStateFlow(false)
+    val editSuccess: StateFlow<Boolean> = _editSuccess
+
+    private val _deleteSuccess = MutableStateFlow(false)
+    val deleteSuccess: StateFlow<Boolean> = _deleteSuccess
+
     init {
         fetchCustomers()
     }
@@ -87,12 +93,12 @@ class CustomersViewModel @Inject constructor(
                 updateCustomerInfoUseCase(updatedCustomer)
                 fetchCustomers()
                 _selectedCustomer.value = null
+                _editSuccess.value = true
                 _successMessage.value = "Customer updated successfully"
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             } finally {
                 _isLoading.value = false
-
             }
         }
     }
@@ -110,6 +116,7 @@ class CustomersViewModel @Inject constructor(
                 deleteCustomerUseCase(customer)
                 fetchCustomers()
                 _selectedCustomer.value = null
+                _deleteSuccess.value = true
                 _successMessage.value = "Customer deleted successfully"
             } catch (e: Exception) {
                 _errorMessage.value = e.message
@@ -121,5 +128,13 @@ class CustomersViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _successMessage.value =  null
+    }
+
+    fun resetEditSuccess() {
+        _editSuccess.value = false
+    }
+
+    fun resetDeleteSuccess() {
+        _deleteSuccess.value = false
     }
 }
