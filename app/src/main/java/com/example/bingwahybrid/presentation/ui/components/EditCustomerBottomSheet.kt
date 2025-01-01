@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,9 +44,10 @@ fun EditCustomerBottomSheet(
     customerName: String,
     accountBalance: String,
     customerPhone: String,
+    isLoading: Boolean,
+    deleteSuccess: Boolean,
     onCustomerNameChanged: (String) -> Unit,
     onAccountBalanceChanged: (String) -> Unit,
-    isLoading: Boolean,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
@@ -60,6 +62,7 @@ fun EditCustomerBottomSheet(
                 onAccountBalanceChanged = onAccountBalanceChanged,
                 onSave = onSave,
                 isLoading = isLoading,
+                deleteSuccess = deleteSuccess,
                 onDelete = onDelete,
                 onDismiss = onDismiss
             )
@@ -74,15 +77,19 @@ private fun BottomSheetContent(
     customerName: String,
     accountBalance: String,
     customerPhone: String,
+    deleteSuccess: Boolean,
+    isLoading: Boolean,
     onCustomerNameChanged: (String) -> Unit,
     onAccountBalanceChanged: (String) -> Unit,
-    isLoading: Boolean,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit = {}
 ) {
     var showDeleteCustomerDialog by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
+    LaunchedEffect(deleteSuccess) {
+        if(deleteSuccess){ showDeleteCustomerDialog = false }
+    }
 
     Column(
         modifier = Modifier
@@ -205,9 +212,10 @@ fun EditCustomerBottomSheetPreview(modifier: Modifier = Modifier) {
         customerName = customer.name,
         customerPhone = customer.phone,
         accountBalance = customer.accountBalance.toString(),
+        isLoading = false,
+        deleteSuccess = false,
         onCustomerNameChanged = {},
         onAccountBalanceChanged = {},
-        isLoading = false,
         onSave = {},
         onDelete = {},
     )
