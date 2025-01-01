@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
@@ -20,12 +21,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
+private const val TAG = "TransactionDetailsViewModel"
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
@@ -91,12 +95,52 @@ class TransactionDetailsViewModel @Inject constructor(
                 updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
                 decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
                 dialUssdUseCase(ussdCode, transaction.id.toString())
-                _isRetrying.value = false
+                observeTransactionStatus(transaction.id) { _, message ->
+                    _isRetrying.value = false
+                    _snackbarMessage.value = message
+                }
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
                 _isRetrying.value = false
             }
         }
+    }
+
+    private suspend fun observeTransactionStatus(
+        transactionId: UUID,
+        callback: (Boolean, String) -> Unit,
+    ) {
+        var isProcessed = false
+
+        observeTransactionsUseCase.transactions
+            .filter { transactions ->
+                transactions.any { it.id == transactionId }
+            }
+            .map { transactions ->
+                transactions.first { it.id == transactionId }
+            }
+            .collect { transaction ->
+                if (isProcessed) {
+                    return@collect
+                }
+
+                Log.d(TAG, transaction.toString())
+                when (transaction.status) {
+                    TransactionStatus.SUCCESS -> {
+                        isProcessed = true
+                        _isRetrying.value = false
+                        callback(true, "Success: ${transaction.responseMessage}")
+                    }
+
+                    TransactionStatus.FAILED -> {
+                        isProcessed = true
+                        _isRetrying.value = false
+                        callback(false, "Failed: ${transaction.responseMessage}")
+                    }
+
+                    else -> {}
+                }
+            }
     }
 
     fun deleteTransaction() {

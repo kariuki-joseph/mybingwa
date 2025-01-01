@@ -5,6 +5,7 @@ import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
@@ -59,6 +60,8 @@ import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
+import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
@@ -487,5 +490,23 @@ object DomainModule {
         agentCommissionRepository: AgentCommissionRepository
     ): IncrementAgentCommissionUseCase {
         return IncrementAgentCommissionUseCase(agentCommissionRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSendSmsUseCase(
+        @ApplicationContext context: Context
+    ): SendSmsUseCase {
+        return SendSmsUseCase(context)
+    }
+
+
+    @Provides
+    @Singleton
+    suspend fun provideSendAutoReplyMessageUseCase(
+        autoReplyRepository: AutoReplyRepository,
+        sendSmsUseCase: SendSmsUseCase
+    ): SendAutoReplyMessageUseCase {
+        return SendAutoReplyMessageUseCase(autoReplyRepository, sendSmsUseCase)
     }
 }

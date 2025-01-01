@@ -23,6 +23,15 @@ class AutoReplyRepositoryImpl @Inject constructor(
 
     }
 
+    override suspend fun getAutoReplyByType(autoReplyType: AutoReplyType): AutoReply {
+        try {
+            return autoReplyDao.getByType(autoReplyType.name).toDomain()
+        } catch (e: Exception){
+            Log.d(TAG, "getAutoReply", e)
+            throw e
+        }
+    }
+
     override suspend fun updateAutoReply(autoReply: AutoReply) {
         try {
             autoReplyDao.updateAutoReply(autoReply.toEntity())

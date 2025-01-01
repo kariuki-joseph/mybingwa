@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.EntryPoint
@@ -21,4 +22,5 @@ interface WorkerEntryPoint {
     fun getUpdateTransactionStatusUseCase(): UpdateTransactionStatusUseCase
     fun getUpdateTransactionReposeUseCase(): UpdateTransactionResponseUseCase
     fun incrementAgentCommissionUseCase(): IncrementAgentCommissionUseCase
+    fun sendAutoReplyMessageUseCase(): SendAutoReplyMessageUseCase
 }
