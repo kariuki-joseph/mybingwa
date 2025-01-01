@@ -4,5 +4,6 @@ enum class AutoReplyType {
     SUCCESS,
     FAILED,
     OFFER_UNAVAILABLE,
-    OUT_OF_SERVICE
+    OUT_OF_SERVICE,
+    ALREADY_RECOMMENDED
 }

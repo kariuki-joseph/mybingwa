@@ -120,6 +120,8 @@ object DomainModule {
         dialUssdUseCase: DialUssdUseCase,
         formatUssdUseCase: FormatUssdUseCase,
         incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
+        prefsRepository: PrefsRepository,
+        sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -129,7 +131,9 @@ object DomainModule {
             createTransactionUseCase,
             dialUssdUseCase,
             formatUssdUseCase,
-            incrementCustomerBalanceUseCase
+            incrementCustomerBalanceUseCase,
+            prefsRepository,
+            sendAutoReplyMessageUseCase
         )
     }
 

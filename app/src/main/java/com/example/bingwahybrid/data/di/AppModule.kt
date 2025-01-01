@@ -144,6 +144,12 @@ object AppModule {
                                     isActive = false
                                 ),
                                 AutoReply(
+                                    title = "Offer Already Recommended AutoReply",
+                                    type = AutoReplyType.ALREADY_RECOMMENDED,
+                                    message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
+                                    isActive = false
+                                ),
+                                AutoReply(
                                     title = "Failed Request AutoReply",
                                     type = AutoReplyType.FAILED,
                                     message = "Request failed. Please hold as we look into the issue",
