@@ -17,7 +17,7 @@ import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
-import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
+import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
@@ -32,6 +32,7 @@ import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.model.AppSetting
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -70,110 +71,119 @@ object AppModule {
                         val database = Room.databaseBuilder(
                             app, AppDatabase::class.java, Constants.DATABASE_NAME
                         ).build()
+                        val prefsDao = database.prefDao()
+
+                        val dbInitialized =
+                            prefsDao.getSetting(AppSetting.DB_INITIALIZED.name)?.value.toBoolean()
+                        if (dbInitialized) return@launch
+
                         val offerDao = database.offerDao()
                         val autoReplyDao = database.autoReplyDao()
-                        
+
+                        prefsDao.set(PrefEntity(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1.name, "true"))
+                        prefsDao.set(PrefEntity(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2.name, "true"))
+                        prefsDao.set(PrefEntity(AppSetting.DIAL_USSD_VIA_SIM_1.name, "true"))
+                        prefsDao.set(PrefEntity(AppSetting.PROCESS_TILL_MESSAGES.name, "true"))
+                        prefsDao.set(PrefEntity(AppSetting.PROCESS_MPESA_MESSAGES.name, "true"))
+
                         // create default offers
-                        if (offerDao.getAllOffers().isEmpty()) {
-                            val defaultOffers = listOf(
-                                Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "1.5Gb valid 3Hrs",
-                                    ussdCode = "*180*5*2*BH*1*1#",
-                                    price = 50,
-                                    type = OfferType.DATA
-                                ), Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "350Mbs valid 7 Days",
-                                    ussdCode = "*180*5*2*BH*2*1#",
-                                    price = 49,
-                                    type = OfferType.DATA
-                                ), Offer(
-                                    id = UUID.randomUUID(),
-                                    name = " 2.5Gb valid 7 Days",
-                                    ussdCode = "*180*5*2*BH*3*1#",
-                                    price = 300,
-                                    type = OfferType.DATA
-                                ), Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "6Gb valid 7 Days",
-                                    ussdCode = "*180*5*2*BH*4*1#",
-                                    price = 700,
-                                    type = OfferType.DATA
-                                ),
-                                Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "1Gb valid 1Hr",
-                                    ussdCode = "*180*5*2*BH*5*1#",
-                                    price = 19,
-                                    type = OfferType.DATA
-                                ),
-                                Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "250Mbs valid 24Hrs",
-                                    ussdCode = "*180*5*2*BH*6*1#",
-                                    price = 20,
-                                    type = OfferType.DATA
-                                ),
-                                Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "1Gb valid 24Hrs",
-                                    ussdCode = "*180*5*2*BH*7*1#",
-                                    price = 99,
-                                    type = OfferType.DATA
-                                ),
-                                Offer(
-                                    id = UUID.randomUUID(),
-                                    name = "1.25Gb valid till Midnight",
-                                    ussdCode = "*180*5*2*BH*8*1#",
-                                    price = 55,
-                                    type = OfferType.DATA
-                                )
+                        val defaultOffers = listOf(
+                            Offer(
+                                id = UUID.randomUUID(),
+                                name = "1.5Gb valid 3Hrs",
+                                ussdCode = "*180*5*2*BH*1*1#",
+                                price = 50,
+                                type = OfferType.DATA
+                            ), Offer(
+                                id = UUID.randomUUID(),
+                                name = "350Mbs valid 7 Days",
+                                ussdCode = "*180*5*2*BH*2*1#",
+                                price = 49,
+                                type = OfferType.DATA
+                            ), Offer(
+                                id = UUID.randomUUID(),
+                                name = " 2.5Gb valid 7 Days",
+                                ussdCode = "*180*5*2*BH*3*1#",
+                                price = 300,
+                                type = OfferType.DATA
+                            ), Offer(
+                                id = UUID.randomUUID(),
+                                name = "6Gb valid 7 Days",
+                                ussdCode = "*180*5*2*BH*4*1#",
+                                price = 700,
+                                type = OfferType.DATA
+                            ),
+                            Offer(
+                                id = UUID.randomUUID(),
+                                name = "1Gb valid 1Hr",
+                                ussdCode = "*180*5*2*BH*5*1#",
+                                price = 19,
+                                type = OfferType.DATA
+                            ),
+                            Offer(
+                                id = UUID.randomUUID(),
+                                name = "250Mbs valid 24Hrs",
+                                ussdCode = "*180*5*2*BH*6*1#",
+                                price = 20,
+                                type = OfferType.DATA
+                            ),
+                            Offer(
+                                id = UUID.randomUUID(),
+                                name = "1Gb valid 24Hrs",
+                                ussdCode = "*180*5*2*BH*7*1#",
+                                price = 99,
+                                type = OfferType.DATA
+                            ),
+                            Offer(
+                                id = UUID.randomUUID(),
+                                name = "1.25Gb valid till Midnight",
+                                ussdCode = "*180*5*2*BH*8*1#",
+                                price = 55,
+                                type = OfferType.DATA
                             )
-                            defaultOffers.forEach { offer ->
-                                offerDao.insert(offer.toEntity())
-                            }
-                        }
-                        
-                        if (autoReplyDao.getAutoReplies().isEmpty()){
-                            val defaultAutoReplies = listOf(
-                                AutoReply(
-                                    title = "Successful Request AutoReply",
-                                    type = AutoReplyType.SUCCESS,
-                                    message = "Thank you for purchasing from Bingwa Hybrid",
-                                    isActive = false
-                                ),
-                                AutoReply(
-                                    title = "Offer Already Recommended AutoReply",
-                                    type = AutoReplyType.ALREADY_RECOMMENDED,
-                                    message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
-                                    isActive = false
-                                ),
-                                AutoReply(
-                                    title = "Failed Request AutoReply",
-                                    type = AutoReplyType.FAILED,
-                                    message = "Request failed. Please hold as we look into the issue",
-                                    isActive = false
-                                ),
-                                AutoReply(
-                                    title = "Out Of Service AutoReply",
-                                    type = AutoReplyType.OUT_OF_SERVICE,
-                                    message = "Bingwa Hybrid is currently unavailable. We apologize for any inconvenience caused",
-                                    isActive = false
-                                ),
-                                AutoReply(
-                                    title = "Unavailable Offer AutoReply",
-                                    type = AutoReplyType.OFFER_UNAVAILABLE,
-                                    message = "There is no offer matching the amount you have entered. Please pay the correct amount then try again",
-                                    isActive = false
-                                ),
-                            )
-
-                            defaultAutoReplies.forEach { reply ->
-                                autoReplyDao.insertAutoReply(reply.toEntity())
-                            }
+                        )
+                        defaultOffers.forEach { offer ->
+                            offerDao.insert(offer.toEntity())
                         }
 
+                        val defaultAutoReplies = listOf(
+                            AutoReply(
+                                title = "Successful Request AutoReply",
+                                type = AutoReplyType.SUCCESS,
+                                message = "Thank you for purchasing from Bingwa Hybrid",
+                                isActive = false
+                            ),
+                            AutoReply(
+                                title = "Offer Already Recommended AutoReply",
+                                type = AutoReplyType.ALREADY_RECOMMENDED,
+                                message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
+                                isActive = false
+                            ),
+                            AutoReply(
+                                title = "Failed Request AutoReply",
+                                type = AutoReplyType.FAILED,
+                                message = "Request failed. Please hold as we look into the issue",
+                                isActive = false
+                            ),
+                            AutoReply(
+                                title = "Out Of Service AutoReply",
+                                type = AutoReplyType.OUT_OF_SERVICE,
+                                message = "Bingwa Hybrid is currently unavailable. We apologize for any inconvenience caused",
+                                isActive = false
+                            ),
+                            AutoReply(
+                                title = "Unavailable Offer AutoReply",
+                                type = AutoReplyType.OFFER_UNAVAILABLE,
+                                message = "There is no offer matching the amount you have entered. Please pay the correct amount then try again",
+                                isActive = false
+                            ),
+                        )
+
+                        defaultAutoReplies.forEach { reply ->
+                            autoReplyDao.insertAutoReply(reply.toEntity())
+                        }
+
+                        prefsDao.set(PrefEntity(AppSetting.DB_INITIALIZED.name, "true"))
                     }
                 }
             }).build()
@@ -233,7 +243,7 @@ object AppModule {
     }
 
     @Provides
-    fun provideAutoReplyDao(db: AppDatabase): AutoReplyDao{
+    fun provideAutoReplyDao(db: AppDatabase): AutoReplyDao {
         return db.autoReplyDao()
     }
 
