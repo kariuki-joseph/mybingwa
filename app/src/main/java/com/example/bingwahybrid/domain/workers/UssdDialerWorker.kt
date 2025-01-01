@@ -14,12 +14,15 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
+import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
@@ -49,6 +52,7 @@ class UssdDialerWorker(
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
     private val incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
+    private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
 
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
@@ -59,6 +63,7 @@ class UssdDialerWorker(
         updateTransactionStatusUseCase = entryPoint.getUpdateTransactionStatusUseCase()
         updateTransactionResponseUseCase = entryPoint.getUpdateTransactionReposeUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
+        sendAutoReplyMessageUseCase = entryPoint.sendAutoReplyMessageUseCase()
     }
 
     private val simSlotName = arrayOf(
@@ -184,15 +189,18 @@ class UssdDialerWorker(
             Log.d(TAG, "USSD Success with response : $response")
 
             CoroutineScope(Dispatchers.IO).launch {
+                val transaction = getTransactionUseCase(UUID.fromString(id))
                 updateTransactionResponseUseCase(UUID.fromString(id), response)
                 updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.SUCCESS)
+                sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
 
-                val transaction = getTransactionUseCase(UUID.fromString(id))
-                transaction.offer?.price?.let { price ->
+                transaction.offer?.let { offer ->
+                    if(offer.type != OfferType.DATA) return@launch
+
                     val now = System.currentTimeMillis()
                     val dateFormatter = SimpleDateFormat("yyyy-MM-dd",Locale.getDefault())
                     val currentDate = dateFormatter.format(now)
-                    incrementAgentCommissionUseCase(currentDate, price)
+                    incrementAgentCommissionUseCase(currentDate, offer.price)
                 }
                 res.complete(Result.success())
             }
@@ -200,10 +208,12 @@ class UssdDialerWorker(
             Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
 
             CoroutineScope(Dispatchers.IO).launch {
+                val transaction = getTransactionUseCase(UUID.fromString(id))
+
                 updateTransactionResponseUseCase(UUID.fromString(id), response)
                 updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.FAILED)
+                sendAutoReplyMessageUseCase(transaction, AutoReplyType.FAILED)
 
-                val transaction = getTransactionUseCase(UUID.fromString(id))
                 transaction.offer?.price?.let {
                     incrementCustomerBalanceUseCase(transaction.customer, it)
                 }

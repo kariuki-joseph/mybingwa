@@ -102,20 +102,18 @@ fun MyCustomersScreen(
         )
     }
 
-    selectedCustomer?.let { customer ->
-        EditCustomerBottomSheet(
-            scaffoldState = scaffoldState,
-            customerName = customerName,
-            customerPhone = customer.phone,
-            accountBalance = accountBalance,
-            onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
-            onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
-            isLoading = isLoading,
-            onSave = { viewModel.updateCustomer() },
-            onDelete = { viewModel.deleteCustomer() },
-            onDismiss = { viewModel.onSelectCustomer(null) }
-        )
-    }
+    EditCustomerBottomSheet(
+        scaffoldState = scaffoldState,
+        customerName = customerName,
+        customerPhone = selectedCustomer?.phone ?: "",
+        accountBalance = accountBalance,
+        onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
+        onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
+        isLoading = isLoading,
+        onSave = { viewModel.updateCustomer() },
+        onDelete = { viewModel.deleteCustomer() },
+        onDismiss = { viewModel.onSelectCustomer(null) }
+    )
 }
 
 @Composable

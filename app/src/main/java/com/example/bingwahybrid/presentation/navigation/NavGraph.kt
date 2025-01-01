@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
@@ -182,6 +183,8 @@ fun NavGraph(
         composable(Route.Transactions.name) {
             TransactionsScreen(navController = navController)
         }
-
+        composable(Route.AutoReply.name) {
+            AutoReplyScreen(navController = navController)
+        }
     }
 }

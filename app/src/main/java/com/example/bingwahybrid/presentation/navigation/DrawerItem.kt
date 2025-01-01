@@ -1,14 +1,13 @@
 package com.example.bingwahybrid.presentation.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ForwardToInbox
 import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.DialerSip
+import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.People
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Subscriptions
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -18,8 +17,9 @@ sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Offers : DrawerItem("Offers", Icons.Outlined.LocalOffer)
     data object Customers : DrawerItem("Customer Balances", Icons.Outlined.People)
     data object Settings : DrawerItem("Settings", Icons.Outlined.Settings)
-    data object QuickDial : DrawerItem("Quick Dial", Icons.Outlined.Phone)
+    data object QuickDial : DrawerItem("Quick Dial", Icons.Outlined.Dialpad)
     data object SiteLink : DrawerItem("Site Link", Icons.Outlined.Link)
+    data object AutoReply : DrawerItem("AutoReply", Icons.AutoMirrored.Outlined.ForwardToInbox)
     data object Subscription : DrawerItem("Subscriptions", Icons.Outlined.Subscriptions)
     data object Logout : DrawerItem("Logout", Icons.AutoMirrored.Outlined.Logout)
 }
