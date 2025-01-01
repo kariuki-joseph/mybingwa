@@ -7,8 +7,15 @@ import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
 import android.telephony.SubscriptionManager
+import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -22,7 +29,7 @@ class SmsReceiver : BroadcastReceiver() {
     private val messageParts = mutableMapOf<String, StringBuilder>()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == "android.provider.Telephony.SMS_RECEIVED" && prefsRepository.isAppActive()) {
+        if (intent.action == "android.provider.Telephony.SMS_RECEIVED") {
             decodeSms(context, intent)
         }
     }

@@ -195,10 +195,10 @@ class UssdDialerWorker(
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
 
                 transaction.offer?.let { offer ->
-                    if(offer.type != OfferType.DATA) return@launch
+                    if (offer.type != OfferType.DATA) return@launch
 
                     val now = System.currentTimeMillis()
-                    val dateFormatter = SimpleDateFormat("yyyy-MM-dd",Locale.getDefault())
+                    val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
                     val currentDate = dateFormatter.format(now)
                     incrementAgentCommissionUseCase(currentDate, offer.price)
                 }
@@ -212,7 +212,12 @@ class UssdDialerWorker(
 
                 updateTransactionResponseUseCase(UUID.fromString(id), response)
                 updateTransactionStatusUseCase(UUID.fromString(id), TransactionStatus.FAILED)
-                sendAutoReplyMessageUseCase(transaction, AutoReplyType.FAILED)
+
+                if (checkAlreadyRecommended(response)) {
+                    sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
+                } else {
+                    sendAutoReplyMessageUseCase(transaction, AutoReplyType.FAILED)
+                }
 
                 transaction.offer?.price?.let {
                     incrementCustomerBalanceUseCase(transaction.customer, it)
@@ -222,5 +227,9 @@ class UssdDialerWorker(
         })
         simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
         return res
+    }
+
+    private fun checkAlreadyRecommended(response: String): Boolean {
+        return response.contains("already recommended", ignoreCase = true)
     }
 }

@@ -37,7 +37,7 @@ class TillMessageExtractor : MessageExtractor {
     }
 
     private fun extractTime(message: String): Long {
-        val time = extractWithRegex(message, "on (\\d{2}/\\d{2}/\\d{2} at \\d{1,2}:\\d{2} [AP]M)", 1)
+        val time = extractWithRegex(message, "on (\\d{1,2}/\\d{1,2}/\\d{2,4} at \\d{1,2}:\\d{2} [AP]M)", 1)
         return time?.let { timeString ->
             val formatter = SimpleDateFormat("dd/MM/yy 'at' hh:mm a", Locale.ENGLISH)
             formatter.parse(timeString)?.time ?: 0
