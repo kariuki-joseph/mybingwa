@@ -2,27 +2,27 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.PrefsDao
-import com.example.bingwahybrid.data.local.dao.SubscriptionDao
+import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
-import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
+import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.NewSubscriptionRequest
-import com.example.bingwahybrid.domain.model.Subscription
-import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
+import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import java.util.UUID
 
 private const val TAG = "SubscriptionRepositoryImpl"
 
-class SubscriptionRepositoryImpl(
-    private val subscriptionDao: SubscriptionDao,
+class SubscriptionPackageRepositoryImpl(
+    private val subscriptionPackageDao: SubscriptionPackageDao,
     private val apiService: ApiService,
     private val prefsDao: PrefsDao,
-) : SubscriptionRepository {
-    override suspend fun getSubscriptions(): List<Subscription> {
+) : SubscriptionPackageRepository {
+    override suspend fun getSubscriptions(): List<SubscriptionPackage> {
         try {
             val response = apiService.getSubscriptions()
             if (!response.isSuccessful) {
@@ -32,24 +32,24 @@ class SubscriptionRepositoryImpl(
             if (response.body() == null) {
                 throw Exception("Empty body for subscriptions received. Please try again")
             }
-            val subscriptions: List<SubscriptionEntity>? =
+            val subscriptions: List<SubscriptionPackageEntity>? =
                 response.body()?.data?.map { it.toEntity() }
-            subscriptionDao.deleteAllSubscriptions()
+            subscriptionPackageDao.deleteAllSubscriptionPackages()
 
             subscriptions?.forEach { sub ->
-                subscriptionDao.insert(sub)
+                subscriptionPackageDao.insert(sub)
             }
 
-            return subscriptionDao.getAllSubscriptions().map { it.toDomain() }
+            return subscriptionPackageDao.getAllSubscriptionPackages().map { it.toDomain() }
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
-    override suspend fun getActiveSubscriptions(): List<Subscription> {
+    override suspend fun getActiveSubscriptions(): List<SubscriptionPackage> {
         try {
-            return subscriptionDao.getActiveSubscriptions().map { it.toDomain() }
+            return emptyList()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
@@ -92,20 +92,17 @@ class SubscriptionRepositoryImpl(
         }
     }
 
-    override suspend fun addSubscription(subscription: Subscription) {
+    override suspend fun addSubscription(subscriptionPackage: SubscriptionPackage) {
         try {
             val currentExpiryTime =
                 prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)?.value?.toLong()
                     ?: System.currentTimeMillis()
 
-            val addedTime = subscription.duration * 60 * 60 * 1000L
+            val addedTime = subscriptionPackage.limit * 60 * 60 * 1000L
             val updatedExpiryTime = currentExpiryTime + addedTime
 
-            val updatedSubscription = subscription.copy(
-                isSubscribed = true,
-                expiryTime = updatedExpiryTime
-            )
-            subscriptionDao.update(updatedSubscription.toEntity())
+            val updatedSubscription = subscriptionPackage.copy(limit = updatedExpiryTime)
+            subscriptionPackageDao.update(updatedSubscription.toEntity())
 
             val expiryTimeSetting =
                 PrefEntity(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME, updatedExpiryTime.toString())
@@ -121,9 +118,9 @@ class SubscriptionRepositoryImpl(
         }
     }
 
-    override suspend fun getSubscription(subscriptionId: UUID): Subscription? {
+    override suspend fun getSubscription(subscriptionId: UUID): SubscriptionPackage? {
         try {
-            return subscriptionDao.getSubscriptionById(subscriptionId)?.toDomain()
+            return subscriptionPackageDao.getSubscriptionById(subscriptionId)?.toDomain()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
@@ -131,13 +128,13 @@ class SubscriptionRepositoryImpl(
     }
 
     override suspend fun subscribeToPackage(
-        subscription: Subscription,
+        subscriptionPackage: SubscriptionPackage,
         mpesaNumber: String,
     ): Long {
         try {
             val request = NewSubscriptionRequest(
                 phone = mpesaNumber,
-                packageId = subscription.id.toString()
+                packageId = subscriptionPackage.id.toString()
             )
             val response = apiService.subscribe(request)
             if (!response.isSuccessful) {
@@ -152,15 +149,9 @@ class SubscriptionRepositoryImpl(
         }
     }
 
-    override suspend fun updateActiveSubscription(subscription: Subscription?) {
+    override suspend fun updateActiveSubscription(subscriptionPackage: SubscriptionPackage?) {
         try {
-            if (subscription == null) {
-                subscriptionDao.removeSubscription()
-                return
-            }
-            subscriptionDao.update(
-                subscription.toEntity().copy(isSubscribed = true)
-            )
+
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

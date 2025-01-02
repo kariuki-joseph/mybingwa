@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
@@ -80,7 +80,7 @@ class MakePaymentViewModel @Inject constructor(
     val errorMessage: StateFlow<String?> = _errorMessage
 
     private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
-    val subscription: StateFlow<Subscription?> = _subscription
+    val subscriptionPackage: StateFlow<SubscriptionPackage?> = _subscription
 
     private val _subscriptionResponse = MutableStateFlow<String?>(null)
     val subscriptionResponse: StateFlow<String?> = _subscriptionResponse
@@ -189,7 +189,7 @@ class MakePaymentViewModel @Inject constructor(
     }
 
     fun payWithAirtime() {
-        val subscription = subscription.value
+        val subscription = subscriptionPackage.value
         val agent = agent.value
 
         if (subscription == null) {

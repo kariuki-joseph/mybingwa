@@ -1,16 +1,16 @@
 package com.example.bingwahybrid.data.mappers
 
-import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 
-fun Subscription.toEntity(): SubscriptionEntity {
-    return SubscriptionEntity(
+fun SubscriptionPackage.toEntity(): SubscriptionPackageEntity {
+    return SubscriptionPackageEntity(
         id = this.id,
         name = this.name,
         price = this.price,
         description = this.description,
-        duration = this.duration,
-        expiryTime = this.expiryTime,
-        isSubscribed = this.isSubscribed,
+        limit = this.limit,
+        type = this.type,
+        updatedAt = this.updatedAt,
     )
 }

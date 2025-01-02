@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SubscriptionItemComponent
@@ -123,16 +123,16 @@ fun MySubscriptionScreen(
 
 @Composable
 fun MySubscriptionScreenContent(
-    plans: List<Subscription>,
-    selectedPlan: Subscription?,
-    onSelectPlan: (Subscription) -> Unit,
+    plans: List<SubscriptionPackage>,
+    selectedPlan: SubscriptionPackage?,
+    onSelectPlan: (SubscriptionPackage) -> Unit,
     onContinue: () -> Unit,
 ) {
     plans.forEach { subscription ->
         SubscriptionItemComponent(
-            subscription = subscription,
+            subscriptionPackage = subscription,
             onClick = { onSelectPlan(subscription) },
-            isActive = subscription.isSubscribed || selectedPlan?.id == subscription.id
+            isActive = selectedPlan?.id == subscription.id
         )
         Spacer(modifier = Modifier.height(16.dp))
     }

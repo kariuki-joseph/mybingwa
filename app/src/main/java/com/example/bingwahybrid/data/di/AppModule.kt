@@ -14,7 +14,7 @@ import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
-import com.example.bingwahybrid.data.local.dao.SubscriptionDao
+import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.entity.PrefEntity
@@ -29,7 +29,7 @@ import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
-import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
+import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.AppSetting
@@ -43,7 +43,7 @@ import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
@@ -218,7 +218,7 @@ object AppModule {
     }
 
     @Provides
-    fun provideSubscriptionDao(db: AppDatabase): SubscriptionDao {
+    fun provideSubscriptionDao(db: AppDatabase): SubscriptionPackageDao {
         return db.subscriptionDao()
     }
 
@@ -285,11 +285,11 @@ object AppModule {
     @Provides
     @Singleton
     fun provideSubscriptionRepository(
-        subscriptionDao: SubscriptionDao,
+        subscriptionPackageDao: SubscriptionPackageDao,
         apiService: ApiService,
         prefsDao: PrefsDao,
-    ): SubscriptionRepository {
-        return SubscriptionRepositoryImpl(subscriptionDao, apiService, prefsDao)
+    ): SubscriptionPackageRepository {
+        return SubscriptionPackageRepositoryImpl(subscriptionPackageDao, apiService, prefsDao)
     }
 
     @Provides

@@ -8,7 +8,7 @@ import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -44,7 +44,7 @@ class HomeViewModel @Inject constructor(
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
-    private val subscriptionRepository: SubscriptionRepository,
+    private val subscriptionPackageRepository: SubscriptionPackageRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase
 ) : ViewModel() {
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
@@ -171,7 +171,7 @@ class HomeViewModel @Inject constructor(
 
     private fun startCountdownTimer() {
         viewModelScope.launch {
-            val expiryTime = subscriptionRepository.getSubscriptionExpiryTime()
+            val expiryTime = subscriptionPackageRepository.getSubscriptionExpiryTime()
             while (true) {
                 val remainingTime = expiryTime - System.currentTimeMillis()
                 if (remainingTime <= 0) {

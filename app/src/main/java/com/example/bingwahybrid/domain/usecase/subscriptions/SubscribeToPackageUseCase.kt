@@ -1,20 +1,20 @@
 package com.example.bingwahybrid.domain.usecase.subscriptions
 
 import android.util.Log
-import com.example.bingwahybrid.domain.model.Subscription
-import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
+import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import javax.inject.Inject
 
 private const val TAG = "SubscribeToPackageUseCase"
 
 class SubscribeToPackageUseCase @Inject constructor(
-    private val subscriptionRepository: SubscriptionRepository,
+    private val subscriptionPackageRepository: SubscriptionPackageRepository,
 ) {
-    suspend operator fun invoke(subscription: Subscription, mpesaNumber: String) {
+    suspend operator fun invoke(subscriptionPackage: SubscriptionPackage, mpesaNumber: String) {
         try {
-            val expiryTime = subscriptionRepository.subscribeToPackage(subscription, mpesaNumber)
-            subscriptionRepository.updateActiveSubscription(
-                subscription.copy(expiryTime = expiryTime, isSubscribed = true)
+            val expiryTime = subscriptionPackageRepository.subscribeToPackage(subscriptionPackage, mpesaNumber)
+            subscriptionPackageRepository.updateActiveSubscription(
+                subscriptionPackage.copy(limit = expiryTime)
             )
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())

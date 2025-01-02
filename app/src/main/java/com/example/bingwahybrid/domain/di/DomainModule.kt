@@ -12,7 +12,7 @@ import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
@@ -436,20 +436,20 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetSubscriptionsUseCase(subscriptionRepository: SubscriptionRepository): GetSubscriptionsUseCase {
-        return GetSubscriptionsUseCase(subscriptionRepository)
+    fun provideGetSubscriptionsUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionsUseCase {
+        return GetSubscriptionsUseCase(subscriptionPackageRepository)
     }
 
     @Provides
     @Singleton
-    fun provideSubscribeToPackageUseCase(subscriptionRepository: SubscriptionRepository): SubscribeToPackageUseCase {
-        return SubscribeToPackageUseCase(subscriptionRepository)
+    fun provideSubscribeToPackageUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): SubscribeToPackageUseCase {
+        return SubscribeToPackageUseCase(subscriptionPackageRepository)
     }
 
     @Provides
     @Singleton
-    fun provideGetSubscriptionUseCase(subscriptionRepository: SubscriptionRepository): GetSubscriptionUseCase {
-        return GetSubscriptionUseCase(subscriptionRepository)
+    fun provideGetSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionUseCase {
+        return GetSubscriptionUseCase(subscriptionPackageRepository)
     }
 
     @Provides
@@ -460,8 +460,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideAddSubscriptionUseCase(subscriptionRepository: SubscriptionRepository): AddSubscriptionUseCase {
-        return AddSubscriptionUseCase(subscriptionRepository)
+    fun provideAddSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): AddSubscriptionUseCase {
+        return AddSubscriptionUseCase(subscriptionPackageRepository)
     }
 
     @Provides

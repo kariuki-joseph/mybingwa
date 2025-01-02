@@ -2,17 +2,17 @@ package com.example.bingwahybrid.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import java.util.UUID
 
-@Entity(tableName = "subscriptions")
-data class SubscriptionEntity(
+@Entity(tableName = "subscription_packages")
+data class SubscriptionPackageEntity(
     @PrimaryKey
     val id: UUID = UUID.randomUUID(),
     val name: String,
     val price: Int,
     val description: String,
-    val duration: Long,
-    val isSubscribed: Boolean = false,
-    val expiryTime: Long? = null,
+    val limit: Long,
+    val type: SubscriptionType,
     val updatedAt: Long? = null
 )
