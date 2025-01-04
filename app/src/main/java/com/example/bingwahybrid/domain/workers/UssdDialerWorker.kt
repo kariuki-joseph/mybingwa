@@ -24,6 +24,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
+import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -176,9 +177,5 @@ class UssdDialerWorker(
                 incrementCustomerBalanceUseCase(transaction.customer, it)
             }
         }
-    }
-
-    private fun isAlreadyRecommendedResponse(response: String): Boolean {
-        return response.contains("already been recommended", ignoreCase = true)
     }
 }

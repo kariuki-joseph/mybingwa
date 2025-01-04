@@ -17,3 +17,8 @@ fun getSmsType(message: String): SmsType {
         else -> throw IllegalArgumentException("Unknown SMS type")
     }
 }
+
+fun isAlreadyRecommendedResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("already been recommended", ignoreCase = true)
+}
+
