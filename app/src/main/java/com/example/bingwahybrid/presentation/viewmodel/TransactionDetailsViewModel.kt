@@ -30,6 +30,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "TransactionDetailsViewModel"
+
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
@@ -75,9 +76,11 @@ class TransactionDetailsViewModel @Inject constructor(
     }
 
     fun getTransaction(transactionId: UUID) {
-        val transaction = transactions.value.find { it.id == transactionId }
-        if (transaction != null) {
-            _transaction.value = transaction
+        viewModelScope.launch {
+            transactions.map { list -> list.find { it.id == transactionId } }
+                .collect { currentTransaction ->
+                    _transaction.value = currentTransaction
+                }
         }
     }
 
@@ -95,9 +98,9 @@ class TransactionDetailsViewModel @Inject constructor(
                 updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
                 decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
                 dialUssdUseCase(ussdCode, transaction.id.toString())
-                observeTransactionStatus(transaction.id) { _, message ->
+                observeTransactionStatus(transaction.id) { success, responseMessage ->
                     _isRetrying.value = false
-                    _snackbarMessage.value = message
+                    _snackbarMessage.value = if (success) "Success: $responseMessage" else "Failed: $responseMessage"
                 }
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
@@ -108,7 +111,7 @@ class TransactionDetailsViewModel @Inject constructor(
 
     private suspend fun observeTransactionStatus(
         transactionId: UUID,
-        callback: (Boolean, String) -> Unit,
+        callback: (success: Boolean, response: String) -> Unit,
     ) {
         var isProcessed = false
 
@@ -129,13 +132,13 @@ class TransactionDetailsViewModel @Inject constructor(
                     TransactionStatus.SUCCESS -> {
                         isProcessed = true
                         _isRetrying.value = false
-                        callback(true, "Success: ${transaction.responseMessage}")
+                        callback(true, transaction.responseMessage)
                     }
 
                     TransactionStatus.FAILED -> {
                         isProcessed = true
                         _isRetrying.value = false
-                        callback(false, "Failed: ${transaction.responseMessage}")
+                        callback(false, transaction.responseMessage)
                     }
 
                     else -> {}
