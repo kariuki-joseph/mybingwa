@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import android.util.Log
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -30,7 +30,10 @@ import ir.ehsannarmani.compose_charts.models.HorizontalIndicatorProperties
 import ir.ehsannarmani.compose_charts.models.Line
 import ir.ehsannarmani.compose_charts.models.PopupProperties
 import ir.ehsannarmani.compose_charts.models.StrokeStyle
-import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
+import java.time.temporal.WeekFields
 import java.util.Locale
 
 @Composable
@@ -40,6 +43,7 @@ fun StatisticsGraph(
 ) {
     val labels = agentCommissions.map { formatDate(it.date) }
     val values = agentCommissions.map { it.amount }
+    val currentLabels = rememberUpdatedState(labels)
 
     LineChart(
         modifier = modifier
@@ -118,7 +122,7 @@ fun StatisticsGraph(
             .padding(start = 34.dp, end = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        items(labels) { label ->
+        items(currentLabels.value) { label ->
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
@@ -132,15 +136,19 @@ fun StatisticsGraph(
 }
 
 private fun formatDate(dateString: String): String {
-    val formatter = SimpleDateFormat("EEE'-'dd", Locale.getDefault())
+    return try {
+        val date = LocalDate.parse(dateString, DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault()))
 
-    try {
-        val date = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(dateString)
-            ?: throw Exception("Invalid or null date")
-        return formatter.format(date)
+        // Get the day of the week with Sunday as the first day
+        val weekFields = WeekFields.of(Locale.getDefault())
+        val dayOfWeek = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+
+        // Format the date to include the week day and the day of the month
+        val outputFormatter = DateTimeFormatter.ofPattern("EEE'-'dd", Locale.getDefault())
+        date.format(outputFormatter)
     } catch (e: Exception) {
         e.printStackTrace()
-        return "" // Handle the exception gracefully (e.g., return an empty string or a default value)
+        ""
     }
 }
 

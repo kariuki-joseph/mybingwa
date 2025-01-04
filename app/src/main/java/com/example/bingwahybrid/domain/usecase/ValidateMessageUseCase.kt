@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.getSmsType
 import javax.inject.Inject

@@ -32,7 +32,7 @@ import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository

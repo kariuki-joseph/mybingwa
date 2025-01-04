@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.data.enums.SimCard
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 

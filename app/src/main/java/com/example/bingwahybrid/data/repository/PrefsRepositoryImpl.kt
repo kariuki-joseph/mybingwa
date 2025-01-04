@@ -5,7 +5,7 @@ import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope

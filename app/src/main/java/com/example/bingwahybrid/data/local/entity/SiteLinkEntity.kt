@@ -2,8 +2,7 @@ package com.example.bingwahybrid.data.local.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
-import java.util.UUID
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 
 @Entity(
     tableName = "site_link"

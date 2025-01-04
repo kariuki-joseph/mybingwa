@@ -124,10 +124,13 @@ class HomeViewModel @Inject constructor(
     private fun getCurrentWeekDates(): List<String> {
         val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
         val today = LocalDate.now()
-        val startOfWeek = today.with(DayOfWeek.MONDAY)
+        val startOfWeek = today.with(DayOfWeek.SUNDAY).let {
+            if (today.dayOfWeek != DayOfWeek.SUNDAY) it.minusWeeks(1) else it
+        }
 
         return (0..6).map { startOfWeek.plusDays(it.toLong()).format(formatter) }
     }
+
 
 
     private fun createGreetings() {

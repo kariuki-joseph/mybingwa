@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.enums
 
 enum class AppSetting {
     DB_INITIALIZED,
@@ -10,4 +10,5 @@ enum class AppSetting {
     PROCESS_TILL_MESSAGES,
     PROCESS_SITE_LINK_MESSAGES,
     AUTO_RETRY_PENDING_REQUESTS,
+    IS_USSD_PROCESSING
 }

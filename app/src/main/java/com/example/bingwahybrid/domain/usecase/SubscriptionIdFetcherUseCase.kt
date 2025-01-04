@@ -3,8 +3,7 @@ package com.example.bingwahybrid.domain.usecase
 import android.annotation.SuppressLint
 import android.content.Context
 import android.telephony.SubscriptionManager
-import com.example.bingwahybrid.data.enums.SimCard
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import javax.inject.Inject
 

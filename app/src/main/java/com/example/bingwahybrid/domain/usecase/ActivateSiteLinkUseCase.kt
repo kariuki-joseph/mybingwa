@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import javax.inject.Inject

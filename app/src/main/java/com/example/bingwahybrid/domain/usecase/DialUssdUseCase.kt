@@ -40,7 +40,7 @@ class DialUssdUseCase @Inject constructor(
         val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().setInitialDelay(
             delay,
             TimeUnit.MILLISECONDS
-        ).setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS)
+        ).setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MILLISECONDS)
             .setInputData(workData)
             .addTag(transactionId).build()
 
