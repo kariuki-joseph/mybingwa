@@ -14,5 +14,6 @@ data class Transaction(
     val customer: Customer,
     val offer: Offer?,
     val type: TransactionType = TransactionType.TILL,
+    val createdAt: Long = System.currentTimeMillis(),
     val rescheduleInfo: RescheduleInfo? = null,
 )

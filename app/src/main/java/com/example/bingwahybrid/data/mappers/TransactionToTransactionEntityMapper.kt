@@ -14,6 +14,7 @@ fun Transaction.toEntity(): TransactionEntity {
         offerId = this.offer?.id,
         status = this.status,
         type = this.type,
+        createdAt = this.createdAt,
         rescheduleInfo = this.rescheduleInfo?.toEntity()
     )
 }
