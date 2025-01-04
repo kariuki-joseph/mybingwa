@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.remote.api.request
 
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 
 data class SiteLinkRequest(
     val siteName: String,

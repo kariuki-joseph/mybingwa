@@ -2,10 +2,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase

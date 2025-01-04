@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import javax.inject.Inject
 

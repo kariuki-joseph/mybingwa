@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.remote.api.response
 
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.google.gson.annotations.SerializedName
 
 data class SignInResponse(
