@@ -2,15 +2,13 @@ package com.example.bingwahybrid.domain.utils
 
 import android.annotation.SuppressLint
 import android.telephony.TelephonyManager
-import android.util.Log
-
-private const val TAG = "CustomUssdResponseCallback"
+import com.example.bingwahybrid.domain.model.Transaction
 
 @SuppressLint("NewApi")
 class CustomUssdResponseCallback(
-    private val transactionId: String,
-    private val onSuccess: (transactionId: String, response: String) -> Unit,
-    private val onFailure: (transactionId: String, failureCode: Int, response: String) -> Unit,
+    private val transaction: Transaction,
+    private val onSuccess: (transaction: Transaction, response: String) -> Unit,
+    private val onFailure: (transaction: Transaction, failureCode: Int, response: String) -> Unit,
 ) : TelephonyManager.UssdResponseCallback() {
 
     companion object {
@@ -25,13 +23,10 @@ class CustomUssdResponseCallback(
         response: CharSequence,
     ) {
         val responseText = response.toString()
-        Log.d(TAG, responseText)
         if (FAILURE_REGEX.containsMatchIn(responseText)) {
-            Log.d(TAG, "Failed ussd response: $responseText")
-            onFailure(transactionId, -1, responseText)
+            onFailure(transaction, -1, responseText)
         } else {
-            Log.d(TAG, "Successful ussd response: $responseText")
-            onSuccess(transactionId, responseText)
+            onSuccess(transaction, responseText)
         }
     }
 
@@ -40,6 +35,6 @@ class CustomUssdResponseCallback(
         request: String,
         failureCode: Int,
     ) {
-        onFailure(transactionId, failureCode, "USSD request failed with code $failureCode")
+        onFailure(transaction, failureCode, "USSD request failed with code $failureCode")
     }
 }

@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
@@ -41,7 +40,7 @@ class DialUssdUseCase @Inject constructor(
         val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().setInitialDelay(
             delay,
             TimeUnit.MILLISECONDS
-        ).setBackoffCriteria(BackoffPolicy.LINEAR, 500, TimeUnit.MILLISECONDS)
+        ).setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.MILLISECONDS)
             .setInputData(workData)
             .addTag(transactionId).build()
 
