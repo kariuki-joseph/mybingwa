@@ -84,6 +84,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment received for Order #123",
             responseMessage = "Transaction successful",
             status = TransactionStatus.FAILED,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 1,
                 name = "John Doe",
@@ -97,7 +98,7 @@ private fun TransactionListPreview() {
                 price = 100,
                 type = OfferType.DATA,
                 isSiteLinked = false
-            )
+            ),
         ),
         Transaction(
             id = UUID.randomUUID(),
@@ -105,6 +106,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment received for Order #124",
             responseMessage = "Transaction successful",
             status = TransactionStatus.SUCCESS,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 2,
                 name = "Jane Doe",
@@ -126,6 +128,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment for electricity bill",
             responseMessage = "Transaction successful",
             status = TransactionStatus.SUCCESS,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 3,
                 name = "Alex Smith",
@@ -140,6 +143,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Airtime purchase",
             responseMessage = "Transaction successful",
             status = TransactionStatus.SUCCESS,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 4,
                 name = "Mary Johnson",
@@ -161,6 +165,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment for Order #125",
             responseMessage = "Transaction scheduled",
             status = TransactionStatus.SCHEDULED,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 5,
                 name = "Chris Evans",

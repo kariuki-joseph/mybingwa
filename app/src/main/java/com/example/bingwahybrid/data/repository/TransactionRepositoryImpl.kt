@@ -29,7 +29,7 @@ class TransactionRepositoryImpl(
 ) : TransactionRepository {
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
     override val transactions: StateFlow<List<Transaction>> = _transactions
-        .map { it.sortedByDescending { transaction -> transaction.time } }
+        .map { it.sortedByDescending { transaction -> transaction.createdAt } }
         .stateIn(
             scope = CoroutineScope(Dispatchers.IO),
             started = SharingStarted.WhileSubscribed(5000),

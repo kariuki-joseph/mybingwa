@@ -28,6 +28,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import com.example.bingwahybrid.domain.utils.getIconForTransactionStatus
+import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import java.util.UUID
 
 @Composable
@@ -46,8 +47,9 @@ fun TransactionItem(
             .wrapContentHeight()
     ) {
         Column {
-            val icon = getIconForTransactionStatus(transaction.status)
-            val iconColor = getColorForTransactionStatus(transaction.status)
+            val isAlreadyRecommendedResponse = isAlreadyRecommendedResponse(transaction.responseMessage)
+            val icon = if(isAlreadyRecommendedResponse) getIconForTransactionStatus(TransactionStatus.UNMATCHED) else getIconForTransactionStatus(transaction.status)
+            val iconColor =  getColorForTransactionStatus(transaction.status)
 
             IconButton(
                 onClick = {
@@ -133,7 +135,7 @@ private fun TransactionItemPreview() {
         time = System.currentTimeMillis(),
         mpesaMessage = "Confirmed You have received",
         responseMessage = "Request Submitted Successfully",
-        status = TransactionStatus.SCHEDULED,
+            status = TransactionStatus.UNMATCHED,
         offer = offer
     )
 

@@ -24,6 +24,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
+import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -120,12 +121,24 @@ class UssdDialerWorker(
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
         val callback = CustomUssdResponseCallback(transaction,
             onSuccess = { trans, response ->
+                CoroutineScope(Dispatchers.IO).launch {
+                    prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
+                }
                 onUssdSuccess(trans, response)
                 res.complete(Result.success())
             },
             onFailure = { trans, failureCode, response ->
-                onUssdFailure(trans, failureCode, response)
-                res.complete(Result.failure())
+                CoroutineScope(Dispatchers.IO).launch {
+                    prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
+                }
+
+                if (!isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA) {
+                    Log.d(TAG, "Data Offer failed, retrying...")
+                    res.complete(Result.retry())
+                } else {
+                    onUssdFailure(trans, failureCode, response)
+                    res.complete(Result.failure())
+                }
             })
 
         simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
@@ -135,7 +148,6 @@ class UssdDialerWorker(
     private fun onUssdSuccess(transaction: Transaction, response: String) {
         Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
-            prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
             updateTransactionResponseUseCase(transaction.id, response)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
             sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
@@ -154,10 +166,9 @@ class UssdDialerWorker(
     private fun onUssdFailure(transaction: Transaction, failureCode: Int, response: String) {
         Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
-            prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
             updateTransactionResponseUseCase(transaction.id, response)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-            if (checkAlreadyRecommendedResponse(response)) {
+            if (isAlreadyRecommendedResponse(response)) {
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
             } else {
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.FAILED)
@@ -166,9 +177,5 @@ class UssdDialerWorker(
                 incrementCustomerBalanceUseCase(transaction.customer, it)
             }
         }
-    }
-
-    private fun checkAlreadyRecommendedResponse(response: String): Boolean {
-        return response.contains("already been recommended", ignoreCase = true)
     }
 }
