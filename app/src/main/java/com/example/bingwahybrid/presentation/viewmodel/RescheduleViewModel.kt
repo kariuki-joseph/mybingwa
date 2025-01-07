@@ -14,6 +14,7 @@ import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,6 +31,7 @@ class RescheduleViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val observeOffersUseCase: ObserveOffersUseCase,
+    private val getTransactionUseCase: GetTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val getCustomerBalanceUseCase: GetCustomerBalanceUseCase,
@@ -37,6 +39,9 @@ class RescheduleViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
+
+    private val _transaction: MutableStateFlow<Transaction?> = MutableStateFlow<Transaction?>(null)
+    val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -56,11 +61,26 @@ class RescheduleViewModel @Inject constructor(
         }
     }
 
-    fun resetSnackbar() {
+    fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }
 
-    fun rescheduleOffer(originalTransaction: Transaction, offer: Offer?, time: Long) {
+    fun getTransaction(transactionId: String) {
+        viewModelScope.launch {
+            try {
+                _transaction.value = getTransactionUseCase(UUID.fromString(transactionId))
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
+    fun rescheduleOffer(originalTransaction: Transaction?, offer: Offer?, time: Long) {
+        if(originalTransaction == null){
+            _snackbarMessage.value = "Original transaction not found. Please go back and try again"
+            return
+        }
+
         if (offer == null) {
             _snackbarMessage.value = "Please select an offer first"
             return
@@ -90,7 +110,10 @@ class RescheduleViewModel @Inject constructor(
                     dialUssdUseCase(ussdCode, "${scheduledTransaction.id}", time)
                     decrementCustomerBalanceUseCase(customer, offer.price)
                     customerBalance -= offer.price
-                    updateTransactionStatusUseCase(scheduledTransaction.id, TransactionStatus.SCHEDULED)
+                    updateTransactionStatusUseCase(
+                        scheduledTransaction.id,
+                        TransactionStatus.SCHEDULED
+                    )
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {
@@ -129,7 +152,11 @@ class RescheduleViewModel @Inject constructor(
                     )
 
                     createTransactionUseCase(scheduledTransaction)
-                    dialUssdUseCase(ussdCode, scheduledTransaction.id.toString(), calendar.timeInMillis)
+                    dialUssdUseCase(
+                        ussdCode,
+                        scheduledTransaction.id.toString(),
+                        calendar.timeInMillis
+                    )
                     decrementCustomerBalanceUseCase(customer, offer.price)
                     customerBalance -= offer.price
 

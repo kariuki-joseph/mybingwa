@@ -30,6 +30,7 @@ import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
+import com.example.bingwahybrid.presentation.ui.screens.RescheduleOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
@@ -185,6 +186,15 @@ fun NavGraph(
         }
         composable(Route.AutoReply.name) {
             AutoReplyScreen(navController = navController)
+        }
+        composable(Route.RescheduleOfferScreen.name) {
+            val transactionId = it.arguments?.getString("transactionId")
+            transactionId?.let { id ->
+                RescheduleOfferScreen(
+                    navController = navController,
+                    transactionId = id
+                )
+            }
         }
     }
 }
