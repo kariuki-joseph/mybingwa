@@ -56,10 +56,10 @@ class CustomersViewModel @Inject constructor(
         }
     }
 
-    fun onSelectCustomer(customer: Customer?) {
-        _selectedCustomer.value = customer
-        _customerName.value = customer?.name ?: ""
-        _accountBalance.value = customer?.accountBalance?.toString() ?: ""
+    fun getCustomerByPhone(customerPhone: String) {
+        _selectedCustomer.value = customers.value.find { it.phone == customerPhone }
+        _customerName.value = selectedCustomer.value?.name ?: ""
+        _accountBalance.value = selectedCustomer.value?.accountBalance?.toString() ?: ""
     }
 
     fun onCustomerNameChanged(newName: String) {
