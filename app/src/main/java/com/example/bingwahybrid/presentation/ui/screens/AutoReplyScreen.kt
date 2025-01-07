@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,13 +24,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -41,10 +39,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.AutoReply
-import com.example.bingwahybrid.domain.utils.SnackbarManager
-import com.example.bingwahybrid.presentation.ui.components.EditAutoReplyBottomSheet
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.AutoReplyViewModel
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,32 +49,11 @@ fun AutoReplyScreen(
     navController: NavHostController,
     viewModel: AutoReplyViewModel = hiltViewModel(),
 ) {
-    val scope = rememberCoroutineScope()
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    )
-    val message by viewModel.message.collectAsState(initial = "")
     val autoReplies by viewModel.autoReplies.collectAsState()
-    val autoReplyMessage by viewModel.autoReplyMessage.collectAsState()
-    val updateSuccess by viewModel.updateSuccess.collectAsState()
 
-
-    LaunchedEffect(message) {
-        message?.let {
-            SnackbarManager.showMessage(scope, it)
-            viewModel.resetResponseMessage()
-        }
+    LaunchedEffect(autoReplies) {
+        Log.d("AutoReps", "AutoReplies changed to $autoReplies")
     }
-
-    LaunchedEffect(updateSuccess) {
-        if (updateSuccess) {
-            if (scaffoldState.bottomSheetState.isVisible) {
-                scaffoldState.bottomSheetState.hide()
-            }
-        }
-        viewModel.resetSuccessStatus()
-    }
-
     Scaffold(topBar = {
         TopAppBar(
             title = { Text("AutoReply Messages") },
@@ -92,7 +67,8 @@ fun AutoReplyScreen(
         )
     }) { paddingValues ->
         Column(
-            modifier = modifier.padding(paddingValues)
+            modifier = modifier
+                .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             AutoReplyScreenContent(
@@ -101,27 +77,16 @@ fun AutoReplyScreen(
                     viewModel.onAutoReplyStatusChanged(autoReply, status)
                 },
                 onEdit = { autoReply ->
-                    viewModel.onSelectedAutoReplyChange(autoReply)
-                    viewModel.onAutoReplyMessageChanged(autoReply.message)
-                    scope.launch {
-                        if (!scaffoldState.bottomSheetState.isVisible) {
-                            scaffoldState.bottomSheetState.show()
-                        }
-                    }
+                    navController.navigate(
+                        Route.EditAutoReplyMessage.name.replace(
+                            "{type}",
+                            autoReply.type.name
+                        )
+                    )
                 }
             )
         }
     }
-
-
-    EditAutoReplyBottomSheet(
-        scaffoldState = scaffoldState,
-        message = autoReplyMessage,
-        onMessageChanged = { viewModel.onAutoReplyMessageChanged(it) },
-        onSave = { viewModel.updateReplyMessage() }
-    )
-
-
 }
 
 @Composable
@@ -131,7 +96,10 @@ fun AutoReplyScreenContent(
     onEdit: (AutoReply) -> Unit,
 ) {
     LazyColumn {
-        items(autoReplies) { autoReply ->
+        items(
+            items = autoReplies,
+            key = {autoReply -> autoReply.type}
+        ) { autoReply ->
             AutoReplyItem(
                 autoReply = autoReply,
                 onActiveStatusChanged = onActiveStatusChanged,

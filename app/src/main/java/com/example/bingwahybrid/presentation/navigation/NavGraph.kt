@@ -11,8 +11,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
+import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
@@ -203,6 +205,15 @@ fun NavGraph(
                 EditCustomerScreen(
                     navController = navController,
                     customerPhone = phone
+                )
+            }
+        }
+        composable(Route.EditAutoReplyMessage.name) {
+            val autoReplyType = it.arguments?.getString("type")
+            autoReplyType?.let { type ->
+                EditAutoReplyMessageScreen(
+                    navController = navController,
+                    autoReplyType = AutoReplyType.valueOf(type)
                 )
             }
         }

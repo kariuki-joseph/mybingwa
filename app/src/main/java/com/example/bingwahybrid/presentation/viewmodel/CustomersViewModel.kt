@@ -22,7 +22,7 @@ class CustomersViewModel @Inject constructor(
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
 
     private val _selectedCustomer = MutableStateFlow<Customer?>(null)
-    val selectedCustomer: StateFlow<Customer?> = _selectedCustomer
+    private val selectedCustomer: StateFlow<Customer?> = _selectedCustomer
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading

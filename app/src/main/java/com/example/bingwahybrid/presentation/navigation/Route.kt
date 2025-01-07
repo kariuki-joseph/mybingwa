@@ -28,4 +28,5 @@ sealed class Route(val name: String, val title: String) {
     data object AutoReply: Route("auto-reply", "Auto Reply")
     data object RescheduleOffer: Route("transactions/{transactionId}/reschedule", "Reschedule Offer")
     data object EditCustomer: Route("customers/{customerPhone}/edit", "Edit Customer")
+    data object EditAutoReplyMessage: Route("auto-reply/{type}/edit", "Edit AutoReply")
 }
