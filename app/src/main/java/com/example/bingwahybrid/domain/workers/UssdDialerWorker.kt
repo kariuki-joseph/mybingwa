@@ -104,6 +104,7 @@ class UssdDialerWorker(
             } catch (throwable: Throwable) {
                 Log.e(TAG, "USSD Error", throwable)
                 updateTransactionStatusUseCase(transactionId, TransactionStatus.FAILED)
+                prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
                 return@withContext Result.retry()
             }
         }
