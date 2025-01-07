@@ -2,8 +2,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,10 +17,9 @@ import javax.inject.Inject
 @HiltViewModel
 class AutoReplyViewModel @Inject constructor(
     private val autoReplyRepository: AutoReplyRepository,
+    private val getAutoRepliesUseCase: GetAutoRepliesUseCase,
 ) : ViewModel() {
-
-    private val _autoReplies = MutableStateFlow<List<AutoReply>>(emptyList())
-    val autoReplies: StateFlow<List<AutoReply>> = _autoReplies.asStateFlow()
+    val autoReplies: StateFlow<List<AutoReply>> = getAutoRepliesUseCase.autoReplies
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -36,19 +37,26 @@ class AutoReplyViewModel @Inject constructor(
 
     private fun fetchAutoReplies() {
         viewModelScope.launch(Dispatchers.IO) {
-            _autoReplies.value = autoReplyRepository.getAutoReplies()
+            getAutoRepliesUseCase()
         }
     }
 
-    fun onSelectedAutoReplyChange(autoReply: AutoReply?) {
-        selectedAutoReply = autoReply
+    fun getAutoReplyByType(autoReplyType: AutoReplyType) {
+        viewModelScope.launch {
+            try {
+                selectedAutoReply = autoReplyRepository.getAutoReplyByType(autoReplyType)
+                _autoReplyMessage.value = selectedAutoReply?.message ?: ""
+            } catch (e: Exception) {
+                _message.value = e.toString()
+            }
+        }
     }
 
     fun onAutoReplyMessageChanged(message: String) {
         _autoReplyMessage.value = message
     }
 
-    fun updateReplyMessage(){
+    fun updateReplyMessage() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val updatedAutoReply = selectedAutoReply?.copy(
@@ -56,11 +64,11 @@ class AutoReplyViewModel @Inject constructor(
                 ) ?: throw Exception("You need to select at least one instance of AutoReply")
                 _updateSuccess.value = false
                 autoReplyRepository.updateAutoReply(updatedAutoReply)
-                _updateSuccess.value = true
                 // fetch updated auto-replies
-                fetchAutoReplies()
-            } catch (e: Exception){
-               _message.value = e.message.toString()
+                getAutoRepliesUseCase()
+                _updateSuccess.value = true
+            } catch (e: Exception) {
+                _message.value = e.message.toString()
             }
         }
     }
@@ -76,16 +84,16 @@ class AutoReplyViewModel @Inject constructor(
                 // load new auto-replies
                 fetchAutoReplies()
             } catch (e: Exception) {
-               _message.value = e.message.toString()
+                _message.value = e.message.toString()
             }
         }
     }
 
-    fun resetResponseMessage(){
+    fun resetResponseMessage() {
         _message.value = null
     }
 
-    fun resetSuccessStatus(){
+    fun resetSuccessStatus() {
         _updateSuccess.value = false
     }
 }

@@ -18,13 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
@@ -33,12 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatCurrency
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
-import com.example.bingwahybrid.presentation.ui.components.EditCustomerBottomSheet
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.CustomersViewModel
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,47 +42,7 @@ fun MyCustomersScreen(
         .padding(horizontal = 16.dp, vertical = 8.dp),
     viewModel: CustomersViewModel = hiltViewModel(),
 ) {
-    val scope = rememberCoroutineScope()
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    )
     val customers by viewModel.customers.collectAsState()
-    val selectedCustomer by viewModel.selectedCustomer.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val errorMessage by viewModel.errorMessage.collectAsState()
-    val successMessage by viewModel.successMessage.collectAsState()
-    val editSuccess by viewModel.editSuccess.collectAsState()
-    val deleteSuccess by viewModel.deleteSuccess.collectAsState()
-
-    val customerName by viewModel.customerName.collectAsState()
-    val accountBalance by viewModel.accountBalance.collectAsState()
-
-    LaunchedEffect(errorMessage) {
-        errorMessage?.let {
-            SnackbarManager.showMessage(scope, it)
-        }
-    }
-
-    LaunchedEffect(successMessage) {
-        successMessage?.let {
-            SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
-        }
-    }
-    
-    LaunchedEffect(editSuccess) {
-        if(editSuccess && scaffoldState.bottomSheetState.isVisible){
-            scaffoldState.bottomSheetState.hide()
-        }
-        viewModel.resetEditSuccess()
-    }
-
-    LaunchedEffect(deleteSuccess) {
-        if(deleteSuccess && scaffoldState.bottomSheetState.isVisible){
-            scaffoldState.bottomSheetState.hide()
-        }
-        viewModel.resetDeleteSuccess()
-    }
 
     Scaffold(
         topBar = {
@@ -105,32 +59,9 @@ fun MyCustomersScreen(
         CustomersScreenContent(
             modifier = modifier.padding(paddingValues),
             customers = customers,
-            onCustomerClick = { customer ->
-                viewModel.onSelectCustomer(customer)
-
-                scope.launch {
-                    if (!scaffoldState.bottomSheetState.isVisible) {
-                        scaffoldState.bottomSheetState.show()
-                    }
-                }
-
-            }
+            onCustomerClick = { customer -> navController?.navigate(Route.EditCustomer.name.replace("{customerPhone}", customer.phone))}
         )
     }
-
-    EditCustomerBottomSheet(
-        scaffoldState = scaffoldState,
-        customerName = customerName,
-        customerPhone = selectedCustomer?.phone ?: "",
-        accountBalance = accountBalance,
-        deleteSuccess = deleteSuccess,
-        onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
-        onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
-        isLoading = isLoading,
-        onSave = { viewModel.updateCustomer() },
-        onDelete = { viewModel.deleteCustomer() },
-        onDismiss = { viewModel.onSelectCustomer(null) }
-    )
 }
 
 @Composable
@@ -192,7 +123,6 @@ fun CustomerItem(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
             .clickable { onCustomerClick(customer) }
             .padding(vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween

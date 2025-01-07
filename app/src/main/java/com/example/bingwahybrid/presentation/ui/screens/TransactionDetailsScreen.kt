@@ -20,8 +20,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,11 +46,10 @@ import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatDateTime
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
-import com.example.bingwahybrid.presentation.viewmodel.RescheduleViewModel
 import com.example.bingwahybrid.presentation.viewmodel.TransactionDetailsViewModel
-import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,35 +63,12 @@ fun TransactionDetailsScreen(
     transactionId: UUID,
 ) {
     val scope = rememberCoroutineScope()
-    val rescheduleViewModel: RescheduleViewModel = hiltViewModel()
-
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    )
     var showDeleteDialog by remember { mutableStateOf(false) }
     val onDeleteSuccess by viewModel.onDeleteSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
     val isRetrying by viewModel.isRetrying.collectAsState()
-
-    // reschedule ViewModel
-    val offers by rescheduleViewModel.offers.collectAsState()
-    val rescheduleSuccess by rescheduleViewModel.rescheduleSuccess.collectAsState()
-    val rescheduleSnackbarMessage by rescheduleViewModel.snackbarMessage.collectAsState()
-
-    LaunchedEffect(rescheduleSnackbarMessage) {
-        rescheduleSnackbarMessage?.let {
-            SnackbarManager.showMessage(scope, it)
-            rescheduleViewModel.resetSnackbar()
-        }
-    }
-
-    LaunchedEffect(rescheduleSuccess) {
-        if (rescheduleSuccess) {
-            scaffoldState.bottomSheetState.hide()
-        }
-    }
 
     LaunchedEffect(transactionId) {
         viewModel.getTransaction(transactionId)
@@ -133,13 +107,12 @@ fun TransactionDetailsScreen(
                     onRetry = { trans -> viewModel.retryTransaction(trans) },
                     onDelete = { showDeleteDialog = true },
                     onReschedule = {
-                        scope.launch {
-                            if (scaffoldState.bottomSheetState.isVisible) {
-                                scaffoldState.bottomSheetState.hide()
-                            } else {
-                                scaffoldState.bottomSheetState.show()
-                            }
-                        }
+                        navController.navigate(
+                            Route.RescheduleOffer.name.replace(
+                                "{transactionId}",
+                                transactionId.toString()
+                            )
+                        )
                     },
                     onViewTransaction = {
                         navController.navigate("transactions/${it.id}")
@@ -147,19 +120,6 @@ fun TransactionDetailsScreen(
                 )
             }
         }
-    }
-
-    transaction?.let { failedTransaction ->
-        RescheduleBottomSheet(
-            scaffoldState = scaffoldState,
-            onReschedule = { offer, time ->
-                rescheduleViewModel.rescheduleOffer(failedTransaction, offer, time)
-            },
-            offers = offers,
-            onAutoRenew = { renewCount, interval ->
-                rescheduleViewModel.onAutoRenew(renewCount, interval)
-            }
-        )
     }
 
     if (showDeleteDialog) {
@@ -218,7 +178,7 @@ fun TransactionDetailsScreenContent(
             }
         }
 
-        if(scheduledTransactions.isNotEmpty()) {
+        if (scheduledTransactions.isNotEmpty()) {
             Spacer(modifier = Modifier.height(16.dp))
             Text("Rescheduled To")
             Spacer(modifier = Modifier.height(8.dp))

@@ -11,8 +11,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
+import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
+import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
@@ -30,6 +33,7 @@ import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
+import com.example.bingwahybrid.presentation.ui.screens.RescheduleOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
@@ -185,6 +189,33 @@ fun NavGraph(
         }
         composable(Route.AutoReply.name) {
             AutoReplyScreen(navController = navController)
+        }
+        composable(Route.RescheduleOffer.name) {
+            val transactionId = it.arguments?.getString("transactionId")
+            transactionId?.let { id ->
+                RescheduleOfferScreen(
+                    navController = navController,
+                    transactionId = id
+                )
+            }
+        }
+        composable(Route.EditCustomer.name) {
+            val customerPhone = it.arguments?.getString("customerPhone")
+            customerPhone?.let { phone ->
+                EditCustomerScreen(
+                    navController = navController,
+                    customerPhone = phone
+                )
+            }
+        }
+        composable(Route.EditAutoReplyMessage.name) {
+            val autoReplyType = it.arguments?.getString("type")
+            autoReplyType?.let { type ->
+                EditAutoReplyMessageScreen(
+                    navController = navController,
+                    autoReplyType = AutoReplyType.valueOf(type)
+                )
+            }
         }
     }
 }
