@@ -377,8 +377,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideDeleteTransactionUseCase(transactionRepository: TransactionRepository): DeleteTransactionUseCase {
-        return DeleteTransactionUseCase(transactionRepository)
+    fun provideDeleteTransactionUseCase(
+        transactionRepository: TransactionRepository,
+        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase
+    ): DeleteTransactionUseCase {
+        return DeleteTransactionUseCase(transactionRepository, decrementCustomerBalanceUseCase)
     }
 
     @Provides
