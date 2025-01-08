@@ -20,10 +20,14 @@ import com.example.bingwahybrid.R
 
 @Composable
 fun PaymentSuccessDialog(
+    message: String,
     onDismiss: () -> Unit,
-    onFinishClick: () -> Unit
+    onFinishClick: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnClickOutside = false)) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnClickOutside = false)
+    ) {
         Box(
             modifier = Modifier
                 .padding(16.dp)
@@ -41,17 +45,17 @@ fun PaymentSuccessDialog(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(72.dp)
+                            .size(70.dp)
                             .align(Alignment.CenterHorizontally)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_check),
                             contentDescription = "Success",
-                            tint = Color.White,
-                            modifier = Modifier.size(38.dp)
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                     Spacer(modifier = Modifier.height(32.dp)) // Offset for the check circle
@@ -64,7 +68,7 @@ fun PaymentSuccessDialog(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Your subscription will be added automatically on successful payment",
+                        text = message,
                         style = MaterialTheme.typography.bodyMedium.copy(
                             textAlign = TextAlign.Center
                         ),
@@ -74,11 +78,15 @@ fun PaymentSuccessDialog(
                         onClick = onFinishClick,
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        Text(text = "Finish")
+                        Text(
+                            text = "Finish",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
                     }
                 }
             }
-
 
         }
     }
@@ -87,5 +95,9 @@ fun PaymentSuccessDialog(
 @Preview
 @Composable
 private fun PaymentSuccessDialogPreview() {
-    PaymentSuccessDialog(onDismiss = {}, onFinishClick = {})
+    PaymentSuccessDialog(
+        message = "Your subscription will be added automatically upon successful payment",
+        onDismiss = {},
+        onFinishClick = {}
+    )
 }
