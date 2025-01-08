@@ -46,7 +46,7 @@ fun TransactionItem(
             .padding(horizontal = 4.dp)
             .wrapContentHeight()
     ) {
-        Column {
+        Column {    
             val isAlreadyRecommendedResponse = isAlreadyRecommendedResponse(transaction.responseMessage)
             val icon = if(isAlreadyRecommendedResponse) getIconForTransactionStatus(TransactionStatus.UNMATCHED) else getIconForTransactionStatus(transaction.status)
             val iconColor =  getColorForTransactionStatus(transaction.status)

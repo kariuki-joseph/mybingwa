@@ -16,6 +16,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
@@ -46,6 +47,7 @@ class UssdDialerWorker(
     private var transactionRepository: TransactionRepository
     private var prefsRepository: PrefsRepository
     private var incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
+    private var decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase
     private var getTransactionUseCase: GetTransactionUseCase
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
@@ -57,6 +59,7 @@ class UssdDialerWorker(
         transactionRepository = entryPoint.transactionRepository()
         prefsRepository = entryPoint.prefsRepository()
         incrementCustomerBalanceUseCase = entryPoint.incrementCustomerBalanceUseCase()
+        decrementCustomerBalanceUseCase = entryPoint.decrementCustomerBalanceUseCase()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
         updateTransactionStatusUseCase = entryPoint.getUpdateTransactionStatusUseCase()
         updateTransactionResponseUseCase = entryPoint.getUpdateTransactionReposeUseCase()
@@ -69,7 +72,6 @@ class UssdDialerWorker(
             Log.d(TAG, "Existing USSD session exists. Retrying...")
             return Result.retry()
         }
-
 
         val transactionId = UUID.fromString(inputData.getString(Constants.KEY_TRANSACTION_ID) ?: "")
             ?: return Result.failure()
@@ -104,6 +106,7 @@ class UssdDialerWorker(
             } catch (throwable: Throwable) {
                 Log.e(TAG, "USSD Error", throwable)
                 updateTransactionStatusUseCase(transactionId, TransactionStatus.FAILED)
+                prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
                 return@withContext Result.retry()
             }
         }
@@ -148,6 +151,12 @@ class UssdDialerWorker(
     private fun onUssdSuccess(transaction: Transaction, response: String) {
         Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
+            // decrement balance if original transaction was failed
+            if(transaction.status == TransactionStatus.FAILED){
+                transaction.offer?.price?.let {
+                    decrementCustomerBalanceUseCase(transaction.customer, it)
+                }
+            }
             updateTransactionResponseUseCase(transaction.id, response)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
             sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
