@@ -3,6 +3,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.Transaction
@@ -61,7 +63,9 @@ class HomeViewModel @Inject constructor(
     val greetings: StateFlow<String> = _greetings.asStateFlow()
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
-        .map { list -> list.filter { it.rescheduleInfo?.parentTransactionId == null } }
+        .map { list -> list.filter {
+            it.rescheduleInfo?.parentTransactionId == null && it.type != TransactionType.SUBSCRIPTION_RENEWAL
+        } }
         .stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = emptyList())
 
     // Counts for different statuses
@@ -106,10 +110,12 @@ class HomeViewModel @Inject constructor(
     fun toggleAppState() {
         viewModelScope.launch {
             val newState = !prefsRepository.isAppActive.value
-            prefsRepository.setAppActive(newState)
+            prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
             if (newState) {
+                prefsRepository.setAppActive(true)
                 _snackbarMessage.value = "Requests processing started successfully"
             } else {
+                prefsRepository.setAppActive(false)
                 _snackbarMessage.value = "Requests processing has been paused"
             }
         }
