@@ -139,12 +139,16 @@ fun HomeScreen(
                         }
                     )
                 }
-                StatisticsGraph(
+                Row(
                     modifier = Modifier
+                        .padding(8.dp)
                         .fillMaxWidth()
                         .height(150.dp),
-                    agentCommissions = agentCommissions
-                )
+                ) {
+                    StatisticsGraph(
+                        agentCommissions = agentCommissions
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

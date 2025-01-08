@@ -2,21 +2,31 @@ package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.animation.core.EaseInOutCubic
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,103 +51,133 @@ fun StatisticsGraph(
     modifier: Modifier = Modifier,
     agentCommissions: List<AgentCommission>,
 ) {
+    val totalCommission = remember(agentCommissions) {
+        agentCommissions.sumOf { it.amount }
+    }
+
     val labels = agentCommissions.map { formatDate(it.date) }
     val values = agentCommissions.map { it.amount }
     val currentLabels = rememberUpdatedState(labels)
-
-    LineChart(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, end = 16.dp),
-        minValue = 0.0,
-        maxValue = values.maxOrNull() ?: 0.0,
-        indicatorProperties = HorizontalIndicatorProperties(
-            enabled = true,
-            textStyle = MaterialTheme.typography.labelSmall.copy(
-                color = MaterialTheme.colorScheme.secondary,
-                fontSize = 8.sp
-            ),
-            contentBuilder = { value ->
-                "%.2f".format(value)
-            }
-        ),
-        popupProperties = PopupProperties(
-            enabled = true,
-            mode = PopupProperties.Mode.PointMode(),
-            animationSpec = tween(300),
-            duration = 5000L,
-            textStyle = MaterialTheme.typography.labelSmall.copy(
-                color = MaterialTheme.colorScheme.onSurface
-            ),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            cornerRadius = 8.dp,
-            contentHorizontalPadding = 4.dp,
-            contentVerticalPadding = 2.dp,
-            contentBuilder = { value ->
-                "Ksh. %.2f".format(value)
-            }
-        ),
-        data = remember(values) {
-            listOf(
-                Line(
-                    label = "",
-                    curvedEdges = true,
-                    dotProperties = DotProperties(
-                        enabled = true,
-                        radius = 2.dp,
-                        color = SolidColor(Color.Red),
-                        strokeWidth = 3.dp,
-                        strokeStyle = StrokeStyle.Normal,
-                        animationEnabled = false,
-                    ),
-                    values = values,
-                    color = SolidColor(Color(0xFF009544)),
-                    firstGradientFillColor = Color(0xFF009544).copy(alpha = .5f),
-                    secondGradientFillColor = Color.Transparent,
-                    strokeAnimationSpec = tween(0, easing = EaseInOutCubic),
-                    gradientAnimationDelay = 0,
-                    drawStyle = DrawStyle.Stroke(width = 2.dp),
-                )
-            )
-        },
-        gridProperties = GridProperties(
-            enabled = true,
-            yAxisProperties = GridProperties.AxisProperties(
-                enabled = false
-            ),
-            xAxisProperties = GridProperties.AxisProperties(
-                thickness = .2.dp,
-                style = StrokeStyle.Dashed()
-            )
-        ),
-        animationDelay = 0,
-        animationMode = AnimationMode.Together(delayBuilder = {
-            it * 1500L
-        }),
-    )
-
-    LazyRow(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 34.dp, end = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+            .clip(RoundedCornerShape(24.dp))
+            .padding(4.dp)
+            .background(MaterialTheme.colorScheme.onPrimaryContainer),
     ) {
-        items(currentLabels.value) { label ->
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
+        Text(
+            text = buildAnnotatedString {
+                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                    append("This week's commission (Ksh. %.2f)".format(totalCommission))
+                }
+            },
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            ),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+        )
+
+        LineChart(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(start = 4.dp, end = 16.dp)
+                .offset(y = (-14).dp),
+            minValue = 0.0,
+            maxValue = values.maxOrNull() ?: 0.0,
+            indicatorProperties = HorizontalIndicatorProperties(
+                enabled = true,
+                textStyle = MaterialTheme.typography.labelSmall.copy(
                     color = MaterialTheme.colorScheme.secondary,
-                    textAlign = TextAlign.Start,
-                    fontSize = 6.sp
+                    fontSize = 8.sp
                 ),
-            )
+                contentBuilder = { value ->
+                    "%.2f".format(value)
+                }
+            ),
+            popupProperties = PopupProperties(
+                enabled = true,
+                mode = PopupProperties.Mode.PointMode(),
+                animationSpec = tween(300),
+                duration = 5000L,
+                textStyle = MaterialTheme.typography.labelSmall.copy(
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                cornerRadius = 8.dp,
+                contentHorizontalPadding = 4.dp,
+                contentVerticalPadding = 2.dp,
+                contentBuilder = { value ->
+                    "Ksh. %.2f".format(value)
+                }
+            ),
+            data = remember(values) {
+                listOf(
+                    Line(
+                        label = "",
+                        curvedEdges = true,
+                        dotProperties = DotProperties(
+                            enabled = true,
+                            radius = 2.dp,
+                            color = SolidColor(Color.Red),
+                            strokeWidth = 3.dp,
+                            strokeStyle = StrokeStyle.Normal,
+                            animationEnabled = false,
+                        ),
+                        values = values,
+                        color = SolidColor(Color(0xFF009544)),
+                        firstGradientFillColor = Color(0xFF009544).copy(alpha = .5f),
+                        secondGradientFillColor = Color.Transparent,
+                        strokeAnimationSpec = tween(0, easing = EaseInOutCubic),
+                        gradientAnimationDelay = 0,
+                        drawStyle = DrawStyle.Stroke(width = 2.dp),
+                    )
+                )
+            },
+            gridProperties = GridProperties(
+                enabled = true,
+                yAxisProperties = GridProperties.AxisProperties(
+                    enabled = false
+                ),
+                xAxisProperties = GridProperties.AxisProperties(
+                    thickness = .2.dp,
+                    style = StrokeStyle.Dashed()
+                )
+            ),
+            animationDelay = 0,
+            animationMode = AnimationMode.Together(delayBuilder = {
+                it * 1500L
+            }),
+        )
+
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomStart)
+                .padding(start = 28.dp, end = 8.dp, bottom = 0.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            items(currentLabels.value) { label ->
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MaterialTheme.colorScheme.secondary,
+                        textAlign = TextAlign.Start,
+                        fontSize = 6.sp
+                    ),
+                )
+            }
         }
     }
 }
 
 private fun formatDate(dateString: String): String {
     return try {
-        val date = LocalDate.parse(dateString, DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault()))
+        val date = LocalDate.parse(
+            dateString,
+            DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())
+        )
 
         // Get the day of the week with Sunday as the first day
         val weekFields = WeekFields.of(Locale.getDefault())
