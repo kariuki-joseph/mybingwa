@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +20,7 @@ class CustomersViewModel @Inject constructor(
     private val getCustomersUseCase: GetCustomersUseCase,
     private val updateCustomerInfoUseCase: UpdateCustomerInfoUseCase,
     private val deleteCustomerUseCase: DeleteCustomerUseCase,
+    private val observeTransactionsUseCase: ObserveTransactionsUseCase
 ) : ViewModel() {
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
 
@@ -115,6 +118,8 @@ class CustomersViewModel @Inject constructor(
                 _isLoading.value = true
                 deleteCustomerUseCase(customer)
                 fetchCustomers()
+                observeTransactionsUseCase()
+
                 _selectedCustomer.value = null
                 _deleteSuccess.value = true
                 _successMessage.value = "Customer deleted successfully"
