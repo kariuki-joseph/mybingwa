@@ -22,3 +22,6 @@ fun isAlreadyRecommendedResponse(responseMessage: String): Boolean {
     return responseMessage.contains("already been recommended", ignoreCase = true)
 }
 
+fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("insufficient account balance", ignoreCase = true)
+}

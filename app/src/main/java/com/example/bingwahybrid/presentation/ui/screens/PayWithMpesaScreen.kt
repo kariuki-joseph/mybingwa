@@ -311,7 +311,10 @@ fun PayWithMpesaScreen(
     }
 
     if (showStkSuccessDialog) {
-        PaymentSuccessDialog(onDismiss = {}, onFinishClick = {
+        PaymentSuccessDialog(
+            message = "Your subscription will be activated on successful payment",
+            onDismiss = {},
+            onFinishClick = {
             viewModel.onShowStkStatusDialogChanged(false)
             navController?.popBackStack(Route.Home.name, false)
         })
