@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
+import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
 import com.example.bingwahybrid.presentation.dto.OfferDetails
@@ -24,9 +25,10 @@ private const val TAG = "OffersViewModel"
 @HiltViewModel
 class OffersViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
+    private val getOfferByPriceUseCase: GetOfferByPriceUseCase,
     private val addOffersUseCase: AddOfferUseCase,
     private val offerRepository: OfferRepository,
-    private val sharedOffersRepository: SharedOffersRepository
+    private val sharedOffersRepository: SharedOffersRepository,
 ) : ViewModel() {
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
@@ -59,8 +61,8 @@ class OffersViewModel @Inject constructor(
         }
     }
 
-    private fun observeFilteredOffers(){
-        combine(getOffersUseCase.offers, selectedOfferType) {offers, offerType ->
+    private fun observeFilteredOffers() {
+        combine(getOffersUseCase.offers, selectedOfferType) { offers, offerType ->
             filterOffers(offers, offerType)
         }.onEach { filtered ->
             _filteredOffers.value = filtered
@@ -68,7 +70,7 @@ class OffersViewModel @Inject constructor(
     }
 
     private fun filterOffers(offers: List<Offer>, offerType: OfferType): List<Offer> {
-        return when(offerType){
+        return when (offerType) {
             OfferType.NONE -> offers
             OfferType.DATA -> offers.filter { it.type == OfferType.DATA }
             OfferType.VOICE -> offers.filter { it.type == OfferType.VOICE }
@@ -80,7 +82,7 @@ class OffersViewModel @Inject constructor(
         sharedOffersRepository.setOfferTypeToAdd(offerType)
     }
 
-    fun onOfferTypeSelected(offerType: OfferType){
+    fun onOfferTypeSelected(offerType: OfferType) {
         _selectedOfferType.value = offerType
     }
 
@@ -108,16 +110,22 @@ class OffersViewModel @Inject constructor(
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
             type = sharedOffersRepository.getOfferTypeToAdd()
         )
-        try {
-            viewModelScope.launch {
+
+        viewModelScope.launch {
+            try {
+                val existingOffer = getOfferByPriceUseCase(newOffer.price)
+                if (existingOffer != null) {
+                    throw Exception("An offer with similar amount exists. Please try a different amount")
+                }
+
                 addOffersUseCase(newOffer)
                 _addOfferSuccess.value = true
                 _snackbarMessage.value = "Offer added successfully"
                 clearOfferFields()
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+                _addOfferSuccess.value = false
             }
-        } catch (e: Exception) {
-            _snackbarMessage.value = e.message
-            _addOfferSuccess.value = false
         }
     }
 
@@ -131,18 +139,23 @@ class OffersViewModel @Inject constructor(
                     ussdCode = _offerDetails.value.ussdCode,
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
                 )
-                try {
-                    viewModelScope.launch {
+                viewModelScope.launch {
+                    try {
+                        val existingOffer = getOfferByPriceUseCase(updatedOffer.price)
+                        if (existingOffer != null && existingOffer.id != updatedOffer.id) {
+                            throw Exception("An offer with similar amount exists. Please try a different amount")
+                        }
                         offerRepository.updateOffer(updatedOffer)
                         _editOfferSuccess.value = true
                         _snackbarMessage.value = "Offer updated successfully"
                         NavigationManager.back()
+                        clearOfferFields()
+                    } catch (e: Exception) {
+                        _editOfferSuccess.value = false
+                        _snackbarMessage.value = e.message
                     }
-                    clearOfferFields()
-                } catch (e: Exception) {
-                    _editOfferSuccess.value = false
-                    _snackbarMessage.value = e.message
                 }
+
             }
         }
     }
