@@ -187,7 +187,7 @@ private fun EditCustomerScreenContent(
             label = { Text("Account Balance") },
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
@@ -204,7 +204,7 @@ private fun EditCustomerScreenContent(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         CustomButton(
             primary = true,
             onClick = onSave,
