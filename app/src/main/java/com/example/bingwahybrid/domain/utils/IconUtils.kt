@@ -10,6 +10,9 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Clear
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Message
@@ -18,12 +21,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.data.enums.TransactionStatus
 
-fun getIconForTransactionStatus(status: TransactionStatus): ImageVector {
+fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: String): ImageVector {
     return when (status) {
         TransactionStatus.SCHEDULED -> Icons.Filled.Schedule
         TransactionStatus.PROCESSING -> Icons.Filled.HourglassEmpty
         TransactionStatus.SUCCESS -> Icons.Filled.Check
-        TransactionStatus.FAILED -> Icons.Filled.Refresh
+        TransactionStatus.FAILED -> if (isAlreadyRecommendedResponse(responseMessage)) Icons.Outlined.Close else Icons.Filled.Refresh
         TransactionStatus.UNMATCHED -> Icons.Filled.Info
     }
 }

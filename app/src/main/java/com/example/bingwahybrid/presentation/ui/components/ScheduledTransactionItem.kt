@@ -28,6 +28,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import com.example.bingwahybrid.domain.utils.getIconForTransactionStatus
+import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import java.util.UUID
 
 @Composable
@@ -43,11 +44,11 @@ fun ScheduledTransactionItem(
             .fillMaxWidth()
             .padding(4.dp)
     ) {
-        val icon = getIconForTransactionStatus(transaction.status)
+        val icon = getIconForTransactionStatus(transaction.status, transaction.responseMessage)
         val iconColor = getColorForTransactionStatus(transaction.status)
         IconButton(
             onClick = {
-                if (transaction.status == TransactionStatus.FAILED) {
+                if (transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(transaction.responseMessage)) {
                     onRetry(transaction)
                 }
             },
@@ -135,8 +136,8 @@ private fun ScheduledTransactionItemPreview() {
         ),
         time = System.currentTimeMillis(),
         mpesaMessage = "Confirmed You have received",
-        responseMessage = "Request Submitted Successfully",
-        status = TransactionStatus.SCHEDULED,
+        responseMessage = "you have been already recommended",
+        status = TransactionStatus.FAILED,
         offer = offer
     )
 

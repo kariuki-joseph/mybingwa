@@ -46,14 +46,13 @@ fun TransactionItem(
             .padding(horizontal = 4.dp)
             .wrapContentHeight()
     ) {
-        Column {    
-            val isAlreadyRecommendedResponse = isAlreadyRecommendedResponse(transaction.responseMessage)
-            val icon = if(isAlreadyRecommendedResponse) getIconForTransactionStatus(TransactionStatus.UNMATCHED) else getIconForTransactionStatus(transaction.status)
+        Column {
+            val icon = getIconForTransactionStatus(transaction.status, transaction.responseMessage)
             val iconColor =  getColorForTransactionStatus(transaction.status)
 
             IconButton(
                 onClick = {
-                    if (transaction.status == TransactionStatus.FAILED) {
+                    if (transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(transaction.responseMessage)) {
                         onRetry(transaction)
                     }
                 },
