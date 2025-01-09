@@ -141,7 +141,7 @@ fun HomeScreen(
                 }
                 Row(
                     modifier = Modifier
-                        .padding(8.dp)
+                        .padding(horizontal = 15.dp, vertical = 8.dp)
                         .fillMaxWidth()
                         .height(150.dp),
                 ) {

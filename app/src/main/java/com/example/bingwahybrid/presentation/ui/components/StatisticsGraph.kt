@@ -61,9 +61,8 @@ fun StatisticsGraph(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .padding(4.dp)
-            .background(MaterialTheme.colorScheme.onPrimaryContainer),
+            .clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Text(
             text = buildAnnotatedString {
@@ -77,12 +76,13 @@ fun StatisticsGraph(
             ),
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                .padding(bottom = 20.dp)
         )
 
         LineChart(
-            modifier = modifier
+            modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 4.dp, end = 16.dp)
+                .padding(start = 4.dp, end = 16.dp, bottom = 6.dp)
                 .offset(y = (-14).dp),
             minValue = 0.0,
             maxValue = values.maxOrNull() ?: 0.0,
@@ -92,6 +92,7 @@ fun StatisticsGraph(
                     color = MaterialTheme.colorScheme.secondary,
                     fontSize = 8.sp
                 ),
+                padding = 4.dp,
                 contentBuilder = { value ->
                     "%.2f".format(value)
                 }
@@ -155,7 +156,7 @@ fun StatisticsGraph(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomStart)
-                .padding(start = 28.dp, end = 8.dp, bottom = 0.dp),
+                .padding(start = 12.dp, end = 8.dp, bottom = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             items(currentLabels.value) { label ->
@@ -164,7 +165,7 @@ fun StatisticsGraph(
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = MaterialTheme.colorScheme.secondary,
                         textAlign = TextAlign.Start,
-                        fontSize = 6.sp
+                        fontSize = 8.sp
                     ),
                 )
             }
