@@ -48,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -116,7 +118,7 @@ fun OffersScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(if (isFabExpanded) Color.Black.copy(alpha = 0.3f) else Color.Transparent)
+                .background(if (isFabExpanded) Color.Black.copy(alpha = 0.5f) else Color.Transparent)
                 .then(
                     if (isFabExpanded) Modifier.clickable(
                         indication = null,
@@ -151,8 +153,11 @@ fun OffersScreen(
                                     }
                                 ) {
                                     Text(
-                                        text = "Bundles",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        text = "Data",
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         modifier = Modifier.animateEnterExit(
                                             enter = slideInHorizontally() + fadeIn(),
                                             exit = slideOutHorizontally() + fadeOut()
@@ -171,7 +176,7 @@ fun OffersScreen(
                                                 exit = scaleOut() + fadeOut()
                                             )
                                     ) {
-                                        Icon(Icons.Default.Language, contentDescription = "Bundles")
+                                        Icon(Icons.Default.Language, contentDescription = "Data")
                                     }
                                 }
                             }
@@ -187,7 +192,10 @@ fun OffersScreen(
                                 ) {
                                     Text(
                                         text = "Airtime",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         modifier = Modifier.animateEnterExit(
                                             enter = slideInHorizontally() + fadeIn(),
                                             exit = slideOutHorizontally() + fadeOut()
@@ -221,7 +229,10 @@ fun OffersScreen(
                                 ) {
                                     Text(
                                         text = "SMS",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            fontWeight = FontWeight.Bold
+                                        ),
                                         modifier = Modifier.animateEnterExit(
                                             enter = slideInHorizontally() + fadeIn(),
                                             exit = slideOutHorizontally() + fadeOut()
