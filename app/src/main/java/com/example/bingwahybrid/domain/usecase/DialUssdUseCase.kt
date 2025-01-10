@@ -44,8 +44,7 @@ class DialUssdUseCase @Inject constructor(
             .setInputData(workData)
             .addTag(transactionId).build()
 
-        WorkManager.getInstance(context).enqueueUniqueWork(
-            transactionId, ExistingWorkPolicy.REPLACE, ussdWork
-        )
+        WorkManager.getInstance(context)
+            .enqueueUniqueWork(transactionId, ExistingWorkPolicy.REPLACE, ussdWork)
     }
 }

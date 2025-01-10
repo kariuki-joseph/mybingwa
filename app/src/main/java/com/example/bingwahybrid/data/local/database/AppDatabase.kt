@@ -13,6 +13,7 @@ import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
+import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -36,7 +37,8 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         CommissionRateEntity::class,
         AgentCommissionEntity::class,
         SiteLinkEntity::class,
-        AutoReplyEntity::class
+        AutoReplyEntity::class,
+        SubscriptionPlanDao::class
     ],
     version = 1,
     exportSchema = false
@@ -46,12 +48,13 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun offerDao(): OfferDao
     abstract fun transactionDao(): TransactionDao
     abstract fun prefDao(): PrefsDao
-    abstract fun subscriptionDao(): SubscriptionPackageDao
+    abstract fun subscriptionPackageDao(): SubscriptionPackageDao
     abstract fun agentDao(): AgentDao
     abstract fun getCommissionRateDao(): CommissionRateDao
     abstract fun agentCommissionDao(): AgentCommissionDao
     abstract fun siteLinkDao(): SiteLinkDao
     abstract fun autoReplyDao(): AutoReplyDao
+    abstract fun subscriptionPlanDao(): SubscriptionPlanDao
 
     companion object {
         @Volatile
