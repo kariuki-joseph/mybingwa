@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.enums
 
 enum class SiteLinkAccountType {
     TILL,

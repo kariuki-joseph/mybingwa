@@ -1,12 +1,10 @@
 package com.example.bingwahybrid.data.local.entity
 
-import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
 import com.example.bingwahybrid.data.enums.TransactionStatus
-import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionType
 import java.util.UUID
 
@@ -41,5 +39,6 @@ data class TransactionEntity(
     var responseMessage: String = "",
     var status: TransactionStatus = TransactionStatus.SCHEDULED,
     val type: TransactionType = TransactionType.TILL,
+    val createdAt: Long = System.currentTimeMillis(),
     @Embedded(prefix = "reschedule_") val rescheduleInfo: RescheduleInfoEntity?,
 )

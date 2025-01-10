@@ -58,29 +58,6 @@ class SubscriptionPackageRepositoryImpl(
 
     override suspend fun getSubscriptionExpiryTime(): Long {
         try {
-            val response = apiService.getActiveSubscription()
-
-            if (!response.isSuccessful) {
-                val errorMessage = response.errorBody()?.toApiError()?.message
-                    ?: "Error getting active subscription"
-                throw Exception(errorMessage)
-            }
-
-            val expiryTime = response.body()?.data?.expiryTime
-                ?: System.currentTimeMillis()
-
-            val expiryTimeSetting =
-                PrefEntity(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME, expiryTime.toString())
-            prefsDao.set(expiryTimeSetting)
-
-            Log.d(TAG, "Subscription expiry time fetched: $expiryTime")
-            return expiryTime
-        } catch (e: Exception) {
-            Log.e(
-                TAG,
-                "Error fetching subscription expiry time, falling back to local settings: ${e.message}"
-            )
-
             val localExpiryTimeSetting = prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)
             return if (localExpiryTimeSetting == null) {
                 Log.d(TAG, "No local expiry time found, using current time as fallback")
@@ -89,6 +66,9 @@ class SubscriptionPackageRepositoryImpl(
                 Log.d(TAG, "Using local expiry time: ${localExpiryTimeSetting.value}")
                 localExpiryTimeSetting.value.toLong()
             }
+        } catch (e: Exception) {
+            Log.e(TAG,"Error fetching subscription expiry time: ${e.message}")
+            throw e
         }
     }
 
@@ -108,10 +88,7 @@ class SubscriptionPackageRepositoryImpl(
                 PrefEntity(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME, updatedExpiryTime.toString())
             prefsDao.set(expiryTimeSetting)
 
-            Log.d(
-                TAG,
-                "Subscription added successfully: $updatedSubscription. Subscription expiry time updated to $updatedExpiryTime."
-            )
+            Log.d(TAG,"Subscription to ${subscription.name} added successfully. Expiry time: $updatedExpiryTime.")
         } catch (e: Exception) {
             Log.e(TAG, "Error adding subscription: ${e.message}")
             throw e

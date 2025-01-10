@@ -6,6 +6,7 @@ import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.WorkRequest
 import androidx.work.workDataOf
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.workers.UssdDialerWorker
@@ -40,7 +41,7 @@ class DialUssdUseCase @Inject constructor(
         val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().setInitialDelay(
             delay,
             TimeUnit.MILLISECONDS
-        ).setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS)
+        ).setBackoffCriteria(BackoffPolicy.LINEAR, WorkRequest.MIN_BACKOFF_MILLIS, TimeUnit.MILLISECONDS)
             .setInputData(workData)
             .addTag(transactionId).build()
 

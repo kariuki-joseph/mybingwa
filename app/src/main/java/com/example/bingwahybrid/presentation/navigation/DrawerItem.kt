@@ -19,7 +19,7 @@ sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Settings : DrawerItem("Settings", Icons.Outlined.Settings)
     data object QuickDial : DrawerItem("Quick Dial", Icons.Outlined.Dialpad)
     data object SiteLink : DrawerItem("Site Link", Icons.Outlined.Link)
-    data object AutoReply : DrawerItem("AutoReply", Icons.AutoMirrored.Outlined.ForwardToInbox)
+    data object AutoReply : DrawerItem("AutoReplies", Icons.AutoMirrored.Outlined.ForwardToInbox)
     data object Subscription : DrawerItem("Subscriptions", Icons.Outlined.Subscriptions)
     data object Logout : DrawerItem("Logout", Icons.AutoMirrored.Outlined.Logout)
 }

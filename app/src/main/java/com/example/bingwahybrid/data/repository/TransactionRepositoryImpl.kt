@@ -6,14 +6,18 @@ import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
-import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import java.util.UUID
 
 private const val TAG = "TransactionRepositoryImpl"
@@ -24,7 +28,13 @@ class TransactionRepositoryImpl(
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
-    override val transactions: StateFlow<List<Transaction>> get() = _transactions
+    override val transactions: StateFlow<List<Transaction>> = _transactions
+        .map { it.sortedByDescending { transaction -> transaction.createdAt } }
+        .stateIn(
+            scope = CoroutineScope(Dispatchers.IO),
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     override suspend fun createTransaction(transaction: Transaction) {
         transactionDao.insert(transaction.toEntity())

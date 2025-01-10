@@ -2,7 +2,7 @@ package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.model.SiteLinkAccountType
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import kotlinx.coroutines.flow.StateFlow
 
 interface SiteLinkRepository {

@@ -1,32 +1,37 @@
-package com.example.bingwahybrid.presentation.ui.components
+package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetScaffold
-import androidx.compose.material3.BottomSheetScaffoldState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -34,46 +39,106 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.domain.model.Customer
-
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
+import com.example.bingwahybrid.presentation.viewmodel.CustomersViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EditCustomerBottomSheet(
-    scaffoldState: BottomSheetScaffoldState,
-    customerName: String,
-    accountBalance: String,
+fun EditCustomerScreen(
+    modifier: Modifier = Modifier,
+    navController: NavHostController,
+    viewModel: CustomersViewModel = hiltViewModel(),
     customerPhone: String,
-    isLoading: Boolean,
-    deleteSuccess: Boolean,
-    onCustomerNameChanged: (String) -> Unit,
-    onAccountBalanceChanged: (String) -> Unit,
-    onSave: () -> Unit,
-    onDelete: () -> Unit,
-    onDismiss: () -> Unit
 ) {
-    BottomSheetScaffold(
-        scaffoldState = scaffoldState, sheetContent = {
-            BottomSheetContent(
+    val scope = rememberCoroutineScope()
+    val errorMessage by viewModel.errorMessage.collectAsState()
+    val successMessage by viewModel.successMessage.collectAsState()
+    val editSuccess by viewModel.editSuccess.collectAsState()
+    val deleteSuccess by viewModel.deleteSuccess.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val customerName by viewModel.customerName.collectAsState()
+    val accountBalance by viewModel.accountBalance.collectAsState()
+
+    LaunchedEffect(customerPhone) {
+        if (customerPhone.isNotEmpty()) {
+            viewModel.getCustomerByPhone(customerPhone)
+        }
+    }
+
+    LaunchedEffect(errorMessage) {
+        errorMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+        }
+    }
+
+    LaunchedEffect(successMessage) {
+        successMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+            viewModel.resetSnackbarMessage()
+        }
+    }
+
+    LaunchedEffect(editSuccess) {
+        if (editSuccess) {
+            navController.popBackStack()
+            viewModel.resetEditSuccess()
+        }
+    }
+
+    LaunchedEffect(deleteSuccess) {
+        if (deleteSuccess) {
+            navController.popBackStack()
+            viewModel.resetDeleteSuccess()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Edit Customer") },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.Main) {
+                                navController.popBackStack()
+                            }
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            EditCustomerScreenContent(
                 customerName = customerName,
                 accountBalance = accountBalance,
                 customerPhone = customerPhone,
-                onCustomerNameChanged = onCustomerNameChanged,
-                onAccountBalanceChanged = onAccountBalanceChanged,
-                onSave = onSave,
-                isLoading = isLoading,
                 deleteSuccess = deleteSuccess,
-                onDelete = onDelete,
-                onDismiss = onDismiss
+                isLoading = isLoading,
+                onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
+                onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
+                onSave = { viewModel.updateCustomer() },
+                onDelete = { viewModel.deleteCustomer() },
             )
-        }, sheetPeekHeight = 500.dp
-    ) {
-        // Empty main content to allow bottom sheet to be displayed directly
+        }
     }
 }
 
 @Composable
-private fun BottomSheetContent(
+private fun EditCustomerScreenContent(
     customerName: String,
     accountBalance: String,
     customerPhone: String,
@@ -83,35 +148,21 @@ private fun BottomSheetContent(
     onAccountBalanceChanged: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
-    onDismiss: () -> Unit = {}
 ) {
+    val scrollState = rememberScrollState()
     var showDeleteCustomerDialog by remember { mutableStateOf(false) }
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(deleteSuccess) {
-        if(deleteSuccess){ showDeleteCustomerDialog = false }
+        if (deleteSuccess) {
+            showDeleteCustomerDialog = false
+        }
     }
 
     Column(
         modifier = Modifier
             .imePadding()
-            .padding(horizontal = 16.dp)
+            .verticalScroll(scrollState)
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
-        ) {
-            IconButton(onClick = {
-                showDeleteCustomerDialog = true
-            }) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = "Delete Offer"
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
             value = customerName,
             onValueChange = { onCustomerNameChanged(it) },
@@ -136,7 +187,24 @@ private fun BottomSheetContent(
             label = { Text("Account Balance") },
             modifier = Modifier.fillMaxWidth()
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            TextButton(onClick = {
+                showDeleteCustomerDialog = true
+            }) {
+                Text(
+                    text = "Delete Customer?",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.ExtraLight
+                    )
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
         CustomButton(
             primary = true,
             onClick = onSave,
@@ -161,11 +229,9 @@ private fun BottomSheetContent(
         onDismiss = {
             keyboardController?.hide()
             showDeleteCustomerDialog = false
-            onDismiss()
         }
     )
 }
-
 
 @Composable
 fun DeleteCustomerConfirmationDialog(
@@ -184,7 +250,9 @@ fun DeleteCustomerConfirmationDialog(
             },
             confirmButton = {
                 TextButton(onClick = onConfirm) {
-                    Text(text = "Delete")
+                    Text(
+                        text = "Delete"
+                    )
                 }
             },
             dismissButton = {
@@ -198,22 +266,13 @@ fun DeleteCustomerConfirmationDialog(
 
 @Preview(showBackground = true)
 @Composable
-fun EditCustomerBottomSheetPreview(modifier: Modifier = Modifier) {
-
-    val customer = Customer(
-        id = 2,
-        name = "Kim Jong",
-        phone = "0758826553",
-        accountBalance = 20,
-        lastPurchaseTime = System.currentTimeMillis() - 86400000
-    )
-
-    BottomSheetContent(
-        customerName = customer.name,
-        customerPhone = customer.phone,
-        accountBalance = customer.accountBalance.toString(),
-        isLoading = false,
+private fun EditCustomerScreenPreview() {
+    EditCustomerScreenContent(
+        customerName = "John Doe",
+        accountBalance = "120",
+        customerPhone = "0712345678",
         deleteSuccess = false,
+        isLoading = false,
         onCustomerNameChanged = {},
         onAccountBalanceChanged = {},
         onSave = {},

@@ -16,6 +16,7 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         customer = customer,
         offer = offer,
         type = this.type,
+        createdAt = this.createdAt,
         rescheduleInfo = this.rescheduleInfo?.toDomain(),
     )
 }

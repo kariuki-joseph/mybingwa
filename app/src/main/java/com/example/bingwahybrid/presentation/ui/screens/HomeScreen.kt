@@ -24,6 +24,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,6 +65,17 @@ fun HomeScreen(
     // Format the remaining time as hours, minutes, and seconds
     val hours = (countdownTime / (1000 * 60 * 60)) % 24
     val minutes = (countdownTime / (1000 * 60)) % 60
+
+    val remainingTime by remember(countdownTime) {
+        derivedStateOf {
+            if (countdownTime > 0) String.format(
+                Locale.getDefault(),
+                "%02dh %02d min",
+                hours,
+                minutes
+            ) else "Expired"
+        }
+    }
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
@@ -120,24 +132,23 @@ fun HomeScreen(
                     )
                     StatisticsBox(
                         label = "Tokens",
-                        value = if (countdownTime > 0) String.format(
-                            Locale.getDefault(),
-                            "%02dh %02d min",
-                            hours,
-                            minutes
-                        ) else "Expired!",
+                        value = remainingTime,
                         boxType = StatisticsBoxType.TOKENS,
                         onClick = {
                             navController.navigate(Route.MySubscription.name)
                         }
                     )
                 }
-                StatisticsGraph(
+                Row(
                     modifier = Modifier
+                        .padding(horizontal = 15.dp, vertical = 8.dp)
                         .fillMaxWidth()
                         .height(150.dp),
-                    agentCommissions = agentCommissions
-                )
+                ) {
+                    StatisticsGraph(
+                        agentCommissions = agentCommissions
+                    )
+                }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

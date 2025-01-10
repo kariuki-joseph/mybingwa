@@ -35,6 +35,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
+import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
@@ -376,8 +377,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideDeleteTransactionUseCase(transactionRepository: TransactionRepository): DeleteTransactionUseCase {
-        return DeleteTransactionUseCase(transactionRepository)
+    fun provideDeleteTransactionUseCase(
+        transactionRepository: TransactionRepository,
+        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase
+    ): DeleteTransactionUseCase {
+        return DeleteTransactionUseCase(transactionRepository, decrementCustomerBalanceUseCase)
     }
 
     @Provides
@@ -512,5 +516,12 @@ object DomainModule {
         sendSmsUseCase: SendSmsUseCase
     ): SendAutoReplyMessageUseCase {
         return SendAutoReplyMessageUseCase(autoReplyRepository, sendSmsUseCase)
+    }
+    @Provides
+    @Singleton
+    suspend fun provideGetAutoRepliesUseCase(
+        autoReplyRepository: AutoReplyRepository
+    ): GetAutoRepliesUseCase {
+        return GetAutoRepliesUseCase(autoReplyRepository)
     }
 }

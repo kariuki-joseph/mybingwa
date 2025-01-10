@@ -34,7 +34,7 @@ import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImp
 import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -165,19 +165,13 @@ object AppModule {
                             AutoReply(
                                 title = "Failed Request AutoReply",
                                 type = AutoReplyType.FAILED,
-                                message = "Request failed. Please hold as we look into the issue",
-                                isActive = false
-                            ),
-                            AutoReply(
-                                title = "Out Of Service AutoReply",
-                                type = AutoReplyType.OUT_OF_SERVICE,
-                                message = "Bingwa Hybrid is currently unavailable. We apologize for any inconvenience caused",
+                                message = "Hello <firstName> your request failed. Please hold as we look into the issue",
                                 isActive = false
                             ),
                             AutoReply(
                                 title = "Unavailable Offer AutoReply",
                                 type = AutoReplyType.OFFER_UNAVAILABLE,
-                                message = "There is no offer matching the amount you have entered. Please pay the correct amount then try again",
+                                message = "Hi <firstName>, there is no offer matching the amount you have paid. Please pay the correct amount then try again",
                                 isActive = false
                             ),
                         )

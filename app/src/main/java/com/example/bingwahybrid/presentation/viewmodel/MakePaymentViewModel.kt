@@ -20,6 +20,7 @@ import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
 import com.example.bingwahybrid.domain.utils.Constants
+import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 
@@ -82,11 +86,11 @@ class MakePaymentViewModel @Inject constructor(
     private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
     val subscriptionPackage: StateFlow<SubscriptionPackage?> = _subscription
 
-    private val _subscriptionResponse = MutableStateFlow<String?>(null)
-    val subscriptionResponse: StateFlow<String?> = _subscriptionResponse
-
     private val _subscriptionSuccess = MutableStateFlow(false)
     val subscriptionSuccess: StateFlow<Boolean> = _subscriptionSuccess
+
+    private val _subscriptionMessage = MutableStateFlow("")
+    val subscriptionMessage: StateFlow<String> = _subscriptionMessage
 
     init {
         getAgent()
@@ -204,6 +208,7 @@ class MakePaymentViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _isLoading.value = true
+                _subscriptionSuccess.value = false
                 val adminPhone = paymentRepository.getAdminSubscriptionNumber()
                 val ussdCode =
                     formatUssdUseCase(Constants.AIRTIME_SUBSCRIPTION_USSD_CODE, adminPhone).replace(
@@ -226,11 +231,17 @@ class MakePaymentViewModel @Inject constructor(
                 )
                 observeTransactionStatus(subscriptionTransaction.id) { success, message ->
                     _isLoading.value = false
-                    _subscriptionResponse.value = message
+                    _subscriptionSuccess.value = success
                     if (success) {
                         viewModelScope.launch(Dispatchers.IO) {
                             addSubscriptionUseCase(subscription)
                         }
+
+                        _subscriptionMessage.value = getSubscriptionMessage(subscription)
+                    } else {
+                        val errorMsg =
+                            if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
+                        _errorMessage.value = errorMsg
                     }
                 }
 
@@ -249,10 +260,6 @@ class MakePaymentViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _errorMessage.value = null
-    }
-
-    fun resetSubscriptionResponseMessage() {
-        _subscriptionResponse.value = null
     }
 
     private suspend fun observeTransactionStatus(
@@ -292,4 +299,11 @@ class MakePaymentViewModel @Inject constructor(
             }
     }
 
+
+    private fun getSubscriptionMessage(subscription: Subscription): String {
+        val expiryTimeMillis = System.currentTimeMillis() + subscription.duration
+        val dateFormatter = SimpleDateFormat("MMMM dd yyyy 'at' HH:mm:ss", Locale.getDefault())
+        val formattedDate = dateFormatter.format(Date(expiryTimeMillis))
+        return "Your ${subscription.name} will be active till $formattedDate"
+    }
 }

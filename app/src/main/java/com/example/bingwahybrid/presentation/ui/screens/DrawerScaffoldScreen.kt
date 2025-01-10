@@ -221,8 +221,8 @@ fun handleDrawerItemClick(
             navController.navigate(Route.MySubscription.name)
         }
 
-        is DrawerItem.Logout -> {
-
+        else -> {
+            navController.navigate(Route.Home.name)
         }
     }
     // Close the drawer after navigation

@@ -4,9 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
@@ -128,39 +131,48 @@ fun MySubscriptionScreenContent(
     onSelectPlan: (SubscriptionPackage) -> Unit,
     onContinue: () -> Unit,
 ) {
-    plans.forEach { subscription ->
-        SubscriptionItemComponent(
-            subscriptionPackage = subscription,
-            onClick = { onSelectPlan(subscription) },
-            isActive = selectedPlan?.id == subscription.id
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-
-    Spacer(modifier = Modifier.height(24.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        CustomButton(
-            onClick = onContinue,
-            modifier = Modifier.fillMaxWidth()
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Subscribe",
-                    style = TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    modifier = Modifier.padding(end = 8.dp)
+            items(plans) { subscription ->
+                SubscriptionItemComponent(
+                    subscriptionPackage = subscription,
+                    onClick = { onSelectPlan(subscription) },
+                    isActive = selectedPlan?.id == subscription.id
                 )
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
 
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            CustomButton(
+                onClick = onContinue,
+                enabled = selectedPlan != null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Subscribe",
+                        style = TextStyle(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        modifier = Modifier.padding(end = 8.dp)
+                    )
+                }
+            }
+
+        }
     }
 }
 

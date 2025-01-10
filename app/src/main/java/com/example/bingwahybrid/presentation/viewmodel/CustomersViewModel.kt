@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,11 +20,12 @@ class CustomersViewModel @Inject constructor(
     private val getCustomersUseCase: GetCustomersUseCase,
     private val updateCustomerInfoUseCase: UpdateCustomerInfoUseCase,
     private val deleteCustomerUseCase: DeleteCustomerUseCase,
+    private val observeTransactionsUseCase: ObserveTransactionsUseCase
 ) : ViewModel() {
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
 
     private val _selectedCustomer = MutableStateFlow<Customer?>(null)
-    val selectedCustomer: StateFlow<Customer?> = _selectedCustomer
+    private val selectedCustomer: StateFlow<Customer?> = _selectedCustomer
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -56,10 +59,10 @@ class CustomersViewModel @Inject constructor(
         }
     }
 
-    fun onSelectCustomer(customer: Customer?) {
-        _selectedCustomer.value = customer
-        _customerName.value = customer?.name ?: ""
-        _accountBalance.value = customer?.accountBalance?.toString() ?: ""
+    fun getCustomerByPhone(customerPhone: String) {
+        _selectedCustomer.value = customers.value.find { it.phone == customerPhone }
+        _customerName.value = selectedCustomer.value?.name ?: ""
+        _accountBalance.value = selectedCustomer.value?.accountBalance?.toString() ?: ""
     }
 
     fun onCustomerNameChanged(newName: String) {
@@ -115,6 +118,8 @@ class CustomersViewModel @Inject constructor(
                 _isLoading.value = true
                 deleteCustomerUseCase(customer)
                 fetchCustomers()
+                observeTransactionsUseCase()
+
                 _selectedCustomer.value = null
                 _deleteSuccess.value = true
                 _successMessage.value = "Customer deleted successfully"

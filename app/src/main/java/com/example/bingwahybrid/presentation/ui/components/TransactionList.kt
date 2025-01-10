@@ -1,10 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +13,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -32,46 +30,46 @@ import java.util.UUID
 fun TransactionList(
     transactions: List<Transaction>,
     onTransactionClick: (Transaction) -> Unit = {},
-    onRetry: (Transaction) -> Unit = {}
+    onRetry: (Transaction) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
 
-    // Optional: delay scrolling for a smoother experience
+    val firstItemVisible by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0
+        }
+    }
+
     LaunchedEffect(transactions.size) {
-        if (transactions.isNotEmpty() && listState.firstVisibleItemIndex < 2) {
-            listState.animateScrollToItem(transactions.size - 1)
+        if(transactions.isNotEmpty()){
+            listState.scrollToItem(0)
         }
     }
 
     LazyColumn(
         state = listState,
-        reverseLayout = true,
         verticalArrangement = Arrangement.spacedBy(0.dp),
         modifier = Modifier.fillMaxSize()
     ) {
-        // layout is reversed, so this one will appear at the bottom
+        items(transactions, key = { it.id.toString() }) { transaction ->
+            Column {
+                TransactionItem(
+                    transaction = transaction,
+                    onClick = { onTransactionClick(transaction) },
+                    onRetry = onRetry
+                )
+                HorizontalDivider(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp),
+                    thickness = 1.dp
+                )
+            }
+
+        }
+
         item {
             Spacer(modifier = Modifier.height(84.dp))
-        }
-        
-        items(transactions, key = { it.id.toString() }) { transaction ->
-            AnimatedVisibility(
-                visible = true,
-                enter = slideInVertically(initialOffsetY = { height -> -height }) + fadeIn() + scaleIn(),
-                exit = fadeOut()
-            ) {
-                Column {
-                    TransactionItem(
-                        transaction = transaction,
-                        onClick = { onTransactionClick(transaction) },
-                        onRetry = onRetry
-                    )
-                    HorizontalDivider(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                        thickness = 1.dp
-                    )
-                }
-            }
         }
     }
 }
@@ -86,6 +84,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment received for Order #123",
             responseMessage = "Transaction successful",
             status = TransactionStatus.FAILED,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 1,
                 name = "John Doe",
@@ -99,7 +98,7 @@ private fun TransactionListPreview() {
                 price = 100,
                 type = OfferType.DATA,
                 isSiteLinked = false
-            )
+            ),
         ),
         Transaction(
             id = UUID.randomUUID(),
@@ -107,6 +106,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment received for Order #124",
             responseMessage = "Transaction successful",
             status = TransactionStatus.SUCCESS,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 2,
                 name = "Jane Doe",
@@ -128,6 +128,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment for electricity bill",
             responseMessage = "Transaction successful",
             status = TransactionStatus.SUCCESS,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 3,
                 name = "Alex Smith",
@@ -142,6 +143,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Airtime purchase",
             responseMessage = "Transaction successful",
             status = TransactionStatus.SUCCESS,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 4,
                 name = "Mary Johnson",
@@ -163,6 +165,7 @@ private fun TransactionListPreview() {
             mpesaMessage = "Payment for Order #125",
             responseMessage = "Transaction scheduled",
             status = TransactionStatus.SCHEDULED,
+            time = System.currentTimeMillis(),
             customer = Customer(
                 id = 5,
                 name = "Chris Evans",

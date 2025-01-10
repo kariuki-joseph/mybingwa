@@ -5,7 +5,7 @@ import com.example.bingwahybrid.data.enums.SimCard
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
-import com.example.bingwahybrid.domain.model.AppSetting
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +23,7 @@ class PrefsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
 ) : PrefsRepository {
-    private val _isAppActive = MutableStateFlow(true)
+    private val _isAppActive = MutableStateFlow(false)
     override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
 
     override suspend fun saveSetting(setting: AppSetting, value: String) {
@@ -145,7 +145,7 @@ class PrefsRepositoryImpl @Inject constructor(
     private fun getAppActiveStatus() {
         CoroutineScope(Dispatchers.IO).launch {
             val result = prefsDao.getSetting(Constants.IS_APP_ACTIVE)
-            _isAppActive.value = result?.value?.toBoolean() ?: true
+            _isAppActive.value = result?.value?.toBoolean() ?: false
         }
     }
 }
