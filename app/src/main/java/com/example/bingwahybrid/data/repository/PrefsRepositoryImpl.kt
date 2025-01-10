@@ -145,7 +145,7 @@ class PrefsRepositoryImpl @Inject constructor(
     private fun getAppActiveStatus() {
         CoroutineScope(Dispatchers.IO).launch {
             val result = prefsDao.getSetting(Constants.IS_APP_ACTIVE)
-            _isAppActive.value = result?.value?.toBoolean() ?: true
+            _isAppActive.value = result?.value?.toBoolean() ?: false
         }
     }
 }

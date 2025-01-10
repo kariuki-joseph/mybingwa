@@ -7,22 +7,12 @@ import android.content.Intent
 import android.os.Bundle
 import android.telephony.SmsMessage
 import android.telephony.SubscriptionManager
-import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
-import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
-import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
 class SmsReceiver : BroadcastReceiver() {
-    @Inject
-    lateinit var smsProcessor: SmsProcessor
-
     @Inject
     lateinit var prefsRepository: PrefsRepository
 
@@ -67,8 +57,15 @@ class SmsReceiver : BroadcastReceiver() {
 
                 // Clean up the message parts map for this messageId
                 messageParts.remove(messageId)
-                // Process the full message
-                smsProcessor.processMessage(fullMessage, sender, simSlot)
+                if (prefsRepository.isAppActive()) {
+                    // start foreground service with SMS data
+                    val serviceIntent = Intent(context, SmsProcessingService::class.java).apply {
+                        putExtra("message", fullMessage)
+                        putExtra("sender", sender)
+                        putExtra("simSlot", simSlot)
+                    }
+                    context.startForegroundService(serviceIntent)
+                }
             }
         }
     }
