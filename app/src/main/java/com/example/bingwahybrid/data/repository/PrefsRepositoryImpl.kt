@@ -23,7 +23,7 @@ class PrefsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
 ) : PrefsRepository {
-    private val _isAppActive = MutableStateFlow(true)
+    private val _isAppActive = MutableStateFlow(false)
     override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
 
     override suspend fun saveSetting(setting: AppSetting, value: String) {
