@@ -1,8 +1,10 @@
 // MainActivity.kt
 package com.example.bingwahybrid
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -56,16 +58,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestPermissions(activity: Activity) {
-        val permissions = arrayOf(
+        val permissions = arrayListOf(
             android.Manifest.permission.CALL_PHONE,
             android.Manifest.permission.READ_PHONE_STATE,
             android.Manifest.permission.READ_SMS,
             android.Manifest.permission.RECEIVE_SMS,
-            android.Manifest.permission.SEND_SMS
+            android.Manifest.permission.SEND_SMS,
         )
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            permissions.add(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+
         if (permissions.any { ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED }) {
-            ActivityCompat.requestPermissions(activity, permissions, 0)
+            ActivityCompat.requestPermissions(activity, permissions.toArray(arrayOf()), 0)
         }
     }
 
