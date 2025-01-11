@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
 import com.example.bingwahybrid.presentation.viewmodel.EditProfileViewModel
@@ -102,7 +103,9 @@ fun EditProfileScreen(
                 onPhoneNumberChanged = { viewModel.onPhoneNumberChanged(it) },
                 onEmailChanged = { viewModel.onEmailChanged(it) },
                 onUpdate = { viewModel.updateProfile() },
-                onChangePin = { }
+                onChangePin = {
+                    navController?.navigate(Route.ResetPassword.name.replace("{email}", email))
+                }
             )
         }
     }

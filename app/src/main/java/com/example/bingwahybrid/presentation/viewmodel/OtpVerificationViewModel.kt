@@ -2,21 +2,20 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class OtpVerificationViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val verifyOtpUseCase: VerifyOtpUseCase,
 ) : ViewModel() {
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -71,7 +70,7 @@ class OtpVerificationViewModel @Inject constructor(
             try {
                 val otp = _otp.value.joinToString("")
                 _isLoading.value = true
-                authRepository.verifyOtp(otp)
+                verifyOtpUseCase(otp)
                 _otpVerificationSuccess.value = true
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
@@ -86,7 +85,7 @@ class OtpVerificationViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _isLoading.value = true
-                authRepository.resendOtp(email)
+                authRepository.sendOtp(email)
                 _isLoading.value = false
                 _timerSeconds.value = 120
                 updateTimer()

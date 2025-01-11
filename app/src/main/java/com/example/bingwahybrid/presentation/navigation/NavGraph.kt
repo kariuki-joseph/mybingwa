@@ -34,6 +34,7 @@ import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
 import com.example.bingwahybrid.presentation.ui.screens.RescheduleOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.ResetPasswordScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
@@ -216,6 +217,14 @@ fun NavGraph(
                     autoReplyType = AutoReplyType.valueOf(type)
                 )
             }
+        }
+
+        composable(Route.ResetPassword.name) {
+            val email = it.arguments?.getString("email") ?: ""
+            ResetPasswordScreen(
+                navController = navController,
+                passedEmail = email
+            )
         }
     }
 }

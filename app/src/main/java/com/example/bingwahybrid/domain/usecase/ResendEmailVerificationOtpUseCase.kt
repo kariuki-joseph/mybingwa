@@ -7,6 +7,6 @@ class ResendEmailVerificationOtpUseCase @Inject constructor(
     private val authRepository: AuthRepository,
 ) {
     suspend operator fun invoke(email: String) {
-        authRepository.resendOtp(email)
+        authRepository.sendOtp(email)
     }
 }

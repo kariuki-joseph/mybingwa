@@ -86,34 +86,6 @@ class PrefsRepositoryImpl @Inject constructor(
         return isAppActive.value
     }
 
-    override suspend fun getAgentId(): UUID? {
-        val agentId = sharedPrefsManager.get(Constants.KEY_AGENT_ID, "")
-        if (agentId.isEmpty()) return null
-        return UUID.fromString(agentId)
-    }
-
-    override suspend fun saveAgentId(agentId: UUID?) {
-        sharedPrefsManager.set(Constants.KEY_AGENT_ID, agentId?.toString() ?: "")
-    }
-
-    override suspend fun savePin(pin: String?) {
-        sharedPrefsManager.set(Constants.KEY_LOGIN_PIN, pin ?: "")
-    }
-
-    override suspend fun getPin(): String {
-        return sharedPrefsManager.get(Constants.KEY_LOGIN_PIN, "")
-    }
-
-    override suspend fun isAccountSuspended(): Boolean {
-        val pref = prefsDao.getSetting(Constants.SETTING_IS_ACCOUNT_SUSPENDED)
-        return pref?.value?.toBoolean() ?: false
-    }
-
-    override suspend fun isUserLoggedIn(): Boolean {
-        val isLoggedIn = sharedPrefsManager.get(Constants.SETTING_IS_USER_LOGGED_IN, false)
-        return isLoggedIn
-    }
-
     override fun getAccessToken(): String {
         return sharedPrefsManager.get(Constants.KEY_ACCESS_TOKEN, "")
     }

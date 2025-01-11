@@ -1,11 +1,8 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,19 +12,17 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -35,12 +30,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -53,13 +45,13 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.R
-import com.example.bingwahybrid.presentation.navigation.Route
-import com.example.bingwahybrid.presentation.viewmodel.OtpVerificationViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
+import com.example.bingwahybrid.presentation.viewmodel.OtpVerificationViewModel
 import java.util.Locale
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OtpVerificationScreen(
     modifier: Modifier = Modifier,
@@ -92,8 +84,21 @@ fun OtpVerificationScreen(
             viewModel.resetSnackbarMessage()
         }
     }
-    Scaffold { paddingValues ->
-        // This is where we wrap the content in a scrollable column
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        "Verify OTP",
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                        ),
+                    )
+                }
+            )
+        }
+    ) { paddingValues ->
         Column(
             modifier = modifier
                 .padding(paddingValues)
@@ -110,7 +115,12 @@ fun OtpVerificationScreen(
                 isLoading = isLoading,
                 onOtpSubmit = { viewModel.verifyOtp() },
                 onOtpResend = { viewModel.resendOtp() },
-                onOtpCodeChange = { index, digit -> viewModel.onOtpChanged(index, digit) } // Pass OTP change to ViewModel
+                onOtpCodeChange = { index, digit ->
+                    viewModel.onOtpChanged(
+                        index,
+                        digit
+                    )
+                } // Pass OTP change to ViewModel
             )
         }
     }
@@ -126,7 +136,7 @@ fun OtpVerificationScreenContent(
     isLoading: Boolean,
     onOtpSubmit: () -> Unit,
     onOtpResend: () -> Unit,
-    onOtpCodeChange: (Int, String) -> Unit // Function to handle OTP changes, now takes index and digit
+    onOtpCodeChange: (Int, String) -> Unit, // Function to handle OTP changes, now takes index and digit
 ) {
     Column(
         modifier = modifier
@@ -135,11 +145,6 @@ fun OtpVerificationScreenContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("OTP VERIFICATION", style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,)
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         Text(
             text = buildAnnotatedString {
                 withStyle(MaterialTheme.typography.bodyLarge.toSpanStyle()) {
@@ -168,36 +173,36 @@ fun OtpVerificationScreenContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        OTPInputBoxes(otpCode, onOtpCodeChange) // Pass OTP code change callback
+        OTPInputBoxes(otpCode, onOtpCodeChange)
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        OtpResendText {
-            onOtpResend()
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            OtpResendText {
+                onOtpResend()
+            }
         }
 
-        Spacer(modifier = Modifier.height(34.dp))
+        Spacer(modifier = Modifier.height(32.dp))
 
         CustomButton(
             onClick = onOtpSubmit,
-            enabled = !isLoading,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(
-                "Submit",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-            )
+            if (isLoading) {
+                CircularProgressIndicator()
+            } else {
+                Text(
+                    "Verify",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
+                )
+            }
         }
-
-        if (isLoading) {
-            Spacer(modifier = Modifier.height(16.dp))
-            CircularProgressIndicator(
-                color = colorResource(id = R.color.white),
-            )
-        }
-
     }
 }
 
@@ -206,7 +211,7 @@ fun OtpVerificationScreenContent(
 fun formatTime(seconds: Int): String {
     val minutes = seconds / 60
     val secondsLeft = seconds % 60
-    return String.format(Locale.ENGLISH,"%02d:%02d", minutes, secondsLeft)
+    return String.format(Locale.ENGLISH, "%02d:%02d", minutes, secondsLeft)
 }
 
 @Composable
@@ -266,9 +271,11 @@ fun OTPInputBoxes(otpCode: List<String>, onOtpCodeChange: (Int, String) -> Unit)
 @Composable
 fun OtpResendText(onResendClick: () -> Unit) {
     val annotatedText = buildAnnotatedString {
-        withStyle(style = SpanStyle(
-            color = MaterialTheme.colorScheme.onBackground,
-        )){
+        withStyle(
+            style = SpanStyle(
+                color = MaterialTheme.colorScheme.onBackground,
+            )
+        ) {
             append("Didn't receive the code? ")
         }
         pushStringAnnotation(

@@ -21,6 +21,7 @@ import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
+import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.todayRange
@@ -32,17 +33,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "HomeViewModel"
@@ -59,12 +58,14 @@ class HomeViewModel @Inject constructor(
     private val formatUssdUseCase: FormatUssdUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
+    private val logoutUserUseCase: LogoutUserUseCase,
 ) : ViewModel() {
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
-    private val activePlans: StateFlow<List<SubscriptionPlan>> = subscriptionPlanRepository.activePlansFlow
+    private val activePlans: StateFlow<List<SubscriptionPlan>> =
+        subscriptionPlanRepository.activePlansFlow
 
     private val _activeSubscriptionType = MutableStateFlow<SubscriptionType?>(null)
     val activeSubscriptionType: StateFlow<SubscriptionType?> = _activeSubscriptionType
@@ -177,7 +178,12 @@ class HomeViewModel @Inject constructor(
 
     private fun loadAgent() {
         viewModelScope.launch(Dispatchers.IO) {
-            authRepository.fetchAgent()
+            try {
+                authRepository.fetchAgent()
+            }catch (e: Exception){
+                _snackbarMessage.value = e.message.toString()
+            }
+
         }
     }
 
@@ -238,10 +244,11 @@ class HomeViewModel @Inject constructor(
     fun logoutUser() {
         viewModelScope.launch {
             try {
-                authRepository.logoutUser()
+                logoutUserUseCase()
                 _logoutSuccess.value = true
             } catch (e: Exception) {
                 _logoutSuccess.value = false
+                _snackbarMessage.value = e.message.toString()
             }
         }
     }

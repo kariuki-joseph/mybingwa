@@ -12,6 +12,8 @@ import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AuthDetails
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -61,9 +63,10 @@ class AuthRepositoryImpl(
     override suspend fun saveAgent(agent: Agent) {
         agentDao.deleteAgent(agent.toEntity()) // there can only be one logged in agent at a time
         agentDao.createAgent(agent.toEntity())
+        _agent.value = agentDao.getAgent(agent.id)?.toDomain()
     }
 
-    override suspend fun loginUserRemote(email: String, pin: String): AuthDetails {
+    override suspend fun loginUser(email: String, pin: String): AuthDetails {
         val request = SignInRequest(email, pin)
         try {
             val response = apiService.signIn(request)
@@ -72,6 +75,7 @@ class AuthRepositoryImpl(
                     response.errorBody()?.toApiError()?.message ?: "Invalid email or PIN"
                 )
             }
+
             if (response.body() == null) {
                 throw Exception("Null body received")
             }
@@ -87,43 +91,23 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun getAgentFromLocal(agentId: UUID): Agent {
-        val agent =
-            agentDao.getAgent(agentId) ?: throw Exception("Agent not found locally")
-        return agent.toDomain()
-    }
-
-    override suspend fun verifyPin(agentId: UUID, pin: String) {
-        val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found locally")
-
-        if (agent.pin != pin) throw Exception("Invalid pin")
-        _agent.value = agent.toDomain()
-    }
-
-    override suspend fun fetchAgent() {
-        val agentId =
-            prefsRepository.getAgentId()
-        if (agentId == null) {
-            _agent.value = null
-            return
-        }
-
-        val agent = agentDao.getAgent(agentId) ?: throw Exception("Agent not found")
-        _agent.value = agent.toDomain()
-    }
-
-    override suspend fun isUserLoggedIn(): Boolean {
-        return prefsRepository.isUserLoggedIn()
-    }
-
-    override suspend fun logoutUser() {
+    override suspend fun fetchAgent(): Agent {
         try {
-            val agentId = prefsRepository.getAgentId() ?: throw Exception("AgentId not found")
-            val agent = agentDao.getAgent(agentId) ?: throw Exception("No agent records were found locally")
-            agentDao.deleteAgent(agent)
+            val agentId = prefsRepository.getSetting(AppSetting.AGENT_ID)
+            if (agentId.isEmpty()) throw Exception("Seems you have been logged out")
+            val agent = agentDao.getAgent(UUID.fromString(agentId))?.toDomain() ?: throw Exception("Agent not found")
+            _agent.value = agent
+            return agent
+        } catch (e: Exception) {
+            Log.e(TAG, "fetchAgent", e)
+            throw e
+        }
+    }
+
+    override suspend fun logoutUser(agent: Agent) {
+        try {
+            agentDao.deleteAgent(agent.toEntity())
             siteLinkRepository.getSiteLink()?.let { siteLinkRepository.deleteSiteLink(it) }
-            prefsRepository.savePin(null)
-            prefsRepository.saveAgentId(null)
             _agent.value = null
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
@@ -131,7 +115,7 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun updateAgent(agent: Agent) {
+    override suspend fun updateAgentRemote(agent: Agent) {
         try {
             val updateProfileRequest = UpdateProfileRequest(
                 name = agent.firstName + " " + agent.lastName,
@@ -140,22 +124,21 @@ class AuthRepositoryImpl(
                 pin = agent.pin,
             )
 
-            val response = apiService.updateProfile(agent.id.toString(), request = updateProfileRequest)
+            val response =
+                apiService.updateProfile(agent.id.toString(), request = updateProfileRequest)
 
-            if(!response.isSuccessful){
-                val errorMessage = response.errorBody().toApiError()?.message ?: "Unable to update your profile at the moment. Please try again later"
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody().toApiError()?.message
+                    ?: "Unable to update your profile at the moment. Please try again later"
                 throw Exception(errorMessage)
             }
-            // update to local if online was successful
-            agentDao.updateAgent(agent.toEntity())
-            _agent.value = agentDao.getAgent(agent.id)?.toDomain()
-        } catch(e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.toString())
             throw e
         }
     }
 
-    override suspend fun resendOtp(email: String) {
+    override suspend fun sendOtp(email: String) {
         val resendOtpRequest = ResendOtpRequest(email = email)
         try {
             val response = apiService.resendOtp(resendOtpRequest)
@@ -174,23 +157,38 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun verifyOtp(otp: String) {
+    override suspend fun verifyOtp(otp: String): Agent {
         val otpRequest = VerifyOtpRequest(otp = otp)
         try {
             val response = apiService.verifyOtp(otpRequest)
             if (!response.isSuccessful) {
                 throw Exception(
                     response.errorBody()?.toApiError()?.message
-                        ?: "Unable to verify OTP at this time. Please try again later"
+                        ?: "Unable to verify OTP this time. Please try again later"
                 )
             }
+
             val apiAgent = response.body()?.data
                 ?: throw Exception("Could not get your account. You may need to register again")
-
-            val agent = apiAgent.toDomain()
-            agentDao.createAgent(agent.toEntity())
+            return apiAgent.toDomain()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to verify OTP ${e.message}")
+            throw e
+        }
+    }
+
+    override suspend fun updateAgentPin(pin: String) {
+        val request = UpdatePinRequest(pin)
+        try {
+            val response = apiService.updatePin(request)
+            if (!response.isSuccessful) {
+                throw Exception(
+                    response.errorBody().toApiError()?.message
+                        ?: "Error resetting PIN. Please try again"
+                )
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "updateAgentPin", e)
             throw e
         }
     }

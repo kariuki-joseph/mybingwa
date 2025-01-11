@@ -72,7 +72,7 @@ class DialUssdUseCase @Inject constructor(
     }
 
     private suspend fun showSubscriptionPlanNotActiveError(transaction: Transaction) {
-        updateTransactionResponseUseCase(transaction.id, "Failed. You have no active subscription")
+        updateTransactionResponseUseCase(transaction.id, "Failed. You have no active subscription. Please subscribe then retry")
         updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
     }
 

@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.remote.socket
 
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import io.socket.client.IO
@@ -18,12 +19,13 @@ class SocketServiceImpl(
     override fun connect() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val agentId = prefsRepository.getAgentId()
-                    ?: throw Exception("You are not logged in. Could not connect to socket")
-                val userId = agentId.toString()
+                val agentId = prefsRepository.getSetting(AppSetting.AGENT_ID)
+                if (agentId.isEmpty()) {
+                    throw Exception("You are not logged in. Could not connect to socket")
+                }
 
                 val options = IO.Options().apply {
-                    auth = mapOf("userId" to userId)
+                    auth = mapOf("userId" to agentId)
                 }
 
                 socket = IO.socket(serverUrl, options)

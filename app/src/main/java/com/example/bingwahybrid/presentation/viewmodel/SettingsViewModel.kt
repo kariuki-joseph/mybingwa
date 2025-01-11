@@ -46,7 +46,11 @@ class SettingsViewModel @Inject constructor(
 
     private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
-            authRepository.fetchAgent()
+            try {
+                authRepository.fetchAgent()
+            }catch (e: Exception){
+                _snackbarMessage.value = e.message.toString()
+            }
         }
     }
 
@@ -97,7 +101,7 @@ class SettingsViewModel @Inject constructor(
     fun getInitialDestination() {
         viewModelScope.launch(Dispatchers.IO) {
             val isOnBoarded = prefsRepository.isOnBoardingCompleted()
-            val isLoggedIn = prefsRepository.getAgentId() != null
+            val isLoggedIn = prefsRepository.getSetting(AppSetting.AGENT_ID).isNotEmpty()
 
             if (isOnBoarded && isLoggedIn) {
                 _initialRoute.value = Route.Home

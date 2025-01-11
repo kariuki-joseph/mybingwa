@@ -70,7 +70,7 @@ fun RegisterScreen(
 
     LaunchedEffect(registerSuccess) {
         if (registerSuccess) {
-            navController?.navigate("verify-otp/${email}")
+            navController?.navigate(Route.OtpVerification.name.replace("{email}", email))
         }
     }
 

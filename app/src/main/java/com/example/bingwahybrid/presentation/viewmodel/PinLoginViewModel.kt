@@ -5,7 +5,7 @@ import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.usecase.LoginCoordinator
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -19,10 +19,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class PinLoginViewModel @Inject constructor(
-    private val getLoggedInAgentUseCase: GetLoggedInAgentUseCase,
-    private val loginCoordinator: LoginCoordinator
+    private val loginCoordinator: LoginCoordinator,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
-    val agent: StateFlow<Agent?> = getLoggedInAgentUseCase.agent
+    val agent: StateFlow<Agent?> = authRepository.agent
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -38,16 +38,6 @@ class PinLoginViewModel @Inject constructor(
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
-
-    init {
-        getLoggedInAgent()
-    }
-
-    private fun getLoggedInAgent() {
-        viewModelScope.launch(Dispatchers.IO) {
-            getLoggedInAgentUseCase()
-        }
-    }
 
     fun onDeletePin() {
         _pin.value = _pin.value.dropLast(1)

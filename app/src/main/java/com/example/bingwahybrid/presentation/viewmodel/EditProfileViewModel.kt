@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.model.Agent
@@ -133,7 +134,7 @@ class EditProfileViewModel @Inject constructor(
         if (email.value.isEmpty()) {
             _emailError.value = "Email is required"
             isValid = false
-        } else if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email.value).matches()) {
+        } else if (!Patterns.EMAIL_ADDRESS.matcher(email.value).matches()) {
             _emailError.value = "Invalid email format"
             isValid = false
         }
