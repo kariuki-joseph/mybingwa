@@ -1,15 +1,15 @@
 package com.example.bingwahybrid.domain.model
 
-import java.util.UUID
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 
-sealed class SubscriptionPlan {
-    data class UnlimitedPlan(val subscriptionPackageId: UUID, val expirationTime: Long) : SubscriptionPlan()
-    data class LimitedPlan(val subscriptionPackageId: UUID, val remainingTokens: Int) : SubscriptionPlan()
+data class SubscriptionPlan(
+    val type: SubscriptionType,
+    val limit: Long,
+)
 
-    fun isExpired(currentTime: Long): Boolean {
-        return when (this) {
-            is UnlimitedPlan -> currentTime >= expirationTime
-            is LimitedPlan -> remainingTokens <= 0
-        }
+fun SubscriptionPlan.isExpired(): Boolean {
+    return when(type) {
+        SubscriptionType.LIMITED -> limit <= 0
+        SubscriptionType.UNLIMITED -> limit <= System.currentTimeMillis()
     }
 }

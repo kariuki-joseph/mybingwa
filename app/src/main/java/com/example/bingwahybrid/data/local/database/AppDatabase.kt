@@ -24,6 +24,7 @@ import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
+import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 
 @Database(
@@ -38,7 +39,7 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         AgentCommissionEntity::class,
         SiteLinkEntity::class,
         AutoReplyEntity::class,
-        SubscriptionPlanDao::class
+        SubscriptionPlanEntity::class
     ],
     version = 1,
     exportSchema = false

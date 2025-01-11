@@ -9,7 +9,6 @@ import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.remote.api.request.NewSubscriptionRequest
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.utils.Constants
@@ -47,88 +46,9 @@ class SubscriptionPackageRepositoryImpl(
         }
     }
 
-    override suspend fun getActiveSubscriptions(): List<SubscriptionPackage> {
-        try {
-            return emptyList()
-        } catch (e: Exception) {
-            Log.e(TAG, e.message.toString())
-            throw e
-        }
-    }
-
-    override suspend fun getSubscriptionExpiryTime(): Long {
-        try {
-            val localExpiryTimeSetting = prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)
-            return if (localExpiryTimeSetting == null) {
-                Log.d(TAG, "No local expiry time found, using current time as fallback")
-                System.currentTimeMillis()
-            } else {
-                Log.d(TAG, "Using local expiry time: ${localExpiryTimeSetting.value}")
-                localExpiryTimeSetting.value.toLong()
-            }
-        } catch (e: Exception) {
-            Log.e(TAG,"Error fetching subscription expiry time: ${e.message}")
-            throw e
-        }
-    }
-
-    override suspend fun addSubscription(subscriptionPackage: SubscriptionPackage) {
-        try {
-            val currentExpiryTime =
-                prefsDao.getSetting(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME)?.value?.toLong()
-                    ?: System.currentTimeMillis()
-
-            val addedTime = subscriptionPackage.limit * 60 * 60 * 1000L
-            val updatedExpiryTime = currentExpiryTime + addedTime
-
-            val updatedSubscription = subscriptionPackage.copy(limit = updatedExpiryTime)
-            subscriptionPackageDao.update(updatedSubscription.toEntity())
-
-            val expiryTimeSetting =
-                PrefEntity(Constants.KEY_SUBSCRIPTION_EXPIRY_TIME, updatedExpiryTime.toString())
-            prefsDao.set(expiryTimeSetting)
-
-            Log.d(TAG,"Subscription to ${subscription.name} added successfully. Expiry time: $updatedExpiryTime.")
-        } catch (e: Exception) {
-            Log.e(TAG, "Error adding subscription: ${e.message}")
-            throw e
-        }
-    }
-
     override suspend fun getSubscription(subscriptionId: UUID): SubscriptionPackage? {
         try {
             return subscriptionPackageDao.getSubscriptionById(subscriptionId)?.toDomain()
-        } catch (e: Exception) {
-            Log.e(TAG, e.message.toString())
-            throw e
-        }
-    }
-
-    override suspend fun subscribeToPackage(
-        subscriptionPackage: SubscriptionPackage,
-        mpesaNumber: String,
-    ): Long {
-        try {
-            val request = NewSubscriptionRequest(
-                phone = mpesaNumber,
-                packageId = subscriptionPackage.id.toString()
-            )
-            val response = apiService.subscribe(request)
-            if (!response.isSuccessful) {
-                val errorMessage = response.errorBody().toApiError()?.message
-                    ?: "Unknown error subscribing to package"
-                throw Exception(errorMessage)
-            }
-            return 1000 * 60 + System.currentTimeMillis()
-        } catch (e: Exception) {
-            Log.e(TAG, e.message.toString())
-            throw e
-        }
-    }
-
-    override suspend fun updateActiveSubscription(subscriptionPackage: SubscriptionPackage?) {
-        try {
-
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

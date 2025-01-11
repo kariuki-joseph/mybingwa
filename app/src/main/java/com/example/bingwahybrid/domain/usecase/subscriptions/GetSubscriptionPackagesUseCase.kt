@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
-class GetSubscriptionsUseCase @Inject constructor(
+class GetSubscriptionPackagesUseCase @Inject constructor(
     private val subscriptionPackageRepository: SubscriptionPackageRepository
 ) {
     private val _subscriptions = MutableStateFlow<List<SubscriptionPackage>>(emptyList())

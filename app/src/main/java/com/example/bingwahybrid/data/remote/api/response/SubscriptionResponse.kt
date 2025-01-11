@@ -9,7 +9,7 @@ data class SubscriptionResponse(
     val name: String,
     val amount: Int,
     val description: String,
-    val limit: Long,
+    val limit: Double,
     val type: SubscriptionType,
     val updatedAt: String
 )

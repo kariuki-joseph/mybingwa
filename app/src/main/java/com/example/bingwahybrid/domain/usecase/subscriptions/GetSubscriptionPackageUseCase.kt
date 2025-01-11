@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import java.util.UUID
 import javax.inject.Inject
 
-class GetSubscriptionUseCase @Inject constructor(
+class GetSubscriptionPackageUseCase @Inject constructor(
     private val subscriptionPackageRepository: SubscriptionPackageRepository,
 ) {
     suspend operator fun invoke(subscriptionId: UUID): SubscriptionPackage? {

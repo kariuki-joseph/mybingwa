@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
-import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.data.local.dao.PrefsDao
+import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
@@ -13,12 +13,13 @@ import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
-import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
@@ -46,6 +47,7 @@ import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.GetSubscriptionPlansUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
@@ -73,9 +75,8 @@ import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
-import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
-import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionsUseCase
-import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -122,7 +123,7 @@ object DomainModule {
         formatUssdUseCase: FormatUssdUseCase,
         incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
         prefsRepository: PrefsRepository,
-        sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
+        sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -140,7 +141,7 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun providePaymentRepository(prefsDao: PrefsDao) : PaymentRepository {
+    fun providePaymentRepository(prefsDao: PrefsDao): PaymentRepository {
         return PaymentRepositoryImpl(prefsDao)
     }
 
@@ -215,9 +216,13 @@ object DomainModule {
     fun provideExtractMessageDetailsUseCase(
         @Named("mpesaMessageExtractor") mpesaMessageExtractor: MessageExtractor,
         @Named("tillMessageExtractor") tillMessagesExtractor: MessageExtractor,
-        @Named("siteLinkMessageExtractor") siteLinkMessageExtractor: MessageExtractor
+        @Named("siteLinkMessageExtractor") siteLinkMessageExtractor: MessageExtractor,
     ): ExtractMessageDetailsUseCase {
-        return ExtractMessageDetailsUseCase(mpesaMessageExtractor, tillMessagesExtractor, siteLinkMessageExtractor)
+        return ExtractMessageDetailsUseCase(
+            mpesaMessageExtractor,
+            tillMessagesExtractor,
+            siteLinkMessageExtractor
+        )
     }
 
     @Provides
@@ -238,11 +243,23 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideDialUssdUseCase(
+        @ApplicationContext context: Context,
         permissionHandler: PermissionHandlerUseCase,
         subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
-        @ApplicationContext context: Context,
+        subscriptionPlanRepository: SubscriptionPlanRepository,
+        getTransactionUseCase: GetTransactionUseCase,
+        updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+        updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
     ): DialUssdUseCase {
-        return DialUssdUseCase(permissionHandler, subscriptionIdFetcher, context)
+        return DialUssdUseCase(
+            context,
+            permissionHandler,
+            subscriptionIdFetcher,
+            subscriptionPlanRepository,
+            getTransactionUseCase,
+            updateTransactionStatusUseCase,
+            updateTransactionResponseUseCase,
+        )
     }
 
     @Provides
@@ -379,7 +396,7 @@ object DomainModule {
     @Singleton
     fun provideDeleteTransactionUseCase(
         transactionRepository: TransactionRepository,
-        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase
+        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     ): DeleteTransactionUseCase {
         return DeleteTransactionUseCase(transactionRepository, decrementCustomerBalanceUseCase)
     }
@@ -440,20 +457,20 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetSubscriptionsUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionsUseCase {
-        return GetSubscriptionsUseCase(subscriptionPackageRepository)
+    fun provideGetSubscriptionPackagesUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionPackagesUseCase {
+        return GetSubscriptionPackagesUseCase(subscriptionPackageRepository)
     }
 
     @Provides
     @Singleton
-    fun provideSubscribeToPackageUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): SubscribeToPackageUseCase {
-        return SubscribeToPackageUseCase(subscriptionPackageRepository)
+    fun provideGetSubscriptionPlansUseCase(subscriptionPlanRepository: SubscriptionPlanRepository): GetSubscriptionPlansUseCase {
+        return GetSubscriptionPlansUseCase(subscriptionPlanRepository)
     }
 
     @Provides
     @Singleton
-    fun provideGetSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionUseCase {
-        return GetSubscriptionUseCase(subscriptionPackageRepository)
+    fun provideGetSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionPackageUseCase {
+        return GetSubscriptionPackageUseCase(subscriptionPackageRepository)
     }
 
     @Provides
@@ -464,8 +481,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideAddSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): AddSubscriptionUseCase {
-        return AddSubscriptionUseCase(subscriptionPackageRepository)
+    fun provideAddSubscriptionUseCase(subscriptionPlanRepository: SubscriptionPlanRepository): AddSubscriptionUseCase {
+        return AddSubscriptionUseCase(subscriptionPlanRepository)
     }
 
     @Provides
@@ -478,7 +495,7 @@ object DomainModule {
     @Singleton
     suspend fun provideDeleteCustomerUseCase(
         customerRepository: CustomerRepository,
-        transactionRepository: TransactionRepository
+        transactionRepository: TransactionRepository,
     ): DeleteCustomerUseCase {
         return DeleteCustomerUseCase(customerRepository, transactionRepository)
     }
@@ -487,15 +504,15 @@ object DomainModule {
     @Singleton
     suspend fun provideActivateSiteLinkUseCase(
         prefsRepository: PrefsRepository,
-        siteLinkRepository: SiteLinkRepository
+        siteLinkRepository: SiteLinkRepository,
     ): ActivateSiteLinkUseCase {
-        return ActivateSiteLinkUseCase(prefsRepository,siteLinkRepository)
+        return ActivateSiteLinkUseCase(prefsRepository, siteLinkRepository)
     }
 
     @Provides
     @Singleton
     suspend fun provideIncrementAgentCommissionUseCase(
-        agentCommissionRepository: AgentCommissionRepository
+        agentCommissionRepository: AgentCommissionRepository,
     ): IncrementAgentCommissionUseCase {
         return IncrementAgentCommissionUseCase(agentCommissionRepository)
     }
@@ -503,7 +520,7 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideSendSmsUseCase(
-        @ApplicationContext context: Context
+        @ApplicationContext context: Context,
     ): SendSmsUseCase {
         return SendSmsUseCase(context)
     }
@@ -513,14 +530,15 @@ object DomainModule {
     @Singleton
     suspend fun provideSendAutoReplyMessageUseCase(
         autoReplyRepository: AutoReplyRepository,
-        sendSmsUseCase: SendSmsUseCase
+        sendSmsUseCase: SendSmsUseCase,
     ): SendAutoReplyMessageUseCase {
         return SendAutoReplyMessageUseCase(autoReplyRepository, sendSmsUseCase)
     }
+
     @Provides
     @Singleton
     suspend fun provideGetAutoRepliesUseCase(
-        autoReplyRepository: AutoReplyRepository
+        autoReplyRepository: AutoReplyRepository,
     ): GetAutoRepliesUseCase {
         return GetAutoRepliesUseCase(autoReplyRepository)
     }

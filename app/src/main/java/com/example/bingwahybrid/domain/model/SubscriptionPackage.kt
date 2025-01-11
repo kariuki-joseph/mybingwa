@@ -8,7 +8,7 @@ data class SubscriptionPackage(
     val name: String,
     val price: Int,
     val description: String,
-    val limit: Long,
+    val limit: Double,
     val type: SubscriptionType,
     val updatedAt: Long? = null
 )

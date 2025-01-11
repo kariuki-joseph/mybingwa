@@ -123,7 +123,7 @@ fun PayWithAirtimeScreenContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = if (isLoading) "Paying..." else "Pay KES ${subscription?.price ?: 0}",
+                text = if (isLoading) "Paying..." else "Pay KES ${subscriptionPackage?.price ?: 0}",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -140,7 +140,7 @@ private fun PayWithAirtimeScreenPreview() {
         name = "Daily Plan",
         price = 1000,
         description = "Enjoy exclusive features and benefits.",
-        limit = (10 * 60 * 100),
+        limit = (10 * 60 * 100).toDouble(),
         type = SubscriptionType.UNLIMITED
     )
 

@@ -85,7 +85,7 @@ private fun SubscriptionItemComponentPreview() {
             id = UUID.randomUUID(),
             name = "Weekly Plan",
             price = 1000,
-            limit = (10 * 60 * 10),
+            limit = (10 * 60 * 10).toDouble(),
             description = "Save KES 10/-",
             type = SubscriptionType.UNLIMITED
         ),
