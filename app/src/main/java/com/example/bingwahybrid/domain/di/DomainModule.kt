@@ -41,7 +41,6 @@ import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
-import com.example.bingwahybrid.domain.usecase.GetLoggedInAgentUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
@@ -55,7 +54,6 @@ import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveAgentUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
@@ -174,8 +172,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideVerifyOtpUseCase(authRepository: AuthRepository): VerifyOtpUseCase {
-        return VerifyOtpUseCase(authRepository)
+    fun provideVerifyOtpUseCase(
+        prefsRepository: PrefsRepository,
+        authRepository: AuthRepository,
+    ): VerifyOtpUseCase {
+        return VerifyOtpUseCase(prefsRepository, authRepository)
     }
 
     @Provides
@@ -186,8 +187,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideLogoutUserUseCase(authRepository: AuthRepository): LogoutUserUseCase {
-        return LogoutUserUseCase(authRepository)
+    fun provideLogoutUserUseCase(
+        prefsRepository: PrefsRepository,
+        authRepository: AuthRepository,
+    ): LogoutUserUseCase {
+        return LogoutUserUseCase(prefsRepository, authRepository)
     }
 
     @Provides
@@ -197,13 +201,6 @@ object DomainModule {
     ): ObserveTransactionsUseCase {
         return ObserveTransactionsUseCase(transactionRepository)
     }
-
-    @Provides
-    @Singleton
-    fun provideObserveAgentUseCase(authRepository: AuthRepository): ObserveAgentUseCase {
-        return ObserveAgentUseCase(authRepository)
-    }
-
 
     @Provides
     @Singleton
@@ -405,12 +402,6 @@ object DomainModule {
     @Singleton
     fun provideGetTransactionUseCase(transactionRepository: TransactionRepository): GetTransactionUseCase {
         return GetTransactionUseCase(transactionRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideGetLoggedInAgentUseCase(authRepository: AuthRepository): GetLoggedInAgentUseCase {
-        return GetLoggedInAgentUseCase(authRepository)
     }
 
     @Provides

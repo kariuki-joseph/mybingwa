@@ -12,7 +12,7 @@ class UpdateAgentUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(agent: Agent){
         try {
-            authRepository.updateAgent(agent)
+            authRepository.updateAgentRemote(agent)
         } catch (e: Exception){
             Log.e(TAG, e.message.toString())
             e.printStackTrace()

@@ -18,6 +18,7 @@ import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
+import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -47,6 +48,11 @@ interface ApiService {
     suspend fun resendOtp(
         @Body request: ResendOtpRequest,
     ): retrofit2.Response<ApiResponse<ResendOtpResponse>>
+
+    @PUT("updatePin")
+    suspend fun updatePin(
+        @Body request: UpdatePinRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
 
     @POST("stk")
     suspend fun sendStkPush(

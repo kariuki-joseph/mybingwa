@@ -131,7 +131,7 @@ fun PinLoginScreenContent(
                     Spacer(modifier = Modifier.weight(1f))
 
                     Text(
-                        text = errorMessage ?: "Enter you PIN",
+                        text = errorMessage ?: "Enter your PIN",
                         style = MaterialTheme.typography.bodyLarge.copy(
                             textAlign = TextAlign.Center,
                             color = if (errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface

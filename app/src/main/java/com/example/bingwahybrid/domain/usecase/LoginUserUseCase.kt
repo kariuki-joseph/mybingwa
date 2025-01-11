@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.usecase
 
 import android.util.Log
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.AuthDetails
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
@@ -14,20 +15,11 @@ class LoginUserUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(email: String, pin: String): AuthDetails {
         try {
-            val agentId = prefsRepository.getAgentId()
-            val savedEmail = if (email.isEmpty() && agentId != null) {
-                authRepository.getAgentFromLocal(agentId).email
-            } else {
-                email
-            }
-
-            val authDetails = authRepository.loginUserRemote(savedEmail, pin)
+            val authDetails = authRepository.loginUser(email, pin)
             authRepository.saveAgent(authDetails.agent)
-            prefsRepository.saveAgentId(authDetails.agent.id)
             prefsRepository.saveAccessToken(authDetails.token)
-            authRepository.fetchAgent()
+            prefsRepository.saveSetting(AppSetting.AGENT_ID, authDetails.agent.id.toString())
             return authDetails
-
         } catch (e: Exception) {
             Log.e(TAG, e.toString())
             e.printStackTrace()

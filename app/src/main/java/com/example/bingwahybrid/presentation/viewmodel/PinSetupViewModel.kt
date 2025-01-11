@@ -2,6 +2,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -9,13 +10,13 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 
 @HiltViewModel
 class PinSetupViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
+    private val authRepository: AuthRepository
 ) : ViewModel() {
 
     private val pinDelay = 500L
@@ -35,23 +36,11 @@ class PinSetupViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    private val _agentId = MutableStateFlow<UUID?>(null)
-
     private val _pin = MutableStateFlow("")
     val pin: StateFlow<String> = _pin
 
     private val _confirmPin = MutableStateFlow("")
     val confirmPin: StateFlow<String> = _confirmPin
-
-    init {
-        getCurrentAgentId()
-    }
-
-    private fun getCurrentAgentId() {
-        viewModelScope.launch(Dispatchers.IO) {
-            _agentId.value = prefsRepository.getAgentId()
-        }
-    }
 
     fun onDeletePin() {
         if (!isConfirming.value) {
@@ -92,6 +81,7 @@ class PinSetupViewModel @Inject constructor(
                 }
                 return
             }
+
             viewModelScope.launch(Dispatchers.IO) {
                 attemptPinSetup()
             }
@@ -102,8 +92,7 @@ class PinSetupViewModel @Inject constructor(
         val pin = _pin.value
         try {
             _isLoading.value = true
-            delay(1000)
-            prefsRepository.savePin(pin)
+            authRepository.updateAgentPin(pin)
             _snackbarMessage.value = "PIN setup successful"
             _pinSetupSuccess.value = true
         } catch (e: Exception) {

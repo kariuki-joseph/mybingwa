@@ -48,7 +48,7 @@ fun LoginScreen(
                     Text(
                         "Login",
                         style = MaterialTheme.typography.titleLarge.copy(
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold,
                         ),
                     )
@@ -72,6 +72,9 @@ fun LoginScreen(
                 },
                 onRegisterClick = {
                     navController?.navigate(Route.Register.name)
+                },
+                onForgotPin = {
+                    navController?.navigate(Route.ResetPassword.name.replace("{email}", email))
                 }
             )
         }
@@ -85,6 +88,7 @@ fun LoginScreenContent(
     emailError: String? = null,
     onSubmit: () -> Unit,
     onRegisterClick: () -> Unit = {},
+    onForgotPin: () -> Unit = {}
 ) {
     Column {
         Spacer(modifier = Modifier.height(8.dp))
@@ -102,16 +106,31 @@ fun LoginScreenContent(
             keyboardType = KeyboardType.Email,
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End
         ) {
+            TextButton(onClick = onForgotPin) {
+                Text(
+                    text = "Forgot PIN?",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.ExtraLight
+                    )
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+        ) {
             CustomButton(
-                onClick = onSubmit
+                onClick = onSubmit,
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = "Next",
+                    text = "Continue",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -125,7 +144,7 @@ fun LoginScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Start,
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -154,6 +173,7 @@ private fun LoginScreenPreview() {
     LoginScreenContent(
         email = "",
         onEmailChanged = {},
-        onSubmit = { }
+        onSubmit = { },
+        onForgotPin = {}
     )
 }

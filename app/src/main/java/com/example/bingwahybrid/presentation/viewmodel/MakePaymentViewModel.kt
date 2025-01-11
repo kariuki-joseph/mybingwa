@@ -11,6 +11,7 @@ import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
@@ -54,6 +55,7 @@ class MakePaymentViewModel @Inject constructor(
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val prefsRepository: PrefsRepository
 ) : ViewModel() {
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -137,7 +139,11 @@ class MakePaymentViewModel @Inject constructor(
 
     private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
-            authRepository.fetchAgent()
+            try {
+                authRepository.fetchAgent()
+            }catch (e: Exception){
+                _errorMessage.value = e.message.toString()
+            }
         }
 
         agent.onEach { agent ->
@@ -230,6 +236,7 @@ class MakePaymentViewModel @Inject constructor(
                     ussdCode,
                     subscriptionTransaction.id.toString()
                 )
+
                 observeTransactionStatus(subscriptionTransaction.id) { success, message ->
                     _isLoading.value = false
                     _subscriptionSuccess.value = success
