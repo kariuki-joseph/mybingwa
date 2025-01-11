@@ -1,20 +1,21 @@
 package com.example.bingwahybrid.data.mappers
 
-import com.example.bingwahybrid.data.local.entity.SubscriptionEntity
+import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 
-fun SubscriptionResponse.toEntity(): SubscriptionEntity {
-    return SubscriptionEntity(
+fun SubscriptionResponse.toEntity(): SubscriptionPackageEntity {
+    return SubscriptionPackageEntity(
         id = UUID.fromString(this.id),
         name = this.name,
         price = this.amount,
         description = this.description,
-        duration = this.duration,
-        updatedAt = convertToEpochMillis(this.updatedAt)
+        limit = this.limit,
+        updatedAt = convertToEpochMillis(this.updatedAt),
+        type = this.type
     )
 }
 

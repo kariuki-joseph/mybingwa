@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -87,7 +86,7 @@ fun PayWithMpesaScreen(
     val mpesaTextFieldErrorMessage by viewModel.mpesaTextFieldErrorMessage.collectAsState()
     val isAwaitingPayment by viewModel.isAwaitingPayment.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
-    val subscription by viewModel.subscription.collectAsState()
+    val subscription by viewModel.subscriptionPackage.collectAsState()
 
     if (isCopied) {
         LaunchedEffect(Unit) {

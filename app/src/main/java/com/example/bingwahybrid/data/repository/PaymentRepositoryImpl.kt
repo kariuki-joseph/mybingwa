@@ -2,7 +2,7 @@ package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import javax.inject.Inject
@@ -13,14 +13,14 @@ class PaymentRepositoryImpl @Inject constructor(
     private val prefsDao: PrefsDao
 ) : PaymentRepository {
 
-    private var _subscription: Subscription? = null
+    private var _subscriptionPackage: SubscriptionPackage? = null
 
-    override fun setSubscription(subscription: Subscription) {
-        _subscription = subscription
+    override fun setSubscription(subscriptionPackage: SubscriptionPackage) {
+        _subscriptionPackage = subscriptionPackage
     }
 
-    override fun getSubscription(): Subscription? {
-        return _subscription
+    override fun getSubscription(): SubscriptionPackage? {
+        return _subscriptionPackage
     }
 
     override suspend fun setAdminPaymentPhoneNumber(phoneNumber: String) {

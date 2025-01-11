@@ -7,13 +7,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
+import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.services.SmsProcessingService
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
@@ -25,10 +27,12 @@ import com.example.bingwahybrid.domain.utils.todayRange
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -53,18 +57,26 @@ class HomeViewModel @Inject constructor(
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
-    private val subscriptionRepository: SubscriptionRepository,
+    private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
 ) : ViewModel() {
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
-    private val _countdownTimer = MutableStateFlow<Long>(0L)
-    val countdownTimer: StateFlow<Long> = _countdownTimer.asStateFlow()
+    private val activePlans: StateFlow<List<SubscriptionPlan>> = subscriptionPlanRepository.activePlansFlow
 
-    private val _agentFirstName = MutableStateFlow<String?>(null)
-    val agentFirstName: StateFlow<String?> = _agentFirstName.asStateFlow()
+    private val _activeSubscriptionType = MutableStateFlow<SubscriptionType?>(null)
+    val activeSubscriptionType: StateFlow<SubscriptionType?> = _activeSubscriptionType
+
+    private val _subscriptionLimit = MutableStateFlow(0L)
+    val subscriptionLimit: StateFlow<Long> = _subscriptionLimit.asStateFlow()
+
+    private var countdownJob: Job? = null
+
+    val agentFirstName: StateFlow<String?> = agent.map { agent ->
+        agent?.firstName
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
 
     private val _greetings = MutableStateFlow("Hello")
     val greetings: StateFlow<String> = _greetings.asStateFlow()
@@ -101,18 +113,66 @@ class HomeViewModel @Inject constructor(
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
     init {
-        startCountdownTimer()
-        loadTransactions()
         loadAgent()
-        observeAgentFullName()
+        loadTransactions()
         createGreetings()
         getAgentCommissions()
+        observeActivePlans()
     }
 
     private fun loadTransactions() {
         viewModelScope.launch(Dispatchers.IO) {
             observeTransactionsUseCase()
         }
+    }
+
+    private fun observeActivePlans() {
+        viewModelScope.launch {
+            subscriptionPlanRepository.getActivePlans()
+            activePlans.collect { plans ->
+                // Prioritize UNLIMITED subscriptions if available
+                val unlimitedPlan =
+                    plans.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
+                if (unlimitedPlan != null) {
+                    _activeSubscriptionType.value = SubscriptionType.UNLIMITED
+                    startCountdownTimer(unlimitedPlan.limit)
+                } else {
+                    stopCountdownTimer()
+                    // Fallback to LIMITED subscriptions
+                    val limitedPlan =
+                        plans.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
+                    if (limitedPlan != null) {
+                        _activeSubscriptionType.value = SubscriptionType.LIMITED
+                        _subscriptionLimit.value = limitedPlan.limit
+                    } else {
+                        _activeSubscriptionType.value = null
+                        _subscriptionLimit.value = 0L
+                    }
+                }
+            }
+        }
+    }
+
+    private fun startCountdownTimer(limit: Long) {
+        stopCountdownTimer()
+        countdownJob = viewModelScope.launch {
+            while (true) {
+                val remainingTime = limit - System.currentTimeMillis()
+                if (remainingTime <= 0) {
+                    _subscriptionLimit.value = 0L
+                    stopCountdownTimer()
+                    break
+                } else {
+                    _subscriptionLimit.value = remainingTime
+                }
+                delay(1000L) // Update every second
+            }
+        }
+    }
+
+    private fun stopCountdownTimer() {
+        countdownJob?.cancel()
+        countdownJob = null
     }
 
     private fun loadAgent() {
@@ -164,12 +224,6 @@ class HomeViewModel @Inject constructor(
         _greetings.value = greeting
     }
 
-    private fun observeAgentFullName() {
-        agent.onEach { agent ->
-            _agentFirstName.value = agent?.firstName
-        }.launchIn(viewModelScope)
-    }
-
     fun retryTransaction(transaction: Transaction) {
         if (transaction.offer == null) return
         viewModelScope.launch(Dispatchers.IO) {
@@ -188,22 +242,6 @@ class HomeViewModel @Inject constructor(
                 _logoutSuccess.value = true
             } catch (e: Exception) {
                 _logoutSuccess.value = false
-            }
-        }
-    }
-
-    private fun startCountdownTimer() {
-        viewModelScope.launch {
-            val expiryTime = subscriptionRepository.getSubscriptionExpiryTime()
-            while (true) {
-                val remainingTime = expiryTime - System.currentTimeMillis()
-                if (remainingTime <= 0) {
-                    _countdownTimer.value = 0L // Timer expired
-                    break
-                } else {
-                    _countdownTimer.value = remainingTime
-                }
-                delay(1000L) // Update every second
             }
         }
     }

@@ -19,13 +19,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import java.util.UUID
 
 @Composable
 fun SubscriptionItemComponent(
-    subscription: Subscription,
-    onClick: (Subscription) -> Unit,
+    subscriptionPackage: SubscriptionPackage,
+    onClick: (SubscriptionPackage) -> Unit,
     isActive: Boolean = false,
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -34,7 +35,7 @@ fun SubscriptionItemComponent(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick(subscription) }
+            .clickable { onClick(subscriptionPackage) }
             .border(
                 width = 2.dp,
                 color = if (isActive) lighterPrimaryColor else Color.Transparent,
@@ -50,7 +51,7 @@ fun SubscriptionItemComponent(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = subscription.name,
+                    text = subscriptionPackage.name,
                     style = MaterialTheme.typography.bodyLarge.copy(
                         fontWeight = FontWeight.W500
                     ),
@@ -60,14 +61,14 @@ fun SubscriptionItemComponent(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                "KES ${subscription.price} /-",
+                "KES ${subscriptionPackage.price} /-",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.W600
                 ),
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                subscription.description,
+                subscriptionPackage.description,
                 style = MaterialTheme.typography.bodySmall.copy(
                     fontWeight = FontWeight.W400
                 ),
@@ -80,12 +81,13 @@ fun SubscriptionItemComponent(
 @Composable
 private fun SubscriptionItemComponentPreview() {
     SubscriptionItemComponent(
-        subscription = Subscription(
+        subscriptionPackage = SubscriptionPackage(
             id = UUID.randomUUID(),
             name = "Weekly Plan",
             price = 1000,
-            duration = (10 * 60 * 10),
-            description = "Save KES 10/-"
+            limit = (10 * 60 * 10).toDouble(),
+            description = "Save KES 10/-",
+            type = SubscriptionType.UNLIMITED
         ),
         onClick = {},
     )

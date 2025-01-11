@@ -29,7 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
@@ -45,7 +46,7 @@ fun PayWithAirtimeScreen(
     viewModel: MakePaymentViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    val subscription by viewModel.subscription.collectAsState()
+    val subscription by viewModel.subscriptionPackage.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val subscriptionSuccess by viewModel.subscriptionSuccess.collectAsState()
     val subscriptionMessage by viewModel.subscriptionMessage.collectAsState()
@@ -81,7 +82,7 @@ fun PayWithAirtimeScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             PayWithAirtimeScreenContent(
-                subscription = subscription,
+                subscriptionPackage = subscription,
                 onPay = { viewModel.payWithAirtime() },
                 isLoading = isLoading
             )
@@ -101,14 +102,14 @@ fun PayWithAirtimeScreen(
 
 @Composable
 fun PayWithAirtimeScreenContent(
-    subscription: Subscription?,
+    subscriptionPackage: SubscriptionPackage?,
     onPay: () -> Unit,
     isLoading: Boolean = false,
 ) {
 
     Column {
         OutlinedTextField(
-            value = subscription?.price.toString(),
+            value = subscriptionPackage?.price.toString(),
             readOnly = true,
             onValueChange = { },
             label = { Text("Amount") },
@@ -122,7 +123,7 @@ fun PayWithAirtimeScreenContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = if (isLoading) "Paying..." else "Pay KES ${subscription?.price ?: 0}",
+                text = if (isLoading) "Paying..." else "Pay KES ${subscriptionPackage?.price ?: 0}",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -134,18 +135,17 @@ fun PayWithAirtimeScreenContent(
 @Preview(showBackground = true)
 @Composable
 private fun PayWithAirtimeScreenPreview() {
-    val subscription = Subscription(
+    val subscriptionPackage = SubscriptionPackage(
         id = UUID.randomUUID(),
         name = "Daily Plan",
         price = 1000,
         description = "Enjoy exclusive features and benefits.",
-        duration = (10 * 60 * 100),
-        isSubscribed = true,
-        expiryTime = System.currentTimeMillis() + (30 * 24 * 60 * 60 * 1000)
+        limit = (10 * 60 * 100).toDouble(),
+        type = SubscriptionType.UNLIMITED
     )
 
     PayWithAirtimeScreenContent(
-        subscription = subscription,
+        subscriptionPackage = subscriptionPackage,
         onPay = {},
         isLoading = true
     )

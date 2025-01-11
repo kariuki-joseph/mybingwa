@@ -53,7 +53,6 @@ class UssdDialerWorker(
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
     private val incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
-
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
@@ -152,11 +151,12 @@ class UssdDialerWorker(
         Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
             // decrement balance if original transaction was failed
-            if(transaction.status == TransactionStatus.FAILED){
+            if (transaction.status == TransactionStatus.FAILED) {
                 transaction.offer?.price?.let {
                     decrementCustomerBalanceUseCase(transaction.customer, it)
                 }
             }
+
             updateTransactionResponseUseCase(transaction.id, response)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
             sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)

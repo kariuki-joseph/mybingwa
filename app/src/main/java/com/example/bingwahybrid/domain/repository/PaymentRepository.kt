@@ -1,10 +1,10 @@
 package com.example.bingwahybrid.domain.repository
 
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 
 interface PaymentRepository {
-    fun setSubscription(subscription: Subscription)
-    fun getSubscription(): Subscription?
+    fun setSubscription(subscriptionPackage: SubscriptionPackage)
+    fun getSubscription(): SubscriptionPackage?
     suspend fun getAdminSubscriptionNumber(): String
     suspend fun setAdminPaymentPhoneNumber(phoneNumber: String)
 }

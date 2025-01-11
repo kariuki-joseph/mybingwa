@@ -66,13 +66,15 @@ class TransactionsViewModel @Inject constructor(
             selectedDurationFilterChip,
         ) { transactions, selectedChip, selectedDurationFilterChip ->
             val notAutoRenewTransactions = transactions.filter { it.rescheduleInfo?.parentTransactionId == null }
+            val notSubscriptionTransactions = notAutoRenewTransactions.filter { it.type != TransactionType.SUBSCRIPTION_RENEWAL }
             val durationFilteredTransactions =
-                filterTransactionDuration(notAutoRenewTransactions, selectedDurationFilterChip)
+                filterTransactionDuration(notSubscriptionTransactions, selectedDurationFilterChip)
             filterTransactionStatus(selectedChip, durationFilteredTransactions)
         }.onEach {
             _filteredTransactions.value = it
         }.launchIn(viewModelScope)
     }
+
 
 
     private fun filterTransactionStatus(

@@ -2,9 +2,9 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionsUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,13 +16,13 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SubscriptionsViewModel @Inject constructor(
-    private val getSubscriptionsUseCase: GetSubscriptionsUseCase,
+    private val getSubscriptionPackagesUseCase: GetSubscriptionPackagesUseCase,
     private val paymentRepository: PaymentRepository,
 ) : ViewModel() {
-    val plans: StateFlow<List<Subscription>> = getSubscriptionsUseCase.subscriptions
+    val plans: StateFlow<List<SubscriptionPackage>> = getSubscriptionPackagesUseCase.subscriptions
 
-    private val _chosenPlan = MutableStateFlow<Subscription?>(null)
-    val chosenPlan: StateFlow<Subscription?> = _chosenPlan.asStateFlow()
+    private val _chosenPlan = MutableStateFlow<SubscriptionPackage?>(null)
+    val chosenPlan: StateFlow<SubscriptionPackage?> = _chosenPlan.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
@@ -39,7 +39,7 @@ class SubscriptionsViewModel @Inject constructor(
             try {
                 withContext(Dispatchers.IO) {
                     _isLoadingSubscriptionPlans.value = true
-                    getSubscriptionsUseCase()
+                    getSubscriptionPackagesUseCase()
                     _isLoadingSubscriptionPlans.value = false
                 }
             } catch (e: Exception) {
@@ -49,14 +49,14 @@ class SubscriptionsViewModel @Inject constructor(
         }
     }
 
-    fun setChosenPlan(subscription: Subscription) {
-        paymentRepository.setSubscription(subscription)
+    fun setChosenPlan(subscriptionPackage: SubscriptionPackage) {
+        paymentRepository.setSubscription(subscriptionPackage)
 
-        if (_chosenPlan.value == subscription) {
+        if (_chosenPlan.value == subscriptionPackage) {
             _chosenPlan.value = null
             return
         }
-        _chosenPlan.value = subscription
+        _chosenPlan.value = subscriptionPackage
     }
 
     fun resetSnackbarMessage() {

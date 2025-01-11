@@ -24,7 +24,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -59,23 +59,34 @@ fun HomeScreen(
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
     val isAppActive by viewModel.isAppActive.collectAsState()
-    val countdownTime by viewModel.countdownTimer.collectAsState()
+    val subscriptionLimit by viewModel.subscriptionLimit.collectAsState()
+    val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
 
-    // Format the remaining time as hours, minutes, and seconds
-    val hours = (countdownTime / (1000 * 60 * 60)) % 24
-    val minutes = (countdownTime / (1000 * 60)) % 60
+    val remainingTime = remember(subscriptionLimit, activeSubscriptionType) {
+        when (activeSubscriptionType) {
+            SubscriptionType.UNLIMITED -> {
+                if (subscriptionLimit > 0) {
+                    val totalHours = subscriptionLimit / (1000 * 60 * 60)
+                    val minutes = (subscriptionLimit / (1000 * 60)) % 60
 
-    val remainingTime by remember(countdownTime) {
-        derivedStateOf {
-            if (countdownTime > 0) String.format(
-                Locale.getDefault(),
-                "%02dh %02d min",
-                hours,
-                minutes
-            ) else "Expired"
+                    if (totalHours >= 24) {
+                        val days = totalHours / 24
+                        val hours = totalHours % 24
+                        String.format(Locale.getDefault(), "%dd %02dh", days, hours)
+                    } else {
+                        String.format(Locale.getDefault(), "%02dh %02dmin", totalHours, minutes)
+                    }
+                } else {
+                    "Expired"
+                }
+            }
+
+            SubscriptionType.LIMITED -> subscriptionLimit.toString()
+            else -> "Expired"
         }
     }
+
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
@@ -130,6 +141,7 @@ fun HomeScreen(
                         value = failedCount.toString(),
                         boxType = StatisticsBoxType.FAILED
                     )
+
                     StatisticsBox(
                         label = "Tokens",
                         value = remainingTime,

@@ -4,12 +4,14 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.model.Subscription
+import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
@@ -17,8 +19,7 @@ import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
-import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionUseCase
-import com.example.bingwahybrid.domain.usecase.subscriptions.SubscribeToPackageUseCase
+import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -43,8 +44,7 @@ private const val TAG = "MakePaymentViewModel"
 @HiltViewModel
 class MakePaymentViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val subscribeToPackageUseCase: SubscribeToPackageUseCase,
-    private val getSubscriptionUseCase: GetSubscriptionUseCase,
+    private val getSubscriptionPackageUseCase: GetSubscriptionPackageUseCase,
     private val observeWebsocketMessages: ObserveWebsocketMessages,
     private val paymentRepository: PaymentRepository,
     private val formatUssdUseCase: FormatUssdUseCase,
@@ -53,6 +53,7 @@ class MakePaymentViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
+    private val subscriptionPlanRepository: SubscriptionPlanRepository,
 ) : ViewModel() {
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -84,7 +85,7 @@ class MakePaymentViewModel @Inject constructor(
     val errorMessage: StateFlow<String?> = _errorMessage
 
     private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
-    val subscription: StateFlow<Subscription?> = _subscription
+    val subscriptionPackage: StateFlow<SubscriptionPackage?> = _subscription
 
     private val _subscriptionSuccess = MutableStateFlow(false)
     val subscriptionSuccess: StateFlow<Boolean> = _subscriptionSuccess
@@ -154,11 +155,11 @@ class MakePaymentViewModel @Inject constructor(
         }
 
         viewModelScope.launch(Dispatchers.IO) {
-            val subscription = _subscription.value?.id?.let { getSubscriptionUseCase(it) }
+            val subscription = _subscription.value?.id?.let { getSubscriptionPackageUseCase(it) }
                 ?: throw Exception("Please select subscription package first")
             try {
                 _isLoading.value = true
-                subscribeToPackageUseCase(subscription, mpesaNumber.value)
+//                subscribeToPackageUseCase(subscription, mpesaNumber.value)D
                 _isLoading.value = false
                 _showConfirmationDialog.value = false
                 _showStkSuccessDialog.value = true
@@ -193,7 +194,7 @@ class MakePaymentViewModel @Inject constructor(
     }
 
     fun payWithAirtime() {
-        val subscription = subscription.value
+        val subscription = subscriptionPackage.value
         val agent = agent.value
 
         if (subscription == null) {
@@ -235,9 +236,16 @@ class MakePaymentViewModel @Inject constructor(
                     if (success) {
                         viewModelScope.launch(Dispatchers.IO) {
                             addSubscriptionUseCase(subscription)
+
+                            val updatedPlan = subscriptionPlanRepository.getActivePlans()
+                                .find { it.type == subscription.type }
+
+                            if (updatedPlan != null) {
+                                _subscriptionMessage.value =
+                                    getSubscriptionMessage(subscription, updatedPlan.limit)
+                            }
                         }
 
-                        _subscriptionMessage.value = getSubscriptionMessage(subscription)
                     } else {
                         val errorMsg =
                             if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
@@ -300,10 +308,22 @@ class MakePaymentViewModel @Inject constructor(
     }
 
 
-    private fun getSubscriptionMessage(subscription: Subscription): String {
-        val expiryTimeMillis = System.currentTimeMillis() + subscription.duration
-        val dateFormatter = SimpleDateFormat("MMMM dd yyyy 'at' HH:mm:ss", Locale.getDefault())
-        val formattedDate = dateFormatter.format(Date(expiryTimeMillis))
-        return "Your ${subscription.name} will be active till $formattedDate"
+    private fun getSubscriptionMessage(
+        subscription: SubscriptionPackage,
+        updatedLimit: Long,
+    ): String {
+        return when (subscription.type) {
+            SubscriptionType.LIMITED -> {
+                "Thank you for purchasing ${subscription.limit.toInt()} token${if (subscription.limit.toInt() > 1) "s" else ""}. " +
+                        "Your new token balance is $updatedLimit."
+            }
+            else -> {
+                val dateFormatter =
+                    SimpleDateFormat("MMMM dd yyyy 'at' HH:mm:ss", Locale.getDefault())
+                val formattedDate = dateFormatter.format(Date(updatedLimit))
+                "Thank you for subscribing to ${subscription.name}. This plan will will be active till $formattedDate"
+            }
+        }
     }
+
 }
