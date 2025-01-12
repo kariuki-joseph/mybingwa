@@ -65,7 +65,7 @@ class SmsProcessingService : Service() {
     }
 
     private fun createNotificationChannel() {
-        val channel = NotificationChannel(CHANNEL_ID,"Bingwa Hybrid SMS Listening Service",NotificationManager.IMPORTANCE_LOW)
+        val channel = NotificationChannel(CHANNEL_ID,"Bingwa Hybrid SMS Listening Service", NotificationManager.IMPORTANCE_HIGH)
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)
     }
