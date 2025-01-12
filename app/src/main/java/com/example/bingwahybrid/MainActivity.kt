@@ -3,9 +3,13 @@ package com.example.bingwahybrid
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +42,7 @@ class MainActivity : ComponentActivity() {
 
         requestPermissions(this)
         socketService.connect()
+        requestBatterOptimizationExemption()
 
         enableEdgeToEdge()
         setContent {
@@ -72,6 +77,17 @@ class MainActivity : ComponentActivity() {
 
         if (permissions.any { ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED }) {
             ActivityCompat.requestPermissions(activity, permissions.toArray(arrayOf()), 0)
+        }
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun requestBatterOptimizationExemption(){
+        val packageName = packageName
+        val pm = getSystemService(PowerManager::class.java)
+        if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+            val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
+            intent.data = Uri.parse("package:$packageName")
+            startActivity(intent)
         }
     }
 

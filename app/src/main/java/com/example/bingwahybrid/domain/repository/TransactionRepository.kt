@@ -31,4 +31,6 @@ interface TransactionRepository {
     suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)
 
     suspend fun deleteTransaction(id: UUID)
+
+    suspend fun getLastTransactionForCustomer(customer: Customer): Transaction?
 }

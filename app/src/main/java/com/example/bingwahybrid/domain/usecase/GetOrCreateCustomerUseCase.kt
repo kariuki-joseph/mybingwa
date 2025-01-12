@@ -8,15 +8,22 @@ class GetOrCreateCustomerUseCase @Inject constructor(
     private val customerRepository: CustomerRepository,
 ) {
     suspend operator fun invoke(phone: String, name: String): Customer {
-        if (customerRepository.isCustomerRegistered(phone)) {
-            return customerRepository.getCustomerByPhone(phone)
+        val formattedPhone = formatPhoneToTenDigits(phone)
+
+        if (customerRepository.isCustomerRegistered(formattedPhone)) {
+            return customerRepository.getCustomerByPhone(formattedPhone)
         }
         val newCustomer = Customer(
-            id = phone.hashCode(),
+            id = formattedPhone.hashCode(),
             name = name,
-            phone = phone
+            phone = formattedPhone
         )
         customerRepository.insertCustomer(newCustomer)
         return newCustomer
+    }
+
+    private fun formatPhoneToTenDigits(phone: String): String {
+        val lastNineDigits = phone.takeLast(9)
+        return "0$lastNineDigits"
     }
 }

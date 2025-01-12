@@ -35,4 +35,12 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE customerId = :customerId")
     suspend fun deleteTransactionsForCustomer(customerId: Int)
+
+    @Query("""
+        SELECT * FROM transactions 
+        WHERE customerId = :customerId 
+        ORDER BY createdAt DESC 
+        LIMIT 1
+    """)
+    suspend fun getLastTransactionForCustomer(customerId: Int): TransactionEntity?
 }
