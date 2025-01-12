@@ -89,16 +89,8 @@ class UssdDialerWorker(
                     "offer: $offer"
         )
 
-        if (retryCount > maxRetryCount && offer?.type == OfferType.SMS) {
-            Log.e(TAG, "Max reties reached for $transactionId of offer $offer ")
-            updateTransactionStatusUseCase(transactionId, TransactionStatus.FAILED)
-            incrementCustomerBalanceUseCase(transaction.customer, offer.price)
-            return Result.failure()
-        }
-
         prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
-        prefsRepository.incrementUssdRetriesForTransaction(transactionId)
-
+        
         return withContext(Dispatchers.IO) {
             return@withContext try {
                 updatedUssdService(transaction, ussd, subscriptionId).await()
