@@ -30,7 +30,7 @@ class DialUssdUseCase @Inject constructor(
     private val getTransactionUseCase: GetTransactionUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
-
+    private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase
 ) {
     suspend operator fun invoke(
         ussdCode: String,
@@ -44,10 +44,10 @@ class DialUssdUseCase @Inject constructor(
         val transaction = getTransactionUseCase(UUID.fromString(transactionId))
 
         // stop processing if user has no active subscription
-        if(!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL){
-            showSubscriptionPlanNotActiveError(transaction)
-            return
-        }
+//        if(!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL){
+//            showSubscriptionPlanNotActiveError(transaction)
+//            return
+//        }
         // check to update token balance if on LIMITED plan
         checkIfShouldUpdateTokens(transaction)
 
@@ -74,6 +74,7 @@ class DialUssdUseCase @Inject constructor(
     private suspend fun showSubscriptionPlanNotActiveError(transaction: Transaction) {
         updateTransactionResponseUseCase(transaction.id, "Failed. You have no active subscription. Please subscribe then retry")
         updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
+        transaction.offer?.let { incrementCustomerBalanceUseCase(transaction.customer, it.price) }
     }
 
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {

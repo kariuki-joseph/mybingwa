@@ -134,4 +134,14 @@ class TransactionRepositoryImpl(
         _transactions.value = _transactions.value.filter { it.id != id }
     }
 
+    override suspend fun getLastTransactionForCustomer(customer: Customer): Transaction? {
+        try {
+            val transaction = transactionDao.getLastTransactionForCustomer(customer.id)
+            val offer = transaction?.offerId?.let { offerRepository.getOfferById(it) }
+            return transaction?.toDomain(customer, offer)
+        } catch (e: Exception) {
+            Log.e(TAG, "getLastTransactionForCustomer", e)
+            throw e
+        }
+    }
 }

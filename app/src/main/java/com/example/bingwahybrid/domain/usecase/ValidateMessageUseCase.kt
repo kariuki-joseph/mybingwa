@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.getSmsType
 import javax.inject.Inject
@@ -18,7 +19,9 @@ class ValidateMessageUseCase @Inject constructor(
         Log.d(TAG, "Params to validate: Sender: $sender, Message: $message, SimSlot: $simSlot")
         checkValidSender(sender)
         validateEnabledSimCards(simSlot)
+        checkRecommendationTimeoutMessage(message)
         validateEnabledSmsTypes(message)
+
         checkValidMessage(message)
     }
 
@@ -52,6 +55,19 @@ class ValidateMessageUseCase @Inject constructor(
             throw InvalidMessageFormatException("Invalid message format: $message")
         }
     }
+
+    private fun checkRecommendationTimeoutMessage(message: String) {
+        val recommendationTimeoutRegex = Regex(
+            pattern = "Recommendation for (\\d{9,12}) timed out",
+            options = setOf(RegexOption.IGNORE_CASE)
+        )
+        val match = recommendationTimeoutRegex.find(message)
+        if (match != null) {
+            val phoneNumber = match.groupValues[1]
+            throw RecommendationTimedOutException(phoneNumber)
+        }
+    }
+
 
     private fun checkValidSender(sender: String) {
         if (sender.isEmpty()) {

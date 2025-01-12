@@ -41,6 +41,7 @@ import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
+import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
@@ -122,6 +123,7 @@ object DomainModule {
         incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
         prefsRepository: PrefsRepository,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
+        getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -133,7 +135,8 @@ object DomainModule {
             formatUssdUseCase,
             incrementCustomerBalanceUseCase,
             prefsRepository,
-            sendAutoReplyMessageUseCase
+            sendAutoReplyMessageUseCase,
+            getLastTransactionForCustomerUseCase
         )
     }
 
@@ -247,6 +250,7 @@ object DomainModule {
         getTransactionUseCase: GetTransactionUseCase,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
         updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
+        incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
@@ -256,6 +260,7 @@ object DomainModule {
             getTransactionUseCase,
             updateTransactionStatusUseCase,
             updateTransactionResponseUseCase,
+            incrementCustomerBalanceUseCase
         )
     }
 
@@ -532,5 +537,11 @@ object DomainModule {
         autoReplyRepository: AutoReplyRepository,
     ): GetAutoRepliesUseCase {
         return GetAutoRepliesUseCase(autoReplyRepository)
+    }
+
+    @Provides
+    @Singleton
+    suspend fun provideGetLastTransactionForCustomerUseCase(transactionRepository: TransactionRepository): GetLastTransactionForCustomerUseCase {
+        return GetLastTransactionForCustomerUseCase(transactionRepository)
     }
 }
