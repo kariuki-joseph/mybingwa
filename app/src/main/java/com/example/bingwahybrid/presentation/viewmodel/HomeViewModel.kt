@@ -86,6 +86,7 @@ class HomeViewModel @Inject constructor(
         .map { list ->
             list.filter {
                 it.rescheduleInfo?.parentTransactionId == null && it.type != TransactionType.SUBSCRIPTION_RENEWAL
+                        && it.responseMessage.isNotEmpty()
             }
         }
         .stateIn(

@@ -90,7 +90,7 @@ class UssdDialerWorker(
         )
 
         prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
-        
+
         return withContext(Dispatchers.IO) {
             return@withContext try {
                 updatedUssdService(transaction, ussd, subscriptionId).await()
