@@ -44,10 +44,10 @@ class DialUssdUseCase @Inject constructor(
         val transaction = getTransactionUseCase(UUID.fromString(transactionId))
 
         // stop processing if user has no active subscription
-//        if(!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL){
-//            showSubscriptionPlanNotActiveError(transaction)
-//            return
-//        }
+        if(!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL){
+            showSubscriptionPlanNotActiveError(transaction)
+            return
+        }
         // check to update token balance if on LIMITED plan
         checkIfShouldUpdateTokens(transaction)
 
