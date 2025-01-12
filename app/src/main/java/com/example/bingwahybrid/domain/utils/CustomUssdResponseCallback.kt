@@ -35,6 +35,6 @@ class CustomUssdResponseCallback(
         request: String,
         failureCode: Int,
     ) {
-        onFailure(transaction, failureCode, "Connection problem or Invalid MMI Code")
+        onFailure(transaction, failureCode, "Connection problem or invalid MMI code")
     }
 }
