@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
@@ -13,6 +14,7 @@ import com.example.bingwahybrid.presentation.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -29,6 +31,7 @@ class OffersViewModel @Inject constructor(
     private val addOffersUseCase: AddOfferUseCase,
     private val offerRepository: OfferRepository,
     private val sharedOffersRepository: SharedOffersRepository,
+    private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
 ) : ViewModel() {
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
@@ -49,6 +52,12 @@ class OffersViewModel @Inject constructor(
 
     private val _filteredOffers = MutableStateFlow<List<Offer>>(emptyList())
     val filteredOffers: StateFlow<List<Offer>> = _filteredOffers
+
+    private val _isDeleting = MutableStateFlow(false)
+    val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
+    private val _deleteSuccess = MutableStateFlow(false)
+    val deleteSuccess: StateFlow<Boolean> = _deleteSuccess.asStateFlow()
 
     init {
         getAllOffers()
@@ -165,16 +174,34 @@ class OffersViewModel @Inject constructor(
     }
 
     fun deleteOffer() {
-        _selectedOffer.value?.let {
+        _selectedOffer.value?.let { offer ->
             viewModelScope.launch {
-                offerRepository.deleteOffer(it)
-                _snackbarMessage.value = "Offer deleted successfully"
-                NavigationManager.back()
+                try {
+                    _deleteSuccess.value = false
+                    _isDeleting.value = true
+
+                    if (offer.isSiteLinked) {
+                        deleteSiteLinkOfferUseCase(offer)
+                    }
+                    offerRepository.deleteOffer(offer)
+                    _deleteSuccess.value = true
+                    _snackbarMessage.value = "Offer deleted successfully"
+                    NavigationManager.back()
+                } catch (e: Exception){
+                    _deleteSuccess.value = false
+                    _snackbarMessage.value = e.message.toString()
+                } finally {
+                    _isDeleting.value = false
+                }
             }
         }
     }
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
+    }
+
+    fun resetDeleteSuccess(){
+        _deleteSuccess.value = false
     }
 }

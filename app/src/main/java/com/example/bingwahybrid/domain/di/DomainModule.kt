@@ -441,14 +441,14 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideAddSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository): AddSiteLinkOfferUseCase {
-        return AddSiteLinkOfferUseCase(siteLinkRepository)
+    fun provideAddSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository, offerRepository: OfferRepository): AddSiteLinkOfferUseCase {
+        return AddSiteLinkOfferUseCase(siteLinkRepository, offerRepository)
     }
 
     @Provides
     @Singleton
-    fun provideDeleteSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository): DeleteSiteLinkOfferUseCase {
-        return DeleteSiteLinkOfferUseCase(siteLinkRepository)
+    fun provideDeleteSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository, offerRepository: OfferRepository): DeleteSiteLinkOfferUseCase {
+        return DeleteSiteLinkOfferUseCase(siteLinkRepository, offerRepository)
     }
 
     @Provides

@@ -19,7 +19,7 @@ class OfferRepositoryImpl(
     private val _offers = MutableStateFlow<List<Offer>>(emptyList())
     override val offers: StateFlow<List<Offer>> = _offers.asStateFlow()
 
-    override suspend fun insertOffer(offer: Offer) {
+    override suspend fun addOffer(offer: Offer) {
         offerDao.insert(offer.toEntity())
         _offers.update { currentOffers -> currentOffers + offer }
     }
@@ -32,10 +32,12 @@ class OfferRepositoryImpl(
         return offerDao.getOfferById(id)?.toDomain()
     }
 
-    override suspend fun getAllOffers() {
+    override suspend fun getAllOffers(): List<Offer> {
         try {
-            val offers = offerDao.getAllOffers()
-            _offers.value = offers.map { it.toDomain() }
+            val localOffers = offerDao.getAllOffers()
+            val offers = localOffers.map { it.toDomain() }
+            _offers.value = offers
+            return offers
         } catch (e: Exception) {
             _offers.value = emptyList()
             throw e

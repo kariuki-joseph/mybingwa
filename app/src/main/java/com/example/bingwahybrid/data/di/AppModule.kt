@@ -92,53 +92,53 @@ object AppModule {
                         // create default offers
                         val defaultOffers = listOf(
                             Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_1),
                                 name = "1.5Gb valid 3Hrs",
                                 ussdCode = "*180*5*2*BH*1*1#",
                                 price = 50,
                                 type = OfferType.DATA
                             ), Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_2),
                                 name = "350Mbs valid 7 Days",
                                 ussdCode = "*180*5*2*BH*2*1#",
                                 price = 49,
                                 type = OfferType.DATA
                             ), Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_3),
                                 name = " 2.5Gb valid 7 Days",
                                 ussdCode = "*180*5*2*BH*3*1#",
                                 price = 300,
                                 type = OfferType.DATA
                             ), Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_4),
                                 name = "6Gb valid 7 Days",
                                 ussdCode = "*180*5*2*BH*4*1#",
                                 price = 700,
                                 type = OfferType.DATA
                             ),
                             Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_5),
                                 name = "1Gb valid 1Hr",
                                 ussdCode = "*180*5*2*BH*5*1#",
                                 price = 19,
                                 type = OfferType.DATA
                             ),
                             Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_6),
                                 name = "250Mbs valid 24Hrs",
                                 ussdCode = "*180*5*2*BH*6*1#",
                                 price = 20,
                                 type = OfferType.DATA
                             ),
                             Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_7),
                                 name = "1Gb valid 24Hrs",
                                 ussdCode = "*180*5*2*BH*7*1#",
                                 price = 99,
                                 type = OfferType.DATA
                             ),
                             Offer(
-                                id = UUID.randomUUID(),
+                                id = UUID.fromString(Constants.OFFER_ID_8),
                                 name = "1.25Gb valid till Midnight",
                                 ussdCode = "*180*5*2*BH*8*1#",
                                 price = 55,

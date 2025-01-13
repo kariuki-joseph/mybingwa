@@ -13,6 +13,7 @@ interface SiteLinkRepository {
     suspend fun requestSiteLink(siteName: String, accountNumber: String, accountType: SiteLinkAccountType)
     suspend fun updateSiteLink(siteLink: SiteLink)
     suspend fun deleteSiteLink(siteLink: SiteLink)
+    suspend fun getSiteLinkOffers(siteLink: SiteLink): List<Offer>
     suspend fun addSiteLinkOffer(offer: Offer)
     suspend fun deleteSiteLinkOffer(offer: Offer)
 }

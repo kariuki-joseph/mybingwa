@@ -135,8 +135,6 @@ class SiteLinkRepositoryImpl(
 
     override suspend fun addSiteLinkOffer(offer: Offer) {
         try {
-            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
-
             val request = AddSiteLinkOfferRequest(
                 offerId = offer.id.toString(),
                 name = offer.name,
@@ -152,7 +150,6 @@ class SiteLinkRepositoryImpl(
                 )
             }
         } catch (e: Exception) {
-            offerRepository.updateOffer(offer.copy(isSiteLinked = false))
             Log.e(TAG, e.toString())
             throw e
         }
@@ -160,16 +157,29 @@ class SiteLinkRepositoryImpl(
 
     override suspend fun deleteSiteLinkOffer(offer: Offer) {
         try {
-            offerRepository.updateOffer(offer.copy(isSiteLinked = false))
-
             val response = apiService.deleteSiteLinkOffer(offer.id.toString())
             if (!response.isSuccessful) {
                 val errorMessage = response.errorBody().toApiError()?.message
                 throw Exception(errorMessage ?: "Error Syncing SiteLink offer. Please try again")
             }
         } catch (e: Exception) {
-            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
             Log.e(TAG, e.toString())
+            throw e
+        }
+    }
+
+    override suspend fun getSiteLinkOffers(siteLink: SiteLink): List<Offer> {
+        try {
+            val response = apiService.getSiteLinkDetails(siteLink.id)
+            if (!response.isSuccessful){
+                val errorMessage = response.errorBody().toApiError()?.message
+                throw Exception(errorMessage ?: "Error getting SiteLink Offers. Please try again")
+            }
+            val offers = response.body()?.data?.offers
+
+            return offers?.map { it.toDomain() } ?: emptyList()
+        } catch (e: Exception){
+            Log.e(TAG, "getSiteLinkOffers", e)
             throw e
         }
     }

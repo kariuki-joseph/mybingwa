@@ -7,9 +7,9 @@ import java.util.UUID
 interface OfferRepository {
     val offers: StateFlow<List<Offer>>
 
-    suspend fun insertOffer(offer: Offer)
+    suspend fun addOffer(offer: Offer)
 
-    suspend fun getAllOffers()
+    suspend fun getAllOffers(): List<Offer>
 
     suspend fun getOfferByPrice(price: Int): Offer?
 

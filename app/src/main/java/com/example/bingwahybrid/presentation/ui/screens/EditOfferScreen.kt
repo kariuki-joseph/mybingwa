@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,6 +42,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -55,6 +58,8 @@ fun EditOfferScreen(
     val offerDetails by viewModel.offerDetails.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val editOfferSuccess by viewModel.editOfferSuccess.collectAsState()
+    val isDeleting by viewModel.isDeleting.collectAsState()
+    val deleteSuccess by viewModel.deleteSuccess.collectAsState()
 
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
@@ -74,6 +79,14 @@ fun EditOfferScreen(
             withContext(Dispatchers.Main) {
                 navController?.popBackStack()
             }
+        }
+    }
+
+    LaunchedEffect(deleteSuccess) {
+        if (deleteSuccess) {
+            showDeleteConfirmationDialog = false
+            viewModel.resetDeleteSuccess()
+            navController?.popBackStack()
         }
     }
 
@@ -156,11 +169,12 @@ fun EditOfferScreen(
 
             DeleteOfferConfirmationDialog(
                 showDialog = showDeleteConfirmationDialog,
-                onDismiss = { showDeleteConfirmationDialog = false },
+                isDeleting = isDeleting,
+                onDismiss = {
+                    showDeleteConfirmationDialog = false
+                },
                 onConfirm = {
                     viewModel.deleteOffer()
-                    showDeleteConfirmationDialog = false
-                    navController?.popBackStack()
                 }
             )
         }
@@ -170,6 +184,7 @@ fun EditOfferScreen(
 @Composable
 fun DeleteOfferConfirmationDialog(
     showDialog: Boolean,
+    isDeleting: Boolean = false,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -184,7 +199,13 @@ fun DeleteOfferConfirmationDialog(
             },
             confirmButton = {
                 TextButton(onClick = onConfirm) {
-                    Text(text = "Delete")
+                    if (isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        Text(text = "Delete")
+                    }
                 }
             },
             dismissButton = {
