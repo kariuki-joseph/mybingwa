@@ -67,7 +67,9 @@ fun InfoCard(
             contentColor = MaterialTheme.colorScheme.onSurface
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -160,7 +162,7 @@ fun InfoCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 16.dp, end = 2.dp),
+                    .padding(end = 4.dp),
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -185,7 +187,7 @@ fun ActionButtons(
     onRetry: () -> Unit = {},
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(15.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.Bottom
     ) {
         IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {

@@ -173,7 +173,7 @@ fun RescheduleOfferScreenContent(
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .imePadding()
-            .verticalScroll(scrollState)
+            .verticalScroll(scrollState),
     ) {
         Box(modifier = Modifier
             .fillMaxWidth()
@@ -217,6 +217,7 @@ fun RescheduleOfferScreenContent(
                 }
             }
         }
+
         Spacer(modifier = Modifier.height(16.dp))
         selectedOffer?.let { offer ->
             Column(
@@ -290,7 +291,11 @@ fun RescheduleOfferScreenContent(
                 .padding(16.dp))
         }
         Spacer(modifier = Modifier.height(16.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Start
+        ) {
             Checkbox(checked = autoRenew, onCheckedChange = { autoRenew = it })
             Text(text = "Auto-Renew",
                 modifier = Modifier.clickable { autoRenew = !autoRenew })
