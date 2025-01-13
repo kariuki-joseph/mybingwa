@@ -41,9 +41,6 @@ fun SubscriptionItemComponent(
                 color = if (isActive) lighterPrimaryColor else Color.Transparent,
                 shape = MaterialTheme.shapes.medium
             ),
-        colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
-        )
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -77,7 +74,7 @@ fun SubscriptionItemComponent(
     }
 }
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 private fun SubscriptionItemComponentPreview() {
     SubscriptionItemComponent(

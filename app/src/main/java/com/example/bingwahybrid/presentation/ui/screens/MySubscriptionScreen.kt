@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,20 +25,27 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SubscriptionItemComponent
 import com.example.bingwahybrid.presentation.viewmodel.SubscriptionsViewModel
+import java.util.Locale
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,11 +54,22 @@ fun MySubscriptionScreen(
     navController: NavHostController? = null,
     viewModel: SubscriptionsViewModel = hiltViewModel(),
 ) {
-    val plans by viewModel.plans.collectAsState()
-    val chosenPlan by viewModel.chosenPlan.collectAsState()
+    val packages by viewModel.packages.collectAsState()
+    val chosenPackage by viewModel.chosenPackage.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isLoadingSubscriptionPlans by viewModel.isLoadingSubscriptionPlans.collectAsState()
 
+    val unlimitedPlanLimit by viewModel.unlimitedPlanLimit.collectAsState()
+    val limitedPlanLimit by viewModel.limitedPlanLimit.collectAsState()
+
+    val unlimitedPlanFormatted = remember(unlimitedPlanLimit) {
+        val hours = unlimitedPlanLimit / (1000 * 60 * 60)
+        val days = hours / 24
+        val minutes = (unlimitedPlanLimit / (1000 * 60)) % 60
+        String.format(Locale.getDefault(), "%dd %02dh %02dmin", days, hours, minutes)
+    }
+
+    Log.d("Render", "Rendering Page")
     Scaffold(
         topBar = {
             TopAppBar(
@@ -110,11 +129,13 @@ fun MySubscriptionScreen(
 
             } else {
                 MySubscriptionScreenContent(
-                    plans = plans,
-                    selectedPlan = chosenPlan,
+                    unlimitedPlanBal = unlimitedPlanFormatted,
+                    limitedPlanBal = limitedPlanLimit,
+                    plans = packages,
+                    selectedPlan = chosenPackage,
                     onSelectPlan = { subscription -> viewModel.setChosenPlan(subscription) },
                     onContinue = {
-                        chosenPlan?.let {
+                        chosenPackage?.let {
                             navController?.navigate(Route.PayWithAirtime.name)
                         }
                     }
@@ -126,12 +147,54 @@ fun MySubscriptionScreen(
 
 @Composable
 fun MySubscriptionScreenContent(
+    unlimitedPlanBal: String,
+    limitedPlanBal: Long,
     plans: List<SubscriptionPackage>,
     selectedPlan: SubscriptionPackage?,
     onSelectPlan: (SubscriptionPackage) -> Unit,
     onContinue: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
+        Text(
+            text = "Balance",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        style = SpanStyle(fontWeight = FontWeight.Bold)
+                    ) {
+                        append("Unlimited: ")
+                    }
+                    append(unlimitedPlanBal)
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+
+            Text(
+                text = buildAnnotatedString {
+                    withStyle(
+                        style = SpanStyle(fontWeight = FontWeight.Bold)
+                    ) {
+                        append("Limited: ")
+                    }
+                    append("$limitedPlanBal Tokens")
+                },
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = "All Plans",
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(modifier = Modifier.height(4.dp))
         LazyColumn(
             modifier = Modifier
                 .weight(1f)
@@ -143,11 +206,11 @@ fun MySubscriptionScreenContent(
                     onClick = { onSelectPlan(subscription) },
                     isActive = selectedPlan?.id == subscription.id
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(2.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center
@@ -179,5 +242,50 @@ fun MySubscriptionScreenContent(
 @Preview(showBackground = true)
 @Composable
 private fun MySubscriptionScreenPreview() {
-    MySubscriptionScreen(navController = null)
+    val unlimitedPlanBal = "2 days"
+    val limitedPlanLimit = 2L
+
+    val subscriptionPackages = listOf(
+        SubscriptionPackage(
+            id = UUID.randomUUID(),
+            name = "Daily Plan",
+            price = 20,
+            description = "Daily plan",
+            limit = 24.0,
+            type = SubscriptionType.UNLIMITED,
+        ),
+        SubscriptionPackage(
+            id = UUID.randomUUID(),
+            name = "Weekly Plan",
+            price = 100,
+            description = "Weekly plan",
+            limit = 726.0,
+            type = SubscriptionType.UNLIMITED,
+        ),
+        SubscriptionPackage(
+            id = UUID.randomUUID(),
+            name = "100 Tokens",
+            price = 50,
+            description = "Save 10/-",
+            limit = 100.0,
+            type = SubscriptionType.UNLIMITED,
+        ),
+        SubscriptionPackage(
+            id = UUID.randomUUID(),
+            name = "Monthly Plan",
+            price = 10000,
+            description = "Daily plan",
+            limit = 1020.0,
+            type = SubscriptionType.UNLIMITED,
+        )
+    )
+
+    MySubscriptionScreenContent(
+        unlimitedPlanBal = unlimitedPlanBal,
+        limitedPlanBal = limitedPlanLimit,
+        plans = subscriptionPackages,
+        selectedPlan = subscriptionPackages[1],
+        onSelectPlan = {},
+        onContinue = {}
+    )
 }

@@ -2,11 +2,16 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
+import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,11 +23,24 @@ import javax.inject.Inject
 class SubscriptionsViewModel @Inject constructor(
     private val getSubscriptionPackagesUseCase: GetSubscriptionPackagesUseCase,
     private val paymentRepository: PaymentRepository,
+    private val subscriptionPlanRepository: SubscriptionPlanRepository,
 ) : ViewModel() {
-    val plans: StateFlow<List<SubscriptionPackage>> = getSubscriptionPackagesUseCase.subscriptions
+    val packages: StateFlow<List<SubscriptionPackage>> =
+        getSubscriptionPackagesUseCase.subscriptions
 
-    private val _chosenPlan = MutableStateFlow<SubscriptionPackage?>(null)
-    val chosenPlan: StateFlow<SubscriptionPackage?> = _chosenPlan.asStateFlow()
+    private val activePlans: StateFlow<List<SubscriptionPlan>> =
+        subscriptionPlanRepository.activePlansFlow
+
+    private val _unlimitedPlanLimit = MutableStateFlow(0L)
+    val unlimitedPlanLimit: StateFlow<Long> = _unlimitedPlanLimit.asStateFlow()
+
+    private val _limitedPlanLimit = MutableStateFlow(0L)
+    val limitedPlanLimit: StateFlow<Long> = _limitedPlanLimit.asStateFlow()
+
+    private var countdownJob: Job? = null
+
+    private val _chosenPackage = MutableStateFlow<SubscriptionPackage?>(null)
+    val chosenPackage: StateFlow<SubscriptionPackage?> = _chosenPackage.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
@@ -31,10 +49,11 @@ class SubscriptionsViewModel @Inject constructor(
     val isLoadingSubscriptionPlans: StateFlow<Boolean> = _isLoadingSubscriptionPlans
 
     init {
-        loadSubscriptionPlans()
+        getSubscriptionPackages()
+        getSubscriptionPlans()
     }
 
-    private fun loadSubscriptionPlans() {
+    private fun getSubscriptionPackages() {
         viewModelScope.launch {
             try {
                 withContext(Dispatchers.IO) {
@@ -52,11 +71,55 @@ class SubscriptionsViewModel @Inject constructor(
     fun setChosenPlan(subscriptionPackage: SubscriptionPackage) {
         paymentRepository.setSubscription(subscriptionPackage)
 
-        if (_chosenPlan.value == subscriptionPackage) {
-            _chosenPlan.value = null
+        if (_chosenPackage.value == subscriptionPackage) {
+            _chosenPackage.value = null
             return
         }
-        _chosenPlan.value = subscriptionPackage
+        _chosenPackage.value = subscriptionPackage
+    }
+
+    private fun getSubscriptionPlans() {
+        viewModelScope.launch {
+            subscriptionPlanRepository.getActivePlans()
+            activePlans.collect { plans ->
+                val unlimitedPlan =
+                    plans.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
+                if (unlimitedPlan != null) {
+                    startCountdownTimer(unlimitedPlan.limit)
+                } else {
+                    stopCountdownTimer()
+                    val limitedPlan =
+                        plans.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
+                    if (limitedPlan != null) {
+                        _limitedPlanLimit.value = limitedPlan.limit
+                    } else {
+                        _limitedPlanLimit.value = 0L
+                    }
+                }
+            }
+        }
+    }
+
+    private fun startCountdownTimer(limit: Long) {
+        stopCountdownTimer()
+        countdownJob = viewModelScope.launch {
+            while (true) {
+                val remainingTime = limit - System.currentTimeMillis()
+                if (remainingTime <= 0) {
+                    _unlimitedPlanLimit.value = 0L
+                    stopCountdownTimer()
+                    break
+                } else {
+                    _unlimitedPlanLimit.value = remainingTime
+                }
+                delay(1000L) // Update every second
+            }
+        }
+    }
+
+    private fun stopCountdownTimer() {
+        countdownJob?.cancel()
+        countdownJob = null
     }
 
     fun resetSnackbarMessage() {

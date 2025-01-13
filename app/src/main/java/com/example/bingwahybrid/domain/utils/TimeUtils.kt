@@ -21,7 +21,7 @@ fun formatTimeAgo(timeInMillis: Long): String {
         durationInMillis < TimeUnit.DAYS.toMillis(1) -> {
             val hours = TimeUnit.MILLISECONDS.toHours(durationInMillis)
             val minutes = TimeUnit.MILLISECONDS.toMinutes(durationInMillis) % 60
-            "$hours h ${minutes}min ago"
+            "${hours}h ${minutes}min ago"
         }
 
         else -> {
