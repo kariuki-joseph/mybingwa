@@ -8,6 +8,6 @@ class AddOfferUseCase @Inject constructor(
     private val offerRepository: OfferRepository
 ) {
     suspend operator fun invoke(offer: Offer){
-        offerRepository.insertOffer(offer)
+        offerRepository.addOffer(offer)
     }
 }

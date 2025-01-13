@@ -16,6 +16,7 @@ import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
 import com.example.bingwahybrid.data.remote.api.response.ResendOtpResponse
 import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
+import com.example.bingwahybrid.data.remote.api.response.SiteLinkDetailsResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
@@ -103,4 +104,9 @@ interface ApiService {
     suspend fun deactivateSiteLink(
         @Path("linkId") linkId: String
     ): retrofit2.Response<ApiResponse<Unit>>
+
+    @GET("sitelink/{linkId}")
+    suspend fun getSiteLinkDetails(
+       @Path("linkId") linkId: String
+    ): retrofit2.Response<ApiResponse<SiteLinkDetailsResponse>>
 }

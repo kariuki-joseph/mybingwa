@@ -1,6 +1,9 @@
 package com.example.bingwahybrid.domain.usecase
 
 import android.util.Log
+import com.example.bingwahybrid.domain.model.SiteLink
+import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -10,15 +13,31 @@ private const val TAG = "LoginCoordinator"
 class LoginCoordinator @Inject constructor(
     private val loginUserUseCase: LoginUserUseCase,
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
+    private val siteLinkRepository: SiteLinkRepository,
+    private val offerRepository: OfferRepository,
 ) {
     suspend operator fun invoke(email: String, pin: String) {
         try {
             val authDetails = loginUserUseCase(email, pin)
             val siteLink = authDetails.siteLink
             Log.d(TAG, "siteLink: $siteLink")
-            siteLink?.let { updateSiteLinkUseCase(it) }
+            siteLink?.let {
+                updateSiteLinkUseCase(it)
+                syncOnlineOffers(it)
+            }
         } catch (e: Exception) {
             throw e
+        }
+    }
+
+    private suspend  fun syncOnlineOffers(siteLink: SiteLink) {
+        val siteLinkOffers = siteLinkRepository.getSiteLinkOffers(siteLink)
+        val localOffers = offerRepository.getAllOffers()
+        val localOfferIds = localOffers.map { it.id }.toSet()
+        val offersNotInLocal = siteLinkOffers.filter { it.id !in localOfferIds }
+
+        offersNotInLocal.forEach { offer ->
+            offerRepository.addOffer(offer)
         }
     }
 }

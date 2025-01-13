@@ -173,4 +173,20 @@ class SiteLinkRepositoryImpl(
             throw e
         }
     }
+
+    override suspend fun getSiteLinkOffers(siteLink: SiteLink): List<Offer> {
+        try {
+            val response = apiService.getSiteLinkDetails(siteLink.id)
+            if (!response.isSuccessful){
+                val errorMessage = response.errorBody().toApiError()?.message
+                throw Exception(errorMessage ?: "Error getting SiteLink Offers. Please try again")
+            }
+            val offers = response.body()?.data?.offers
+
+            return offers?.map { it.toDomain() } ?: emptyList()
+        } catch (e: Exception){
+            Log.e(TAG, "getSiteLinkOffers", e)
+            throw e
+        }
+    }
 }
