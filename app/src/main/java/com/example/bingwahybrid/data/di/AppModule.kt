@@ -153,7 +153,7 @@ object AppModule {
                             AutoReply(
                                 title = "Successful Request AutoReply",
                                 type = AutoReplyType.SUCCESS,
-                                message = "Thank you for purchasing from Bingwa Hybrid",
+                                message = "Hi <firstName>, Thank you for purchasing from Bingwa Hybrid",
                                 isActive = false
                             ),
                             AutoReply(
@@ -165,7 +165,7 @@ object AppModule {
                             AutoReply(
                                 title = "Failed Request AutoReply",
                                 type = AutoReplyType.FAILED,
-                                message = "Hello <firstName> your request failed. Please hold as we look into the issue",
+                                message = "Hello <firstName>, Your request failed. Please hold as we look into the issue",
                                 isActive = false
                             ),
                             AutoReply(
