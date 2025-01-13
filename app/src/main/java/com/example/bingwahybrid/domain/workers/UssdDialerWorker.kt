@@ -53,6 +53,7 @@ class UssdDialerWorker(
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
     private val incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
+
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
@@ -157,10 +158,9 @@ class UssdDialerWorker(
                     val currentDate = LocalDate
                         .now()
                         .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-                    incrementAgentCommissionUseCase(currentDate, offer.price)
+                    incrementAgentCommissionUseCase(offer, currentDate)
                 }
             }
-
         }
     }
 
