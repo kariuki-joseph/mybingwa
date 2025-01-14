@@ -79,15 +79,28 @@ class DialUssdUseCase @Inject constructor(
 
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {
         val activePlans = subscriptionPlanRepository.getActivePlans()
-        val unlimitedPlanExhausted =
-            activePlans.any { it.type == SubscriptionType.UNLIMITED && it.isExpired() }
-        val hasLimitedPlans =
-            activePlans.any { it.type == SubscriptionType.LIMITED && !it.isExpired() }
         val isSubscriptionRenewal = transaction.type == TransactionType.SUBSCRIPTION_RENEWAL
-        // Only proceed if the transaction type is NOT SUBSCRIPTION_RENEWAL
-        if (unlimitedPlanExhausted && hasLimitedPlans && !isSubscriptionRenewal) {
-            subscriptionPlanRepository.decrementTokens(1)
-            Log.d(TAG, "Decremented one token from a limited plan.")
+
+        // Check if the user has an active and valid UNLIMITED plan
+        val hasActiveUnlimitedPlan = activePlans.any { plan ->
+            plan.type == SubscriptionType.UNLIMITED && !plan.isExpired()
+        }
+
+        // If the user does not have an active UNLIMITED plan, proceed to decrement tokens from LIMITED plans
+        if (!hasActiveUnlimitedPlan && !isSubscriptionRenewal) {
+            val hasValidLimitedPlan = activePlans.any { plan ->
+                plan.type == SubscriptionType.LIMITED && !plan.isExpired()
+            }
+
+            if (hasValidLimitedPlan) {
+                subscriptionPlanRepository.decrementTokens(1)
+                Log.d(TAG, "Decremented one token from a limited plan because there is no active unlimited plan.")
+            } else {
+                Log.d(TAG, "No valid LIMITED plans available to decrement tokens from.")
+            }
+        } else {
+            Log.d(TAG, "Conditions not met for decrementing tokens: hasActiveUnlimitedPlan=$hasActiveUnlimitedPlan, isSubscriptionRenewal=$isSubscriptionRenewal")
         }
     }
+
 }

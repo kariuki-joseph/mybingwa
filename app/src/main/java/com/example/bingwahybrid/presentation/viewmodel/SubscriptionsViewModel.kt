@@ -82,20 +82,21 @@ class SubscriptionsViewModel @Inject constructor(
         viewModelScope.launch {
             subscriptionPlanRepository.getActivePlans()
             activePlans.collect { plans ->
-                val unlimitedPlan =
-                    plans.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
+                // Handle UNLIMITED plan
+                val unlimitedPlan = plans.firstOrNull {
+                    it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis()
+                }
                 if (unlimitedPlan != null) {
                     startCountdownTimer(unlimitedPlan.limit)
                 } else {
                     stopCountdownTimer()
-                    val limitedPlan =
-                        plans.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
-                    if (limitedPlan != null) {
-                        _limitedPlanLimit.value = limitedPlan.limit
-                    } else {
-                        _limitedPlanLimit.value = 0L
-                    }
                 }
+
+                // Handle LIMITED plan
+                val limitedPlan = plans.firstOrNull {
+                    it.type == SubscriptionType.LIMITED && it.limit > 0
+                }
+                _limitedPlanLimit.value = limitedPlan?.limit ?: 0L
             }
         }
     }
