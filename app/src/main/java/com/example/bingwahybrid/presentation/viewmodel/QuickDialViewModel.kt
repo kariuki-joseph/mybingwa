@@ -127,6 +127,10 @@ class QuickDialViewModel @Inject constructor(
         _errorMessage.value = null
     }
 
+    fun resetUssdResponse(){
+        _ussdResponse.value = null
+    }
+
     private suspend fun observeTransactionStatus(
         transactionId: UUID,
         callback: (Boolean, String) -> Unit,

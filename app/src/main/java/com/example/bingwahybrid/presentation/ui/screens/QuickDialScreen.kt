@@ -72,11 +72,13 @@ fun QuickDialScreen(
     LaunchedEffect(ussdResponse) {
         ussdResponse?.let {
             SnackbarManager.showMessage(scope, it)
+            viewModel.resetUssdResponse()
         }
     }
     LaunchedEffect(errorMessage){
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
+            viewModel.resetSnackbarMessage()
         }
     }
 
