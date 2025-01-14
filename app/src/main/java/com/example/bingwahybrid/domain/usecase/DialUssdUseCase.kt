@@ -43,12 +43,11 @@ class DialUssdUseCase @Inject constructor(
         }
         val transaction = getTransactionUseCase(UUID.fromString(transactionId))
 
-        // stop processing if user has no active subscription
         if(!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL){
             showSubscriptionPlanNotActiveError(transaction)
             return
         }
-        // check to update token balance if on LIMITED plan
+
         checkIfShouldUpdateTokens(transaction)
 
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
@@ -81,12 +80,10 @@ class DialUssdUseCase @Inject constructor(
         val activePlans = subscriptionPlanRepository.getActivePlans()
         val isSubscriptionRenewal = transaction.type == TransactionType.SUBSCRIPTION_RENEWAL
 
-        // Check if the user has an active and valid UNLIMITED plan
         val hasActiveUnlimitedPlan = activePlans.any { plan ->
             plan.type == SubscriptionType.UNLIMITED && !plan.isExpired()
         }
 
-        // If the user does not have an active UNLIMITED plan, proceed to decrement tokens from LIMITED plans
         if (!hasActiveUnlimitedPlan && !isSubscriptionRenewal) {
             val hasValidLimitedPlan = activePlans.any { plan ->
                 plan.type == SubscriptionType.LIMITED && !plan.isExpired()
