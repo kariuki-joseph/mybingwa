@@ -50,8 +50,7 @@ class AgentCommissionRepositoryImpl(
                 Constants.OFFER_ID_7 to 9.9,
                 Constants.OFFER_ID_8 to 5.5,
             )
-            return eligibleCommissionsMap[offer.id.toString()]
-                ?: throw IllegalArgumentException("Offer '${offer.name}' not eligible for commission")
+            return eligibleCommissionsMap[offer.id.toString()] ?: 0.0
         } catch (e: Exception) {
             Log.e(TAG, "getCommissionForOfferId", e)
             throw e
