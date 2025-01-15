@@ -88,7 +88,7 @@ class TransactionsViewModel @Inject constructor(
             is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
             is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
             is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
-            is FilterChipState.Scheduled -> transactions.filter { it.status == TransactionStatus.SCHEDULED }
+            is FilterChipState.Scheduled -> transactions.filter { it.status == TransactionStatus.RESCHEDULED }
             is FilterChipState.SiteLink -> transactions.filter { it.type == TransactionType.SITE_LINK }
         }
     }
