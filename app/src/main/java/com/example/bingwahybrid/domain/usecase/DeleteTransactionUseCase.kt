@@ -15,6 +15,8 @@ class DeleteTransactionUseCase @Inject constructor(
     suspend operator fun invoke(transactionId: UUID) {
         try {
             val transaction = transactionRepository.getTransactionById(transactionId)
+                ?: throw Exception("Transaction seems to have already been deleted")
+
             transactionRepository.deleteTransaction(transactionId)
             val transactionStatus = transaction.status
             if (transactionStatus == TransactionStatus.FAILED || transactionStatus == TransactionStatus.UNMATCHED) {

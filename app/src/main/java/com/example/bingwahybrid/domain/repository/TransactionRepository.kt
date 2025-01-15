@@ -24,7 +24,7 @@ interface TransactionRepository {
 
     suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction>
 
-    suspend fun getTransactionById(transactionId: UUID): Transaction
+    suspend fun getTransactionById(transactionId: UUID): Transaction?
 
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 

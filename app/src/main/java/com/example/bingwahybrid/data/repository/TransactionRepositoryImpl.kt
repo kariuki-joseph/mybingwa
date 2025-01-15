@@ -1,11 +1,11 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -91,8 +91,9 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun getTransactionById(transactionId: UUID): Transaction {
-        val transaction = transactionDao.getTransactionById(transactionId)
+    override suspend fun getTransactionById(transactionId: UUID): Transaction? {
+        val transaction = transactionDao.getTransactionById(transactionId) ?: return null
+
         val customer = customerRepository.getCustomerById(transaction.customerId)
         val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
         return transaction.toDomain(customer, offer)
@@ -107,8 +108,8 @@ class TransactionRepositoryImpl(
             }
         }
 
-        val transaction: TransactionEntity = transactionDao.getTransactionById(transactionId)
-        transaction.let {
+        val transaction: TransactionEntity? = transactionDao.getTransactionById(transactionId)
+        transaction?.let {
             it.status = status
             transactionDao.update(it)
         }
@@ -116,7 +117,7 @@ class TransactionRepositoryImpl(
 
     override suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String) {
         val transaction = transactionDao.getTransactionById(transactionId)
-        transaction.let {
+        transaction?.let {
             it.responseMessage = responseMessage
             transactionDao.update(it)
             _transactions.value = _transactions.value.map { transaction ->

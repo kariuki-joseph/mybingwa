@@ -13,7 +13,7 @@ interface TransactionDao {
     suspend fun insert(transaction: TransactionEntity)
 
     @Query("SELECT * FROM transactions WHERE id = :id")
-    suspend fun getTransactionById(id: UUID): TransactionEntity
+    suspend fun getTransactionById(id: UUID): TransactionEntity?
 
     @Query("SELECT * FROM transactions ORDER BY time ASC")
     suspend fun getTransactions(): List<TransactionEntity>
