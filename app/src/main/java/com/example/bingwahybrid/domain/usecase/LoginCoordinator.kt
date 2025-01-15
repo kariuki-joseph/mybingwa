@@ -42,6 +42,10 @@ class LoginCoordinator @Inject constructor(
         offersNotInLocal.forEach { offer ->
             offerRepository.addOffer(offer)
         }
+
+        siteLinkOffers.forEach { offer ->
+            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
+        }
     }
 
     private suspend fun syncPaymentInformation(){
