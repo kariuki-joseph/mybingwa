@@ -3,5 +3,6 @@ package com.example.bingwahybrid.domain.enums
 enum class SmsType {
     MPESA,
     TILL,
-    SITE_LINK
+    SITE_LINK,
+    RECOMMENDATION_TIMEOUT
 }
