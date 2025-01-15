@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -44,7 +45,7 @@ class PaymentRepositoryImpl @Inject constructor(
                 throw Exception("No active subscription number found.")
             }
 
-            prefsRepository.saveSetting(AppSetting.ADMIN_PAYMENT_NUMBER, activeNumber.phone)
+            prefsRepository.saveSetting(AppSetting.ADMIN_PAYMENT_NUMBER, formatPhoneToTenDigits(activeNumber.phone))
             return activeNumber.phone
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching subscription number from API: ${e.message}")
@@ -74,7 +75,7 @@ class PaymentRepositoryImpl @Inject constructor(
                 throw Exception("No active site link number found. Please contact admin for support")
             }
 
-            prefsRepository.saveSetting(AppSetting.ADMIN_SITE_LINK_NUMBER, activeNumber.phone)
+            prefsRepository.saveSetting(AppSetting.ADMIN_SITE_LINK_NUMBER, formatPhoneToTenDigits(activeNumber.phone))
             return activeNumber.phone
         } catch (e: Exception) {
             Log.e(TAG, "Error fetching site link number from API: ${e.message}")

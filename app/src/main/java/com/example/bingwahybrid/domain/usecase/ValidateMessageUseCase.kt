@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.utils.getSmsType
 import javax.inject.Inject
 
@@ -85,7 +86,8 @@ class ValidateMessageUseCase @Inject constructor(
 
         if (smsType == SmsType.SITE_LINK) {
             val siteLinkNumber = prefsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
-            if (sender != siteLinkNumber) {
+            val formattedSender = formatPhoneToTenDigits(sender)
+            if (formattedSender != siteLinkNumber) {
                 throw Exception("App is only allowed to process SiteLink messages from $siteLinkNumber")
             }
         }

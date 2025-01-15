@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.usecase
 
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject
 
 class GetOrCreateCustomerUseCase @Inject constructor(
@@ -22,8 +23,4 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         return newCustomer
     }
 
-    private fun formatPhoneToTenDigits(phone: String): String {
-        val lastNineDigits = phone.takeLast(9)
-        return "0$lastNineDigits"
-    }
 }
