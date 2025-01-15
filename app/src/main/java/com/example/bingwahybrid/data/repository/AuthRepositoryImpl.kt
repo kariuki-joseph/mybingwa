@@ -95,7 +95,8 @@ class AuthRepositoryImpl(
         try {
             val agentId = prefsRepository.getSetting(AppSetting.AGENT_ID)
             if (agentId.isEmpty()) throw Exception("Seems you have been logged out")
-            val agent = agentDao.getAgent(UUID.fromString(agentId))?.toDomain() ?: throw Exception("Agent not found")
+            val agent = agentDao.getAgent(UUID.fromString(agentId))?.toDomain()
+                ?: throw Exception("Agent not found")
             _agent.value = agent
             return agent
         } catch (e: Exception) {

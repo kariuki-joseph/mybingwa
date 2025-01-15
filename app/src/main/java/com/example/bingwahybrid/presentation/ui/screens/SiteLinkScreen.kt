@@ -2,14 +2,18 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -21,9 +25,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberBottomSheetScaffoldState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -33,46 +36,35 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.ui.components.RequestSiteLinkBottomSheet
 import com.example.bingwahybrid.presentation.ui.components.SiteLinkOfferItem
 import com.example.bingwahybrid.presentation.viewmodel.SiteLinkViewModel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SiteLinkScreen(
-    modifier: Modifier = Modifier,
-    navController: NavHostController? = null,
+    navController: NavHostController,
     viewModel: SiteLinkViewModel = hiltViewModel(),
+    modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
 ) {
     val scope = rememberCoroutineScope()
     val siteLink by viewModel.siteLink.collectAsState()
     val offers by viewModel.offers.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
-    val successMessage by viewModel.successMessage.collectAsState()
-    val siteLinkGenerationSuccess by viewModel.siteLinkGenerationSuccess.collectAsState()
-
-    val siteName by viewModel.siteName.collectAsState()
-    val accountNumber by viewModel.accountNumber.collectAsState()
-
     val isSiteLinkActive by viewModel.isSiteLinkActive.collectAsState()
-
-    val scaffoldState = rememberBottomSheetScaffoldState(
-        bottomSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    )
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -82,26 +74,9 @@ fun SiteLinkScreen(
         }
     }
 
-    LaunchedEffect(successMessage) {
-        successMessage?.let {
-            scaffoldState.bottomSheetState.hide()
-            SnackbarManager.showMessage(scope, it)
-            delay(2000)
-            viewModel.resetSnackbarMessage()
-        }
-    }
-
-    LaunchedEffect(siteLinkGenerationSuccess) {
-        if (siteLinkGenerationSuccess) {
-            if (scaffoldState.bottomSheetState.isVisible) {
-                scaffoldState.bottomSheetState.hide()
-            }
-        }
-    }
-
     Scaffold(topBar = {
         TopAppBar(title = { Text("Site Link") }, navigationIcon = {
-            IconButton(onClick = { navController?.popBackStack() }) {
+            IconButton(onClick = { navController.popBackStack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }
         })
@@ -109,11 +84,11 @@ fun SiteLinkScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(16.dp)
+                .fillMaxHeight()
         ) {
             if (siteLink == null) {
                 Text(
-                    text = "Receive orders from your customers using Bingwa SiteLink",
+                    text = "Let your customers purchase offers online via Bingwa SiteLink. It is via this SiteLink that they can even buy for another number",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Spacer(modifier = Modifier.height(8.dp))
@@ -123,11 +98,7 @@ fun SiteLinkScreen(
                         Alignment.End
                     ),
                     onClick = {
-                        scope.launch {
-                            if (!scaffoldState.bottomSheetState.isVisible) {
-                                scaffoldState.bottomSheetState.show()
-                            }
-                        }
+                        navController.navigate(Route.CreateSiteLink.name)
                     },
                 ) {
                     Text("Get Started")
@@ -145,20 +116,11 @@ fun SiteLinkScreen(
                         } else {
                             viewModel.addSiteLinkOffer(offer)
                         }
-                    })
+                    },
+                    onEditSiteLink = { navController.navigate(Route.EditSiteLink.name) }
+                )
             }
         }
-
-        RequestSiteLinkBottomSheet(
-            scaffoldState = scaffoldState,
-            isLoading = isLoading,
-            siteName = siteName,
-            accountNumber = accountNumber,
-            onSiteNameChanged = { name -> viewModel.onSiteNameChanged(name) },
-            onAccountNumberChanged = { acc -> viewModel.onAccountNumberChanged(acc) },
-            onAccountTypeChanged = { acc -> viewModel.onAccountTypeChanged(acc) },
-            onRequestSiteLink = { viewModel.requestSiteLink() },
-        )
     }
 }
 
@@ -169,42 +131,74 @@ fun SiteLinkScreenContent(
     isSiteLinkActive: Boolean,
     onSiteLinkActiveStatusChanged: (Boolean) -> Unit,
     onToggleSync: (Offer, Boolean) -> Unit,
+    onEditSiteLink: (siteLink: SiteLink) -> Unit,
 ) {
     val context = LocalContext.current
     Column {
-        Spacer(modifier = Modifier.height(8.dp))
         Column {
-            Text(
-                text = siteLink.siteName, style = MaterialTheme.typography.bodyLarge
-            )
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = MaterialTheme.shapes.small
+                    )
             ) {
-                Text(
-                    text = siteLink.url, style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.primary,
-                        textDecoration = TextDecoration.Underline
-                    )
-                )
-                Spacer(modifier = Modifier.weight(1F))
-                IconButton(onClick = { openCustomShareSheet(context, siteLink.url) }) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Share",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
-                }
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = siteLink.siteName,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        TextButton(
+                            onClick = { onEditSiteLink(siteLink) }
+                        ) {
+                            Text(
+                                text = "Edit",
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold
+                                )
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = siteLink.url,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline
+                            )
+                        )
+                        Spacer(modifier = Modifier.weight(1F))
 
-                IconButton(
-                    onClick = { openInBrowser(context, siteLink.url) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                        contentDescription = "Open in Browser",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                    )
+                        IconButton(onClick = { openCustomShareSheet(context, siteLink.url) }) {
+                            Icon(
+                                imageVector = Icons.Default.Share,
+                                contentDescription = "Share",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { openInBrowser(context, siteLink.url) }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                contentDescription = "Open in Browser",
+                                tint = MaterialTheme.colorScheme.onBackground,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -216,7 +210,7 @@ fun SiteLinkScreenContent(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Activate SiteLink",
+                    text = "Activate",
                     modifier = Modifier
                         .padding(start = 8.dp)
                         .weight(1f),
@@ -284,5 +278,7 @@ private fun SiteLinkScreenPreview() {
         },
         onToggleSync = { _, _ ->
 
-        })
+        },
+        onEditSiteLink = { }
+    )
 }

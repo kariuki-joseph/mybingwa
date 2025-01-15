@@ -43,7 +43,7 @@ fun SiteLinkOfferItem(
                 imageVector = getIconForOfferType(offer.type),
                 contentDescription = "Offer Type",
                 modifier = Modifier.size(24.dp),
-                tint = MaterialTheme.colorScheme.primaryContainer
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
             )
 
             Column(
