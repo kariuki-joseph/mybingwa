@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.usecase
 import android.util.Log
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,6 +16,7 @@ class LoginCoordinator @Inject constructor(
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val siteLinkRepository: SiteLinkRepository,
     private val offerRepository: OfferRepository,
+    private val paymentRepository: PaymentRepository
 ) {
     suspend operator fun invoke(email: String, pin: String) {
         try {
@@ -25,6 +27,7 @@ class LoginCoordinator @Inject constructor(
                 updateSiteLinkUseCase(it)
                 syncOnlineOffers(it)
             }
+            syncPaymentInformation()
         } catch (e: Exception) {
             throw e
         }
@@ -39,5 +42,10 @@ class LoginCoordinator @Inject constructor(
         offersNotInLocal.forEach { offer ->
             offerRepository.addOffer(offer)
         }
+    }
+
+    private suspend fun syncPaymentInformation(){
+        paymentRepository.getAdminSiteLinkNumber()
+        paymentRepository.getAdminSubscriptionNumber()
     }
 }

@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.di
 
 import android.content.Context
 import com.example.bingwahybrid.data.local.dao.PrefsDao
+import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -142,8 +143,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun providePaymentRepository(prefsDao: PrefsDao): PaymentRepository {
-        return PaymentRepositoryImpl(prefsDao)
+    fun providePaymentRepository(
+        apiService: ApiService,
+        prefsRepository: PrefsRepository
+    ): PaymentRepository {
+        return PaymentRepositoryImpl(apiService, prefsRepository)
     }
 
     @Provides

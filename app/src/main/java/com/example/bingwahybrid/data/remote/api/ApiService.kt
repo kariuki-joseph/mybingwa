@@ -10,6 +10,7 @@ import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
+import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
@@ -109,4 +110,11 @@ interface ApiService {
     suspend fun getSiteLinkDetails(
        @Path("linkId") linkId: String
     ): retrofit2.Response<ApiResponse<SiteLinkDetailsResponse>>
+
+    @GET("subscriptionNumbers")
+    suspend fun getSubscriptionNumbers(): retrofit2.Response<ApiResponse<List<AdminPhoneResponse>>>
+
+    @GET("sitelinkNumbers")
+    suspend fun getSiteLinkNumbers(): retrofit2.Response<ApiResponse<List<AdminPhoneResponse>>>
+    
 }

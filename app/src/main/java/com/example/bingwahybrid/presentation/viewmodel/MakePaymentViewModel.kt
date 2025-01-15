@@ -266,7 +266,6 @@ class MakePaymentViewModel @Inject constructor(
                 _errorMessage.value = e.message
             } finally {
                 _isLoading.value = false
-                _errorMessage.value = null
             }
         }
 
