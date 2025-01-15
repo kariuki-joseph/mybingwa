@@ -63,7 +63,9 @@ fun TransactionsScreen(
                 onChipSelected = { viewModel.setSelectedDurationFilterChip(it) }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            TransactionList(transactions = transactions,
+            TransactionList(
+                autoScroll = false,
+                transactions = transactions,
                 onTransactionClick = {
                     navController.navigate("transactions/${it.id}")
                 },

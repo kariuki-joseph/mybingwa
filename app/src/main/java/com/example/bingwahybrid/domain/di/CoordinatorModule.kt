@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.di
 
 import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.usecase.LoginCoordinator
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
@@ -21,12 +22,14 @@ object CoordinatorModule {
         updateSiteLinkUseCase: UpdateSiteLinkUseCase,
         siteLinkRepository: SiteLinkRepository,
         offerRepository: OfferRepository,
+        paymentRepository: PaymentRepository
     ): LoginCoordinator {
         return LoginCoordinator(
             loginUserUseCase,
             updateSiteLinkUseCase,
             siteLinkRepository,
-            offerRepository
+            offerRepository,
+            paymentRepository
         )
     }
 }

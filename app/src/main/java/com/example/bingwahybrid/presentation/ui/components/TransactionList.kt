@@ -28,6 +28,7 @@ import java.util.UUID
 
 @Composable
 fun TransactionList(
+    autoScroll: Boolean = true,
     transactions: List<Transaction>,
     onTransactionClick: (Transaction) -> Unit = {},
     onRetry: (Transaction) -> Unit = {},
@@ -41,7 +42,7 @@ fun TransactionList(
     }
 
     LaunchedEffect(transactions.size) {
-        if(transactions.isNotEmpty()){
+        if(transactions.isNotEmpty() && autoScroll){
             listState.scrollToItem(0)
         }
     }
