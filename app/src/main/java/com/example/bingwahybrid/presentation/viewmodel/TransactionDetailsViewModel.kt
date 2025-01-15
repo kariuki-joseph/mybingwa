@@ -5,14 +5,11 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -33,16 +30,13 @@ private const val TAG = "TransactionDetailsViewModel"
 
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
-    private val formatUssdUseCase: FormatUssdUseCase,
-    private val dialUssdUseCase: DialUssdUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
-    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
+    private val retryTransactionUseCase: RetryTransactionUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
+    private val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
@@ -93,14 +87,11 @@ class TransactionDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isRetrying.value = true
-                val ussdCode =
-                    formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-                updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
-                decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
-                dialUssdUseCase(ussdCode, transaction.id.toString())
+                retryTransactionUseCase(transaction)
                 observeTransactionStatus(transaction.id) { success, responseMessage ->
                     _isRetrying.value = false
-                    _snackbarMessage.value = if (success) "Success: $responseMessage" else "Failed: $responseMessage"
+                    _snackbarMessage.value =
+                        if (success) "Success: $responseMessage" else "Failed: $responseMessage"
                 }
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message

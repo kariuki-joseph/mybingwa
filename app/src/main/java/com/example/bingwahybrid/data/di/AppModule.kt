@@ -5,7 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao

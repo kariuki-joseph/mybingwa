@@ -1,25 +1,19 @@
 package com.example.bingwahybrid.domain.utils
 
-import android.graphics.drawable.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.outlined.Cancel
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Message
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.example.bingwahybrid.data.enums.OfferType
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 
 fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: String): ImageVector {
     return when (status) {
@@ -28,6 +22,7 @@ fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: Stri
         TransactionStatus.SUCCESS -> Icons.Filled.Check
         TransactionStatus.FAILED -> if (isAlreadyRecommendedResponse(responseMessage)) Icons.Outlined.Close else Icons.Filled.Refresh
         TransactionStatus.UNMATCHED -> Icons.Filled.Info
+        TransactionStatus.RESCHEDULED -> Icons.Filled.Schedule
     }
 }
 

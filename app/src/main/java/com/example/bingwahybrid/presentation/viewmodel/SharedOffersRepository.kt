@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.domain.enums.OfferType
 import kotlinx.coroutines.flow.MutableStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton

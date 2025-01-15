@@ -47,7 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.viewmodel.QuickDialViewModel

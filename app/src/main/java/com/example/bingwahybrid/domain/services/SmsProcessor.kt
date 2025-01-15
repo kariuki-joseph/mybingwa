@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.services
 
 import android.util.Log
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException

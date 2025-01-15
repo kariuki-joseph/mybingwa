@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import java.util.UUID
 import javax.inject.Inject

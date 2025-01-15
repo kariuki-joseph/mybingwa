@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.model
 
-import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.domain.enums.OfferType
 import java.util.UUID
 
 data class Offer(

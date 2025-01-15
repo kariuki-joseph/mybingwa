@@ -2,7 +2,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.enums.SimCard
+import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.AuthRepository
