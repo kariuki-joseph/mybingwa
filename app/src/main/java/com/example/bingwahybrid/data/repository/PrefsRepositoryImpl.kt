@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.enums.PrefKey
-import com.example.bingwahybrid.data.enums.SimCard
+import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager

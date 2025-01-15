@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer

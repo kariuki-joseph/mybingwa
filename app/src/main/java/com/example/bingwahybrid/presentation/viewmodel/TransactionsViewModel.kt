@@ -1,14 +1,13 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.presentation.dto.DurationFilter
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,12 +21,12 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
 
+private const val TAG = "TransactionsViewModel"
+
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
-    private val formatUssdUseCase: FormatUssdUseCase,
-    private val dialUssdUseCase: DialUssdUseCase,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+    private val retryTransactionUseCase: RetryTransactionUseCase,
 ) : ViewModel() {
     private val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
 
@@ -65,9 +64,12 @@ class TransactionsViewModel @Inject constructor(
             selectedChip,
             selectedDurationFilterChip,
         ) { transactions, selectedChip, selectedDurationFilterChip ->
-            val notAutoRenewTransactions = transactions.filter { it.rescheduleInfo?.parentTransactionId == null }
-            val notSubscriptionTransactions = notAutoRenewTransactions.filter { it.type != TransactionType.SUBSCRIPTION_RENEWAL }
-            val notProcessedTransactions = notSubscriptionTransactions.filter { it.responseMessage.isNotEmpty() }
+            val notAutoRenewTransactions =
+                transactions.filter { it.rescheduleInfo?.parentTransactionId == null }
+            val notSubscriptionTransactions =
+                notAutoRenewTransactions.filter { it.type != TransactionType.SUBSCRIPTION_RENEWAL }
+            val notProcessedTransactions =
+                notSubscriptionTransactions.filter { it.status != TransactionStatus.SCHEDULED }
             val durationFilteredTransactions =
                 filterTransactionDuration(notProcessedTransactions, selectedDurationFilterChip)
             filterTransactionStatus(selectedChip, durationFilteredTransactions)
@@ -75,7 +77,6 @@ class TransactionsViewModel @Inject constructor(
             _filteredTransactions.value = it
         }.launchIn(viewModelScope)
     }
-
 
 
     private fun filterTransactionStatus(
@@ -166,11 +167,11 @@ class TransactionsViewModel @Inject constructor(
 
     fun retryTransaction(transaction: Transaction) {
         viewModelScope.launch(Dispatchers.IO) {
-            if (transaction.offer == null) return@launch
-            val ussdCode =
-                formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SCHEDULED)
-            dialUssdUseCase(ussdCode, transaction.id.toString())
+            try {
+                retryTransactionUseCase(transaction)
+            } catch (e: Exception) {
+                Log.e(TAG, e.message, e)
+            }
         }
     }
 }

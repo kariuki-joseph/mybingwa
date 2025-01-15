@@ -5,7 +5,7 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionType
@@ -23,6 +23,7 @@ import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.todayRange
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,7 +42,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "HomeViewModel"
@@ -59,6 +59,7 @@ class HomeViewModel @Inject constructor(
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
     private val logoutUserUseCase: LogoutUserUseCase,
+    private val retryTransactionUseCase: RetryTransactionUseCase,
 ) : ViewModel() {
     val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
 
@@ -85,8 +86,7 @@ class HomeViewModel @Inject constructor(
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
         .map { list ->
             list.filter {
-                it.rescheduleInfo?.parentTransactionId == null && it.type != TransactionType.SUBSCRIPTION_RENEWAL
-                        && it.responseMessage.isNotEmpty()
+                it.rescheduleInfo?.parentTransactionId == null && it.type != TransactionType.SUBSCRIPTION_RENEWAL && it.status != TransactionStatus.SCHEDULED
             }
         }
         .stateIn(
@@ -181,7 +181,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 authRepository.fetchAgent()
-            }catch (e: Exception){
+            } catch (e: Exception) {
                 _snackbarMessage.value = e.message.toString()
             }
 
@@ -234,11 +234,11 @@ class HomeViewModel @Inject constructor(
     fun retryTransaction(transaction: Transaction) {
         if (transaction.offer == null) return
         viewModelScope.launch(Dispatchers.IO) {
-            val ussdCode =
-                formatUssdUseCase(transaction.offer.ussdCode, transaction.customer.phone)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
-            decrementCustomerBalanceUseCase(transaction.customer, transaction.offer.price)
-            dialUssdUseCase(ussdCode, transaction.id.toString())
+            try {
+                retryTransactionUseCase(transaction)
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message.toString()
+            }
         }
     }
 

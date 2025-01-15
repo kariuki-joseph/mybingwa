@@ -3,7 +3,7 @@ package com.example.bingwahybrid.data.local.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.domain.enums.OfferType
 import java.util.UUID
 
 @Entity(tableName = "offers")

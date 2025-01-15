@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.enums
+package com.example.bingwahybrid.domain.enums
 
 enum class TransactionStatus {
     PROCESSING,

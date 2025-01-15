@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
-import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -62,7 +61,9 @@ import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
@@ -145,7 +146,7 @@ object DomainModule {
     @Singleton
     fun providePaymentRepository(
         apiService: ApiService,
-        prefsRepository: PrefsRepository
+        prefsRepository: PrefsRepository,
     ): PaymentRepository {
         return PaymentRepositoryImpl(apiService, prefsRepository)
     }
@@ -445,13 +446,19 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideAddSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository, offerRepository: OfferRepository): AddSiteLinkOfferUseCase {
+    fun provideAddSiteLinkOfferUseCase(
+        siteLinkRepository: SiteLinkRepository,
+        offerRepository: OfferRepository,
+    ): AddSiteLinkOfferUseCase {
         return AddSiteLinkOfferUseCase(siteLinkRepository, offerRepository)
     }
 
     @Provides
     @Singleton
-    fun provideDeleteSiteLinkOfferUseCase(siteLinkRepository: SiteLinkRepository, offerRepository: OfferRepository): DeleteSiteLinkOfferUseCase {
+    fun provideDeleteSiteLinkOfferUseCase(
+        siteLinkRepository: SiteLinkRepository,
+        offerRepository: OfferRepository,
+    ): DeleteSiteLinkOfferUseCase {
         return DeleteSiteLinkOfferUseCase(siteLinkRepository, offerRepository)
     }
 
@@ -547,5 +554,40 @@ object DomainModule {
     @Singleton
     suspend fun provideGetLastTransactionForCustomerUseCase(transactionRepository: TransactionRepository): GetLastTransactionForCustomerUseCase {
         return GetLastTransactionForCustomerUseCase(transactionRepository)
+    }
+
+    @Provides
+    @Singleton
+    suspend fun provideRetryTransactionUseCase(
+        formatUssdUseCase: FormatUssdUseCase,
+        updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
+        ialUssdUseCase: DialUssdUseCase,
+    ): RetryTransactionUseCase {
+        return RetryTransactionUseCase(
+            formatUssdUseCase,
+            updateTransactionStatusUseCase,
+            decrementCustomerBalanceUseCase,
+            ialUssdUseCase
+        )
+    }
+    @Provides
+    @Singleton
+    suspend fun provideRescheduleTransactionUseCase(
+        createTransactionUseCase: CreateTransactionUseCase,
+        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
+        updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+        deleteTransactionUseCase: DeleteTransactionUseCase,
+        formatUssdUseCase: FormatUssdUseCase,
+        dialUssdUseCase: DialUssdUseCase,
+    ): RescheduleTransactionUseCase {
+        return RescheduleTransactionUseCase(
+            createTransactionUseCase,
+            decrementCustomerBalanceUseCase,
+            updateTransactionStatusUseCase,
+            deleteTransactionUseCase,
+            formatUssdUseCase,
+            dialUssdUseCase,
+        )
     }
 }

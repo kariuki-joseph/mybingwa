@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.data.enums.OfferType
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
@@ -162,7 +162,7 @@ fun TransactionDetailsScreenContent(
         )
 
         transaction.rescheduleInfo?.let { rescheduleInfo ->
-            if (transaction.status == TransactionStatus.SCHEDULED && rescheduleInfo.rescheduleMode == RescheduleMode.ONCE) {
+            if (transaction.status == TransactionStatus.RESCHEDULED && rescheduleInfo.rescheduleMode == RescheduleMode.ONCE) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(text = buildAnnotatedString {
                     append("Rescheduled to ")

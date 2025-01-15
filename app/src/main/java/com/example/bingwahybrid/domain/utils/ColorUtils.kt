@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.utils
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.example.bingwahybrid.data.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 
 @Composable
 fun getColorForTransactionStatus(transactionStatus: TransactionStatus): Color {
@@ -13,5 +13,6 @@ fun getColorForTransactionStatus(transactionStatus: TransactionStatus): Color {
         TransactionStatus.SUCCESS -> MaterialTheme.colorScheme.primary
         TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
         TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
+        TransactionStatus.RESCHEDULED -> MaterialTheme.colorScheme.tertiary
     }
 }

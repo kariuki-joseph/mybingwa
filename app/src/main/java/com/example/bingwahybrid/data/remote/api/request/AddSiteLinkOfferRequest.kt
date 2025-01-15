@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.data.remote.api.request
 
-import com.example.bingwahybrid.data.enums.OfferType
+import com.example.bingwahybrid.domain.enums.OfferType
 import com.google.gson.annotations.SerializedName
 
 data class AddSiteLinkOfferRequest (
