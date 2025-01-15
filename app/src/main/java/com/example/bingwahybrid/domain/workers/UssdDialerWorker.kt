@@ -9,10 +9,10 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
-import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
@@ -81,6 +81,8 @@ class UssdDialerWorker(
             prefsRepository.getUssdRetriesForTransaction(transactionId)
         val maxRetryCount = prefsRepository.getMaxUssdRetries()
         val transaction = transactionRepository.getTransactionById(transactionId)
+            ?: return Result.failure()
+
         val offer = transaction.offer
         Log.d(
             TAG,
@@ -131,6 +133,7 @@ class UssdDialerWorker(
                     Log.d(TAG, "Data Offer failed, retrying...")
                     res.complete(Result.retry())
                 } else {
+                    Log.d(TAG, "Offer failed. Invoking USSD failure",)
                     onUssdFailure(trans, failureCode, response)
                     res.complete(Result.failure())
                 }
@@ -143,23 +146,27 @@ class UssdDialerWorker(
     private fun onUssdSuccess(transaction: Transaction, response: String) {
         Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
-            // decrement balance if original transaction was failed
-            if (transaction.status == TransactionStatus.FAILED) {
-                transaction.offer?.price?.let {
-                    decrementCustomerBalanceUseCase(transaction.customer, it)
+            try {
+                // decrement balance if original transaction was failed
+                if (transaction.status == TransactionStatus.FAILED) {
+                    transaction.offer?.price?.let {
+                        decrementCustomerBalanceUseCase(transaction.customer, it)
+                    }
                 }
-            }
 
-            updateTransactionResponseUseCase(transaction.id, response)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
-            sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
-            transaction.offer?.let { offer ->
-                if (offer.type == OfferType.DATA) {
-                    val currentDate = LocalDate
-                        .now()
-                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-                    incrementAgentCommissionUseCase(offer, currentDate)
+                updateTransactionResponseUseCase(transaction.id, response)
+                updateTransactionStatusUseCase(transaction.id, TransactionStatus.SUCCESS)
+                sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
+                transaction.offer?.let { offer ->
+                    if (offer.type == OfferType.DATA) {
+                        val currentDate = LocalDate
+                            .now()
+                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                        incrementAgentCommissionUseCase(offer, currentDate)
+                    }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, e.message, e)
             }
         }
     }
@@ -167,20 +174,25 @@ class UssdDialerWorker(
     private fun onUssdFailure(transaction: Transaction, failureCode: Int, response: String) {
         Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
-            val savedTransaction = getTransactionUseCase(transaction.id)
-            if(savedTransaction.status == TransactionStatus.SUCCESS){
-                return@launch
+            try {
+                val savedTransaction = getTransactionUseCase(transaction.id)
+                if (savedTransaction.status == TransactionStatus.SUCCESS) {
+                    return@launch
+                }
+                updateTransactionResponseUseCase(transaction.id, response)
+                updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
+                if (isAlreadyRecommendedResponse(response)) {
+                    sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
+                } else {
+                    sendAutoReplyMessageUseCase(transaction, AutoReplyType.FAILED)
+                }
+                transaction.offer?.price?.let {
+                    incrementCustomerBalanceUseCase(transaction.customer, it)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, e.message, e)
             }
-            updateTransactionResponseUseCase(transaction.id, response)
-            updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-            if (isAlreadyRecommendedResponse(response)) {
-                sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
-            } else {
-                sendAutoReplyMessageUseCase(transaction, AutoReplyType.FAILED)
-            }
-            transaction.offer?.price?.let {
-                incrementCustomerBalanceUseCase(transaction.customer, it)
-            }
+
         }
     }
 }
