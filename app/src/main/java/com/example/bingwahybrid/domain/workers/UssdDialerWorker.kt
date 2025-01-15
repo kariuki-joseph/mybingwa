@@ -167,6 +167,10 @@ class UssdDialerWorker(
     private fun onUssdFailure(transaction: Transaction, failureCode: Int, response: String) {
         Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
+            val savedTransaction = getTransactionUseCase(transaction.id)
+            if(savedTransaction.status == TransactionStatus.SUCCESS){
+                return@launch
+            }
             updateTransactionResponseUseCase(transaction.id, response)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
             if (isAlreadyRecommendedResponse(response)) {
