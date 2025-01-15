@@ -10,9 +10,9 @@ private const val TAG = "UpdateSiteLinkUseCase"
 class UpdateSiteLinkUseCase @Inject constructor(
     private val siteLinkRepository: SiteLinkRepository,
 ) {
-    suspend operator fun invoke(siteLink: SiteLink) {
+    suspend operator fun invoke(updatedSiteLink: SiteLink) {
         try {
-            siteLinkRepository.updateSiteLink(siteLink)
+            siteLinkRepository.updateSiteLink(updatedSiteLink)
             siteLinkRepository.getSiteLink()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())

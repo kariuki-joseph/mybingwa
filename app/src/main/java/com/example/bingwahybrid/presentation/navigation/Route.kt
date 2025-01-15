@@ -30,4 +30,6 @@ sealed class Route(val name: String, val title: String) {
     data object EditCustomer: Route("customers/{customerPhone}/edit", "Edit Customer")
     data object EditAutoReplyMessage: Route("auto-reply/{type}/edit", "Edit AutoReply")
     data object ResetPassword: Route("reset-password/{email}", "Reset Password")
+    data object CreateSiteLink: Route("site-link/create", "Create SiteLink")
+    data object EditSiteLink: Route("site-link/edit", "EditSiteLink")
 }

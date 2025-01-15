@@ -3,16 +3,18 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,7 +32,9 @@ class SiteLinkViewModel @Inject constructor(
     private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
     private val prefsRepository: PrefsRepository,
-    private val activateSiteLinkUseCase: ActivateSiteLinkUseCase
+    private val activateSiteLinkUseCase: ActivateSiteLinkUseCase,
+    private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
+    private val deleteSiteLinkUseCase: DeleteSiteLinkUseCase,
 ) : ViewModel() {
     val siteLink: StateFlow<SiteLink?> = getSiteLinkUseCase.siteLink
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
@@ -41,11 +45,20 @@ class SiteLinkViewModel @Inject constructor(
     private val _siteLinkGenerationSuccess = MutableStateFlow(false)
     val siteLinkGenerationSuccess: StateFlow<Boolean> = _siteLinkGenerationSuccess.asStateFlow()
 
+    private val _siteLinkUpdateSuccess = MutableStateFlow(false)
+    val siteLinkUpdateSuccess: StateFlow<Boolean> = _siteLinkUpdateSuccess.asStateFlow()
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
     private val _successMessage = MutableStateFlow<String?>(null)
     val successMessage: StateFlow<String?> = _successMessage.asStateFlow()
+
+    private val _isDeleting = MutableStateFlow(false)
+    val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
+    private val _deleteSuccess = MutableStateFlow(false)
+    val deleteSuccess: StateFlow<Boolean> = _deleteSuccess.asStateFlow()
 
     private val _siteName = MutableStateFlow("")
     val siteName: StateFlow<String> = _siteName.asStateFlow()
@@ -53,7 +66,8 @@ class SiteLinkViewModel @Inject constructor(
     private val _accountNumber = MutableStateFlow("")
     val accountNumber: StateFlow<String> = _accountNumber.asStateFlow()
 
-    private var accountType = SiteLinkAccountType.TILL
+    private val _accountType = MutableStateFlow(SiteLinkAccountType.TILL)
+    val accountType: StateFlow<SiteLinkAccountType> = _accountType.asStateFlow()
 
     private val _processSiteLinkMessages = MutableStateFlow(false)
     val isSiteLinkActive: StateFlow<Boolean> = _processSiteLinkMessages.asStateFlow()
@@ -62,7 +76,6 @@ class SiteLinkViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             getSiteLinkUseCase()
             getOffersUseCase()
-
         }
         getSiteLinkActiveStatus()
     }
@@ -70,7 +83,8 @@ class SiteLinkViewModel @Inject constructor(
     private fun getSiteLinkActiveStatus() {
         viewModelScope.launch {
             try {
-                val processMessages = prefsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES).toBoolean()
+                val processMessages =
+                    prefsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES).toBoolean()
                 if (processMessages) {
                     _processSiteLinkMessages.value = true
                 }
@@ -85,8 +99,9 @@ class SiteLinkViewModel @Inject constructor(
             try {
                 _processSiteLinkMessages.value = status
                 activateSiteLinkUseCase(status)
-                _successMessage.value = "SiteLink ${if (status) "activated" else "deactivated"} successfully"
-            } catch (e: Exception){
+                _successMessage.value =
+                    "SiteLink ${if (status) "activated" else "deactivated"} successfully"
+            } catch (e: Exception) {
                 _processSiteLinkMessages.value = !status
                 _errorMessage.value = e.message
             }
@@ -102,7 +117,24 @@ class SiteLinkViewModel @Inject constructor(
     }
 
     fun onAccountTypeChanged(acc: SiteLinkAccountType) {
-        accountType = acc
+        _accountType.value = acc
+    }
+
+    fun getAndFillSiteLinkDetails() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                getSiteLinkUseCase().collect { site ->
+                    site?.let {
+                        _siteName.value = site.siteName
+                        _accountNumber.value = site.accountNumber
+                        _accountType.value = site.accountType
+                    }
+                }
+
+            } catch (e: Exception) {
+                _errorMessage.value = e.message.toString()
+            }
+        }
     }
 
     fun requestSiteLink() {
@@ -112,8 +144,8 @@ class SiteLinkViewModel @Inject constructor(
                 val siteName = _siteName.value
                 val accountNumber = _accountNumber.value
 
-                val isTill = accountType == SiteLinkAccountType.TILL
-                val isMpesa = accountType == SiteLinkAccountType.MPESA
+                val isTill = accountType.value == SiteLinkAccountType.TILL
+                val isMpesa = accountType.value == SiteLinkAccountType.MPESA
 
                 if (siteName.isEmpty()) {
                     throw Exception("Site Name cannot be empty")
@@ -136,23 +168,98 @@ class SiteLinkViewModel @Inject constructor(
                     throw Exception("M-Pesa Number too long")
                 }
 
-
                 withContext(Dispatchers.IO) {
                     requestSiteLinkUseCase(
                         siteName = siteName,
                         accountNumber = accountNumber,
-                        accountType = accountType
+                        accountType = accountType.value
                     )
                 }
                 _isLoading.value = false
-                _successMessage.value = "SiteLink generated Successfully"
-
+                _siteLinkGenerationSuccess.value = true
+                _successMessage.value = "SiteLink generated successfully"
             } catch (e: Exception) {
                 _isLoading.value = false
+                _siteLinkGenerationSuccess.value = false
                 _errorMessage.value = e.message
             }
         }
     }
+
+    fun updateSiteLink() {
+        viewModelScope.launch {
+            try {
+                _isLoading.value = true
+                val siteName = _siteName.value
+                val accountNumber = _accountNumber.value
+                val isTill = accountType.value == SiteLinkAccountType.TILL
+                val isMpesa = accountType.value == SiteLinkAccountType.MPESA
+
+                if (siteName.isEmpty()) {
+                    throw Exception("Site Name cannot be empty")
+                }
+                if (siteName.length <= 3) {
+                    throw Exception("Site Name too short")
+                }
+                if (accountNumber.isEmpty()) {
+                    if (isTill) {
+                        throw Exception("Till Number cannot be empty")
+                    } else {
+                        throw Exception("M-Pesa Number cannot be empty")
+                    }
+                }
+
+                if (isMpesa && accountNumber.length < 10) {
+                    throw Exception("M-Pesa number too short")
+                }
+                if (isMpesa && accountNumber.length > 14) {
+                    throw Exception("M-Pesa Number too long")
+                }
+
+                val siteLink = siteLink.value
+                    ?: throw Exception("You don't seem to have a SiteLink. Please create one then try again")
+                withContext(Dispatchers.IO) {
+                    val updatedSiteLink = siteLink.copy(
+                        siteName = siteName,
+                        accountNumber = accountNumber,
+                        accountType = accountType.value
+                    )
+
+                    updateSiteLinkUseCase(updatedSiteLink)
+                    _isLoading.value = false
+                    _siteLinkUpdateSuccess.value = true
+                    _successMessage.value = "SiteLink updated successfully"
+                }
+            } catch (e: Exception) {
+                _isLoading.value = false
+                _siteLinkUpdateSuccess.value = false
+                _errorMessage.value = e.message
+            }
+        }
+    }
+
+    fun deleteSiteLink() {
+        viewModelScope.launch {
+            try {
+                _isDeleting.value = true
+                val currentSiteLink = siteLink.value
+                    ?: throw Exception("No SiteLink found to delete.")
+
+                withContext(Dispatchers.IO) {
+                    deleteSiteLinkUseCase(currentSiteLink)
+                }
+
+                _isDeleting.value = false
+                _deleteSuccess.value = true
+                _successMessage.value = "SiteLink deleted successfully"
+            } catch (e: Exception) {
+                _isDeleting.value = false
+                _deleteSuccess.value = false
+                _errorMessage.value = e.message ?: "Failed to delete SiteLink"
+            }
+        }
+    }
+
 
     fun addSiteLinkOffer(offer: Offer) {
         viewModelScope.launch {
@@ -189,5 +296,9 @@ class SiteLinkViewModel @Inject constructor(
     fun resetSnackbarMessage() {
         _errorMessage.value = null
         _successMessage.value = null
+    }
+
+    fun resetDeleteSuccess() {
+        _deleteSuccess.value = false
     }
 }

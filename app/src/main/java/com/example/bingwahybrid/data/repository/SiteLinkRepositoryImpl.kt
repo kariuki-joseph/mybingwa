@@ -8,9 +8,10 @@ import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
+import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,36 +37,36 @@ class SiteLinkRepositoryImpl(
     }
 
     override suspend fun activateSiteLink() {
-        try{
+        try {
             val siteLink = siteLinkDao.getSiteLink() ?: throw Exception("No SiteLink found")
 
             val response = apiService.activateSiteLink(siteLink.id)
-            if(!response.isSuccessful){
+            if (!response.isSuccessful) {
                 val errorCode = response.code()
                 Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
                 throw Exception(
                     response.errorBody()?.toApiError()?.message ?: "Error activating SiteLink"
                 )
             }
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
     override suspend fun deactivateSiteLink() {
-        try{
+        try {
             val siteLink = siteLinkDao.getSiteLink() ?: throw Exception("No SiteLink found")
 
             val response = apiService.deactivateSiteLink(siteLink.id)
-            if(!response.isSuccessful){
+            if (!response.isSuccessful) {
                 val errorCode = response.code()
                 Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
                 throw Exception(
                     response.errorBody()?.toApiError()?.message ?: "Error deactivating SiteLink"
                 )
             }
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
@@ -110,28 +111,57 @@ class SiteLinkRepositoryImpl(
 
     override suspend fun updateSiteLink(siteLink: SiteLink) {
         try {
+            val updateRequest = UpdateSiteLinkRequest(
+                siteLinkId = siteLink.id,
+                siteName = siteLink.siteName,
+                accountType = siteLink.accountType.name,
+                accountNumber = siteLink.accountNumber
+            )
+
+            val response = apiService.updateSiteLink(siteLink.id, updateRequest)
+
+            if (!response.isSuccessful) {
+                val errorCode = response.code()
+                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message ?: "Error updating SiteLink"
+                )
+            }
+
             val existingSiteLink = siteLinkDao.getSiteLink()
             if (existingSiteLink == null) {
                 siteLinkDao.insert(siteLink.toEntity())
-                return
+            } else {
+                siteLinkDao.update(siteLink.toEntity())
             }
 
-            siteLinkDao.update(siteLink.toEntity())
         } catch (e: Exception) {
-            Log.d(TAG, e.message ?: "Unknown error updating siteLink")
+            Log.e(TAG, e.toString())
             throw e
         }
     }
 
+
     override suspend fun deleteSiteLink(siteLink: SiteLink) {
-        try{
+        try {
+            val response = apiService.deleteSiteLink(siteLink.id)
+            if (!response.isSuccessful) {
+                val errorCode = response.code()
+                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message
+                        ?: "Error deleting SiteLink from API"
+                )
+            }
+
             siteLinkDao.deleteSiteLink(siteLink.toEntity())
             _siteLink.value = null
-        } catch(e: Exception){
-            Log.d(TAG, e.message ?: "Unknown error deleting siteLink")
+        } catch (e: Exception) {
+            Log.e(TAG, e.message ?: "Unknown error deleting SiteLink")
             throw e
         }
     }
+
 
     override suspend fun addSiteLinkOffer(offer: Offer) {
         try {
@@ -171,14 +201,14 @@ class SiteLinkRepositoryImpl(
     override suspend fun getSiteLinkOffers(siteLink: SiteLink): List<Offer> {
         try {
             val response = apiService.getSiteLinkDetails(siteLink.id)
-            if (!response.isSuccessful){
+            if (!response.isSuccessful) {
                 val errorMessage = response.errorBody().toApiError()?.message
                 throw Exception(errorMessage ?: "Error getting SiteLink Offers. Please try again")
             }
             val offers = response.body()?.data?.offers
 
             return offers?.map { it.toDomain() } ?: emptyList()
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, "getSiteLinkOffers", e)
             throw e
         }

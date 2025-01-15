@@ -31,6 +31,7 @@ import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -494,13 +495,13 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideUpdateCustomerInfoUseCase(customerRepository: CustomerRepository): UpdateCustomerInfoUseCase {
+    fun provideUpdateCustomerInfoUseCase(customerRepository: CustomerRepository): UpdateCustomerInfoUseCase {
         return UpdateCustomerInfoUseCase(customerRepository)
     }
 
     @Provides
     @Singleton
-    suspend fun provideDeleteCustomerUseCase(
+    fun provideDeleteCustomerUseCase(
         customerRepository: CustomerRepository,
         transactionRepository: TransactionRepository,
     ): DeleteCustomerUseCase {
@@ -509,7 +510,7 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideActivateSiteLinkUseCase(
+    fun provideActivateSiteLinkUseCase(
         prefsRepository: PrefsRepository,
         siteLinkRepository: SiteLinkRepository,
     ): ActivateSiteLinkUseCase {
@@ -518,7 +519,7 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideIncrementAgentCommissionUseCase(
+    fun provideIncrementAgentCommissionUseCase(
         agentCommissionRepository: AgentCommissionRepository,
     ): IncrementAgentCommissionUseCase {
         return IncrementAgentCommissionUseCase(agentCommissionRepository)
@@ -535,7 +536,7 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideSendAutoReplyMessageUseCase(
+    fun provideSendAutoReplyMessageUseCase(
         autoReplyRepository: AutoReplyRepository,
         sendSmsUseCase: SendSmsUseCase,
     ): SendAutoReplyMessageUseCase {
@@ -544,7 +545,7 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideGetAutoRepliesUseCase(
+    fun provideGetAutoRepliesUseCase(
         autoReplyRepository: AutoReplyRepository,
     ): GetAutoRepliesUseCase {
         return GetAutoRepliesUseCase(autoReplyRepository)
@@ -552,13 +553,13 @@ object DomainModule {
 
     @Provides
     @Singleton
-    suspend fun provideGetLastTransactionForCustomerUseCase(transactionRepository: TransactionRepository): GetLastTransactionForCustomerUseCase {
+    fun provideGetLastTransactionForCustomerUseCase(transactionRepository: TransactionRepository): GetLastTransactionForCustomerUseCase {
         return GetLastTransactionForCustomerUseCase(transactionRepository)
     }
 
     @Provides
     @Singleton
-    suspend fun provideRetryTransactionUseCase(
+    fun provideRetryTransactionUseCase(
         formatUssdUseCase: FormatUssdUseCase,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
         decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
@@ -571,9 +572,10 @@ object DomainModule {
             ialUssdUseCase
         )
     }
+
     @Provides
     @Singleton
-    suspend fun provideRescheduleTransactionUseCase(
+    fun provideRescheduleTransactionUseCase(
         createTransactionUseCase: CreateTransactionUseCase,
         decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
@@ -589,5 +591,14 @@ object DomainModule {
             formatUssdUseCase,
             dialUssdUseCase,
         )
+    }
+
+    @Provides
+    @Singleton
+    fun provideDeleteSiteLinkUseCase(
+        siteLinkRepository: SiteLinkRepository,
+        offerRepository: OfferRepository,
+    ): DeleteSiteLinkUseCase {
+        return DeleteSiteLinkUseCase(siteLinkRepository, offerRepository)
     }
 }

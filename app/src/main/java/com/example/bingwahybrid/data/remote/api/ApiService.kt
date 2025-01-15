@@ -8,6 +8,7 @@ import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
@@ -64,12 +65,23 @@ interface ApiService {
     @GET("rates")
     suspend fun getCommissionRates(): retrofit2.Response<ApiResponse<List<CommissionRateResponse>>>
 
-    @POST("manage/sitelink")
+    @POST("sitelink")
     suspend fun requestSiteLink(
         @Body siteLinkRequest: SiteLinkRequest,
     ): retrofit2.Response<ApiResponse<SiteLinkResponse>>
 
-    @DELETE("manage/offers/{offerId}")
+    @DELETE("sitelink/{siteLinkId}")
+    suspend fun deleteSiteLink(
+        @Path("siteLinkId") siteLinkId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @PUT("sitelink/{siteLinkId}")
+    suspend fun updateSiteLink(
+        @Path("siteLinkId") sitLinkId: String,
+        @Body request: UpdateSiteLinkRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @DELETE("offers/{offerId}")
     suspend fun deleteSiteLinkOffer(
         @Path("offerId") offerId: String
     ): retrofit2.Response<ApiResponse<Unit>>

@@ -14,10 +14,12 @@ import androidx.navigation.compose.composable
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
+import com.example.bingwahybrid.presentation.ui.screens.CreateSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
+import com.example.bingwahybrid.presentation.ui.screens.EditSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
@@ -218,13 +220,18 @@ fun NavGraph(
                 )
             }
         }
-
         composable(Route.ResetPassword.name) {
             val email = it.arguments?.getString("email") ?: ""
             ResetPasswordScreen(
                 navController = navController,
                 passedEmail = email
             )
+        }
+        composable(Route.CreateSiteLink.name) {
+            CreateSiteLinkScreen(navController = navController)
+        }
+        composable(Route.EditSiteLink.name) {
+            EditSiteLinkScreen(navController = navController)
         }
     }
 }

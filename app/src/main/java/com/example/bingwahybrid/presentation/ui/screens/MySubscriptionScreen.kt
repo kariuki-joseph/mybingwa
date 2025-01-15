@@ -63,10 +63,12 @@ fun MySubscriptionScreen(
     val limitedPlanLimit by viewModel.limitedPlanLimit.collectAsState()
 
     val unlimitedPlanFormatted = remember(unlimitedPlanLimit) {
-        val hours = unlimitedPlanLimit / (1000 * 60 * 60)
+        val totalMinutes = unlimitedPlanLimit / (1000 * 60)
+        val hours = totalMinutes / 60
         val days = hours / 24
-        val minutes = (unlimitedPlanLimit / (1000 * 60)) % 60
-        String.format(Locale.getDefault(), "%dd %02dh %02dmin", days, hours, minutes)
+        val remainingHours = hours % 24
+        val minutes = totalMinutes % 60
+        String.format(Locale.getDefault(), "%dd %02dh %02dmin", days, remainingHours, minutes)
     }
 
     Log.d("Render", "Rendering Page")
