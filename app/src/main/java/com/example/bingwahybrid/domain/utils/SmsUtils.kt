@@ -13,6 +13,8 @@ fun getSmsType(message: String): SmsType {
         // Check for Mpesa message by regex pattern
         Regex("received Ksh\\d+(\\.\\d{2})?", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.MPESA
 
+        // Check Recommendation Timeout messages by regex pattern
+        Regex("Recommendation for (\\d{9,12}) timed out", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.RECOMMENDATION_TIMEOUT
         // Default case if none match
         else -> throw IllegalArgumentException("Unknown SMS type")
     }

@@ -23,6 +23,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
             SmsType.MPESA -> TransactionType.MPESA
             SmsType.TILL -> TransactionType.TILL
             SmsType.SITE_LINK -> TransactionType.SITE_LINK
+            SmsType.RECOMMENDATION_TIMEOUT -> TransactionType.TILL
         }
 
         val transaction = Transaction(
