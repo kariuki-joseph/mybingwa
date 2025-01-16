@@ -108,7 +108,6 @@ fun OfferItem(
                                     .size(42.dp)
                                     .padding(8.dp)
                                     .alignByBaseline(),
-                                tint = MaterialTheme.colorScheme.primaryContainer
                             )
                         }
 

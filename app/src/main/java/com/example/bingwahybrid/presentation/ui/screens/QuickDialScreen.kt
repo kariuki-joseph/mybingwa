@@ -56,7 +56,8 @@ import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickDialScreen(
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier
+        .padding(horizontal = 16.dp, vertical = 8.dp),
     navController: NavHostController,
     viewModel: QuickDialViewModel = hiltViewModel(),
 ) {
@@ -94,7 +95,6 @@ fun QuickDialScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(horizontal = 20.dp, vertical = 16.dp)
                 .fillMaxSize()
                 .imePadding()
         ) {
@@ -128,11 +128,10 @@ fun QuickDialScreenContent(
         Box(modifier = Modifier.weight(1f)) {
             LazyVerticalGrid(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
+                    .fillMaxWidth(),
                 columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 items(offers) { offer ->
                     SelectionChip(
@@ -210,12 +209,12 @@ fun SelectionChip(
             )
         },
         selected = isSelected,
-        leadingIcon = if (isSelected) {
+        trailingIcon = if (isSelected) {
             {
                 Icon(
                     imageVector = Icons.Filled.Done,
                     contentDescription = "Done icon",
-                    modifier = Modifier.size(FilterChipDefaults.IconSize)
+                    modifier = Modifier.size(12.dp).padding(0.dp)
                 )
             }
         } else {

@@ -171,7 +171,6 @@ fun RescheduleOfferScreenContent(
 
     Column(
         modifier = modifier
-            .padding(horizontal = 16.dp, vertical = 8.dp)
             .imePadding()
             .verticalScroll(scrollState),
     ) {
@@ -179,8 +178,7 @@ fun RescheduleOfferScreenContent(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
             .clickable { offerExpanded = true }
-            .background(MaterialTheme.colorScheme.surface)
-            .padding(16.dp)) {
+            .background(MaterialTheme.colorScheme.surface)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -292,7 +290,7 @@ fun RescheduleOfferScreenContent(
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
