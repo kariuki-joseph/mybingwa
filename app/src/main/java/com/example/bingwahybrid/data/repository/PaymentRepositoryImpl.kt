@@ -74,7 +74,7 @@ class PaymentRepositoryImpl @Inject constructor(
             }
 
             if (response.body() == null || response.body()?.data.isNullOrEmpty()) {
-                throw Exception("Empty or invalid response for site link numbers received. Please try again.")
+                throw Exception("No SiteLink phone number has been set by admin.")
             }
 
             val activeNumber = response.body()?.data?.firstOrNull { it.isActive }
@@ -85,7 +85,7 @@ class PaymentRepositoryImpl @Inject constructor(
                     Log.w(TAG, "Returning cached site link number: $cachedNumber")
                     return cachedNumber
                 } else {
-                    throw Exception("No active site link number found. Please contact admin for support")
+                    throw Exception("No active SiteLink phone number found. Please contact admin for support")
                 }
             }
 
