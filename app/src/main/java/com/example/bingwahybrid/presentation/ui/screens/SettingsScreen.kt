@@ -187,7 +187,7 @@ fun SettingsScreenContent(
         SettingItem {
             SwitchSettingItem(
                 setting = AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE,
-                title = "Auto-Retry Service Unavailable Responses",
+                title = "Smart Auto-Retry - SMS Only",
                 isChecked = settings[AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE] ?: false,
                 onCheckedChange = onSettingChange
             )
