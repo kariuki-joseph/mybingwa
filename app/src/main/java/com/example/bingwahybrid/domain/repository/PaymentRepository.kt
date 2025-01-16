@@ -6,5 +6,5 @@ interface PaymentRepository {
     fun setSubscription(subscriptionPackage: SubscriptionPackage)
     fun getSubscription(): SubscriptionPackage?
     suspend fun getAdminSubscriptionNumber(): String
-    suspend fun getAdminSiteLinkNumber(): String
+    suspend fun getAdminSiteLinkNumber(): String?
 }
