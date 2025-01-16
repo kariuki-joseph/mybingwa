@@ -52,12 +52,12 @@ fun DrawerScaffoldScreen(
     val items = listOf(
         DrawerItem.Home,
         DrawerItem.Offers,
-        DrawerItem.Customers,
         DrawerItem.QuickDial,
         DrawerItem.SiteLink,
+        DrawerItem.Subscription,
         DrawerItem.AutoReply,
+        DrawerItem.Customers,
         DrawerItem.Settings,
-        DrawerItem.Subscription
     )
 
     ModalNavigationDrawer(drawerState = drawerState, drawerContent = {
