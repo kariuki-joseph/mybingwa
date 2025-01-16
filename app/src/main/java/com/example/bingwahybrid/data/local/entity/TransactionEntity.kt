@@ -39,6 +39,7 @@ data class TransactionEntity(
     var responseMessage: String = "",
     var status: TransactionStatus = TransactionStatus.SCHEDULED,
     val type: TransactionType = TransactionType.TILL,
+    val retries: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     @Embedded(prefix = "reschedule_") val rescheduleInfo: RescheduleInfoEntity?,
 )

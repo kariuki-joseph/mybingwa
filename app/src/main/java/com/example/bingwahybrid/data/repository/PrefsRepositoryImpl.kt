@@ -101,19 +101,6 @@ class PrefsRepositoryImpl @Inject constructor(
         return pref?.value?.toInt() ?: 3
     }
 
-    override suspend fun getUssdRetriesForTransaction(transactionId: UUID): Int {
-        val key = "${Constants.KEY_MAX_USSD_RETRIES}:$transactionId"
-        val pref = prefsDao.getSetting(key)
-        return pref?.value?.toInt() ?: 0
-    }
-
-    override suspend fun incrementUssdRetriesForTransaction(transactionId: UUID) {
-        val currentRetries = this.getUssdRetriesForTransaction(transactionId)
-        val key = "${Constants.KEY_MAX_USSD_RETRIES}:$transactionId"
-        val pref = PrefEntity(key, "${currentRetries + 1}")
-        prefsDao.set(pref)
-    }
-
     private fun getAppActiveStatus() {
         CoroutineScope(Dispatchers.IO).launch {
             val result = prefsDao.getSetting(Constants.IS_APP_ACTIVE)

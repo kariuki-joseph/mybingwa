@@ -59,7 +59,7 @@ class DialUssdUseCase @Inject constructor(
             val workData = workDataOf(
                 Constants.KEY_TRANSACTION_ID to transactionId,
                 Constants.KEY_USSD to ussdCode,
-                Constants.KEY_SUBSCRIPTION_ID to subscriptionId
+                Constants.KEY_SUBSCRIPTION_ID to subscriptionId,
             )
 
             val delay = time - System.currentTimeMillis()

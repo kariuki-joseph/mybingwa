@@ -145,4 +145,13 @@ class TransactionRepositoryImpl(
             throw e
         }
     }
+
+    override suspend fun incrementRetriesForTransaction(transactionId: UUID) {
+        transactionDao.incrementRetries(transactionId)
+    }
+
+    override suspend fun resetRetriesForTransaction(transactionId: UUID) {
+        transactionDao.resetRetries(transactionId)
+    }
+
 }
