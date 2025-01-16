@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
+import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
@@ -35,6 +36,7 @@ class SiteLinkViewModel @Inject constructor(
     private val activateSiteLinkUseCase: ActivateSiteLinkUseCase,
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val deleteSiteLinkUseCase: DeleteSiteLinkUseCase,
+    private val paymentRepository: PaymentRepository,
 ) : ViewModel() {
     val siteLink: StateFlow<SiteLink?> = getSiteLinkUseCase.siteLink
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
@@ -76,8 +78,10 @@ class SiteLinkViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             getSiteLinkUseCase()
             getOffersUseCase()
+
         }
         getSiteLinkActiveStatus()
+        getSiteLinkPhoneNumbers()
     }
 
     private fun getSiteLinkActiveStatus() {
@@ -90,6 +94,16 @@ class SiteLinkViewModel @Inject constructor(
                 }
             } catch (e: Exception) {
                 _processSiteLinkMessages.value = false
+            }
+        }
+    }
+
+    private fun getSiteLinkPhoneNumbers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                paymentRepository.getAdminSiteLinkNumber()
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
             }
         }
     }
