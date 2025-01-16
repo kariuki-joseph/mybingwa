@@ -68,8 +68,8 @@ class DialUssdUseCase @Inject constructor(
                 TimeUnit.MILLISECONDS
             ).setBackoffCriteria(
                 BackoffPolicy.LINEAR,
-                WorkRequest.MIN_BACKOFF_MILLIS,
-                TimeUnit.MILLISECONDS
+                5,
+                TimeUnit.SECONDS
             )
                 .setInputData(workData)
                 .addTag(transactionId).build()

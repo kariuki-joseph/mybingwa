@@ -80,11 +80,21 @@ class UssdDialerWorker(
         val subscriptionId = inputData.getInt(Constants.KEY_SUBSCRIPTION_ID, 0)
         val retryCount =
             prefsRepository.getUssdRetriesForTransaction(transactionId)
-        val maxRetryCount = prefsRepository.getMaxUssdRetries()
+        val maxRetryCount = 3
         val transaction = transactionRepository.getTransactionById(transactionId)
             ?: return Result.failure()
-
         val offer = transaction.offer
+
+        if(retryCount >= maxRetryCount){
+            updateTransactionResponseUseCase(transaction.id, "Max retries reached")
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
+            return Result.failure()
+        }
+
+        prefsRepository.incrementUssdRetriesForTransaction(transaction.id)
+
+        prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
+
         Log.d(
             TAG,
             "Dialing USSD using params: " +
@@ -92,8 +102,6 @@ class UssdDialerWorker(
                     "subscriptionId: $subscriptionId, " +
                     "offer: $offer"
         )
-
-        prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
 
         return withContext(Dispatchers.IO) {
             return@withContext try {
