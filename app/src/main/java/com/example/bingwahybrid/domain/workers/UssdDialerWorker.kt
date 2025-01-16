@@ -26,6 +26,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
+import com.example.bingwahybrid.domain.utils.isOutOfServiceResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -127,13 +128,21 @@ class UssdDialerWorker(
             onFailure = { trans, failureCode, response ->
                 CoroutineScope(Dispatchers.IO).launch {
                     prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
+
+                    val outOfServiceRetryEnabled =
+                        prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
+                            .toBoolean()
+                    if (isOutOfServiceResponse(response) && outOfServiceRetryEnabled) {
+                        res.complete(Result.retry())
+                        return@launch
+                    }
                 }
 
                 if (!isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA) {
                     Log.d(TAG, "Data Offer failed, retrying...")
                     res.complete(Result.retry())
                 } else {
-                    Log.d(TAG, "Offer failed. Invoking USSD failure",)
+                    Log.d(TAG, "Offer failed. Invoking USSD failure")
                     onUssdFailure(trans, failureCode, response)
                     res.complete(Result.failure())
                 }

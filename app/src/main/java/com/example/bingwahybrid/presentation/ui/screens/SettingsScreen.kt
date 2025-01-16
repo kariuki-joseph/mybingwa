@@ -183,6 +183,15 @@ fun SettingsScreenContent(
                 onCheckedChange = onSettingChange
             )
         }
+
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE,
+                title = "Auto-Retry Service Unavailable Responses",
+                isChecked = settings[AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE] ?: false,
+                onCheckedChange = onSettingChange
+            )
+        }
     }
 }
 
