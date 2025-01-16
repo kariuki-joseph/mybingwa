@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.data.di
 
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
@@ -25,4 +27,6 @@ interface WorkerEntryPoint {
     fun getUpdateTransactionReposeUseCase(): UpdateTransactionResponseUseCase
     fun incrementAgentCommissionUseCase(): IncrementAgentCommissionUseCase
     fun sendAutoReplyMessageUseCase(): SendAutoReplyMessageUseCase
+    fun subscriptionPlanRepository(): SubscriptionPlanRepository
+    fun subscriptionPackageRepository(): SubscriptionPackageRepository
 }
