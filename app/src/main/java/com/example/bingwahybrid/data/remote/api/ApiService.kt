@@ -9,6 +9,7 @@ import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateSubscriptionPlanRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
@@ -93,6 +94,11 @@ interface ApiService {
 
     @GET("packages")
     suspend fun getSubscriptions(): retrofit2.Response<ApiResponse<List<SubscriptionResponse>>>
+
+    @POST("manage/subscription")
+    suspend fun updateSubscriptionPlan(
+        @Body request: UpdateSubscriptionPlanRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
 
     @POST("manage/subscription")
     suspend fun subscribe(

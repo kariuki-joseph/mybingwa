@@ -3,7 +3,10 @@ package com.example.bingwahybrid.data.repository
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
+import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.api.request.UpdateSubscriptionPlanRequest
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
@@ -16,6 +19,7 @@ import javax.inject.Inject
 private const val TAG = "SubscriptionPlanRepositoryImpl"
 
 class SubscriptionPlanRepositoryImpl @Inject constructor(
+    private val apiService: ApiService,
     private val subscriptionPlanDao: SubscriptionPlanDao,
 ) : SubscriptionPlanRepository {
     private val _activePlansFlow = MutableStateFlow<List<SubscriptionPlan>>(emptyList())
@@ -98,5 +102,26 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             throw e
         }
     }
+
+    override suspend fun syncActiveSubscriptionPlan(subscriptionPackage: SubscriptionPackage) {
+        try {
+            val request =
+                UpdateSubscriptionPlanRequest(packageId = subscriptionPackage.id.toString())
+            val response = apiService.updateSubscriptionPlan(request)
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody()?.toApiError()?.message
+                    ?: "Unknown error updating package subscription"
+                throw Exception(errorMessage)
+            }
+            Log.d(
+                TAG,
+                "Subscription synced successfully for: ${subscriptionPackage.name}"
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error while syncing subscription plan: ", e)
+            throw e
+        }
+    }
+
 
 }

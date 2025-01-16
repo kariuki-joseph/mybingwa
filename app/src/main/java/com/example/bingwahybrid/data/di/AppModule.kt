@@ -5,7 +5,6 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
@@ -33,8 +32,9 @@ import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
-import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -340,7 +340,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSubscriptionPlanRepository(subscriptionPlanDao: SubscriptionPlanDao): SubscriptionPlanRepository {
-        return SubscriptionPlanRepositoryImpl(subscriptionPlanDao)
+    fun provideSubscriptionPlanRepository(
+        apiService: ApiService,
+        subscriptionPlanDao: SubscriptionPlanDao,
+    ): SubscriptionPlanRepository {
+        return SubscriptionPlanRepositoryImpl(apiService, subscriptionPlanDao)
     }
 }
