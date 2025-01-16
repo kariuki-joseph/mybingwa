@@ -16,7 +16,7 @@ class LoginCoordinator @Inject constructor(
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val siteLinkRepository: SiteLinkRepository,
     private val offerRepository: OfferRepository,
-    private val paymentRepository: PaymentRepository
+    private val paymentRepository: PaymentRepository,
 ) {
     suspend operator fun invoke(email: String, pin: String) {
         try {
@@ -33,7 +33,7 @@ class LoginCoordinator @Inject constructor(
         }
     }
 
-    private suspend  fun syncOnlineOffers(siteLink: SiteLink) {
+    private suspend fun syncOnlineOffers(siteLink: SiteLink) {
         val siteLinkOffers = siteLinkRepository.getSiteLinkOffers(siteLink)
         val localOffers = offerRepository.getAllOffers()
         val localOfferIds = localOffers.map { it.id }.toSet()
@@ -48,8 +48,12 @@ class LoginCoordinator @Inject constructor(
         }
     }
 
-    private suspend fun syncPaymentInformation(){
-        paymentRepository.getAdminSiteLinkNumber()
-        paymentRepository.getAdminSubscriptionNumber()
+    private suspend fun syncPaymentInformation() {
+        try {
+            paymentRepository.getAdminSiteLinkNumber()
+            paymentRepository.getAdminSubscriptionNumber()
+        } catch (e: Exception) {
+            Log.d(TAG, e.message, e)
+        }
     }
 }
