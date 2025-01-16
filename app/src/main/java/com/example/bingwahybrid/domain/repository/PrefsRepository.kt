@@ -21,6 +21,4 @@ interface PrefsRepository {
     fun getAccessToken(): String
     suspend fun saveAccessToken(token: String)
     suspend fun getMaxUssdRetries(): Int
-    suspend fun getUssdRetriesForTransaction(transactionId: UUID): Int
-    suspend fun incrementUssdRetriesForTransaction(transactionId: UUID)
 }

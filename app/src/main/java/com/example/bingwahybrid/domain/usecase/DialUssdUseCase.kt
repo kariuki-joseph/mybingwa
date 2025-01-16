@@ -59,7 +59,7 @@ class DialUssdUseCase @Inject constructor(
             val workData = workDataOf(
                 Constants.KEY_TRANSACTION_ID to transactionId,
                 Constants.KEY_USSD to ussdCode,
-                Constants.KEY_SUBSCRIPTION_ID to subscriptionId
+                Constants.KEY_SUBSCRIPTION_ID to subscriptionId,
             )
 
             val delay = time - System.currentTimeMillis()
@@ -68,8 +68,8 @@ class DialUssdUseCase @Inject constructor(
                 TimeUnit.MILLISECONDS
             ).setBackoffCriteria(
                 BackoffPolicy.LINEAR,
-                WorkRequest.MIN_BACKOFF_MILLIS,
-                TimeUnit.MILLISECONDS
+                5,
+                TimeUnit.SECONDS
             )
                 .setInputData(workData)
                 .addTag(transactionId).build()

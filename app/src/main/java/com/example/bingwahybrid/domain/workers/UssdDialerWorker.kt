@@ -78,13 +78,22 @@ class UssdDialerWorker(
             ?: return Result.failure()
         val ussd = inputData.getString(Constants.KEY_USSD) ?: ""
         val subscriptionId = inputData.getInt(Constants.KEY_SUBSCRIPTION_ID, 0)
-        val retryCount =
-            prefsRepository.getUssdRetriesForTransaction(transactionId)
-        val maxRetryCount = prefsRepository.getMaxUssdRetries()
+        val maxRetryCount = 3
         val transaction = transactionRepository.getTransactionById(transactionId)
             ?: return Result.failure()
-
         val offer = transaction.offer
+
+        if (transaction.retries >= maxRetryCount) {
+            updateTransactionResponseUseCase(transaction.id, "Max retries reached")
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
+            transactionRepository.resetRetriesForTransaction(transaction.id)
+            return Result.failure()
+        }
+
+        transactionRepository.incrementRetriesForTransaction(transaction.id)
+
+        prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
+
         Log.d(
             TAG,
             "Dialing USSD using params: " +
@@ -92,8 +101,6 @@ class UssdDialerWorker(
                     "subscriptionId: $subscriptionId, " +
                     "offer: $offer"
         )
-
-        prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
 
         return withContext(Dispatchers.IO) {
             return@withContext try {
@@ -132,7 +139,7 @@ class UssdDialerWorker(
                     val isOutOfServiceRetryEnabled =
                         prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
                             .toBoolean()
-                    if (isOutOfServiceResponse(response) && isOutOfServiceRetryEnabled && transaction.offer?.type == OfferType.SMS) {
+                    if (isOutOfServiceResponse(response) && isOutOfServiceRetryEnabled) {
                         res.complete(Result.retry())
                         return@launch
                     }

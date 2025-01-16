@@ -43,4 +43,11 @@ interface TransactionDao {
         LIMIT 1
     """)
     suspend fun getLastTransactionForCustomer(customerId: Int): TransactionEntity?
+
+    @Query("UPDATE transactions SET retries = retries + 1 WHERE id = :transactionId")
+    suspend fun incrementRetries(transactionId: UUID)
+
+    @Query("UPDATE transactions SET retries = 0 WHERE id = :transactionId")
+    suspend fun resetRetries(transactionId: UUID)
+
 }
