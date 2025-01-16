@@ -139,7 +139,7 @@ class UssdDialerWorker(
                     val isOutOfServiceRetryEnabled =
                         prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
                             .toBoolean()
-                    if (isOutOfServiceResponse(response) && isOutOfServiceRetryEnabled && transaction.offer?.type == OfferType.SMS) {
+                    if (isOutOfServiceResponse(response) && isOutOfServiceRetryEnabled) {
                         res.complete(Result.retry())
                         return@launch
                     }
