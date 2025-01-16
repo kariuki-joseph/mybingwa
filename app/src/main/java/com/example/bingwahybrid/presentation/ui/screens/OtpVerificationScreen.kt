@@ -95,6 +95,17 @@ fun OtpVerificationScreen(
                             fontWeight = FontWeight.Bold,
                         ),
                     )
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        scope.launch {
+                            withContext(Dispatchers.Main) {
+                                navController.popBackStack()
+                            }
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
                 }
             )
         }
