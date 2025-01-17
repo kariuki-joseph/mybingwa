@@ -19,6 +19,7 @@ data class OfferRemote(
     val ussdCode: String,
     val price: Int,
     val type: String,
+    val tag: String,
     val createdAt: String,
     val updatedAt: String
 )

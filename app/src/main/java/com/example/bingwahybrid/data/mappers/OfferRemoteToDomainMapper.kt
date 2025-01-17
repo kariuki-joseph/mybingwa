@@ -2,6 +2,7 @@ package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.data.remote.api.response.OfferRemote
+import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.model.Offer
 import java.util.UUID
 
@@ -12,6 +13,7 @@ fun OfferRemote.toDomain(): Offer {
         ussdCode = this.ussdCode,
         price = this.price,
         type = OfferType.valueOf(this.type),
+        tag = OfferTag.valueOf(this.tag),
         isSiteLinked = true
     )
 }

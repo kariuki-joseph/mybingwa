@@ -182,6 +182,7 @@ class SiteLinkRepositoryImpl(
                 name = offer.name,
                 ussdCode = offer.ussdCode,
                 price = offer.price,
+                tag = offer.tag,
                 type = offer.type
             )
             val response = apiService.addSiteLinkOffer(request)

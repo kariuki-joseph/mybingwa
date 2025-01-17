@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.model
 
+import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.enums.OfferType
 import java.util.UUID
 
@@ -9,5 +10,6 @@ data class Offer(
     val ussdCode: String,
     val price: Int,
     val type: OfferType,
-    val isSiteLinked: Boolean = false
+    val tag: OfferTag? = null,
+    val isSiteLinked: Boolean = false,
 )
