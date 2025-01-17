@@ -300,9 +300,8 @@ object AppModule {
         agentDao: AgentDao,
         prefsRepository: PrefsRepository,
         apiService: ApiService,
-        siteLinkRepository: SiteLinkRepository,
     ): AuthRepository {
-        return AuthRepositoryImpl(agentDao, prefsRepository, apiService, siteLinkRepository)
+        return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
     }
 
     @Provides
@@ -318,10 +317,9 @@ object AppModule {
     @Singleton
     fun provideSiteLinkRepository(
         siteLinkDao: SiteLinkDao,
-        offerRepository: OfferRepository,
         apiService: ApiService,
     ): SiteLinkRepository {
-        return SiteLinkRepositoryImpl(siteLinkDao, offerRepository, apiService)
+        return SiteLinkRepositoryImpl(siteLinkDao, apiService)
     }
 
     @Provides
