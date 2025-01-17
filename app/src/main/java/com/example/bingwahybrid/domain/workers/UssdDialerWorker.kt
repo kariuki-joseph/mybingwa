@@ -84,14 +84,14 @@ class UssdDialerWorker(
         val offer = transaction.offer
 
         if (transaction.retries >= 2 && transaction.offer?.type == OfferType.SMS) {
-            updateTransactionResponseUseCase(transaction.id, "Max retries reached")
+            updateTransactionResponseUseCase(transaction.id, "Max retries of ${transaction.retries} reached")
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
             transactionRepository.resetRetriesForTransaction(transaction.id)
             return Result.failure()
         }
 
         if (transaction.retries >= maxRetryCount) {
-            updateTransactionResponseUseCase(transaction.id, "Max retries reached")
+            updateTransactionResponseUseCase(transaction.id, "Max retries of ${transaction.retries} reached")
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
             transactionRepository.resetRetriesForTransaction(transaction.id)
             return Result.failure()
