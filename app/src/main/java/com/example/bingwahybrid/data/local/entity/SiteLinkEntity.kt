@@ -13,4 +13,5 @@ data class SiteLinkEntity(
     val accountType: SiteLinkAccountType,
     val accountNumber: String,
     val siteLinkURL: String,
+    val isActive: Boolean
 )

@@ -10,6 +10,7 @@ fun ApiSiteLink.toDomain(): SiteLink {
         siteName = this.siteName,
         url = this.siteLinkUrl,
         accountType = this.accountType,
-        accountNumber = this.accountNumber
+        accountNumber = this.accountNumber,
+        isActive = this.isActive
     )
 }

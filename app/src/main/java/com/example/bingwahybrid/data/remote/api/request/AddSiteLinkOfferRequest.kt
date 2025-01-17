@@ -5,7 +5,6 @@ import com.example.bingwahybrid.domain.enums.OfferType
 import com.google.gson.annotations.SerializedName
 
 data class AddSiteLinkOfferRequest (
-    @SerializedName("_id")
     val offerId: String,
     val name: String,
     val ussdCode: String,

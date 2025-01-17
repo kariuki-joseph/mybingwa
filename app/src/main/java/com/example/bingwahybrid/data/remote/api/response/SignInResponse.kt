@@ -26,4 +26,5 @@ data class ApiSiteLink (
     val siteName: String,
     val accountType: SiteLinkAccountType,
     val accountNumber: String,
+    val isActive: Boolean
 )
