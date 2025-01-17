@@ -199,8 +199,9 @@ object DomainModule {
     fun provideLogoutUserUseCase(
         prefsRepository: PrefsRepository,
         authRepository: AuthRepository,
+        siteLinkRepository: SiteLinkRepository
     ): LogoutUserUseCase {
-        return LogoutUserUseCase(prefsRepository, authRepository)
+        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository)
     }
 
     @Provides

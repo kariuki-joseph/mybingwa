@@ -12,7 +12,6 @@ import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
-import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,18 +21,31 @@ private const val TAG = "SiteLinkRepositoryImpl"
 
 class SiteLinkRepositoryImpl(
     private val siteLinkDao: SiteLinkDao,
-    private val offerRepository: OfferRepository,
     private val apiService: ApiService,
 ) : SiteLinkRepository {
     private val _siteLink = MutableStateFlow<SiteLink?>(null)
     override val siteLink: StateFlow<SiteLink?> = _siteLink.asStateFlow()
 
-    override suspend fun getSiteLink(): SiteLink? {
+    override suspend fun getSavedSiteLink(): SiteLink? {
         val siteLink = siteLinkDao.getSiteLink()
         siteLink?.let {
             _siteLink.value = it.toDomain()
         }
         return siteLink?.toDomain()
+    }
+
+    override suspend fun updateSiteLinkLocal(siteLink: SiteLink) {
+        try {
+            val existingSiteLink = siteLinkDao.getSiteLink()
+            if (existingSiteLink == null) {
+                siteLinkDao.insert(siteLink.toEntity())
+            } else {
+                siteLinkDao.update(siteLink.toEntity())
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
     }
 
     override suspend fun activateSiteLink() {
@@ -109,7 +121,7 @@ class SiteLinkRepositoryImpl(
         }
     }
 
-    override suspend fun updateSiteLink(siteLink: SiteLink) {
+    override suspend fun updateSiteLinkRemote(siteLink: SiteLink) {
         try {
             val updateRequest = UpdateSiteLinkRequest(
                 siteLinkId = siteLink.id,
@@ -127,14 +139,6 @@ class SiteLinkRepositoryImpl(
                     response.errorBody()?.toApiError()?.message ?: "Error updating SiteLink"
                 )
             }
-
-            val existingSiteLink = siteLinkDao.getSiteLink()
-            if (existingSiteLink == null) {
-                siteLinkDao.insert(siteLink.toEntity())
-            } else {
-                siteLinkDao.update(siteLink.toEntity())
-            }
-
         } catch (e: Exception) {
             Log.e(TAG, e.toString())
             throw e
@@ -142,7 +146,7 @@ class SiteLinkRepositoryImpl(
     }
 
 
-    override suspend fun deleteSiteLink(siteLink: SiteLink) {
+    override suspend fun deleteSiteLinkRemote(siteLink: SiteLink) {
         try {
             val response = apiService.deleteSiteLink(siteLink.id)
             if (!response.isSuccessful) {
@@ -153,11 +157,19 @@ class SiteLinkRepositoryImpl(
                         ?: "Error deleting SiteLink from API"
                 )
             }
-
-            siteLinkDao.deleteSiteLink(siteLink.toEntity())
             _siteLink.value = null
         } catch (e: Exception) {
             Log.e(TAG, e.message ?: "Unknown error deleting SiteLink")
+            throw e
+        }
+    }
+
+    override suspend fun deleteSiteLinkLocal(siteLink: SiteLink) {
+        try {
+            siteLinkDao.deleteSiteLink(siteLink.toEntity())
+            _siteLink.value = null
+        } catch (e: Exception) {
+            Log.e(TAG, e.message ?: "Unknown error deleting SiteLink from device")
             throw e
         }
     }

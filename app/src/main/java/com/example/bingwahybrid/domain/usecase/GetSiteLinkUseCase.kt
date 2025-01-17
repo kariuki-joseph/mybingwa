@@ -11,7 +11,7 @@ class GetSiteLinkUseCase @Inject constructor(
     val siteLink: StateFlow<SiteLink?> = siteLinkRepository.siteLink
 
     suspend operator fun invoke(): StateFlow<SiteLink?> {
-        siteLinkRepository.getSiteLink()
+        siteLinkRepository.getSavedSiteLink()
         return siteLinkRepository.siteLink
     }
 }

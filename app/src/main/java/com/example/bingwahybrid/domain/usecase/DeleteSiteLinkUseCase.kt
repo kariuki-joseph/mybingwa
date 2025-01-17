@@ -13,7 +13,8 @@ class DeleteSiteLinkUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(siteLink: SiteLink) {
         try {
-            siteLinkRepository.deleteSiteLink(siteLink)
+            siteLinkRepository.deleteSiteLinkRemote(siteLink)
+            siteLinkRepository.deleteSiteLinkLocal(siteLink)
 
             offerRepository.getAllOffers()
                 .filter { it.isSiteLinked }
