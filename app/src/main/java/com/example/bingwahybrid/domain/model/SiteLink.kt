@@ -8,4 +8,5 @@ data class SiteLink(
     val url: String,
     val accountType: SiteLinkAccountType = SiteLinkAccountType.TILL,
     val accountNumber: String,
+    val isActive: Boolean = false
 )

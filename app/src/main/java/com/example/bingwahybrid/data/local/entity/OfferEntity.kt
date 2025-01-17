@@ -3,6 +3,7 @@ package com.example.bingwahybrid.data.local.entity
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.enums.OfferType
 import java.util.UUID
 
@@ -14,5 +15,6 @@ data class OfferEntity(
     var price: Int,
     @ColumnInfo(defaultValue = "VOICE")
     var type: OfferType,
+    val tag: OfferTag? = null,
     val isSiteLinked: Boolean = false
 )

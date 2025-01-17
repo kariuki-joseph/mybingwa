@@ -4,6 +4,7 @@ import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -41,16 +42,16 @@ class AgentCommissionRepositoryImpl(
     override fun getCommissionForOffer(offer: Offer): Double {
         try {
             val eligibleCommissionsMap = mapOf(
-                Constants.OFFER_ID_1 to 5.0,
-                Constants.OFFER_ID_2 to 5.0,
-                Constants.OFFER_ID_3 to 30.0,
-                Constants.OFFER_ID_4 to 70.0,
-                Constants.OFFER_ID_5 to 2.0,
-                Constants.OFFER_ID_6 to 2.0,
-                Constants.OFFER_ID_7 to 9.9,
-                Constants.OFFER_ID_8 to 5.5,
+                OfferTag.OFFER_1 to 5.0,
+                OfferTag.OFFER_2 to 5.0,
+                OfferTag.OFFER_3 to 30.0,
+                OfferTag.OFFER_4 to 70.0,
+                OfferTag.OFFER_5 to 2.0,
+                OfferTag.OFFER_6 to 2.0,
+                OfferTag.OFFER_7 to 9.9,
+                OfferTag.OFFER_8 to 5.5,
             )
-            return eligibleCommissionsMap[offer.id.toString()] ?: 0.0
+            return eligibleCommissionsMap[offer.tag] ?: 0.0
         } catch (e: Exception) {
             Log.e(TAG, "getCommissionForOfferId", e)
             throw e

@@ -71,14 +71,13 @@ class SiteLinkViewModel @Inject constructor(
     private val _accountType = MutableStateFlow(SiteLinkAccountType.TILL)
     val accountType: StateFlow<SiteLinkAccountType> = _accountType.asStateFlow()
 
-    private val _processSiteLinkMessages = MutableStateFlow(false)
-    val isSiteLinkActive: StateFlow<Boolean> = _processSiteLinkMessages.asStateFlow()
+    private val _isSiteLinkActive = MutableStateFlow(false)
+    val isSiteLinkActive: StateFlow<Boolean> = _isSiteLinkActive.asStateFlow()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             getSiteLinkUseCase()
             getOffersUseCase()
-
         }
         getSiteLinkActiveStatus()
         getSiteLinkPhoneNumbers()
@@ -87,13 +86,13 @@ class SiteLinkViewModel @Inject constructor(
     private fun getSiteLinkActiveStatus() {
         viewModelScope.launch {
             try {
-                val processMessages =
-                    prefsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES).toBoolean()
-                if (processMessages) {
-                    _processSiteLinkMessages.value = true
+                siteLink.collect { siteLinkValue ->
+                    val isActive = siteLinkValue?.isActive ?: false
+                    prefsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, isActive.toString())
+                    _isSiteLinkActive.value = isActive
                 }
             } catch (e: Exception) {
-                _processSiteLinkMessages.value = false
+                _isSiteLinkActive.value = false
             }
         }
     }
@@ -111,12 +110,12 @@ class SiteLinkViewModel @Inject constructor(
     fun onSiteLinkActiveStatusChanged(status: Boolean) {
         viewModelScope.launch {
             try {
-                _processSiteLinkMessages.value = status
+                _isSiteLinkActive.value = status
                 activateSiteLinkUseCase(status)
                 _successMessage.value =
                     "SiteLink ${if (status) "activated" else "deactivated"} successfully"
             } catch (e: Exception) {
-                _processSiteLinkMessages.value = !status
+                _isSiteLinkActive.value = !status
                 _errorMessage.value = e.message
             }
         }
@@ -283,7 +282,6 @@ class SiteLinkViewModel @Inject constructor(
                     getOffersUseCase()
                 }
                 _successMessage.value = "Offer added successfully"
-
             } catch (e: Exception) {
                 _isLoading.value = false
                 _errorMessage.value = e.message

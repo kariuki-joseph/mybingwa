@@ -10,5 +10,6 @@ fun SiteLink.toEntity(): SiteLinkEntity {
         accountType = this.accountType,
         accountNumber = this.accountNumber,
         siteLinkURL = this.url,
+        isActive = this.isActive
     )
 }

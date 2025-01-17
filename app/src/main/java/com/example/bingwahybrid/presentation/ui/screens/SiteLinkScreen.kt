@@ -14,13 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -68,6 +65,15 @@ fun SiteLinkScreen(
     val offers by viewModel.offers.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isSiteLinkActive by viewModel.isSiteLinkActive.collectAsState()
+    val successMessage by viewModel.successMessage.collectAsState()
+
+    LaunchedEffect(successMessage) {
+        successMessage?.let {
+            SnackbarManager.showMessage(scope, it)
+            delay(2000)
+            viewModel.resetSnackbarMessage()
+        }
+    }
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -78,7 +84,7 @@ fun SiteLinkScreen(
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Site Link") }, navigationIcon = {
+        TopAppBar(title = { Text("SiteLink") }, navigationIcon = {
             IconButton(onClick = { navController.popBackStack() }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
             }

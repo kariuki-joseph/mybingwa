@@ -10,6 +10,7 @@ fun OfferEntity.toDomain(): Offer {
         ussdCode = this.ussdCode,
         price = this.price,
         type = this.type,
+        tag = this.tag,
         isSiteLinked = this.isSiteLinked
     )
 }
