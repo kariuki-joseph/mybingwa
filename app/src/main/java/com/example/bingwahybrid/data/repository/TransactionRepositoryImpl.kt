@@ -148,10 +148,19 @@ class TransactionRepositoryImpl(
 
     override suspend fun incrementRetriesForTransaction(transactionId: UUID) {
         transactionDao.incrementRetries(transactionId)
+        val transaction = transactionDao.getTransactionById(transactionId)
+        transaction?.let {
+            _transactions.value = _transactions.value.map { currentTransaction ->
+                if (currentTransaction.id == transactionId) {
+                    currentTransaction.copy(retries = it.retries)
+                } else {
+                    currentTransaction
+                }
+            }
+        }
     }
 
     override suspend fun resetRetriesForTransaction(transactionId: UUID) {
         transactionDao.resetRetries(transactionId)
     }
-
 }
