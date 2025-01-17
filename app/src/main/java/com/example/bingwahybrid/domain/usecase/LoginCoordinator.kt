@@ -13,7 +13,6 @@ private const val TAG = "LoginCoordinator"
 @Singleton
 class LoginCoordinator @Inject constructor(
     private val loginUserUseCase: LoginUserUseCase,
-    private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val siteLinkRepository: SiteLinkRepository,
     private val offerRepository: OfferRepository,
     private val paymentRepository: PaymentRepository,
@@ -24,7 +23,7 @@ class LoginCoordinator @Inject constructor(
             val siteLink = authDetails.siteLink
             Log.d(TAG, "siteLink: $siteLink")
             siteLink?.let {
-                updateSiteLinkUseCase(it)
+                siteLinkRepository.updateSiteLinkLocal(it)
                 syncOnlineOffers(it)
             }
             syncPaymentInformation()

@@ -13,7 +13,7 @@ class UpdateSiteLinkUseCase @Inject constructor(
     suspend operator fun invoke(updatedSiteLink: SiteLink) {
         try {
             siteLinkRepository.updateSiteLinkRemote(updatedSiteLink)
-            siteLinkRepository.getSavedSiteLink()
+            siteLinkRepository.updateSiteLinkLocal(updatedSiteLink)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             e.printStackTrace()

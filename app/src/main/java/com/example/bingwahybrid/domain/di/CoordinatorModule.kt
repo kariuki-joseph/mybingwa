@@ -19,14 +19,12 @@ object CoordinatorModule {
     @Singleton
     fun provideLoginCoordinator(
         loginUserUseCase: LoginUserUseCase,
-        updateSiteLinkUseCase: UpdateSiteLinkUseCase,
         siteLinkRepository: SiteLinkRepository,
         offerRepository: OfferRepository,
         paymentRepository: PaymentRepository
     ): LoginCoordinator {
         return LoginCoordinator(
             loginUserUseCase,
-            updateSiteLinkUseCase,
             siteLinkRepository,
             offerRepository,
             paymentRepository
