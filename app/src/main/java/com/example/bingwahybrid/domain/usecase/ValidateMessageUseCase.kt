@@ -84,6 +84,10 @@ class ValidateMessageUseCase @Inject constructor(
 
         val smsType = getSmsType(message)
 
+        if(sender != "MPESA" && smsType != SmsType.SITE_LINK){
+            throw InvalidSenderException("Not allowed to process messages from sender $sender")
+        }
+
         if (smsType == SmsType.SITE_LINK) {
             val siteLinkNumber = prefsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
             val formattedSender = formatPhoneToTenDigits(sender)
