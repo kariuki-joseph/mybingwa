@@ -78,7 +78,7 @@ class UssdDialerWorker(
             ?: return Result.failure()
         val ussd = inputData.getString(Constants.KEY_USSD) ?: ""
         val subscriptionId = inputData.getInt(Constants.KEY_SUBSCRIPTION_ID, 0)
-        val maxRetryCount = 5
+        val maxRetryCount = 7
         val maxRetryCountSms = 2
         val transaction = transactionRepository.getTransactionById(transactionId)
             ?: return Result.failure()
