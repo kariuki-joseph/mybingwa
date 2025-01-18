@@ -9,6 +9,6 @@ data class AddSiteLinkOfferRequest (
     val name: String,
     val ussdCode: String,
     val price: Int,
-    val tag: OfferTag?,
+    val tag: OfferTag? = null,
     val type: OfferType
 )

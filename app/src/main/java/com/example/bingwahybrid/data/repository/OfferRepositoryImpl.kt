@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.repository
 
+import android.util.Log
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
@@ -51,6 +52,7 @@ class OfferRepositoryImpl(
 
 
     override suspend fun updateOffer(updatedOffer: Offer) {
+        Log.d(TAG, "Updating local offer to $updatedOffer")
         offerDao.update(updatedOffer.toEntity())
         _offers.update { currentOffers ->
             currentOffers.map { if (it.id == updatedOffer.id) updatedOffer else it }

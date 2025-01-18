@@ -35,17 +35,38 @@ class LoginCoordinator @Inject constructor(
     private suspend fun syncOnlineOffers(siteLink: SiteLink) {
         val siteLinkOffers = siteLinkRepository.getSiteLinkOffers(siteLink)
         val localOffers = offerRepository.getAllOffers()
-        val localOfferIds = localOffers.map { it.id }.toSet()
-        val offersNotInLocal = siteLinkOffers.filter { it.id !in localOfferIds }
 
-        offersNotInLocal.forEach { offer ->
-            offerRepository.addOffer(offer)
+        Log.d(TAG, "Local offers: $localOffers")
+
+        // Split the offers into two sets: one with tags, and one without
+        val onlineOffersWithTags = siteLinkOffers.filter { it.tag != null }.toSet()
+        val onlineOffersWithoutTags = siteLinkOffers.filter { it.tag == null }.toSet()
+
+        // Process offers with tags first
+        onlineOffersWithTags.forEach { offer ->
+            Log.d(TAG, "processing siteLink offer with tag: $offer")
+            val localOffer = localOffers.find { it.tag == offer.tag }
+            if (localOffer != null) {
+                Log.d(TAG, "Local offer that is online found $localOffer")
+                offerRepository.updateOffer(offer.copy(isSiteLinked = true))
+            } else {
+                offerRepository.addOffer(offer.copy(isSiteLinked = true))
+            }
         }
 
-        siteLinkOffers.forEach { offer ->
-            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
+        // Process offers without tags, using IDs for matching
+        onlineOffersWithoutTags.forEach { offer ->
+            Log.d(TAG, "processing siteLink offer without tag: $offer")
+            val localOffer = localOffers.find { it.id == offer.id }
+            if (localOffer != null) {
+                offerRepository.updateOffer(offer.copy(isSiteLinked = true))
+            } else {
+                offerRepository.addOffer(offer.copy(isSiteLinked = true))
+            }
         }
     }
+
+
 
     private suspend fun syncPaymentInformation() {
         try {
