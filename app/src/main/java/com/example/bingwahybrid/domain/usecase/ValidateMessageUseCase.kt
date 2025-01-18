@@ -91,6 +91,10 @@ class ValidateMessageUseCase @Inject constructor(
                 throw Exception("App is only allowed to process SiteLink messages from $siteLinkNumber")
             }
         }
+
+        if(message.contains("MWIRIGI AIRTIME SPOT", ignoreCase = true)){
+            throw Exception("App not allowed to process messages from admin")
+        }
     }
 
     private suspend fun validateEnabledSimCards(slot: Int) {
