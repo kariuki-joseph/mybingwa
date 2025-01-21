@@ -356,7 +356,7 @@ fun RescheduleOfferScreenContent(
 }
 
 
-@Preview
+@Preview(showBackground = true)
 @Composable
 private fun RescheduleOfferScreenPreview() {
     val offers = listOf(

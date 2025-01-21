@@ -71,6 +71,7 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun getTransaction(transactionId: UUID) {
         viewModelScope.launch {
+            getTransactions()
             transactions.map { list -> list.find { it.id == transactionId } }
                 .collect { currentTransaction ->
                     _transaction.value = currentTransaction

@@ -55,7 +55,10 @@ class TransactionsViewModel @Inject constructor(
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
-        _selectedDurationFilterChip.value = chip
+        // exclude Scheduled from Duration Filtering
+        if(_selectedChip.value != FilterChipState.Scheduled(0)){
+            _selectedDurationFilterChip.value = chip
+        }
     }
 
     private fun observeFilteredTransactions() {
