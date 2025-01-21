@@ -41,7 +41,16 @@ class SendSmsUseCase @Inject constructor(
         }
         // Permission has been granted. Send message here
         val smsManager: SmsManager = context.getSystemService(SmsManager::class.java)
-        smsManager.sendTextMessage(receiverPhone, null, message, null, null)
-        Log.d(TAG, "Sent message $message to $receiverPhone")
+
+        // For long messages, use sendMultipartTextMessage
+        if (message.length > 160) {
+            val messageParts = smsManager.divideMessage(message)
+            smsManager.sendMultipartTextMessage(receiverPhone, null, messageParts, null, null)
+            Log.d(TAG, "Sent multipart message to $receiverPhone")
+        } else {
+            smsManager.sendTextMessage(receiverPhone, null, message, null, null)
+            Log.d(TAG, "Sent message to $receiverPhone")
+        }
+        
     }
 }

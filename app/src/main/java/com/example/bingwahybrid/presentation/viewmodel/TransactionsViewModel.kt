@@ -52,10 +52,16 @@ class TransactionsViewModel @Inject constructor(
 
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
+        if(chip == FilterChipState.Scheduled(0)){
+            _selectedDurationFilterChip.value = null
+        }
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
-        _selectedDurationFilterChip.value = chip
+        // exclude Scheduled from Duration Filtering
+        if(_selectedChip.value != FilterChipState.Scheduled(0)){
+            _selectedDurationFilterChip.value = chip
+        }
     }
 
     private fun observeFilteredTransactions() {
@@ -88,7 +94,9 @@ class TransactionsViewModel @Inject constructor(
             is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
             is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
             is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
-            is FilterChipState.Scheduled -> transactions.filter { it.status == TransactionStatus.RESCHEDULED }
+            is FilterChipState.Scheduled -> {
+                transactions.filter { it.status == TransactionStatus.RESCHEDULED }
+            }
             is FilterChipState.SiteLink -> transactions.filter { it.type == TransactionType.SITE_LINK }
         }
     }

@@ -84,7 +84,7 @@ class ValidateMessageUseCase @Inject constructor(
 
         val smsType = getSmsType(message)
 
-        if(sender != "MPESA" && smsType != SmsType.SITE_LINK){
+        if (sender != "MPESA" && sender != "Safaricom" && smsType != SmsType.SITE_LINK) {
             throw InvalidSenderException("Not allowed to process messages from sender $sender")
         }
 

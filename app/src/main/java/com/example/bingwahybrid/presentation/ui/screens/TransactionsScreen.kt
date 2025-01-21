@@ -20,7 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.presentation.dto.FilterChipState
 import com.example.bingwahybrid.presentation.ui.components.DurationFilterChips
+import com.example.bingwahybrid.presentation.ui.components.FilterChips
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.ui.components.TransactionsFilterChips
 import com.example.bingwahybrid.presentation.viewmodel.TransactionsViewModel
@@ -60,7 +62,9 @@ fun TransactionsScreen(
             HorizontalDivider()
             DurationFilterChips(
                 selectedChip = selectedDurationFilterChip,
-                onChipSelected = { viewModel.setSelectedDurationFilterChip(it) }
+                onChipSelected = {
+                    viewModel.setSelectedDurationFilterChip(it)
+                }
             )
             Spacer(modifier = Modifier.height(8.dp))
             TransactionList(
