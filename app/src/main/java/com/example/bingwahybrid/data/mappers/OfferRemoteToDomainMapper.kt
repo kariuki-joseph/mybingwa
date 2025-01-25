@@ -13,7 +13,7 @@ fun OfferRemote.toDomain(): Offer {
         ussdCode = this.ussdCode,
         price = this.price,
         type = OfferType.valueOf(this.type),
-        tag = OfferTag.valueOf(this.tag),
+        tag = this.tag?.takeIf { it.isNotEmpty() }?.let { OfferTag.valueOf(it) },
         isSiteLinked = true
     )
 }
