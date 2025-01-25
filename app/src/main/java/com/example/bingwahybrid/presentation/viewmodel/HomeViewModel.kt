@@ -118,6 +118,7 @@ class HomeViewModel @Inject constructor(
         loadAgent()
         loadTransactions()
         createGreetings()
+        startGreetingTimer()
         getAgentCommissions()
         observeActivePlans()
     }
@@ -231,6 +232,14 @@ class HomeViewModel @Inject constructor(
         _greetings.value = greeting
     }
 
+    private fun startGreetingTimer(){
+        viewModelScope.launch {
+            while (true) {
+                delay(1000 * 60)
+                createGreetings()
+            }
+        }
+    }
     fun retryTransaction(transaction: Transaction) {
         if (transaction.offer == null) return
         viewModelScope.launch(Dispatchers.IO) {
