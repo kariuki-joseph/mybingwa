@@ -43,14 +43,6 @@ fun TransactionItem(
     onRetry: (Transaction) -> Unit = {},
 ) {
     Log.d("TransactionItem", "TransactionItem: $transaction")
-    val timeText = remember { mutableStateOf(formatTimeAgo(transaction.time)) }
-
-    LaunchedEffect(transaction.time) {
-        while (true) {
-            timeText.value = formatTimeAgo(transaction.time)
-            kotlinx.coroutines.delay(60 * 1000L) // Update every minute
-        }
-    }
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +91,7 @@ fun TransactionItem(
                     )
                 )
                 Text(
-                    text = timeText.value,
+                    text = formatTimeAgo(transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.secondary
                     ),

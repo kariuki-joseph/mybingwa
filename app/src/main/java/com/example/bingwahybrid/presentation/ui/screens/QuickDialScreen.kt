@@ -196,7 +196,7 @@ fun SelectionChip(
                             fontSize = 10.sp
                         )
                     ) {
-                        append("${offer.name}")
+                        append(offer.name)
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium
