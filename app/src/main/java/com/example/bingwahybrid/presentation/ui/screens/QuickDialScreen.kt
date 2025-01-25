@@ -193,18 +193,10 @@ fun SelectionChip(
                 text = buildAnnotatedString {
                     withStyle(
                         style = SpanStyle(
-                            fontWeight = FontWeight.Bold,
                             fontSize = 10.sp
                         )
                     ) {
-                        append("Ksh ${offer.price}")
-                    }
-                    withStyle(
-                        style = SpanStyle(
-                            fontSize = 10.sp
-                        )
-                    ) {
-                        append(" -> ${offer.name}")
+                        append("${offer.name}")
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium
