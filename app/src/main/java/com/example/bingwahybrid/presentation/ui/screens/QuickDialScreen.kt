@@ -2,7 +2,6 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -56,8 +54,7 @@ import java.util.UUID
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuickDialScreen(
-    modifier: Modifier = Modifier
-        .padding(horizontal = 16.dp, vertical = 8.dp),
+    modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: QuickDialViewModel = hiltViewModel(),
 ) {
@@ -76,7 +73,7 @@ fun QuickDialScreen(
             viewModel.resetUssdResponse()
         }
     }
-    LaunchedEffect(errorMessage){
+    LaunchedEffect(errorMessage) {
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
@@ -95,8 +92,8 @@ fun QuickDialScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
-                .imePadding()
         ) {
             QuickDialScreenContent(
                 offers = offers,
@@ -124,57 +121,62 @@ fun QuickDialScreenContent(
     onOfferChanged: (Offer) -> Unit,
     onDial: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f)) {
-            LazyVerticalGrid(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                columns = GridCells.Fixed(3),
-                verticalArrangement = Arrangement.spacedBy(1.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                items(offers) { offer ->
-                    SelectionChip(
-                        offer = offer,
-                        isSelected = offer == selectedOffer,
-                        onClick = { onOfferChanged(offer) }
-                    )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+    ) {
         OutlinedTextField(
             value = customerPhone,
             onValueChange = { onCustomerPhoneChanged(it) },
             label = { Text("Customer Phone") },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth(),
             trailingIcon = {
-                if (isDialing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    IconButton(
-                        onClick = { onDial() },
-                        modifier = Modifier
-                            .padding(8.dp)
-                            .background(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Phone,
-                            contentDescription = "Dial",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                IconButton(
+                    onClick = { onDial() },
+                    modifier = Modifier
+                        .padding(8.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = RoundedCornerShape(8.dp)
                         )
+                ) {
+                    if (isDialing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        IconButton(onClick = onDial) {
+                            Icon(
+                                imageVector = Icons.Filled.Phone,
+                                contentDescription = "Dial",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                            )
+                        }
                     }
                 }
             }
         )
+        Spacer(modifier = Modifier.height(16.dp))
+        LazyVerticalGrid(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            columns = GridCells.Fixed(3),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            items(offers) { offer ->
+                SelectionChip(
+                    offer = offer,
+                    isSelected = offer == selectedOffer,
+                    onClick = { onOfferChanged(offer) }
+                )
+            }
+        }
     }
 }
 
@@ -214,7 +216,9 @@ fun SelectionChip(
                 Icon(
                     imageVector = Icons.Filled.Done,
                     contentDescription = "Done icon",
-                    modifier = Modifier.size(12.dp).padding(0.dp)
+                    modifier = Modifier
+                        .size(12.dp)
+                        .padding(0.dp)
                 )
             }
         } else {
