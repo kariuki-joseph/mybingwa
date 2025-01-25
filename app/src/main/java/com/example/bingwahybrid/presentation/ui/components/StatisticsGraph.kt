@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,9 +41,6 @@ import ir.ehsannarmani.compose_charts.models.PopupProperties
 import ir.ehsannarmani.compose_charts.models.StrokeStyle
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.time.temporal.WeekFields
-import java.util.Locale
 
 @Composable
 fun StatisticsGraph(
@@ -55,9 +51,11 @@ fun StatisticsGraph(
         agentCommissions.sumOf { it.amount }
     }
 
-    val labels = agentCommissions.map { formatDate(it.date) }
     val values = agentCommissions.map { it.amount }
-    val currentLabels = rememberUpdatedState(labels)
+
+    val dayNames = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+    val currentWeekDates = getCurrentWeekDates()
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -159,9 +157,9 @@ fun StatisticsGraph(
                 .padding(start = 12.dp, end = 8.dp, bottom = 2.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            items(currentLabels.value) { label ->
+            items(dayNames.zip(currentWeekDates)) { (dayName, date) ->
                 Text(
-                    text = label,
+                    text = "$dayName - $date",
                     style = MaterialTheme.typography.labelSmall.copy(
                         color = MaterialTheme.colorScheme.secondary,
                         textAlign = TextAlign.Start,
@@ -173,24 +171,12 @@ fun StatisticsGraph(
     }
 }
 
-private fun formatDate(dateString: String): String {
-    return try {
-        val date = LocalDate.parse(
-            dateString,
-            DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.getDefault())
-        )
+private fun getCurrentWeekDates(): List<String> {
+    val today = LocalDate.now()
+    val startOfWeek = today.minusDays(today.dayOfWeek.value.toLong() % 7)
+    val formatter = DateTimeFormatter.ofPattern("dd")
 
-        // Get the day of the week with Sunday as the first day
-        val weekFields = WeekFields.of(Locale.getDefault())
-        val dayOfWeek = date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
-
-        // Format the date to include the week day and the day of the month
-        val outputFormatter = DateTimeFormatter.ofPattern("EEE'-'dd", Locale.getDefault())
-        date.format(outputFormatter)
-    } catch (e: Exception) {
-        e.printStackTrace()
-        ""
-    }
+    return (0..6).map { startOfWeek.plusDays(it.toLong()).format(formatter) }
 }
 
 @Preview(showBackground = true)
