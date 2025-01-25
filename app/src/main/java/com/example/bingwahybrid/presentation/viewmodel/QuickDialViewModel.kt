@@ -77,7 +77,7 @@ class QuickDialViewModel @Inject constructor(
 
     fun dial() {
         try {
-            val customerPhone = _customerPhone.value
+            val customerPhone = "0" + _customerPhone.value.takeLast(9)
             val selectedOffer = _selectedOffer.value
 
             if (customerPhone.isEmpty()) {
