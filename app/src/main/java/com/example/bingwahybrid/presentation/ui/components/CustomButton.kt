@@ -10,10 +10,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.R
 
 @Composable
 fun CustomButton(
@@ -50,6 +48,7 @@ fun CustomButton(
             ),
             enabled = enabled,
             shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
         ) {
             content()
         }
