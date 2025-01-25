@@ -89,6 +89,7 @@ class QuickDialViewModel @Inject constructor(
             if (selectedOffer == null) {
                 throw Exception("You have not selected any offer")
             }
+
             viewModelScope.launch(Dispatchers.IO) {
                 val ussd = formatUssdUseCase(selectedOffer.ussdCode, customerPhone)
                 val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
@@ -100,6 +101,7 @@ class QuickDialViewModel @Inject constructor(
                     offer = selectedOffer,
                 )
                 createTransactionUseCase(transaction)
+                _ussdDialSuccess.value = false
                 _isDialing.value = true
                 dialUssdUseCase(ussd, transaction.id.toString())
                 decrementCustomerBalanceUseCase(customer, selectedOffer.price)

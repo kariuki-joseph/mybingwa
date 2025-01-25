@@ -1,7 +1,9 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,15 +12,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -27,27 +35,37 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.QuickDialViewModel
 import java.util.UUID
 
@@ -67,9 +85,14 @@ fun QuickDialScreen(
     val ussdResponse by viewModel.ussdResponse.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
 
+    var showDialog by remember { mutableStateOf(false) }
+    var dialogMessage by remember { mutableStateOf("") }
+    val isUssdDialSuccess by viewModel.ussdDialSuccess.collectAsState()
+
     LaunchedEffect(ussdResponse) {
         ussdResponse?.let {
-            SnackbarManager.showMessage(scope, it)
+            dialogMessage = it
+            showDialog = true
             viewModel.resetUssdResponse()
         }
     }
@@ -109,6 +132,93 @@ fun QuickDialScreen(
             )
         }
     }
+
+    if (showDialog) {
+        UssdResponseDialog(
+            message = dialogMessage,
+            isUssdDialSuccess = isUssdDialSuccess,
+            onDismiss = { showDialog = false },
+            onFinishClick = { showDialog = false }
+        )
+    }
+}
+
+
+@Composable
+private fun UssdResponseDialog(
+    message: String,
+    isUssdDialSuccess: Boolean,
+    onDismiss: () -> Unit,
+    onFinishClick: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnClickOutside = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .padding(16.dp)
+                .wrapContentWidth()
+                .wrapContentHeight()
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                tonalElevation = AlertDialogDefaults.TonalElevation,
+                modifier = Modifier.padding(top = 32.dp) // Space for the check icon
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .align(Alignment.CenterHorizontally)
+                            .clip(CircleShape)
+                            .background(if(isUssdDialSuccess) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isUssdDialSuccess) {
+                            Icon(
+                                imageVector = Icons.Outlined.Check,
+                                contentDescription = "Success",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Outlined.Close,
+                                contentDescription = "Error",
+                                tint = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.size(32.dp)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = message,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            textAlign = TextAlign.Start
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(28.dp))
+                    CustomButton(
+                        onClick = onFinishClick,
+                        primary = false,
+                        modifier = Modifier.fillMaxWidth(0.9f)
+                    ) {
+                        Text(
+                            text = "Okay",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                }
+            }
+
+        }
+    }
 }
 
 @Composable
@@ -121,6 +231,7 @@ fun QuickDialScreenContent(
     onOfferChanged: (Offer) -> Unit,
     onDial: () -> Unit,
 ) {
+    Log.d("QuickDialScreenContent", "QuickDialScreenContent: ${offers.size}")
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -196,7 +307,7 @@ fun SelectionChip(
                             fontSize = 10.sp
                         )
                     ) {
-                        append("${offer.name}")
+                        append(offer.name)
                     }
                 },
                 style = MaterialTheme.typography.bodyMedium
