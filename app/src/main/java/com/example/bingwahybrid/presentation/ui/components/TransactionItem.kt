@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import android.util.Log
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +42,16 @@ fun TransactionItem(
     onClick: (Transaction) -> Unit,
     onRetry: (Transaction) -> Unit = {},
 ) {
+    Log.d("TransactionItem", "TransactionItem: $transaction")
+    val timeText = remember { mutableStateOf(formatTimeAgo(transaction.time)) }
+
+    LaunchedEffect(transaction.time) {
+        while (true) {
+            timeText.value = formatTimeAgo(transaction.time)
+            kotlinx.coroutines.delay(60 * 1000L) // Update every minute
+        }
+    }
+
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -85,7 +99,7 @@ fun TransactionItem(
                     )
                 )
                 Text(
-                    text = formatTimeAgo(transaction.time),
+                    text = timeText.value,
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.secondary
                     ),
