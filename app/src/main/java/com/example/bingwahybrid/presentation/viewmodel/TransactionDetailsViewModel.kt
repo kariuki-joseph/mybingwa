@@ -140,12 +140,18 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun deleteTransaction() {
         viewModelScope.launch {
-            _transaction.value?.let { transaction ->
-                deleteTransactionUseCase(transaction.id)
-                withContext(Dispatchers.Main) {
-                    WorkManager.getInstance(context).cancelAllWorkByTag(transaction.id.toString())
+            try {
+                _transaction.value?.let { transaction ->
+                    deleteTransactionUseCase(transaction.id)
+                    withContext(Dispatchers.Main) {
+                        WorkManager.getInstance(context)
+                            .cancelAllWorkByTag(transaction.id.toString())
+                    }
+                    _onDeleteSuccess.value = true
                 }
-                _onDeleteSuccess.value = true
+            } catch (e: Exception) {
+                Log.e(TAG, "Error deleting transaction", e)
+                _snackbarMessage.value = e.message
             }
         }
     }
