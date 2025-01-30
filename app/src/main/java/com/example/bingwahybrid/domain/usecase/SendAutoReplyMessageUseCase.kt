@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.usecase
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import javax.inject.Inject
@@ -12,6 +13,10 @@ class SendAutoReplyMessageUseCase @Inject constructor(
     private val sendSmsUseCase: SendSmsUseCase,
 ) {
     suspend operator fun invoke(transaction: Transaction, autoReplyType: AutoReplyType) {
+        if(transaction.type == TransactionType.SUBSCRIPTION_RENEWAL){
+            return
+        }
+        
         val autoReply = autoReplyRepository.getAutoReplyByType(autoReplyType)
         if (autoReply.isActive) {
             val offer = transaction.offer
