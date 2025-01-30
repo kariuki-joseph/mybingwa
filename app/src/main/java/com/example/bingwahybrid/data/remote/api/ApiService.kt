@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.data.remote.api
 
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
-import com.example.bingwahybrid.data.remote.api.request.NewSubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
@@ -9,7 +8,8 @@ import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateSubscriptionPlanRequest
+import com.example.bingwahybrid.data.remote.api.request.PostSubscriptionPaymentRequest
+import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
@@ -29,7 +29,6 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
-import java.util.UUID
 
 interface ApiService {
     @POST("signup")
@@ -95,18 +94,15 @@ interface ApiService {
     @GET("packages")
     suspend fun getSubscriptions(): retrofit2.Response<ApiResponse<List<SubscriptionResponse>>>
 
-    @POST("manage/subscription")
-    suspend fun updateSubscriptionPlan(
-        @Body request: UpdateSubscriptionPlanRequest
+    @POST("subscriptions/new")
+    suspend fun postSubscriptionPayment(
+        @Body request: PostSubscriptionPaymentRequest
     ): retrofit2.Response<ApiResponse<Unit>>
 
-    @POST("manage/subscription")
-    suspend fun subscribe(
-        @Body request: NewSubscriptionRequest
-    ): retrofit2.Response<ApiResponse<Unit>>
-
-    @GET("manage/subscription")
-    suspend fun getActiveSubscription(): retrofit2.Response<ApiResponse<ActiveSubscriptionResponse>>
+    @POST("subscriptions/sync")
+    suspend fun syncSubscriptionPlan(
+        @Body request: SyncSubscriptionRequest
+    ): retrofit2.Response<ApiResponse<List<Unit>>>
 
     @PUT("manage/agent/{agentId}")
     suspend fun updateProfile(

@@ -6,7 +6,8 @@ import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.remote.api.request.UpdateSubscriptionPlanRequest
+import com.example.bingwahybrid.data.remote.api.request.PostSubscriptionPaymentRequest
+import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
@@ -103,11 +104,11 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun syncActiveSubscriptionPlan(subscriptionPackage: SubscriptionPackage) {
+    override suspend fun postSubscriptionPayment(subscriptionPackage: SubscriptionPackage) {
         try {
             val request =
-                UpdateSubscriptionPlanRequest(packageId = subscriptionPackage.id.toString())
-            val response = apiService.updateSubscriptionPlan(request)
+                PostSubscriptionPaymentRequest(packageId = subscriptionPackage.id.toString())
+            val response = apiService.postSubscriptionPayment(request)
             if (!response.isSuccessful) {
                 val errorMessage = response.errorBody()?.toApiError()?.message
                     ?: "Unknown error updating package subscription"
@@ -115,8 +116,30 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             }
             Log.d(
                 TAG,
-                "Subscription synced successfully for: ${subscriptionPackage.name}"
+                "Subscription payment posted successfully for: ${subscriptionPackage.name}"
             )
+        } catch (e: Exception){
+            Log.e(TAG, "Error while posting subscription payment: ", e)
+            throw e
+        }
+    }
+
+    override suspend fun syncActiveSubscriptions() {
+        try {
+            val currentPlans = subscriptionPlanDao.getAllPlans()
+            currentPlans.forEach { plan ->
+                val request = SyncSubscriptionRequest(
+                    packageType = SubscriptionType.valueOf(plan.type),
+                    limit = plan.limit,
+                )
+                val response = apiService.syncSubscriptionPlan(request)
+                if (!response.isSuccessful) {
+                    val errorMessage = response.errorBody()?.toApiError()?.message
+                        ?: "Unknown error syncing subscription plan"
+                    throw Exception(errorMessage)
+                }
+                Log.d(TAG, "Subscription plan synced successfully for: ${plan.type}")
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error while syncing subscription plan: ", e)
             throw e
