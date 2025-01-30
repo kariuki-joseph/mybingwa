@@ -11,7 +11,6 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.EntryPointAccessors
 import retrofit2.HttpException
-import java.util.UUID
 
 @HiltWorker
 class SubscriptionUpdateWorker @AssistedInject constructor(
@@ -29,17 +28,8 @@ class SubscriptionUpdateWorker @AssistedInject constructor(
     }
 
     override suspend fun doWork(): Result {
-        val packageId = inputData.getString(KEY_PACKAGE_ID)
-            ?: return Result.failure()
-
         return try {
-            val subscriptionPackage =
-                subscriptionPackageRepository.getSubscription(UUID.fromString(packageId))
-            if (subscriptionPackage == null) {
-                Log.d(TAG, "Could not find the subscription with the given packageId: $packageId")
-                return Result.failure()
-            }
-            subscriptionPlanRepository.syncActiveSubscriptionPlan(subscriptionPackage)
+            subscriptionPlanRepository.syncActiveSubscriptions()
             Result.success()
         } catch (e: HttpException) {
             Log.e(TAG, "Network error: ${e.message()}")
@@ -52,6 +42,5 @@ class SubscriptionUpdateWorker @AssistedInject constructor(
 
     companion object {
         private const val TAG = "SubscriptionUpdateWorker"
-        const val KEY_PACKAGE_ID = "package_id"
     }
 }

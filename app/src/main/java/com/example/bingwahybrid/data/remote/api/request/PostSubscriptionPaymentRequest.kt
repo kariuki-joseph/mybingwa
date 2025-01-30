@@ -1,5 +1,5 @@
 package com.example.bingwahybrid.data.remote.api.request
 
-data class UpdateSubscriptionPlanRequest(
+data class PostSubscriptionPaymentRequest(
     val packageId: String
 )

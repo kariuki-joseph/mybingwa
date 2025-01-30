@@ -242,14 +242,18 @@ class MakePaymentViewModel @Inject constructor(
                     _subscriptionSuccess.value = success
                     if (success) {
                         viewModelScope.launch(Dispatchers.IO) {
-                            addSubscriptionUseCase(subscription)
+                            try {
+                                addSubscriptionUseCase(subscription)
+                                val updatedPlan = subscriptionPlanRepository.getActivePlans()
+                                    .find { it.type == subscription.type }
 
-                            val updatedPlan = subscriptionPlanRepository.getActivePlans()
-                                .find { it.type == subscription.type }
-
-                            if (updatedPlan != null) {
-                                _subscriptionMessage.value =
-                                    getSubscriptionMessage(subscription, updatedPlan.limit)
+                                if (updatedPlan != null) {
+                                    _subscriptionMessage.value =
+                                        getSubscriptionMessage(subscription, updatedPlan.limit)
+                                }
+                            } catch (e: Exception){
+                                Log.e(TAG, e.message.toString())
+                                _errorMessage.value = e.message
                             }
                         }
 
