@@ -232,10 +232,7 @@ class MakePaymentViewModel @Inject constructor(
                 )
 
                 createTransactionUseCase(subscriptionTransaction)
-                dialUssdUseCase(
-                    ussdCode,
-                    subscriptionTransaction.id.toString()
-                )
+                dialUssdUseCase(subscriptionTransaction)
 
                 observeTransactionStatus(subscriptionTransaction.id) { success, message ->
                     _isLoading.value = false

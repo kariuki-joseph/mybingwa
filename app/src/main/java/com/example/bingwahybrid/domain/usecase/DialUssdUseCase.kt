@@ -3,23 +3,18 @@ package com.example.bingwahybrid.domain.usecase
 import android.app.Activity
 import android.content.Context
 import android.util.Log
-import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import androidx.work.WorkRequest
-import androidx.work.workDataOf
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
-import com.example.bingwahybrid.domain.utils.Constants
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.workers.UssdDialerWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
-import java.util.UUID
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 private const val TAG = "DialUssdUseCase"
@@ -27,16 +22,13 @@ private const val TAG = "DialUssdUseCase"
 class DialUssdUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val permissionHandler: PermissionHandlerUseCase,
-    private val subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
+    private val transactionRepository: TransactionRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
-    private val getTransactionUseCase: GetTransactionUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
-    private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
 ) {
     suspend operator fun invoke(
-        ussdCode: String,
-        transactionId: String,
+        transaction: Transaction,
         time: Long = System.currentTimeMillis(),
     ) {
         if (!permissionHandler.hasNecessaryPermissions()) {
@@ -44,38 +36,22 @@ class DialUssdUseCase @Inject constructor(
             return
         }
 
+        if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
+            showSubscriptionPlanNotActiveError(transaction)
+            return
+        }
+        checkIfShouldUpdateTokens(transaction)
         try {
-            val transaction = getTransactionUseCase(UUID.fromString(transactionId))
+            transactionRepository.transactionQueue.add(transaction)
 
-            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
-                showSubscriptionPlanNotActiveError(transaction)
-                return
-            }
-
-            checkIfShouldUpdateTokens(transaction)
-
-            val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
-
-            val workData = workDataOf(
-                Constants.KEY_TRANSACTION_ID to transactionId,
-                Constants.KEY_USSD to ussdCode,
-                Constants.KEY_SUBSCRIPTION_ID to subscriptionId,
-            )
+            Log.d(TAG, "Current transaction queue size: ${transactionRepository.transactionQueue.size}")
 
             val delay = time - System.currentTimeMillis()
-            val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().setInitialDelay(
-                delay,
-                TimeUnit.MILLISECONDS
-            ).setBackoffCriteria(
-                BackoffPolicy.LINEAR,
-                5,
-                TimeUnit.SECONDS
-            )
-                .setInputData(workData)
-                .addTag(transactionId).build()
+
+            val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().build()
 
             WorkManager.getInstance(context)
-                .enqueueUniqueWork(transactionId, ExistingWorkPolicy.REPLACE, ussdWork)
+                .enqueueUniqueWork("UssdDialWork", ExistingWorkPolicy.KEEP, ussdWork)
         } catch (e: Exception) {
             Log.d(TAG, e.message, e)
         }
@@ -87,7 +63,6 @@ class DialUssdUseCase @Inject constructor(
             "Failed. You have no active subscription. Please subscribe then retry"
         )
         updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-        transaction.offer?.let { incrementCustomerBalanceUseCase(transaction.customer, it.price) }
     }
 
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {
@@ -119,5 +94,4 @@ class DialUssdUseCase @Inject constructor(
             )
         }
     }
-
 }

@@ -16,7 +16,7 @@ class SendAutoReplyMessageUseCase @Inject constructor(
         if(transaction.type == TransactionType.SUBSCRIPTION_RENEWAL){
             return
         }
-        
+
         val autoReply = autoReplyRepository.getAutoReplyByType(autoReplyType)
         if (autoReply.isActive) {
             val offer = transaction.offer

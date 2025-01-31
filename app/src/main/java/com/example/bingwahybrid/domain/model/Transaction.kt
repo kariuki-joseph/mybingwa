@@ -17,4 +17,8 @@ data class Transaction(
     val retries: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val rescheduleInfo: RescheduleInfo? = null,
-)
+): Comparable<Transaction> {
+    override fun compareTo(other: Transaction): Int {
+        return time.compareTo(other.time)
+    }
+}

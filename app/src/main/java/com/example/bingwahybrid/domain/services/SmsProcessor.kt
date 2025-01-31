@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -30,11 +31,10 @@ class SmsProcessor @Inject constructor(
     private val getOfferByPriceUseCase: GetOfferByPriceUseCase,
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
-    private val formatUssdUseCase: FormatUssdUseCase,
     private val incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
     private val prefsRepository: PrefsRepository,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
-    private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase
+    private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -66,8 +66,7 @@ class SmsProcessor @Inject constructor(
                 }
 
                 offer?.let {
-                    val ussdCode = formatUssdUseCase(it.ussdCode, sms.senderPhone)
-                    dialUssdUseCase(ussdCode, transaction.id.toString())
+                    dialUssdUseCase(transaction)
                 }
 
             } catch (e: RecommendationTimedOutException){
@@ -97,8 +96,7 @@ class SmsProcessor @Inject constructor(
            }
 
            transaction.offer?.let {
-               val ussdCode = formatUssdUseCase(it.ussdCode, transaction.customer.phone)
-               dialUssdUseCase(ussdCode, transaction.id.toString())
+               dialUssdUseCase(transaction)
            }
        }
     }

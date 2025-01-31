@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.UUID
+import java.util.concurrent.PriorityBlockingQueue
 
 private const val TAG = "TransactionRepositoryImpl"
 
@@ -28,6 +29,8 @@ class TransactionRepositoryImpl(
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
+    override val transactionQueue = PriorityBlockingQueue<Transaction>()
+
     override val transactions: StateFlow<List<Transaction>> = _transactions
         .map { it.sortedByDescending { transaction -> transaction.createdAt } }
         .stateIn(

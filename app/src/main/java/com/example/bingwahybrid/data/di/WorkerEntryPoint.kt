@@ -5,10 +5,12 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import dagger.hilt.EntryPoint
@@ -29,4 +31,6 @@ interface WorkerEntryPoint {
     fun sendAutoReplyMessageUseCase(): SendAutoReplyMessageUseCase
     fun subscriptionPlanRepository(): SubscriptionPlanRepository
     fun subscriptionPackageRepository(): SubscriptionPackageRepository
+    fun subscriptionIdFetcherUseCase(): SubscriptionIdFetcherUseCase
+    fun formatUssdUseCase(): FormatUssdUseCase
 }

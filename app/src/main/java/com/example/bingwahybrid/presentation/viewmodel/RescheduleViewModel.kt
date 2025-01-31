@@ -141,9 +141,7 @@ class RescheduleViewModel @Inject constructor(
                     )
 
                     createTransactionUseCase(scheduledTransaction)
-                    dialUssdUseCase(
-                        ussdCode,
-                        scheduledTransaction.id.toString(),
+                    dialUssdUseCase(scheduledTransaction,
                         calendar.timeInMillis,
                     )
                     decrementCustomerBalanceUseCase(customer, offer.price)

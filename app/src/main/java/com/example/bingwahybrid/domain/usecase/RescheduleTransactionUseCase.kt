@@ -13,14 +13,10 @@ class RescheduleTransactionUseCase @Inject constructor(
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    private val formatUssdUseCase: FormatUssdUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
-
     ) {
     suspend operator fun invoke(originalTransaction: Transaction, newOffer: Offer, time: Long) {
         try {
-            val customer = originalTransaction.customer
-            val ussdCode = formatUssdUseCase(newOffer.ussdCode, customer.phone)
             val scheduledTransaction = originalTransaction.copy(
                 status = TransactionStatus.RESCHEDULED,
                 offer = newOffer,
@@ -29,7 +25,7 @@ class RescheduleTransactionUseCase @Inject constructor(
 
             deleteTransactionUseCase(originalTransaction.id)
             createTransactionUseCase(scheduledTransaction)
-            dialUssdUseCase(ussdCode, "${scheduledTransaction.id}", time)
+            dialUssdUseCase(scheduledTransaction, time)
             updateTransactionStatusUseCase(
                 scheduledTransaction.id,
                 TransactionStatus.RESCHEDULED
