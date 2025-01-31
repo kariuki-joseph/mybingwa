@@ -51,7 +51,6 @@ class SiteLinkRepositoryImpl(
     override suspend fun activateSiteLink() {
         try {
             val siteLink = siteLinkDao.getSiteLink() ?: throw Exception("No SiteLink found")
-
             val response = apiService.activateSiteLink(siteLink.id)
             if (!response.isSuccessful) {
                 val errorCode = response.code()

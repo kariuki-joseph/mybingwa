@@ -90,9 +90,4 @@ class MainActivity : ComponentActivity() {
             startActivity(intent)
         }
     }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        socketService.disconnect()
-    }
 }

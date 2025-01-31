@@ -12,7 +12,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 
 @Composable
-fun Dot(
+private fun Dot(
     transactionStatus: TransactionStatus = TransactionStatus.PROCESSING
     ) {
     val color = getColorForTransactionStatus(transactionStatus)

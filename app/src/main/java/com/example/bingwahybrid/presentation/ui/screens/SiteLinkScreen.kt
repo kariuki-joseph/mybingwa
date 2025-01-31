@@ -248,7 +248,7 @@ fun SiteLinkScreenContent(
     }
 }
 
-fun openCustomShareSheet(context: Context, link: String) {
+private fun openCustomShareSheet(context: Context, link: String) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, link)
