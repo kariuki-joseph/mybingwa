@@ -107,16 +107,20 @@ class UssdDialerWorker(
                         prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
                             .toBoolean()
                     if (isOutOfServiceResponse(response) && isOutOfServiceRetryEnabled) {
-                        res.complete(Result.retry())
+                        Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
+                        transaction.retries++
+                        transactionQueue.put(transaction)
+                        res.complete(Result.success())
                         return@launch
                     }
                 }
 
                 if (!isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA) {
-                    Log.d(TAG, "Data Offer failed, retrying...")
-                    res.complete(Result.retry())
+                    Log.d(TAG, "Data Offer failed, adding back to queue...")
+                    transaction.retries++
+                    transactionQueue.put(transaction)
+                    res.complete(Result.success())
                 } else {
-                    Log.d(TAG, "Offer failed. Invoking USSD failure")
                     onUssdFailure(trans, failureCode, response)
                     res.complete(Result.failure())
                 }
