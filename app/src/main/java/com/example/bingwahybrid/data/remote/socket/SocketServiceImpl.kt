@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.data.remote.socket
 
 import android.util.Log
-import androidx.compose.runtime.MutableState
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.repository.PrefsRepository
@@ -51,6 +50,8 @@ class SocketServiceImpl(
                     )
                 }
 
+                Log.d(TAG, "Connecting to socket using params ${options.auth}")
+
                 socket = IO.socket(serverUrl, options)
 
                 socket.on(Socket.EVENT_CONNECT) {
@@ -91,6 +92,7 @@ class SocketServiceImpl(
 
     override fun on(event: String, listener: (List<Any>) -> Unit) {
         if (!eventListeners.containsKey(event)) {
+            Log.d(TAG,"Adding new socket event listener $event")
             eventListeners[event] = listener
             if (::socket.isInitialized && socket.connected()) {
                 socket.on(event) { args ->
