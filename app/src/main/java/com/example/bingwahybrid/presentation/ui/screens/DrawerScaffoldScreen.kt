@@ -55,9 +55,9 @@ fun DrawerScaffoldScreen(
         DrawerItem.QuickDial,
         DrawerItem.SiteLink,
         DrawerItem.Subscription,
-        DrawerItem.HybridConnect,
         DrawerItem.AutoReply,
         DrawerItem.Customers,
+        DrawerItem.HybridConnect,
         DrawerItem.Settings,
     )
 

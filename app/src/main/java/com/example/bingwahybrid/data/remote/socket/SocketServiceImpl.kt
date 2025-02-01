@@ -1,45 +1,70 @@
 package com.example.bingwahybrid.data.remote.socket
 
+import android.util.Log
+import androidx.compose.runtime.MutableState
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
+private const val TAG = "SocketServiceImpl"
 class SocketServiceImpl(
     private val serverUrl: String,
     private val prefsRepository: PrefsRepository,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
+    private val _isConnected = MutableStateFlow(false)
+    override val isConnected: StateFlow<Boolean>
+        get() = _isConnected.asStateFlow()
 
     override fun connect() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                Log.d(TAG, "Trying to connect to socket...")
                 val agentId = prefsRepository.getSetting(AppSetting.AGENT_ID)
+                val connectId = prefsRepository.getSetting(AppSetting.APP_CONNECT_ID)
                 if (agentId.isEmpty()) {
-                    throw Exception("You are not logged in. Could not connect to socket")
+                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("You need to be logged in to use this feature"))
+                    Log.d(TAG, "Agent not logged in. Could not connect")
+                    throw Exception("Agent not logged in. Could not connect")
+                }
+
+                if (connectId.isEmpty()) {
+                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("App cannot connect without a valid Connect ID"))
+                    Log.d(TAG, "App Connect ID missing")
+                    throw Exception("App cannot connect without a valid Connect ID")
                 }
 
                 val options = IO.Options().apply {
-                    auth = mapOf("userId" to agentId)
+                    auth = mapOf(
+                        "userId" to agentId,
+                        "connectId" to connectId
+                    )
                 }
 
                 socket = IO.socket(serverUrl, options)
 
                 socket.on(Socket.EVENT_CONNECT) {
-                    println("Socket connected")
+                    Log.d(TAG, "Socket connected")
+                    _isConnected.value = true
                 }
                 socket.on(Socket.EVENT_DISCONNECT) {
                     println("Socket disconnected")
+                    _isConnected.value = false
                 }
                 registerDynamicEventListeners()
                 socket.connect()
             } catch (e: Exception) {
-                println("Error initializing socket: ${e.message}")
+                Log.e(TAG, e.message, e)
             }
         }
     }
@@ -80,4 +105,10 @@ class SocketServiceImpl(
     override fun off(event: String) {
         eventListeners.remove(event)
     }
+
+    private fun invokeListener(event: String, data: List<Any>) {
+        val listener = eventListeners[event]
+        listener?.invoke(data)
+    }
+
 }

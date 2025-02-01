@@ -1,6 +1,9 @@
 package com.example.bingwahybrid.domain.services
 
+import kotlinx.coroutines.flow.StateFlow
+
 interface SocketService {
+    val isConnected: StateFlow<Boolean>
     fun connect()
     fun disconnect()
     fun sendMessage(event: String, data: Any)

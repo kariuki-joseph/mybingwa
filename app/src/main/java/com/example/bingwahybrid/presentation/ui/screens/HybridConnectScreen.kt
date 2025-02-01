@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -70,6 +72,8 @@ fun HybridConnectScreen(
     val connectedCount by viewModel.connectedCount.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
+    val connectionStatusProgress by viewModel.connectionStatusProgress.collectAsState()
+
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -98,8 +102,7 @@ fun HybridConnectScreen(
         )
     }) { paddingValues ->
         Column(
-            modifier = modifier.padding(paddingValues),
-            horizontalAlignment = Alignment.Start
+            modifier = Modifier.padding(paddingValues)
         ) {
             HybridConnectScreenContent(
                 connectId = connectId,
@@ -107,7 +110,9 @@ fun HybridConnectScreen(
                 isGenerating = isGenerating,
                 isOnline = isOnline,
                 connectedCount = connectedCount,
-                onGenerateConnectId = { viewModel.generateConnectId() }
+                connectionStatusProgress = connectionStatusProgress,
+                onGenerateConnectId = { viewModel.generateConnectId() },
+                onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) }
             )
         }
     }
@@ -119,9 +124,11 @@ fun HybridConnectScreenContent(
     connectId: String? = null,
     isLoading: Boolean = false,
     isGenerating: Boolean = false,
+    connectionStatusProgress: Boolean = false,
     onGenerateConnectId: () -> Unit,
+    onOnlineStatusToggle: (prevStatus: Boolean) -> Unit,
     isOnline: Boolean = false,
-    connectedCount: Int = 0
+    connectedCount: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -132,8 +139,9 @@ fun HybridConnectScreenContent(
         modifier = modifier,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth()
-                .padding(top = 4.dp, end=4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(end = 4.dp),
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -144,7 +152,21 @@ fun HybridConnectScreenContent(
             Text(
                 text = "$connectedCount connected",
                 style = MaterialTheme.typography.bodySmall
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+
+            if (connectionStatusProgress) {
+                CircularProgressIndicator(
+                    modifier = Modifier.scale(.6f)
                 )
+            } else {
+                Switch(
+                    checked = isOnline,
+                    onCheckedChange = { onOnlineStatusToggle(isOnline) },
+                    modifier = Modifier
+                        .scale(.8f),
+                )
+            }
         }
         Column(
             modifier = modifier.fillMaxSize(),
@@ -152,8 +174,21 @@ fun HybridConnectScreenContent(
         ) {
             if (connectId != null) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = 50.dp),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    Text(
+                        text = "Your Connect ID",
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            fontWeight = FontWeight.ExtraLight,
+                        ),
+                    )
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(start = 50.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (isLoading) {
@@ -202,8 +237,8 @@ fun HybridConnectScreenContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Connect multiple devices with Hybrid Connect. Click Generate to get started",
-                        style = MaterialTheme.typography.bodyMedium
+                        text = "Connect multiple devices with Hybrid Connect. For best performance, make sure this device is connectd to a WiFI network",
+                        style = MaterialTheme.typography.bodyLarge
                     )
                 }
                 Spacer(modifier = Modifier.height(16.dp))
@@ -215,8 +250,10 @@ fun HybridConnectScreenContent(
                         CircularProgressIndicator()
                     } else {
                         Text(
-                            "Generate Connect ID",
-                            style = MaterialTheme.typography.labelLarge
+                            "Generate Conect ID",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold
+                            )
                         )
                     }
                 }
@@ -260,6 +297,8 @@ private fun HybridConnectScreenPreview() {
     HybridConnectScreenContent(
         connectId = "BHC-ZX5Y2",
         isLoading = false,
-        onGenerateConnectId = {}
+        connectionStatusProgress = true,
+        onGenerateConnectId = {},
+        onOnlineStatusToggle = {}
     )
 }
