@@ -98,15 +98,11 @@ class UssdDialerWorker(
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
         val callback = CustomUssdResponseCallback(transaction,
             onSuccess = { trans, response ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
-                }
                 onUssdSuccess(trans, response)
                 res.complete(Result.success())
             },
             onFailure = { trans, failureCode, response ->
                 CoroutineScope(Dispatchers.IO).launch {
-                    prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
                     val isOutOfServiceRetryEnabled =
                         prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
                             .toBoolean()
@@ -174,11 +170,6 @@ class UssdDialerWorker(
     }
 
     private suspend fun processTransaction(transaction: Transaction){
-        if (prefsRepository.getSetting(AppSetting.IS_USSD_PROCESSING).toBoolean()) {
-            Log.d(TAG, "Existing USSD session exists. Retrying...")
-            return
-        }
-
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
         val maxRetryCount = 7
         val maxRetryCountSms = 2
@@ -198,7 +189,6 @@ class UssdDialerWorker(
         }
 
         transactionRepository.incrementRetriesForTransaction(transaction.id)
-        prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, true.toString())
 
         Log.d(
             TAG,
@@ -215,7 +205,6 @@ class UssdDialerWorker(
         } catch (throwable: Throwable) {
             Log.e(TAG, "USSD Error", throwable)
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-            prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
         }
     }
 }
