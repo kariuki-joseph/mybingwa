@@ -36,10 +36,13 @@ class SmsProcessor @Inject constructor(
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
 ) {
-    fun processMessage(message: String, sender: String, simSlot: Int) {
+    fun processMessage(message: String, sender: String, simSlot: Int, ignoreValidations: Boolean = false) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                validateMessageUseCase(message, sender, simSlot)
+                if(!ignoreValidations){
+                    validateMessageUseCase(message, sender, simSlot)
+                }
+
                 val sms = extractMessageDetailsUseCase(message)
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)

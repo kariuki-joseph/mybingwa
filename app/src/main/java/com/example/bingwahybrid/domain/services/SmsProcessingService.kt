@@ -36,12 +36,11 @@ class SmsProcessingService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        listenForWebsocketMessages()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         showNotification("Waiting", "Waiting for new sms")
-
-        listenForWebsocketMessages()
 
         intent?.getStringExtra("message")?.let { message ->
             val sender = intent.getStringExtra("sender") ?: ""
@@ -91,8 +90,11 @@ class SmsProcessingService : Service() {
                     val sender = "MPESA"
                     val simSlot = 1
 
-                    Log.d(TAG, "New HybridConnect Message: $sender, Message: ${message.take(30)}...")
-                    smsProcessor.processMessage(message, sender, simSlot)
+                    Log.d(
+                        TAG,
+                        "New HybridConnect Message: $sender, Message: ${message.take(30)}..."
+                    )
+                    smsProcessor.processMessage(message, sender, simSlot, ignoreValidations = true)
                 } else {
                     Log.e(TAG, "Received unexpected WebSocket data type: ${jsonData.javaClass}")
                 }
