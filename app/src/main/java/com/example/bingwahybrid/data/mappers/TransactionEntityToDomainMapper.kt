@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
     return Transaction(
         id = this.id,
+        mpesaCode = this.mpesaCode,
         amount = this.amount,
         time = this.time,
         mpesaMessage = this.mpesaMessage,

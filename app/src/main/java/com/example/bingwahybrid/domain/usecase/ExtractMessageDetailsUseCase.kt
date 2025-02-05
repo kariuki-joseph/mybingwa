@@ -16,26 +16,32 @@ class ExtractMessageDetailsUseCase @Inject constructor(
     @Named("siteLinkMessageExtractor") private val siteLinkMessageExtractor: MessageExtractor,
 ) {
     operator fun invoke(message: String): SmsMessage {
-        return when (getSmsType(message)) {
-            SmsType.TILL -> {
-                Log.d(TAG, "Extracting as Till message")
-                tillMessageExtractor.extractDetails(message)
+        try {
+            return when (getSmsType(message)) {
+                SmsType.TILL -> {
+                    Log.d(TAG, "Extracting as Till message")
+                    tillMessageExtractor.extractDetails(message)
+                }
+
+                SmsType.MPESA -> {
+                    Log.d(TAG, "Extracting as Mpesa message")
+                    messageExtractor.extractDetails(message)
+                }
+
+                SmsType.SITE_LINK -> {
+                    Log.d(TAG, "Extracting as SiteLink message")
+                    siteLinkMessageExtractor.extractDetails(message)
+                }
+
+                SmsType.RECOMMENDATION_TIMEOUT -> {
+                    Log.d(TAG, "Extracting as Recommendation Timeout message")
+                    tillMessageExtractor.extractDetails(message)
+                }
             }
 
-            SmsType.MPESA -> {
-                Log.d(TAG, "Extracting as Mpesa message")
-                messageExtractor.extractDetails(message)
-            }
-
-            SmsType.SITE_LINK -> {
-                Log.d(TAG, "Extracting as SiteLink message")
-                siteLinkMessageExtractor.extractDetails(message)
-            }
-
-            SmsType.RECOMMENDATION_TIMEOUT -> {
-                Log.d(TAG, "Extracting as Recommendation Timeout message")
-                tillMessageExtractor.extractDetails(message)
-            }
+        } catch (e: Exception) {
+            Log.e(TAG, "ExtractMessageDetails", e)
+            throw e
         }
     }
 }

@@ -25,12 +25,14 @@ import java.util.UUID
     ],
     indices = [
         androidx.room.Index(value = ["customerId"]),
-        androidx.room.Index(value = ["offerId"])
+        androidx.room.Index(value = ["offerId"]),
+        androidx.room.Index(value = ["mpesaCode"])
     ]
 )
 data class TransactionEntity(
     @PrimaryKey
     val id: UUID,
+    val mpesaCode: String = "",
     val customerId: Int,
     val offerId: UUID? = null,
     val amount: Int,

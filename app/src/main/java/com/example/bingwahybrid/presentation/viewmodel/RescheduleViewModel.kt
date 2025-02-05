@@ -126,6 +126,7 @@ class RescheduleViewModel @Inject constructor(
 
                     val scheduledTransaction = Transaction(
                         id = UUID.randomUUID(),
+                        mpesaCode = originalTransaction.mpesaCode,
                         amount = offer.price,
                         time = originalTransaction.time,
                         mpesaMessage = originalTransaction.mpesaMessage,

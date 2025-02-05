@@ -50,6 +50,7 @@ class SmsProcessor @Inject constructor(
                 if(!prefsRepository.isAppActive()){
                     val transaction = Transaction(
                         id = UUID.randomUUID(),
+                        mpesaCode = sms.mpesaCode,
                         amount = sms.amount,
                         time = sms.time,
                         mpesaMessage = sms.message,
@@ -79,7 +80,7 @@ class SmsProcessor @Inject constructor(
             catch (e: InvalidMessageFormatException) {
                 println("Invalid message format: ${e.message}")
             } catch (e: Exception) {
-                println("Error: ${e.message}")
+                Log.e(TAG, e.message, e)
             }
         }
     }

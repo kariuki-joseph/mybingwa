@@ -209,6 +209,7 @@ private fun TransactionDetailsScreenPreview() {
     )
     val transaction = Transaction(
         id = UUID.randomUUID(),
+        mpesaCode = "TAJKSU7S7BT",
         amount = 20,
         customer = Customer(
             id = 1,

@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -40,8 +41,13 @@ class TransactionRepositoryImpl(
         )
 
     override suspend fun createTransaction(transaction: Transaction) {
-        transactionDao.insert(transaction.toEntity())
-        _transactions.value += transaction
+        try {
+            transactionDao.insert(transaction.toEntity())
+            _transactions.value += transaction
+        } catch(e: Exception){
+            Log.e(TAG, e.message, e)
+            throw e
+        }
     }
 
     override suspend fun createScheduledTransaction(
@@ -96,6 +102,14 @@ class TransactionRepositoryImpl(
 
     override suspend fun getTransactionById(transactionId: UUID): Transaction? {
         val transaction = transactionDao.getTransactionById(transactionId) ?: return null
+
+        val customer = customerRepository.getCustomerById(transaction.customerId)
+        val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
+        return transaction.toDomain(customer, offer)
+    }
+
+    override suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction? {
+        val transaction = transactionDao.getTransactionByMpesaCode(mpesaCode) ?: return null
 
         val customer = customerRepository.getCustomerById(transaction.customerId)
         val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }

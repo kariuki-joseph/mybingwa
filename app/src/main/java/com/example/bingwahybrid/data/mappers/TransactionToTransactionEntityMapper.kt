@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 fun Transaction.toEntity(): TransactionEntity {
     return TransactionEntity(
         id = this.id,
+        mpesaCode = this.mpesaCode,
         amount = this.amount,
         time = this.time,
         mpesaMessage = this.mpesaMessage,
