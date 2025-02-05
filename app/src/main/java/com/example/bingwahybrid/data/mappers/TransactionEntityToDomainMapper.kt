@@ -16,6 +16,7 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         status = this.status,
         customer = customer,
         offer = offer,
+        recommendedSimForDialing = this.recommendedSimForDialing,
         type = this.type,
         retries = this.retries,
         createdAt = this.createdAt,

@@ -35,6 +35,7 @@ data class TransactionEntity(
     val mpesaCode: String = "",
     val customerId: Int,
     val offerId: UUID? = null,
+    val recommendedSimForDialing: Int? = null,
     val amount: Int,
     val mpesaMessage: String,
     val time: Long,
