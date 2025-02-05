@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.model
 
 data class MpesaMessage(
+    override val mpesaCode: String,
     override val senderName: String,
     override val senderPhone: String,
     override val amount: Int,

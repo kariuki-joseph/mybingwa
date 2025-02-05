@@ -225,6 +225,7 @@ class MakePaymentViewModel @Inject constructor(
 
                 val customer = getOrCreateCustomerUseCase(agent.phoneNumber, "Me")
                 val subscriptionTransaction = Transaction(
+                    mpesaCode = "TAG87SJHYT",
                     amount = subscription.price,
                     customer = customer,
                     type = TransactionType.SUBSCRIPTION_RENEWAL,

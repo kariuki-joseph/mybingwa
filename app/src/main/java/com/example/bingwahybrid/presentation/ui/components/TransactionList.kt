@@ -81,6 +81,7 @@ private fun TransactionListPreview() {
     val mockTransactions = listOf(
         Transaction(
             id = UUID.randomUUID(),
+            mpesaCode = "TA8SH5SJ84",
             amount = 500,
             mpesaMessage = "Payment received for Order #123",
             responseMessage = "Transaction successful",
@@ -103,6 +104,7 @@ private fun TransactionListPreview() {
         ),
         Transaction(
             id = UUID.randomUUID(),
+            mpesaCode = "TA8SH5SJ85",
             amount = 1000,
             mpesaMessage = "Payment received for Order #124",
             responseMessage = "Transaction successful",
@@ -125,6 +127,7 @@ private fun TransactionListPreview() {
         ),
         Transaction(
             id = UUID.randomUUID(),
+            mpesaCode = "TA8SH5SJ86",
             amount = 750,
             mpesaMessage = "Payment for electricity bill",
             responseMessage = "Transaction successful",
@@ -140,6 +143,7 @@ private fun TransactionListPreview() {
         ),
         Transaction(
             id = UUID.randomUUID(),
+            mpesaCode = "TA8SH5SJ87",
             amount = 200,
             mpesaMessage = "Airtime purchase",
             responseMessage = "Transaction successful",
@@ -162,6 +166,7 @@ private fun TransactionListPreview() {
         ),
         Transaction(
             id = UUID.randomUUID(),
+            mpesaCode = "TA8SH5SJ88",
             amount = 1500,
             mpesaMessage = "Payment for Order #125",
             responseMessage = "Transaction scheduled",

@@ -6,6 +6,7 @@ import java.util.UUID
 
 data class Transaction(
     val id: UUID = UUID.randomUUID(),
+    val mpesaCode: String = "",
     val amount: Int,
     val time: Long = System.currentTimeMillis(),
     val mpesaMessage: String = "",

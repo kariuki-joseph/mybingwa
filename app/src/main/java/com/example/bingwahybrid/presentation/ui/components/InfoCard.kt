@@ -224,6 +224,7 @@ private fun InfoCardPreview() {
     )
     val transaction = Transaction(
         id = UUID.randomUUID(),
+        mpesaCode = "TBW98D1OKF",
         amount = 20,
         customer = Customer(
             id = 1, name = "John Doe", phone = "012345678", accountBalance = 200

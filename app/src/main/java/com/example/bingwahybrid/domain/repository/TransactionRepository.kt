@@ -29,6 +29,8 @@ interface TransactionRepository {
 
     suspend fun getTransactionById(transactionId: UUID): Transaction?
 
+    suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction?
+
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 
     suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)

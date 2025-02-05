@@ -4,5 +4,6 @@ enum class TransactionType {
     TILL,
     MPESA,
     SITE_LINK,
-    SUBSCRIPTION_RENEWAL
+    SUBSCRIPTION_RENEWAL,
+    QUICK_DIAL
 }

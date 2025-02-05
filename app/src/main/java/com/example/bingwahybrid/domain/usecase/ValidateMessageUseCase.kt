@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
+import com.example.bingwahybrid.domain.model.SmsSender
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.utils.getSmsType
@@ -19,11 +20,14 @@ class ValidateMessageUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(message: String, sender: String, simSlot: Int) {
         Log.d(TAG, "Params to validate: Sender: $sender, Message: $message, SimSlot: $simSlot")
-        validateEnabledSimCards(simSlot)
-        validateEnabledSmsTypes(message)
-        checkValidSender(sender, message)
-        checkRecommendationTimeoutMessage(message)
 
+        if (sender !== SmsSender.HYBRID_CONNECT) {
+            validateEnabledSimCards(simSlot)
+            checkValidSender(sender, message)
+        }
+        
+        validateEnabledSmsTypes(message)
+        checkRecommendationTimeoutMessage(message)
         checkValidMessage(message)
     }
 
@@ -54,6 +58,9 @@ class ValidateMessageUseCase @Inject constructor(
     }
 
     private fun checkValidMessage(message: String) {
+        if (message.contains("MWIRIGI AIRTIME SPOT", ignoreCase = true)) {
+            throw Exception("Cannot process Admin Payment message")
+        }
         // Updated regex to validate the message format for the three cases
         val regex = Regex(
             pattern = "(^BHSL)|((received from \\d{9,12})|(received Ksh\\d+(\\.\\d{2})?))",
@@ -81,10 +88,9 @@ class ValidateMessageUseCase @Inject constructor(
         if (sender.isEmpty()) {
             throw InvalidSenderException("Sender cannot be blank")
         }
-
         val smsType = getSmsType(message)
 
-        if (sender != "MPESA" && sender != "Safaricom" && smsType != SmsType.SITE_LINK) {
+        if (sender != SmsSender.MPESA && sender != SmsSender.SAFARICOM && smsType != SmsType.SITE_LINK) {
             throw InvalidSenderException("Not allowed to process messages from sender $sender")
         }
 
@@ -94,10 +100,6 @@ class ValidateMessageUseCase @Inject constructor(
             if (formattedSender != siteLinkNumber) {
                 throw Exception("App is only allowed to process SiteLink messages from $siteLinkNumber")
             }
-        }
-
-        if(message.contains("MWIRIGI AIRTIME SPOT", ignoreCase = true)){
-            throw Exception("App not allowed to process messages from admin")
         }
     }
 

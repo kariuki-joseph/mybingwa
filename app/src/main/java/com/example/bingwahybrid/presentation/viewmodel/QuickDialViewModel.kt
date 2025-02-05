@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
@@ -95,6 +96,7 @@ class QuickDialViewModel @Inject constructor(
                     amount = selectedOffer.price,
                     customer = customer,
                     mpesaMessage = "Unavailable: Reason - QuickDial",
+                    type = TransactionType.QUICK_DIAL,
                     offer = selectedOffer,
                 )
                 createTransactionUseCase(transaction)

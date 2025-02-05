@@ -10,6 +10,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.enums.SocketEvent
+import com.example.bingwahybrid.domain.model.SmsSender
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -87,14 +88,14 @@ class SmsProcessingService : Service() {
 
                 if (jsonData is JSONObject) {
                     val message = jsonData.optString("message", "")
-                    val sender = "MPESA"
+                    val sender = SmsSender.HYBRID_CONNECT
                     val simSlot = 1
 
                     Log.d(
                         TAG,
                         "New HybridConnect Message: $sender, Message: ${message.take(30)}..."
                     )
-                    smsProcessor.processMessage(message, sender, simSlot, ignoreValidations = true)
+                    smsProcessor.processMessage(message, sender, simSlot)
                 } else {
                     Log.e(TAG, "Received unexpected WebSocket data type: ${jsonData.javaClass}")
                 }

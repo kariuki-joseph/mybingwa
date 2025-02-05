@@ -1,0 +1,7 @@
+package com.example.bingwahybrid.domain.model
+
+object SmsSender {
+    const val MPESA = "MPESA"
+    const val SAFARICOM = "Safaricom"
+    const val HYBRID_CONNECT = "HybridConnect"
+}
