@@ -13,6 +13,7 @@ fun Transaction.toEntity(): TransactionEntity {
         responseMessage = this.responseMessage,
         customerId = this.customer.id,
         offerId = this.offer?.id,
+        recommendedSimForDialing = this.recommendedSimForDialing,
         status = this.status,
         type = this.type,
         retries = this.retries,
