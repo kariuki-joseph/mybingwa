@@ -59,8 +59,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HybridConnectScreen(
-    modifier: Modifier = Modifier
-        .padding(horizontal = 16.dp),
+    modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: HybridConnectViewModel = hiltViewModel(),
 ) {
@@ -103,6 +102,7 @@ fun HybridConnectScreen(
     }) { paddingValues ->
         Column(
             modifier = Modifier.padding(paddingValues)
+                .padding(horizontal = 16.dp)
         ) {
             HybridConnectScreenContent(
                 connectId = connectId,
@@ -150,7 +150,7 @@ fun HybridConnectScreenContent(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = "$connectedCount connected",
+                text = if(isOnline) "Connected" else "Disconnected",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.width(4.dp))
