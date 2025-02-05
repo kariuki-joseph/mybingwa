@@ -122,7 +122,6 @@ object DomainModule {
         getOfferByPriceUseCase: GetOfferByPriceUseCase,
         createTransactionUseCase: CreateSmsTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
-        formatUssdUseCase: FormatUssdUseCase,
         incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
         prefsRepository: PrefsRepository,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
@@ -135,11 +134,10 @@ object DomainModule {
             getOfferByPriceUseCase,
             createTransactionUseCase,
             dialUssdUseCase,
-            formatUssdUseCase,
             incrementCustomerBalanceUseCase,
             prefsRepository,
             sendAutoReplyMessageUseCase,
-            getLastTransactionForCustomerUseCase
+            getLastTransactionForCustomerUseCase,
         )
     }
 
@@ -199,7 +197,7 @@ object DomainModule {
     fun provideLogoutUserUseCase(
         prefsRepository: PrefsRepository,
         authRepository: AuthRepository,
-        siteLinkRepository: SiteLinkRepository
+        siteLinkRepository: SiteLinkRepository,
     ): LogoutUserUseCase {
         return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository)
     }
@@ -252,22 +250,18 @@ object DomainModule {
     fun provideDialUssdUseCase(
         @ApplicationContext context: Context,
         permissionHandler: PermissionHandlerUseCase,
-        subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
+        transactionRepository: TransactionRepository,
         subscriptionPlanRepository: SubscriptionPlanRepository,
-        getTransactionUseCase: GetTransactionUseCase,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
         updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
-        incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
             permissionHandler,
-            subscriptionIdFetcher,
+            transactionRepository,
             subscriptionPlanRepository,
-            getTransactionUseCase,
             updateTransactionStatusUseCase,
-            updateTransactionResponseUseCase,
-            incrementCustomerBalanceUseCase
+            updateTransactionResponseUseCase
         )
     }
 
@@ -492,7 +486,7 @@ object DomainModule {
     @Singleton
     fun provideAddSubscriptionUseCase(
         subscriptionPlanRepository: SubscriptionPlanRepository,
-        @ApplicationContext context: Context
+        @ApplicationContext context: Context,
     ): AddSubscriptionUseCase {
         return AddSubscriptionUseCase(subscriptionPlanRepository, context)
     }
@@ -564,13 +558,11 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideRetryTransactionUseCase(
-        formatUssdUseCase: FormatUssdUseCase,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
         decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
         ialUssdUseCase: DialUssdUseCase,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
-            formatUssdUseCase,
             updateTransactionStatusUseCase,
             decrementCustomerBalanceUseCase,
             ialUssdUseCase
@@ -583,14 +575,12 @@ object DomainModule {
         createTransactionUseCase: CreateTransactionUseCase,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
         deleteTransactionUseCase: DeleteTransactionUseCase,
-        formatUssdUseCase: FormatUssdUseCase,
         dialUssdUseCase: DialUssdUseCase,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
             updateTransactionStatusUseCase,
             deleteTransactionUseCase,
-            formatUssdUseCase,
             dialUssdUseCase,
         )
     }

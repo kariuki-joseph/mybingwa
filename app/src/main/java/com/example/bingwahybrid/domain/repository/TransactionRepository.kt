@@ -5,10 +5,13 @@ import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
+import java.util.concurrent.PriorityBlockingQueue
 
 interface TransactionRepository {
 
     val transactions: StateFlow<List<Transaction>>
+
+    val transactionQueue: PriorityBlockingQueue<Transaction>
 
     suspend fun createTransaction(transaction: Transaction)
 

@@ -2,6 +2,8 @@ package com.example.bingwahybrid.data.di
 
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
+import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
+import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.utils.Constants
@@ -67,5 +69,14 @@ object NetworkModule {
         prefsRepository: PrefsRepository,
     ): SocketService {
         return SocketServiceImpl(BASE_URL, prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideHybridConnectRepository(
+        apiService: ApiService,
+        prefsRepository: PrefsRepository,
+    ): HybridConnectRepository {
+        return HybridConnectRepositoryImpl(apiService, prefsRepository)
     }
 }

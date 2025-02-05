@@ -10,7 +10,6 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
@@ -34,7 +33,6 @@ class QuickDialViewModel @Inject constructor(
     private val getCustomersUseCase: GetCustomersUseCase,
     private val getOffersUseCase: GetOffersUseCase,
     private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
-    private val formatUssdUseCase: FormatUssdUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
@@ -91,7 +89,6 @@ class QuickDialViewModel @Inject constructor(
             }
 
             viewModelScope.launch(Dispatchers.IO) {
-                val ussd = formatUssdUseCase(selectedOffer.ussdCode, customerPhone)
                 val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
                 val transaction = Transaction(
                     id = UUID.randomUUID(),
@@ -103,7 +100,7 @@ class QuickDialViewModel @Inject constructor(
                 createTransactionUseCase(transaction)
                 _ussdDialSuccess.value = false
                 _isDialing.value = true
-                dialUssdUseCase(ussd, transaction.id.toString())
+                dialUssdUseCase(transaction)
                 decrementCustomerBalanceUseCase(customer, selectedOffer.price)
 
                 _ussdResponse.value = null

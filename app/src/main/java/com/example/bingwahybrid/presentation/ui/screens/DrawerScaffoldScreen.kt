@@ -57,6 +57,7 @@ fun DrawerScaffoldScreen(
         DrawerItem.Subscription,
         DrawerItem.AutoReply,
         DrawerItem.Customers,
+        DrawerItem.HybridConnect,
         DrawerItem.Settings,
     )
 
@@ -219,6 +220,10 @@ fun handleDrawerItemClick(
 
         is DrawerItem.Subscription -> {
             navController.navigate(Route.MySubscription.name)
+        }
+
+        is DrawerItem.HybridConnect -> {
+            navController.navigate(Route.HybridConnect.name)
         }
 
         else -> {

@@ -55,8 +55,8 @@ fun InfoCard(
     onReschedule: (transaction: Transaction) -> Unit = {},
     onDelete: (transaction: Transaction) -> Unit = {},
 ) {
-    val clipboardManager = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+    val clipboardManager = LocalClipboardManager.current
     var isCopied by remember { mutableStateOf(false) }
 
     Card(

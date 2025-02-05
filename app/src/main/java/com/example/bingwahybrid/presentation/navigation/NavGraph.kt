@@ -21,6 +21,7 @@ import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
+import com.example.bingwahybrid.presentation.ui.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
@@ -232,6 +233,9 @@ fun NavGraph(
         }
         composable(Route.EditSiteLink.name) {
             EditSiteLinkScreen(navController = navController)
+        }
+        composable(Route.HybridConnect.name) {
+            HybridConnectScreen(navController = navController)
         }
     }
 }

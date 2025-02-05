@@ -16,6 +16,7 @@ import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
+import com.example.bingwahybrid.data.remote.api.response.HybridConnectResponse
 import com.example.bingwahybrid.data.remote.api.response.ResendOtpResponse
 import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
@@ -40,7 +41,6 @@ interface ApiService {
     suspend fun signIn(
         @Body request: SignInRequest,
     ): retrofit2.Response<ApiResponse<SignInResponse>>
-
 
     @POST("verify")
     suspend fun verifyOtp(
@@ -130,5 +130,7 @@ interface ApiService {
 
     @GET("sitelinkNumbers")
     suspend fun getSiteLinkNumbers(): retrofit2.Response<ApiResponse<List<AdminPhoneResponse>>>
-    
+
+    @POST("hybrid-connect/generate")
+    suspend fun generateHybridConnectId(): retrofit2.Response<ApiResponse<HybridConnectResponse>>
 }

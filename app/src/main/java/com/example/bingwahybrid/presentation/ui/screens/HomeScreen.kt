@@ -165,14 +165,14 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Transactions",
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        text = "All",
+                        style = MaterialTheme.typography.bodySmall.copy(
                             color = MaterialTheme.colorScheme.secondary
                         ),
-                        modifier = Modifier.padding(8.dp)
                     )
                     IconButton(
                         onClick = {

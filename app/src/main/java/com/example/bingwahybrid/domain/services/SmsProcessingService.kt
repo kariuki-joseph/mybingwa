@@ -9,11 +9,12 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.domain.enums.SocketEvent
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessingService"
@@ -26,11 +27,16 @@ class SmsProcessingService : Service() {
 
     @Inject
     lateinit var smsProcessor: SmsProcessor
+
+    @Inject
+    lateinit var socketService: SocketService
+
     private val serviceScope = CoroutineScope(Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        listenForWebsocketMessages()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -65,8 +71,34 @@ class SmsProcessingService : Service() {
     }
 
     private fun createNotificationChannel() {
-        val channel = NotificationChannel(CHANNEL_ID,"Bingwa Hybrid SMS Listening Service", NotificationManager.IMPORTANCE_DEFAULT)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Bingwa Hybrid SMS Listening Service",
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)
+    }
+
+    private fun listenForWebsocketMessages() {
+        socketService.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
+            if (args.isNotEmpty()) {
+                val jsonData = args[0]
+
+                if (jsonData is JSONObject) {
+                    val message = jsonData.optString("message", "")
+                    val sender = "MPESA"
+                    val simSlot = 1
+
+                    Log.d(
+                        TAG,
+                        "New HybridConnect Message: $sender, Message: ${message.take(30)}..."
+                    )
+                    smsProcessor.processMessage(message, sender, simSlot, ignoreValidations = true)
+                } else {
+                    Log.e(TAG, "Received unexpected WebSocket data type: ${jsonData.javaClass}")
+                }
+            }
+        }
     }
 }
