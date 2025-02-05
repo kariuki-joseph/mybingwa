@@ -76,6 +76,7 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransactionsForCustomer(customer: Customer) {
         try {
             transactionDao.deleteTransactionsForCustomer(customer.id)
+            getTransactions()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
