@@ -202,7 +202,7 @@ class UssdDialerWorker(
                     "offer: ${transaction.offer}"
         )
 
-        val ussdCode = formatUssdUseCase(transaction.offer?.ussdCode ?: "", transaction.customer.phone)
+        val ussdCode = formatUssdUseCase(transaction.offer?.ussdCode ?: "", transaction.customer.phone, transaction.amount)
 
         try {
             updatedUssdService(transaction, ussdCode, subscriptionId).await()

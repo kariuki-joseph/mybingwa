@@ -10,18 +10,17 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
-import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -48,14 +47,14 @@ class MakePaymentViewModel @Inject constructor(
     private val getSubscriptionPackageUseCase: GetSubscriptionPackageUseCase,
     private val observeWebsocketMessages: ObserveWebsocketMessages,
     private val paymentRepository: PaymentRepository,
-    private val formatUssdUseCase: FormatUssdUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
-    private val prefsRepository: PrefsRepository
+    private val prefsRepository: PrefsRepository,
+    private val offerRepository: OfferRepository
 ) : ViewModel() {
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -217,19 +216,13 @@ class MakePaymentViewModel @Inject constructor(
                 _isLoading.value = true
                 _subscriptionSuccess.value = false
                 val adminPhone = paymentRepository.getAdminSubscriptionNumber()
-                val ussdCode =
-                    formatUssdUseCase(Constants.AIRTIME_SUBSCRIPTION_USSD_CODE, adminPhone).replace(
-                        "AMT",
-                        subscription.price.toString()
-                    )
-
-                val customer = getOrCreateCustomerUseCase(agent.phoneNumber, "Me")
+                val customer = getOrCreateCustomerUseCase(adminPhone, "Admin")
+                val subscriptionOffer = offerRepository.createSubscriptionOffer(subscription.price)
                 val subscriptionTransaction = Transaction(
-                    mpesaCode = "TAG87SJHYT",
                     amount = subscription.price,
                     customer = customer,
                     type = TransactionType.SUBSCRIPTION_RENEWAL,
-                    offer = null,
+                    offer = subscriptionOffer
                 )
 
                 createTransactionUseCase(subscriptionTransaction)
