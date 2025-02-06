@@ -9,4 +9,5 @@ enum class OfferTag {
     OFFER_6,
     OFFER_7,
     OFFER_8,
+    OFFER_9
 }

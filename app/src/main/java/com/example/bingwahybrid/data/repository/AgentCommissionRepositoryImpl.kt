@@ -42,14 +42,15 @@ class AgentCommissionRepositoryImpl(
     override fun getCommissionForOffer(offer: Offer): Double {
         try {
             val eligibleCommissionsMap = mapOf(
-                OfferTag.OFFER_1 to 5.0,
+                OfferTag.OFFER_1 to 2.5,
                 OfferTag.OFFER_2 to 5.0,
-                OfferTag.OFFER_3 to 30.0,
-                OfferTag.OFFER_4 to 70.0,
-                OfferTag.OFFER_5 to 2.0,
+                OfferTag.OFFER_3 to 5.0,
+                OfferTag.OFFER_4 to 30.0,
+                OfferTag.OFFER_5 to 70.0,
                 OfferTag.OFFER_6 to 2.0,
-                OfferTag.OFFER_7 to 9.9,
-                OfferTag.OFFER_8 to 5.5,
+                OfferTag.OFFER_7 to 2.0,
+                OfferTag.OFFER_8 to 10.0,
+                OfferTag.OFFER_9 to 5.5
             )
             return eligibleCommissionsMap[offer.tag] ?: 0.0
         } catch (e: Exception) {
