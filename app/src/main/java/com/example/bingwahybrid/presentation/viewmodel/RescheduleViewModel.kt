@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.RenewInterval
@@ -10,9 +9,7 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
@@ -32,8 +29,6 @@ class RescheduleViewModel @Inject constructor(
     private val observeOffersUseCase: ObserveOffersUseCase,
     private val getTransactionUseCase: GetTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
-    private val getCustomerBalanceUseCase: GetCustomerBalanceUseCase,
     private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase
 ) : ViewModel() {
@@ -114,13 +109,7 @@ class RescheduleViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                var customerBalance = getCustomerBalanceUseCase(customer)
-
                 for (i in 0 until renewCount) {
-                    if (customerBalance < offer.price) {
-                        throw Exception("Customer balance too low to schedule the selected offer. Customer balance: Ksh. $customerBalance")
-                    }
-
                     val scheduledTransaction = Transaction(
                         id = UUID.randomUUID(),
                         amount = offer.price,
@@ -136,13 +125,11 @@ class RescheduleViewModel @Inject constructor(
                             rescheduleMode = RescheduleMode.AUTO_RENEW
                         )
                     )
-
                     createTransactionUseCase(scheduledTransaction)
-                    dialUssdUseCase(scheduledTransaction,
+                    dialUssdUseCase(
+                        scheduledTransaction,
                         calendar.timeInMillis,
                     )
-                    decrementCustomerBalanceUseCase(customer, offer.price)
-                    customerBalance -= offer.price
                     when (renewInterval) {
                         RenewInterval.MINUTE -> calendar.add(Calendar.MINUTE, 1)
                         RenewInterval.HOUR -> calendar.add(Calendar.HOUR, 1)
@@ -150,6 +137,7 @@ class RescheduleViewModel @Inject constructor(
                         else -> calendar.add(Calendar.MONTH, 1)
                     }
                 }
+
                 updateTransactionStatusUseCase(originalTransaction.id, TransactionStatus.RESCHEDULED)
                 _rescheduleSuccess.value = true
                 _snackbarMessage.value = "Offer rescheduled successfully"
