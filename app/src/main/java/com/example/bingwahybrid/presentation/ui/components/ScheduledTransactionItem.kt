@@ -82,7 +82,7 @@ fun ScheduledTransactionItem(
                 )
 
                 Text(
-                    text = formatDateTime(transaction.time),
+                    text = formatDateTime(transaction.rescheduleInfo?.time ?: transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
