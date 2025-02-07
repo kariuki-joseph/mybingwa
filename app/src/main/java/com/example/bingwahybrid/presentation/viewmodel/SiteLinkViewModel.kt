@@ -2,7 +2,6 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
@@ -48,7 +47,6 @@ class SiteLinkViewModel @Inject constructor(
     val siteLinkGenerationSuccess: StateFlow<Boolean> = _siteLinkGenerationSuccess.asStateFlow()
 
     private val _siteLinkUpdateSuccess = MutableStateFlow(false)
-    val siteLinkUpdateSuccess: StateFlow<Boolean> = _siteLinkUpdateSuccess.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
@@ -76,23 +74,20 @@ class SiteLinkViewModel @Inject constructor(
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            getSiteLinkUseCase()
             getOffersUseCase()
         }
-        getSiteLinkActiveStatus()
+        fetchSiteLink()
         getSiteLinkPhoneNumbers()
     }
 
-    private fun getSiteLinkActiveStatus() {
-        viewModelScope.launch {
+    private fun fetchSiteLink() {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
-                siteLink.collect { siteLinkValue ->
-                    val isActive = siteLinkValue?.isActive ?: false
-                    prefsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, isActive.toString())
-                    _isSiteLinkActive.value = isActive
+                getSiteLinkUseCase().collect { site ->
+                    _isSiteLinkActive.value = site?.isActive ?: false
                 }
             } catch (e: Exception) {
-                _isSiteLinkActive.value = false
+                _errorMessage.value = e.message
             }
         }
     }

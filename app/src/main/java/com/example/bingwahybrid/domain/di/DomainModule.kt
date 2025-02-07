@@ -509,10 +509,9 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideActivateSiteLinkUseCase(
-        prefsRepository: PrefsRepository,
         siteLinkRepository: SiteLinkRepository,
     ): ActivateSiteLinkUseCase {
-        return ActivateSiteLinkUseCase(prefsRepository, siteLinkRepository)
+        return ActivateSiteLinkUseCase(siteLinkRepository)
     }
 
     @Provides
