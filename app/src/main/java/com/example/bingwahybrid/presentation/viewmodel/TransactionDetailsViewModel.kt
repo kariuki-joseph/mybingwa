@@ -44,7 +44,9 @@ class TransactionDetailsViewModel @Inject constructor(
     val scheduledTransactions: StateFlow<List<Transaction>> =
         combine(transactions, transaction) { transactionsList, currentTransaction ->
             if (currentTransaction != null) {
-                transactionsList.filter { it.rescheduleInfo?.parentTransactionId == currentTransaction.id }
+                transactionsList
+                    .filter { it.rescheduleInfo?.parentTransactionId == currentTransaction.id }
+                    .sortedBy { it.rescheduleInfo?.time }
             } else {
                 emptyList()
             }
