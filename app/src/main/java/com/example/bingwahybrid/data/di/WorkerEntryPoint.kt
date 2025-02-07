@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
@@ -33,4 +34,5 @@ interface WorkerEntryPoint {
     fun subscriptionPackageRepository(): SubscriptionPackageRepository
     fun subscriptionIdFetcherUseCase(): SubscriptionIdFetcherUseCase
     fun formatUssdUseCase(): FormatUssdUseCase
+    fun dialUssdUseCase(): DialUssdUseCase
 }

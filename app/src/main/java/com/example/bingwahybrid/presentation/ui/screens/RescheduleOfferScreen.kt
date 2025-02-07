@@ -90,7 +90,6 @@ fun RescheduleOfferScreen(
 
     LaunchedEffect(rescheduleSuccess) {
         if (rescheduleSuccess) {
-            delay(1000)
             navController?.popBackStack()
         }
     }
@@ -261,7 +260,9 @@ fun RescheduleOfferScreenContent(
                     ).show()
                 }
                 .padding(vertical = 16.dp))
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(" at ")
+            Spacer(modifier = Modifier.width(4.dp))
             Text(text = SimpleDateFormat(
                 "h:mm a", Locale.getDefault()
             ).format(Date(selectedDateTime)), modifier = Modifier
@@ -283,7 +284,7 @@ fun RescheduleOfferScreenContent(
                             }
                             .get(Calendar.HOUR_OF_DAY),
                         calendar.get(Calendar.MINUTE),
-                        false
+                        true
                     ).show()
                 }
                 .padding(16.dp))

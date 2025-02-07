@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.usecase
 import android.app.Activity
 import android.content.Context
 import android.util.Log
+import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -13,8 +14,10 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
 import com.example.bingwahybrid.domain.workers.UssdDialerWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 private const val TAG = "DialUssdUseCase"
@@ -42,16 +45,36 @@ class DialUssdUseCase @Inject constructor(
         }
         checkIfShouldUpdateTokens(transaction)
         try {
-            transactionRepository.transactionQueue.add(transaction)
-
-            Log.d(TAG, "Current transaction queue size: ${transactionRepository.transactionQueue.size}")
-
             val delay = time - System.currentTimeMillis()
+            if (delay > 0) {
+                val inputData = Data.Builder()
+                    .putString(ScheduleTransactionWorker.TRANSACTION_ID, transaction.id.toString())
+                    .build()
+                val workRequest = OneTimeWorkRequestBuilder<ScheduleTransactionWorker>()
+                    .setInputData(inputData)
+                    .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+                    .addTag(transaction.id.toString())
+                    .build()
 
-            val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().build()
+                WorkManager.getInstance(context)
+                    .enqueueUniqueWork(
+                        transaction.id.toString(),
+                        ExistingWorkPolicy.REPLACE,
+                        workRequest
+                    )
 
-            WorkManager.getInstance(context)
-                .enqueueUniqueWork("UssdDialWork", ExistingWorkPolicy.KEEP, ussdWork)
+            } else {
+
+                transactionRepository.transactionQueue.add(transaction)
+                Log.d(
+                    TAG,
+                    "Current transaction queue size: ${transactionRepository.transactionQueue.size}"
+                )
+                val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().build()
+                WorkManager.getInstance(context)
+                    .enqueueUniqueWork("UssdDialWork", ExistingWorkPolicy.KEEP, ussdWork)
+            }
+
         } catch (e: Exception) {
             Log.d(TAG, e.message, e)
         }
