@@ -42,6 +42,13 @@ class TransactionRepositoryImpl(
 
     override suspend fun createTransaction(transaction: Transaction) {
         try {
+            if(transaction.mpesaCode != null){
+                val existingTransaction = transactionDao.getTransactionByMpesaCode(transaction.mpesaCode)
+                if (existingTransaction != null) {
+                    throw Exception("Existing transaction with same M-Pesa code exists. Aborting")
+                }
+            }
+
             transactionDao.insert(transaction.toEntity())
             _transactions.value += transaction
         } catch(e: Exception){

@@ -6,7 +6,7 @@
 
     data class Transaction(
         val id: UUID = UUID.randomUUID(),
-        val mpesaCode: String = "",
+        val mpesaCode: String? = null,
         val amount: Int,
         val time: Long = System.currentTimeMillis(),
         val mpesaMessage: String = "",

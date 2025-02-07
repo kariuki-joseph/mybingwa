@@ -26,13 +26,13 @@ import java.util.UUID
     indices = [
         androidx.room.Index(value = ["customerId"]),
         androidx.room.Index(value = ["offerId"]),
-        androidx.room.Index(value = ["mpesaCode"])
+        androidx.room.Index(value = ["mpesaCode"], unique = true)
     ]
 )
 data class TransactionEntity(
     @PrimaryKey
     val id: UUID,
-    val mpesaCode: String = "",
+    val mpesaCode: String? = null,
     val customerId: Int,
     val offerId: UUID? = null,
     val recommendedSimForDialing: Int? = null,

@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.utils
 object Constants {
     const val APP_NAME = "Bingwa Hybrid"
     const val DATABASE_NAME = "app_database"
-    const val BASE_URL = "https://test.api.bingwahybrid.com"
+    const val BASE_URL = "https://api.bingwahybrid.com"
     // ussd worker params
     const val KEY_MAX_USSD_RETRIES = "max_ussd_retries"
     // Preferences
