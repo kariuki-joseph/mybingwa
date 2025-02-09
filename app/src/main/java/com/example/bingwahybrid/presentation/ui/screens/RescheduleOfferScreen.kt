@@ -59,7 +59,6 @@ import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SingleLineTextField
 import com.example.bingwahybrid.presentation.viewmodel.RescheduleViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -152,6 +151,9 @@ fun RescheduleOfferScreenContent(
     var repeatCountIntervalExpanded by remember { mutableStateOf(false) }
 
     var selectedOffer by remember { mutableStateOf<Offer?>(null) }
+    var selectedDateMillis by remember { mutableLongStateOf(calendar.timeInMillis) }
+    var selectedTimeMillis by remember { mutableLongStateOf(calendar.timeInMillis) }
+
     var selectedDateTime by remember {
         mutableLongStateOf(Calendar.getInstance().apply { add(Calendar.MINUTE, 1) }.timeInMillis)
     }
@@ -167,6 +169,7 @@ fun RescheduleOfferScreenContent(
     )
 
     var renewIntervalUnit by remember { mutableStateOf(RenewInterval.DAY) }
+    var originalDateMillis by remember { mutableLongStateOf(0L) }
 
     Column(
         modifier = modifier
@@ -244,19 +247,29 @@ fun RescheduleOfferScreenContent(
         ) {
             Text(text = SimpleDateFormat("EEE dd/MM/yyyy", Locale.getDefault()).format(
                 Date(
-                    selectedDateTime
+                    selectedDateMillis
                 )
             ), modifier = Modifier
                 .clickable {
+                    val dateCalendar = Calendar.getInstance()
+                    dateCalendar.timeInMillis = selectedDateMillis
                     DatePickerDialog(
                         context,
                         { _, year, month, dayOfMonth ->
-                            calendar.set(year, month, dayOfMonth)
-                            selectedDateTime = calendar.timeInMillis
+                            dateCalendar.set(year, month, dayOfMonth)
+                            selectedDateMillis = dateCalendar.timeInMillis
+                            // Update selectedDateTime with the new date but keep the existing time
+                            val combinedCalendar = Calendar.getInstance()
+                            combinedCalendar.timeInMillis = selectedTimeMillis
+                            combinedCalendar.set(Calendar.YEAR, year)
+                            combinedCalendar.set(Calendar.MONTH, month)
+                            combinedCalendar.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+                            selectedDateTime = combinedCalendar.timeInMillis
+
                         },
-                        calendar.get(Calendar.YEAR),
-                        calendar.get(Calendar.MONTH),
-                        calendar.get(Calendar.DAY_OF_MONTH)
+                        dateCalendar.get(Calendar.YEAR),
+                        dateCalendar.get(Calendar.MONTH),
+                        dateCalendar.get(Calendar.DAY_OF_MONTH)
                     ).show()
                 }
                 .padding(vertical = 16.dp))
@@ -265,25 +278,29 @@ fun RescheduleOfferScreenContent(
             Spacer(modifier = Modifier.width(4.dp))
             Text(text = SimpleDateFormat(
                 "h:mm a", Locale.getDefault()
-            ).format(Date(selectedDateTime)), modifier = Modifier
+            ).format(Date(selectedTimeMillis)), modifier = Modifier
                 .clickable {
+                    val timeCalendar = Calendar.getInstance()
+                    timeCalendar.timeInMillis = selectedTimeMillis
+
                     TimePickerDialog(
                         context,
                         { _, hourOfDay, minute ->
-                            calendar.apply {
-                                set(Calendar.HOUR_OF_DAY, hourOfDay)
-                                set(Calendar.MINUTE, minute)
-                                set(Calendar.SECOND, 0)
-                                set(Calendar.MILLISECOND, 0)
-                            }
-                            selectedDateTime = calendar.timeInMillis
+                            timeCalendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                            timeCalendar.set(Calendar.MINUTE, minute)
+                            timeCalendar.set(Calendar.SECOND, 0)
+                            timeCalendar.set(Calendar.MILLISECOND, 0)
+                            selectedTimeMillis = timeCalendar.timeInMillis
+
+                            // Update selectedDateTime with the new time but keep the existing date
+                            val combinedCalendar = Calendar.getInstance()
+                            combinedCalendar.timeInMillis = selectedDateMillis
+                            combinedCalendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                            combinedCalendar.set(Calendar.MINUTE, minute)
+                            selectedDateTime = combinedCalendar.timeInMillis
                         },
-                        calendar
-                            .apply {
-                                add(Calendar.MINUTE, 1)
-                            }
-                            .get(Calendar.HOUR_OF_DAY),
-                        calendar.get(Calendar.MINUTE),
+                        timeCalendar.get(Calendar.HOUR_OF_DAY),
+                        timeCalendar.get(Calendar.MINUTE),
                         true
                     ).show()
                 }
@@ -291,7 +308,9 @@ fun RescheduleOfferScreenContent(
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().padding(0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Start
         ) {
@@ -353,6 +372,16 @@ fun RescheduleOfferScreenContent(
                 )
             )
         }
+    }
+
+    LaunchedEffect(selectedDateMillis, selectedTimeMillis) {
+        val combinedCalendar = Calendar.getInstance()
+        combinedCalendar.timeInMillis = selectedDateMillis
+        val time = Calendar.getInstance()
+        time.timeInMillis = selectedTimeMillis
+        combinedCalendar.set(Calendar.HOUR_OF_DAY, time.get(Calendar.HOUR_OF_DAY))
+        combinedCalendar.set(Calendar.MINUTE, time.get(Calendar.MINUTE))
+        selectedDateTime = combinedCalendar.timeInMillis
     }
 }
 
