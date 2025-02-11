@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -52,6 +53,7 @@ import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SiteLinkOfferItem
 import com.example.bingwahybrid.presentation.viewmodel.SiteLinkViewModel
 import kotlinx.coroutines.delay
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +68,8 @@ fun SiteLinkScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isSiteLinkActive by viewModel.isSiteLinkActive.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+    val loadingStates by viewModel.loadingStates.collectAsState()
 
     LaunchedEffect(successMessage) {
         successMessage?.let {
@@ -119,6 +123,8 @@ fun SiteLinkScreen(
                     isSiteLinkActive = isSiteLinkActive,
                     onSiteLinkActiveStatusChanged = { viewModel.onSiteLinkActiveStatusChanged(it) },
                     offers = offers,
+                    isLoading = isLoading,
+                    loadingStates = loadingStates,
                     onToggleSync = { offer, isLinked ->
                         if (isLinked) {
                             viewModel.removeSiteLinkOffer(offer)
@@ -138,6 +144,8 @@ fun SiteLinkScreenContent(
     siteLink: SiteLink,
     offers: List<Offer>,
     isSiteLinkActive: Boolean,
+    isLoading: Boolean = false,
+    loadingStates: Map<UUID, Boolean> = emptyMap(),
     onSiteLinkActiveStatusChanged: (Boolean) -> Unit,
     onToggleSync: (Offer, Boolean) -> Unit,
     onEditSiteLink: (siteLink: SiteLink) -> Unit,
@@ -227,11 +235,23 @@ fun SiteLinkScreenContent(
                         .weight(1f),
                     style = MaterialTheme.typography.bodyMedium
                 )
-                Switch(
-                    checked = isSiteLinkActive,
-                    onCheckedChange = { onSiteLinkActiveStatusChanged(it) },
-                    modifier = Modifier.scale(.8f)
-                )
+                Box(modifier = Modifier.size(40.dp)) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier
+                                .size(24.dp)
+                                .align(Alignment.Center)
+                        )
+                    } else {
+                        Switch(
+                            checked = isSiteLinkActive,
+                            onCheckedChange = { onSiteLinkActiveStatusChanged(it) },
+                            modifier = Modifier
+                                .scale(.8f)
+                                .align(Alignment.Center)
+                        )
+                    }
+                }
             }
         }
 
@@ -240,7 +260,9 @@ fun SiteLinkScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
         LazyColumn {
             items(offers) { offer ->
-                SiteLinkOfferItem(offer = offer,
+                SiteLinkOfferItem(
+                    offer = offer,
+                    isLoading = loadingStates[offer.id] ?: false,
                     onToggleSync = { isChecked -> onToggleSync(offer, isChecked) })
                 Spacer(modifier = Modifier.height(8.dp))
             }

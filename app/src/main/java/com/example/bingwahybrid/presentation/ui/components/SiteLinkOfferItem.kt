@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -27,6 +29,7 @@ import java.util.UUID
 @Composable
 fun SiteLinkOfferItem(
     offer: Offer,
+    isLoading: Boolean = false,
     onToggleSync: (Boolean) -> Unit,
 ) {
     Card(
@@ -76,12 +79,23 @@ fun SiteLinkOfferItem(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.alignByBaseline()
                     )
-                    Switch(
-                        checked = offer.isSiteLinked,
-                        onCheckedChange = { onToggleSync(offer.isSiteLinked) },
-                        modifier = Modifier.scale(.8f)
-                    )
-
+                    Box(modifier = Modifier.size(40.dp)) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .size(24.dp)
+                                    .align(Alignment.Center)
+                            )
+                        } else {
+                            Switch(
+                                checked = offer.isSiteLinked,
+                                onCheckedChange = { onToggleSync(offer.isSiteLinked) },
+                                modifier = Modifier
+                                    .scale(.8f)
+                                    .align(Alignment.Center)
+                            )
+                        }
+                    }
                 }
             }
         }
