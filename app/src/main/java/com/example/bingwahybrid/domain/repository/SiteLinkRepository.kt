@@ -16,6 +16,7 @@ interface SiteLinkRepository {
     suspend fun deleteSiteLinkRemote(siteLink: SiteLink)
     suspend fun deleteSiteLinkLocal(siteLink: SiteLink)
     suspend fun getSiteLinkOffers(siteLink: SiteLink): List<Offer>
+    suspend fun updateSiteLinkOffer(offer: Offer)
     suspend fun addSiteLinkOffer(offer: Offer)
     suspend fun deleteSiteLinkOffer(offer: Offer)
 }

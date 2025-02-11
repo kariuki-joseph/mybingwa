@@ -6,7 +6,6 @@ import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
@@ -15,6 +14,7 @@ import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
+import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.UnknownHostException
+import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
@@ -31,17 +33,20 @@ class SiteLinkViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
     private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
-    private val prefsRepository: PrefsRepository,
     private val activateSiteLinkUseCase: ActivateSiteLinkUseCase,
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val deleteSiteLinkUseCase: DeleteSiteLinkUseCase,
     private val paymentRepository: PaymentRepository,
+    private val syncSiteLinkOffersUseCase: SyncSiteLinkOffersUseCase,
 ) : ViewModel() {
     val siteLink: StateFlow<SiteLink?> = getSiteLinkUseCase.siteLink
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _loadingStates = MutableStateFlow(mutableMapOf<UUID, Boolean>())
+    val loadingStates: StateFlow<Map<UUID, Boolean>> = _loadingStates
 
     private val _siteLinkGenerationSuccess = MutableStateFlow(false)
     val siteLinkGenerationSuccess: StateFlow<Boolean> = _siteLinkGenerationSuccess.asStateFlow()
@@ -77,7 +82,7 @@ class SiteLinkViewModel @Inject constructor(
             getOffersUseCase()
         }
         fetchSiteLink()
-        getSiteLinkPhoneNumbers()
+        syncSiteLinkPhoneNumbers()
     }
 
     private fun fetchSiteLink() {
@@ -85,17 +90,27 @@ class SiteLinkViewModel @Inject constructor(
             try {
                 getSiteLinkUseCase().collect { site ->
                     _isSiteLinkActive.value = site?.isActive ?: false
+
+                    if (site != null) {
+                        syncSiteLinkOffersUseCase(site)
+                    }
                 }
+            } catch (e: UnknownHostException) {
+                _errorMessage.value =
+                    "No internet connection. Please check your network and try again."
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             }
         }
     }
 
-    private fun getSiteLinkPhoneNumbers() {
+    private fun syncSiteLinkPhoneNumbers() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 paymentRepository.getAdminSiteLinkNumber()
+            } catch (e: UnknownHostException) {
+                _errorMessage.value =
+                    "No internet connection. Please check your network and try again."
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             }
@@ -104,14 +119,16 @@ class SiteLinkViewModel @Inject constructor(
 
     fun onSiteLinkActiveStatusChanged(status: Boolean) {
         viewModelScope.launch {
+            _isLoading.value = true
             try {
-                _isSiteLinkActive.value = status
                 activateSiteLinkUseCase(status)
+                _isSiteLinkActive.value = status
                 _successMessage.value =
                     "SiteLink ${if (status) "activated" else "deactivated"} successfully"
             } catch (e: Exception) {
-                _isSiteLinkActive.value = !status
                 _errorMessage.value = e.message
+            } finally {
+                _isLoading.value = false
             }
         }
     }
@@ -271,6 +288,10 @@ class SiteLinkViewModel @Inject constructor(
 
     fun addSiteLinkOffer(offer: Offer) {
         viewModelScope.launch {
+            _loadingStates.value = _loadingStates.value.toMutableMap().apply {
+                this[offer.id] = true
+            }
+
             try {
                 withContext(Dispatchers.IO) {
                     addSiteLinkOfferUseCase(offer)
@@ -280,12 +301,20 @@ class SiteLinkViewModel @Inject constructor(
             } catch (e: Exception) {
                 _isLoading.value = false
                 _errorMessage.value = e.message
+            } finally {
+                _loadingStates.value = _loadingStates.value.toMutableMap().apply {
+                    this[offer.id] = false
+                }
             }
         }
     }
 
     fun removeSiteLinkOffer(offer: Offer) {
         viewModelScope.launch {
+            _loadingStates.value = _loadingStates.value.toMutableMap().apply {
+                this[offer.id] = true
+            }
+
             try {
                 withContext(Dispatchers.IO) {
                     deleteSiteLinkOfferUseCase(offer)
@@ -296,6 +325,10 @@ class SiteLinkViewModel @Inject constructor(
             } catch (e: Exception) {
                 _isLoading.value = false
                 _errorMessage.value = e.message
+            } finally {
+                _loadingStates.value = _loadingStates.value.toMutableMap().apply {
+                    this[offer.id] = false
+                }
             }
         }
     }

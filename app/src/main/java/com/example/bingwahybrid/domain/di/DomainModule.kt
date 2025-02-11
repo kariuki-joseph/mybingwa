@@ -76,6 +76,7 @@ import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
+import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
@@ -591,5 +592,14 @@ object DomainModule {
         offerRepository: OfferRepository,
     ): DeleteSiteLinkUseCase {
         return DeleteSiteLinkUseCase(siteLinkRepository, offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSyncSiteLinkOffersUseCase(
+        siteLinkRepository: SiteLinkRepository,
+        offerRepository: OfferRepository
+    ): SyncSiteLinkOffersUseCase {
+        return SyncSiteLinkOffersUseCase(siteLinkRepository, offerRepository)
     }
 }

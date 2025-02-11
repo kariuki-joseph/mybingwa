@@ -10,8 +10,8 @@ import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.PostSubscriptionPaymentRequest
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
-import com.example.bingwahybrid.data.remote.api.response.ActiveSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
@@ -84,6 +84,12 @@ interface ApiService {
     @DELETE("offers/{offerId}")
     suspend fun deleteSiteLinkOffer(
         @Path("offerId") offerId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @PUT("offers/{offerId}")
+    suspend fun updateSiteLinkOffer(
+        @Path("offerId") offerId: String,
+        @Body request: UpdateSiteLinkOfferRequest
     ): retrofit2.Response<ApiResponse<Unit>>
 
     @POST("offers")

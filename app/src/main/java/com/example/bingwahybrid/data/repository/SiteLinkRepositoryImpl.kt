@@ -8,6 +8,7 @@ import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.model.Offer
@@ -220,6 +221,29 @@ class SiteLinkRepositoryImpl(
             val offers = response.body()?.data?.offers
 
             return offers?.map { it.toDomain() } ?: emptyList()
+        } catch (e: Exception) {
+            Log.e(TAG, "getSiteLinkOffers", e)
+            throw e
+        }
+    }
+
+    override suspend fun updateSiteLinkOffer(offer: Offer) {
+        try {
+            val request = UpdateSiteLinkOfferRequest(
+                name = offer.name,
+                ussdCode = offer.ussdCode,
+                price = offer.price,
+                tag = offer.tag?.name,
+                type = offer.type.name
+            )
+            
+            val response = apiService.updateSiteLinkOffer(offer.id.toString(), request)
+
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody().toApiError()?.message
+                throw Exception(errorMessage ?: "Error updating SiteLink offer. Please try again")
+            }
+
         } catch (e: Exception) {
             Log.e(TAG, "getSiteLinkOffers", e)
             throw e

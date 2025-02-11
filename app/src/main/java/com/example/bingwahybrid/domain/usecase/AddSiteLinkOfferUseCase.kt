@@ -14,8 +14,8 @@ class AddSiteLinkOfferUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(offer: Offer) {
         try {
-            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
             siteLinkRepository.addSiteLinkOffer(offer)
+            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             offerRepository.updateOffer(offer.copy(isSiteLinked = false))
