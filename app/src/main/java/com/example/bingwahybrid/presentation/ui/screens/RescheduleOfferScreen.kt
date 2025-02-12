@@ -125,7 +125,7 @@ fun RescheduleOfferScreen(
         ) {
             RescheduleOfferScreenContent(
                 onReschedule = { offer, time ->
-                    viewModel.rescheduleOffer(transaction, offer, time)
+                    viewModel.rescheduleTransaction(transaction, offer, time)
                 },
                 offers = offers,
                 onAutoRenew = { renewCount, interval ->
@@ -348,7 +348,7 @@ fun RescheduleOfferScreenContent(
                             DropdownMenuItem(onClick = {
                                 renewIntervalUnit = interval
                                 repeatCountIntervalExpanded = false
-                                onAutoRenew(renewCount.toInt(), renewIntervalUnit)
+                                onAutoRenew(renewCount.toIntOrNull() ?: 0, renewIntervalUnit)
                             }, text = {
                                 Text(text = "${
                                     interval.name.lowercase()

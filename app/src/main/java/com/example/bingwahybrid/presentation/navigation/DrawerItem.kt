@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.navigation
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ForwardToInbox
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.outlined.CellTower
 import androidx.compose.material.icons.outlined.CellWifi
 import androidx.compose.material.icons.outlined.Dialpad
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Home : DrawerItem("Home", Icons.Outlined.Home)
+    data object AutoRenew: DrawerItem("Auto Renewals", Icons.Default.Autorenew)
     data object Offers : DrawerItem("Offers", Icons.Outlined.LocalOffer)
     data object Customers : DrawerItem("Customer Balances", Icons.Outlined.People)
     data object Settings : DrawerItem("Settings", Icons.Outlined.Settings)

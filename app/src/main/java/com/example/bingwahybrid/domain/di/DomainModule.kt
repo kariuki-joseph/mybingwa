@@ -576,13 +576,11 @@ object DomainModule {
     @Singleton
     fun provideRescheduleTransactionUseCase(
         createTransactionUseCase: CreateTransactionUseCase,
-        updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
         deleteTransactionUseCase: DeleteTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
-            updateTransactionStatusUseCase,
             deleteTransactionUseCase,
             dialUssdUseCase,
         )

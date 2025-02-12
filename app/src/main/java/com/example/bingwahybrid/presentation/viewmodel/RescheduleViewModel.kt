@@ -58,6 +58,10 @@ class RescheduleViewModel @Inject constructor(
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }
+    fun onAutoRenew(renewCount: Int, interval: RenewInterval) {
+        this.renewCount = renewCount
+        this.renewInterval = interval
+    }
 
     fun getTransaction(transactionId: String) {
         viewModelScope.launch {
@@ -69,7 +73,7 @@ class RescheduleViewModel @Inject constructor(
         }
     }
 
-    fun rescheduleOffer(originalTransaction: Transaction?, offer: Offer?, time: Long) {
+    fun rescheduleTransaction(originalTransaction: Transaction?, offer: Offer?, time: Long) {
         val currentTime = System.currentTimeMillis()
         val diff = time - currentTime
 
@@ -148,8 +152,5 @@ class RescheduleViewModel @Inject constructor(
         }
     }
 
-    fun onAutoRenew(renewCount: Int, interval: RenewInterval) {
-        this.renewCount = renewCount
-        this.renewInterval = interval
-    }
+
 }
