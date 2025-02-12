@@ -51,7 +51,8 @@ class DefaultAppControl @Inject constructor(
 
     private fun initializeAppState() {
         CoroutineScope(Dispatchers.IO).launch {
-            val savedAppState = prefsRepository.getSetting(AppSetting.APP_STATE)
+            var savedAppState = prefsRepository.getSetting(AppSetting.APP_STATE)
+            if (savedAppState.isBlank()) savedAppState = AppState.STATE_STOPPED.name
             val appState = AppState.valueOf(savedAppState)
             _appState.value = appState
         }
