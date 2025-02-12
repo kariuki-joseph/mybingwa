@@ -230,7 +230,7 @@ class MakePaymentViewModel @Inject constructor(
 
                 observeTransactionStatus(subscriptionTransaction.id) { success, message ->
                     _isLoading.value = false
-                    _subscriptionSuccess.value = !success
+                    _subscriptionSuccess.value = success
                     if (success) {
                         viewModelScope.launch(Dispatchers.IO) {
                             try {
