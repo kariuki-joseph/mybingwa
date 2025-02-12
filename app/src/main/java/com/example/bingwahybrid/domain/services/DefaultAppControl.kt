@@ -7,15 +7,22 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 class DefaultAppControl @Inject constructor(
     private val context: Context,
     private val prefsRepository: PrefsRepository,
 ) : AppControl {
+
+    init {
+        initializeAppState()
+    }
 
     private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
     override val appState: StateFlow<AppState> = _appState.asStateFlow()
@@ -42,6 +49,14 @@ class DefaultAppControl @Inject constructor(
         stopService()
     }
 
+    private fun initializeAppState() {
+        CoroutineScope(Dispatchers.IO).launch {
+            val savedAppState = prefsRepository.getSetting(AppSetting.APP_STATE)
+            val appState = AppState.valueOf(savedAppState)
+            _appState.value = appState
+        }
+    }
+
     private fun startService() {
         val serviceIntent = Intent(context, SmsProcessingService::class.java)
         ContextCompat.startForegroundService(context, serviceIntent)
@@ -51,4 +66,5 @@ class DefaultAppControl @Inject constructor(
         val serviceIntent = Intent(context, SmsProcessingService::class.java)
         context.stopService(serviceIntent)
     }
+
 }
