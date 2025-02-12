@@ -31,3 +31,7 @@ fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
 fun isOutOfServiceResponse(responseMessage: String): Boolean {
     return responseMessage.contains("Service is currently unavailable", ignoreCase = true)
 }
+
+fun isInsufficientAirtimeResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("do not have sufficient airtime", ignoreCase = true)
+}

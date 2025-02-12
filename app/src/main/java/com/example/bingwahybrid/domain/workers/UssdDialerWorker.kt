@@ -25,6 +25,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
+import com.example.bingwahybrid.domain.utils.isInsufficientAirtimeResponse
 import com.example.bingwahybrid.domain.utils.isOutOfServiceResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -76,8 +77,11 @@ class UssdDialerWorker(
     override suspend fun doWork(): Result {
         return withContext(Dispatchers.IO) {
             mutex.withLock {
-                while (transactionQueue.isNotEmpty()){
-                    Log.d(TAG, "Processing transaction... Current queue size: ${transactionQueue.size}")
+                while (transactionQueue.isNotEmpty()) {
+                    Log.d(
+                        TAG,
+                        "Processing transaction... Current queue size: ${transactionQueue.size}"
+                    )
                     val transaction = transactionQueue.poll() ?: continue
                     processTransaction(transaction)
                 }
@@ -102,27 +106,34 @@ class UssdDialerWorker(
                 res.complete(Result.success())
             },
             onFailure = { trans, failureCode, response ->
-                CoroutineScope(Dispatchers.IO).launch {
-                    val isOutOfServiceRetryEnabled =
-                        prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
-                            .toBoolean()
-                    if (isOutOfServiceResponse(response) && isOutOfServiceRetryEnabled) {
-                        Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
-                        transaction.retries++
-                        transactionQueue.put(transaction)
-                        res.complete(Result.success())
-                        return@launch
-                    }
-                }
-
-                if (!isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA) {
-                    Log.d(TAG, "Data Offer failed, adding back to queue...")
-                    transaction.retries++
-                    transactionQueue.put(transaction)
-                    res.complete(Result.success())
-                } else {
+                if (isInsufficientAirtimeResponse(response)) {
                     onUssdFailure(trans, failureCode, response)
                     res.complete(Result.failure())
+                    return@CustomUssdResponseCallback
+                }
+
+                CoroutineScope(Dispatchers.IO).launch {
+                    val shouldRetryOutOfService = shouldRetryServiceUnavailable(response)
+                    val shouldRetryData = shouldRetryDataOffer(trans, response)
+
+                    when {
+                        shouldRetryOutOfService -> {
+                            Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
+                            retryTransaction(transaction)
+                            res.complete(Result.success())
+                        }
+
+                        shouldRetryData -> {
+                            Log.d(TAG, "Data Offer failed, adding back to queue...")
+                            retryTransaction(transaction)
+                            res.complete(Result.success())
+                        }
+
+                        else -> {
+                            onUssdFailure(trans, failureCode, response)
+                            res.complete(Result.failure())
+                        }
+                    }
                 }
             })
 
@@ -161,6 +172,7 @@ class UssdDialerWorker(
                 }
                 updateTransactionResponseUseCase(transaction.id, response)
                 updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
+                transactionRepository.resetRetriesForTransaction(transaction.id)
                 if (isAlreadyRecommendedResponse(response)) {
                     sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
                 } else {
@@ -169,24 +181,29 @@ class UssdDialerWorker(
             } catch (e: Exception) {
                 Log.e(TAG, e.message, e)
             }
-
         }
     }
 
-    private suspend fun processTransaction(transaction: Transaction){
+    private suspend fun processTransaction(transaction: Transaction) {
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
         val maxRetryCount = 7
         val maxRetryCountSms = 2
 
         if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
-            updateTransactionResponseUseCase(transaction.id, "Failed: Max retries of ${transaction.retries} reached")
+            updateTransactionResponseUseCase(
+                transaction.id,
+                "Failed: Max retries of ${transaction.retries} reached"
+            )
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
             transactionRepository.resetRetriesForTransaction(transaction.id)
             return
         }
 
         if (transaction.retries >= maxRetryCount) {
-            updateTransactionResponseUseCase(transaction.id, "Failed: Max retries of ${transaction.retries} reached")
+            updateTransactionResponseUseCase(
+                transaction.id,
+                "Failed: Max retries of ${transaction.retries} reached"
+            )
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
             transactionRepository.resetRetriesForTransaction(transaction.id)
             return
@@ -194,7 +211,11 @@ class UssdDialerWorker(
 
         transactionRepository.incrementRetriesForTransaction(transaction.id)
 
-        val ussdCode = formatUssdUseCase(transaction.offer?.ussdCode ?: "", transaction.customer.phone, transaction.amount)
+        val ussdCode = formatUssdUseCase(
+            transaction.offer?.ussdCode ?: "",
+            transaction.customer.phone,
+            transaction.amount
+        )
         Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
         try {
             updatedUssdService(transaction, ussdCode, subscriptionId).await()
@@ -203,4 +224,20 @@ class UssdDialerWorker(
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
         }
     }
+
+    private suspend fun shouldRetryServiceUnavailable(response: String): Boolean {
+        return isOutOfServiceResponse(response) &&
+                prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
+                    .toBoolean()
+    }
+
+    private fun shouldRetryDataOffer(trans: Transaction, response: String): Boolean {
+        return !isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA
+    }
+
+    private fun retryTransaction(transaction: Transaction) {
+        transaction.retries++
+        transactionQueue.put(transaction)
+    }
+
 }

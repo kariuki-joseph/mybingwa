@@ -191,6 +191,18 @@ class TransactionRepositoryImpl(
     }
 
     override suspend fun resetRetriesForTransaction(transactionId: UUID) {
-        transactionDao.resetRetries(transactionId)
+        try {
+            transactionDao.resetRetries(transactionId)
+            _transactions.value = _transactions.value.map { transaction ->
+                if(transaction.id == transactionId) {
+                    transaction.copy(retries = 0)
+                } else {
+                    transaction
+                }
+            }
+        } catch (e: Exception){
+            Log.e(TAG, "resetRetriesForTransaction", e)
+            throw  e
+        }
     }
 }

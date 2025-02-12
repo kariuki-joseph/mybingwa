@@ -564,13 +564,11 @@ object DomainModule {
     @Singleton
     fun provideRetryTransactionUseCase(
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
-        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
-        ialUssdUseCase: DialUssdUseCase,
+        dialUssdUseCase: DialUssdUseCase,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
             updateTransactionStatusUseCase,
-            decrementCustomerBalanceUseCase,
-            ialUssdUseCase
+            dialUssdUseCase
         )
     }
 
