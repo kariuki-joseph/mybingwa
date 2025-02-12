@@ -11,7 +11,6 @@ import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
@@ -42,7 +41,6 @@ private const val TAG = "HomeViewModel"
 class HomeViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val authRepository: AuthRepository,
-    private val prefsRepository: PrefsRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
     private val logoutUserUseCase: LogoutUserUseCase,
@@ -73,8 +71,11 @@ class HomeViewModel @Inject constructor(
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
         .map { list ->
-            list.filter {
-                it.rescheduleInfo?.parentTransactionId == null && it.type != TransactionType.SUBSCRIPTION_RENEWAL && it.status != TransactionStatus.SCHEDULED
+            list.filter { transaction ->
+                transaction.rescheduleInfo?.parentTransactionId == null &&
+                        transaction.type != TransactionType.SUBSCRIPTION_RENEWAL &&
+                        transaction.status != TransactionStatus.SCHEDULED &&
+                        !(transaction.status == TransactionStatus.RESCHEDULED && transaction.rescheduleInfo == null)
             }
         }
         .stateIn(
