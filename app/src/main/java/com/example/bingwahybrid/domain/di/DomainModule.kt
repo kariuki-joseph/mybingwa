@@ -129,7 +129,7 @@ object DomainModule {
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
         appControl: AppControl,
         updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
-        updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
+        updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -203,8 +203,9 @@ object DomainModule {
         prefsRepository: PrefsRepository,
         authRepository: AuthRepository,
         siteLinkRepository: SiteLinkRepository,
+        appControl: AppControl,
     ): LogoutUserUseCase {
-        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository)
+        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository, appControl)
     }
 
     @Provides

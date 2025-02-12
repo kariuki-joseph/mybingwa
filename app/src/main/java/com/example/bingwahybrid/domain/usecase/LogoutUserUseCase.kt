@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import javax.inject.Inject
 
 private const val TAG = "LogoutUserUseCase"
@@ -13,6 +14,7 @@ class LogoutUserUseCase @Inject constructor(
     private val prefsRepository: PrefsRepository,
     private val authRepository: AuthRepository,
     private val siteLinkRepository: SiteLinkRepository,
+    private val appControl: AppControl
 ) {
     suspend operator fun invoke() {
         try {
@@ -20,6 +22,7 @@ class LogoutUserUseCase @Inject constructor(
             authRepository.logoutUser(agent)
             siteLinkRepository.getSavedSiteLink()?.let { siteLinkRepository.deleteSiteLinkLocal(it) }
             prefsRepository.saveSetting(AppSetting.AGENT_ID, "")
+            appControl.stopApp()
         } catch (e: Exception) {
             Log.e(TAG, "logoutUser", e)
             throw e
