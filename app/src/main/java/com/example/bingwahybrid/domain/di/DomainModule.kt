@@ -15,11 +15,13 @@ import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
@@ -123,10 +125,11 @@ object DomainModule {
         getOfferByPriceUseCase: GetOfferByPriceUseCase,
         createTransactionUseCase: CreateSmsTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
-        incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
-        prefsRepository: PrefsRepository,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
+        appControl: AppControl,
+        updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+        updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -135,10 +138,11 @@ object DomainModule {
             getOfferByPriceUseCase,
             createTransactionUseCase,
             dialUssdUseCase,
-            incrementCustomerBalanceUseCase,
-            prefsRepository,
             sendAutoReplyMessageUseCase,
             getLastTransactionForCustomerUseCase,
+            appControl,
+            updateTransactionStatusUseCase,
+            updateTransactionResponseUseCase
         )
     }
 
@@ -199,8 +203,9 @@ object DomainModule {
         prefsRepository: PrefsRepository,
         authRepository: AuthRepository,
         siteLinkRepository: SiteLinkRepository,
+        appControl: AppControl,
     ): LogoutUserUseCase {
-        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository)
+        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository, appControl)
     }
 
     @Provides
@@ -598,8 +603,17 @@ object DomainModule {
     @Singleton
     fun provideSyncSiteLinkOffersUseCase(
         siteLinkRepository: SiteLinkRepository,
-        offerRepository: OfferRepository
+        offerRepository: OfferRepository,
     ): SyncSiteLinkOffersUseCase {
         return SyncSiteLinkOffersUseCase(siteLinkRepository, offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAppControl(
+        @ApplicationContext context: Context,
+        prefsRepository: PrefsRepository,
+    ): AppControl {
+        return DefaultAppControl(context, prefsRepository)
     }
 }

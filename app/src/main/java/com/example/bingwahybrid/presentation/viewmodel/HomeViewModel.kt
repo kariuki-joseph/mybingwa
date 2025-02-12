@@ -1,13 +1,10 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.content.Context
-import android.content.Intent
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
@@ -16,18 +13,13 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
-import com.example.bingwahybrid.domain.services.SmsProcessingService
-import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.todayRange
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -48,20 +40,16 @@ private const val TAG = "HomeViewModel"
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val authRepository: AuthRepository,
     private val prefsRepository: PrefsRepository,
-    private val dialUssdUseCase: DialUssdUseCase,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
-    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
-    private val formatUssdUseCase: FormatUssdUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val appControl: AppControl,
 ) : ViewModel() {
-    val isAppActive: StateFlow<Boolean> = prefsRepository.isAppActive
+    val appState: StateFlow<AppState> = appControl.appState
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -191,16 +179,32 @@ class HomeViewModel @Inject constructor(
 
     fun toggleAppState() {
         viewModelScope.launch {
-            val newState = !prefsRepository.isAppActive.value
-            prefsRepository.saveSetting(AppSetting.IS_USSD_PROCESSING, false.toString())
-            if (newState) {
-                prefsRepository.setAppActive(true)
-                startService()
-                _snackbarMessage.value = "Requests processing started successfully"
-            } else {
-                prefsRepository.setAppActive(false)
-                stopService()
-                _snackbarMessage.value = "Requests processing has been paused"
+            when (appState.value) {
+                AppState.STATE_RUNNING -> {
+                    appControl.pauseApp()
+                    _snackbarMessage.value = "Processing paused"
+                }
+
+                AppState.STATE_PAUSED -> {
+                    appControl.resumeApp()
+                    _snackbarMessage.value = "Processing resumed"
+                }
+
+                AppState.STATE_STOPPED -> {
+                    appControl.startApp()
+                    _snackbarMessage.value = "Processing started successfully"
+                }
+            }
+        }
+    }
+
+    fun stopApp() {
+        viewModelScope.launch {
+            try {
+                appControl.stopApp()
+                _snackbarMessage.value = "Processing stopped successfully"
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
             }
         }
     }
@@ -232,7 +236,7 @@ class HomeViewModel @Inject constructor(
         _greetings.value = greeting
     }
 
-    private fun startGreetingTimer(){
+    private fun startGreetingTimer() {
         viewModelScope.launch {
             while (true) {
                 delay(1000 * 60)
@@ -240,6 +244,7 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+
     fun retryTransaction(transaction: Transaction) {
         if (transaction.offer == null) return
         viewModelScope.launch(Dispatchers.IO) {
@@ -265,15 +270,5 @@ class HomeViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
-    }
-
-    private fun startService() {
-        val serviceIntent = Intent(context, SmsProcessingService::class.java)
-        ContextCompat.startForegroundService(context, serviceIntent)
-    }
-
-    private fun stopService() {
-        val serviceIntent = Intent(context, SmsProcessingService::class.java)
-        context.stopService(serviceIntent)
     }
 }

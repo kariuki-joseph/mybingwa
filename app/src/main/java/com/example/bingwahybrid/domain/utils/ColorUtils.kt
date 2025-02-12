@@ -14,5 +14,6 @@ fun getColorForTransactionStatus(transactionStatus: TransactionStatus): Color {
         TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
         TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
         TransactionStatus.RESCHEDULED -> MaterialTheme.colorScheme.tertiary
+        TransactionStatus.PAUSED -> MaterialTheme.colorScheme.tertiary
     }
 }

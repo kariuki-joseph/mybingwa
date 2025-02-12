@@ -64,7 +64,6 @@ class DialUssdUseCase @Inject constructor(
                     )
 
             } else {
-
                 transactionRepository.transactionQueue.add(transaction)
                 Log.d(
                     TAG,

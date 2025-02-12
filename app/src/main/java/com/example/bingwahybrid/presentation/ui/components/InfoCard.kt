@@ -204,7 +204,7 @@ fun ActionButtons(
             IconButton(
                 onClick = onRetry,
                 modifier = Modifier.size(24.dp),
-                enabled = transactionStatus == TransactionStatus.FAILED
+                enabled = transactionStatus == TransactionStatus.FAILED || transactionStatus == TransactionStatus.PAUSED
             ) {
                 Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
             }

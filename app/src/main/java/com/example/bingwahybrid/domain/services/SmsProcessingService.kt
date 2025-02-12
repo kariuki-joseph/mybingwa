@@ -52,7 +52,6 @@ class SmsProcessingService : Service() {
             val simSlot = intent.getIntExtra("simSlot", -1)
             showNotification("Processing", "Processing SMS from $sender")
             serviceScope.launch {
-                Log.d(TAG, "Processing sms request inside a service, $message , $sender, $simSlot")
                 smsProcessor.processMessage(message, sender, simSlot)
                 showNotification("Waiting", "Waiting for new sms")
             }

@@ -108,11 +108,10 @@ fun HybridConnectScreen(
                 connectId = connectId,
                 isLoading = isLoading,
                 isGenerating = isGenerating,
-                isOnline = isOnline,
-                connectedCount = connectedCount,
                 connectionStatusProgress = connectionStatusProgress,
                 onGenerateConnectId = { viewModel.generateConnectId() },
-                onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) }
+                onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) },
+                isOnline = isOnline
             )
         }
     }
@@ -128,7 +127,6 @@ fun HybridConnectScreenContent(
     onGenerateConnectId: () -> Unit,
     onOnlineStatusToggle: (prevStatus: Boolean) -> Unit,
     isOnline: Boolean = false,
-    connectedCount: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -145,27 +143,32 @@ fun HybridConnectScreenContent(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Dot(
-                color = if (isOnline) Color.Green else MaterialTheme.colorScheme.error
-            )
-            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = if(isOnline) "Connected" else "Disconnected",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.width(4.dp))
-
-            if (connectionStatusProgress) {
-                CircularProgressIndicator(
-                    modifier = Modifier.scale(.6f)
-                )
-            } else {
-                Switch(
-                    checked = isOnline,
-                    onCheckedChange = { onOnlineStatusToggle(isOnline) },
-                    modifier = Modifier
-                        .scale(.8f),
-                )
+            Dot(
+                color = if (isOnline) Color.Green else MaterialTheme.colorScheme.error
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier.size(40.dp)
+            ){
+                if (connectionStatusProgress) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.scale(.6f)
+                            .align(Alignment.Center)
+                    )
+                } else {
+                    Switch(
+                        checked = isOnline,
+                        onCheckedChange = { onOnlineStatusToggle(isOnline) },
+                        modifier = Modifier
+                            .scale(.8f)
+                            .align(Alignment.Center),
+                    )
+                }
             }
         }
         Column(
@@ -205,7 +208,8 @@ fun HybridConnectScreenContent(
 
                         IconButton(
                             onClick = {
-                                clipboardManager.setText(AnnotatedString(connectId))
+                                val id = connectId.split("-")[1]
+                                clipboardManager.setText(AnnotatedString(id))
                                 isCopied = true
                                 scope.launch {
                                     delay(2000)
