@@ -13,9 +13,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 class DefaultAppControl @Inject constructor(
-    private val  context: Context,
+    private val context: Context,
     private val prefsRepository: PrefsRepository,
-): AppControl {
+) : AppControl {
 
     private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
     override val appState: StateFlow<AppState> = _appState.asStateFlow()
@@ -29,6 +29,11 @@ class DefaultAppControl @Inject constructor(
     override suspend fun pauseApp() {
         prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_PAUSED.name)
         _appState.value = AppState.STATE_PAUSED
+    }
+
+    override suspend fun resumeApp() {
+        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
+        _appState.value = AppState.STATE_RUNNING
     }
 
     override suspend fun stopApp() {

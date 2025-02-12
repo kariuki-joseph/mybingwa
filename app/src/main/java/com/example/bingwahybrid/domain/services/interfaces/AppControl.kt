@@ -7,5 +7,6 @@ interface AppControl {
     val appState: StateFlow<AppState>
     suspend fun startApp()
     suspend fun pauseApp()
+    suspend fun resumeApp()
     suspend fun stopApp()
 }
