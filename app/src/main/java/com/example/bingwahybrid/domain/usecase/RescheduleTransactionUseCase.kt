@@ -11,7 +11,6 @@ private const val TAG = "RescheduleTransactionUseCase"
 
 class RescheduleTransactionUseCase @Inject constructor(
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     ) {
@@ -26,10 +25,6 @@ class RescheduleTransactionUseCase @Inject constructor(
             deleteTransactionUseCase(originalTransaction.id)
             createTransactionUseCase(scheduledTransaction)
             dialUssdUseCase(scheduledTransaction, time)
-            updateTransactionStatusUseCase(
-                scheduledTransaction.id,
-                TransactionStatus.RESCHEDULED
-            )
         } catch (e: Exception) {
             Log.d(TAG, e.message, e)
             throw e

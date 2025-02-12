@@ -19,6 +19,8 @@ sealed class Route(val name: String, val title: String) {
     data object EditProfile : Route("profile/edit", "Edit Profile")
     data object Customers: Route("customers", "My Customers")
     data object QuickDial: Route("quick-dial", "Quick Dial")
+    data object AutoRenew: Route("auto-renew", "Auto Renewals")
+    data object AddAutoRenew: Route("auto-renew/add", "Add Auto Renewal")
     data object SiteLink: Route("site-link", "Site Link")
     data object Login: Route("login", "Login")
     data object PayWithMpesa : Route("payment/mpesa", "Payment")

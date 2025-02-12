@@ -53,6 +53,7 @@ fun DrawerScaffoldScreen(
         DrawerItem.Home,
         DrawerItem.Offers,
         DrawerItem.QuickDial,
+        DrawerItem.AutoRenew,
         DrawerItem.SiteLink,
         DrawerItem.Subscription,
         DrawerItem.AutoReply,
@@ -164,7 +165,6 @@ fun LogoutConfirmationDialog(
     }
 }
 
-
 @Composable
 fun NavigationDrawerItem(
     label: String,
@@ -191,6 +191,10 @@ fun handleDrawerItemClick(
     when (drawerItem) {
         is DrawerItem.Home -> {
             navController.navigate(Route.Home.name)
+        }
+
+        is DrawerItem.AutoRenew -> {
+            navController.navigate(Route.AutoRenew.name)
         }
 
         is DrawerItem.Offers -> {

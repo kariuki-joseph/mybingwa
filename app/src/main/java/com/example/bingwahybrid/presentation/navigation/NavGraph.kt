@@ -12,7 +12,9 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.presentation.ui.screens.AddAutoRenewTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.ui.screens.CreateSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
@@ -236,6 +238,12 @@ fun NavGraph(
         }
         composable(Route.HybridConnect.name) {
             HybridConnectScreen(navController = navController)
+        }
+        composable(Route.AutoRenew.name) {
+            AutoRenewScreen(navController = navController)
+        }
+        composable(Route.AddAutoRenew.name) {
+            AddAutoRenewTransactionScreen(navController = navController)
         }
     }
 }
