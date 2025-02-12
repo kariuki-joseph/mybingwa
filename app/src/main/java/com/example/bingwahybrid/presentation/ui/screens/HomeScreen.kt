@@ -1,21 +1,28 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,9 +38,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
@@ -58,7 +67,7 @@ fun HomeScreen(
     val greetings by viewModel.greetings.collectAsState()
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
-    val isAppActive by viewModel.isAppActive.collectAsState()
+    val appState by viewModel.appState.collectAsState()
     val subscriptionLimit by viewModel.subscriptionLimit.collectAsState()
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
@@ -198,22 +207,55 @@ fun HomeScreen(
             }
         }
 
-        FloatingActionButton(
-            onClick = {
-                if (isAppActive) {
-                    showStopAppWarningDialog = true
-                } else {
-                    viewModel.toggleAppState()
-                }
-            },
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(bottom = 32.dp, end = 32.dp)
+                .padding(bottom = 32.dp, end = 16.dp)
         ) {
-            Icon(
-                imageVector = if (isAppActive) Icons.Default.Stop else Icons.Default.PlayArrow,
-                contentDescription = if (isAppActive) "Stop App" else "Start App"
-            )
+            if (appState == AppState.STATE_PAUSED) {
+                FloatingActionButton(
+                    onClick = {
+                        showStopAppWarningDialog = true
+                    },
+                    modifier = Modifier
+                        .border(
+                            1.dp,
+                            MaterialTheme.colorScheme.onPrimaryContainer,
+                            RoundedCornerShape(16.dp)
+                        )
+                        .background(Color.Transparent),
+                    containerColor = Color.Transparent,
+                    elevation = FloatingActionButtonDefaults.elevation(50.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Stop,
+                        contentDescription = "Stop App"
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+            FloatingActionButton(
+                onClick = {
+                    viewModel.toggleAppState()
+                },
+                modifier = Modifier
+                    .border(
+                        1.dp,
+                        MaterialTheme.colorScheme.onPrimaryContainer,
+                        RoundedCornerShape(16.dp)
+                    )
+                    .align(Alignment.CenterHorizontally),
+                containerColor = Color.Transparent,
+                elevation = FloatingActionButtonDefaults.elevation(50.dp)
+            ) {
+                Icon(
+                    modifier = Modifier.size(28.dp),
+                    imageVector = if (appState == AppState.STATE_RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
+                    contentDescription = if (appState == AppState.STATE_RUNNING) "Pause App" else "Resume App",
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
         }
     }
 
@@ -221,10 +263,10 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { showStopAppWarningDialog = false },
             title = { Text(text = "Stop App") },
-            text = { Text(text = "This action will stop the processing of ussd requests for this app until you start again") },
+            text = { Text(text = "When the app is stopped, no transactions will be recorded until you start the app again") },
             confirmButton = {
                 TextButton(onClick = {
-                    viewModel.toggleAppState()
+                    viewModel.stopApp()
                     showStopAppWarningDialog = false
                 }) {
                     Text(text = "Stop")

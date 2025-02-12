@@ -1,0 +1,49 @@
+package com.example.bingwahybrid.domain.services
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
+import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AppState
+import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import javax.inject.Inject
+
+class DefaultAppControl @Inject constructor(
+    private val  context: Context,
+    private val prefsRepository: PrefsRepository,
+): AppControl {
+
+    private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
+    override val appState: StateFlow<AppState> = _appState.asStateFlow()
+
+    override suspend fun startApp() {
+        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
+        _appState.value = AppState.STATE_RUNNING
+        startService()
+    }
+
+    override suspend fun pauseApp() {
+        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_PAUSED.name)
+        _appState.value = AppState.STATE_PAUSED
+    }
+
+    override suspend fun stopApp() {
+        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
+        _appState.value = AppState.STATE_STOPPED
+        stopService()
+    }
+
+    private fun startService() {
+        val serviceIntent = Intent(context, SmsProcessingService::class.java)
+        ContextCompat.startForegroundService(context, serviceIntent)
+    }
+
+    private fun stopService() {
+        val serviceIntent = Intent(context, SmsProcessingService::class.java)
+        context.stopService(serviceIntent)
+    }
+}

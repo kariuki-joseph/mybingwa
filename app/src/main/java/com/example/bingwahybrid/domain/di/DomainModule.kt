@@ -15,11 +15,13 @@ import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
@@ -598,8 +600,17 @@ object DomainModule {
     @Singleton
     fun provideSyncSiteLinkOffersUseCase(
         siteLinkRepository: SiteLinkRepository,
-        offerRepository: OfferRepository
+        offerRepository: OfferRepository,
     ): SyncSiteLinkOffersUseCase {
         return SyncSiteLinkOffersUseCase(siteLinkRepository, offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideAppControl(
+        @ApplicationContext context: Context,
+        prefsRepository: PrefsRepository,
+    ): AppControl {
+        return DefaultAppControl(context, prefsRepository)
     }
 }

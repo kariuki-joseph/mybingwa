@@ -108,11 +108,10 @@ fun HybridConnectScreen(
                 connectId = connectId,
                 isLoading = isLoading,
                 isGenerating = isGenerating,
-                isOnline = isOnline,
-                connectedCount = connectedCount,
                 connectionStatusProgress = connectionStatusProgress,
                 onGenerateConnectId = { viewModel.generateConnectId() },
-                onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) }
+                onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) },
+                isOnline = isOnline
             )
         }
     }
@@ -128,7 +127,6 @@ fun HybridConnectScreenContent(
     onGenerateConnectId: () -> Unit,
     onOnlineStatusToggle: (prevStatus: Boolean) -> Unit,
     isOnline: Boolean = false,
-    connectedCount: Int = 0,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
