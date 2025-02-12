@@ -405,9 +405,9 @@ object DomainModule {
     @Singleton
     fun provideDeleteTransactionUseCase(
         transactionRepository: TransactionRepository,
-        decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
+        @ApplicationContext context: Context,
     ): DeleteTransactionUseCase {
-        return DeleteTransactionUseCase(transactionRepository, decrementCustomerBalanceUseCase)
+        return DeleteTransactionUseCase(context, transactionRepository)
     }
 
     @Provides
