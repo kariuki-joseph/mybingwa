@@ -219,7 +219,7 @@ fun HomeScreen(
                     },
                     modifier = Modifier
                         .border(
-                            1.dp,
+                            2.dp,
                             MaterialTheme.colorScheme.onPrimaryContainer,
                             RoundedCornerShape(16.dp)
                         )
@@ -240,7 +240,7 @@ fun HomeScreen(
                 },
                 modifier = Modifier
                     .border(
-                        1.dp,
+                        2.dp,
                         MaterialTheme.colorScheme.onPrimaryContainer,
                         RoundedCornerShape(16.dp)
                     )

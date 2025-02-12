@@ -186,7 +186,7 @@ class HomeViewModel @Inject constructor(
                 }
 
                 AppState.STATE_PAUSED -> {
-                    appControl.startApp()
+                    appControl.resumeApp()
                     _snackbarMessage.value = "Processing resumed"
                 }
 

@@ -191,12 +191,6 @@ private fun AutoReplyScreenPreview() {
             isActive = false
         ),
         AutoReply(
-            title = "Out Of Service AutoReply",
-            type = AutoReplyType.OUT_OF_SERVICE,
-            message = "Unfortunately out of service",
-            isActive = true
-        ),
-        AutoReply(
             title = "Offer Unavailable",
             type = AutoReplyType.OFFER_UNAVAILABLE,
             message = "Offer unavailable. Please enter the correct amount",

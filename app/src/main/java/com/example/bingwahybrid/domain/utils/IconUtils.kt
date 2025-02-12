@@ -23,6 +23,7 @@ fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: Stri
         TransactionStatus.FAILED -> if (isAlreadyRecommendedResponse(responseMessage)) Icons.Outlined.Close else Icons.Filled.Refresh
         TransactionStatus.UNMATCHED -> Icons.Filled.Info
         TransactionStatus.RESCHEDULED -> Icons.Filled.Schedule
+        TransactionStatus.PAUSED -> Icons.Filled.Refresh
     }
 }
 

@@ -16,9 +16,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -54,11 +51,15 @@ fun TransactionItem(
     ) {
         Column {
             val icon = getIconForTransactionStatus(transaction.status, transaction.responseMessage)
-            val iconColor =  getColorForTransactionStatus(transaction.status)
+            val iconColor = getColorForTransactionStatus(transaction.status)
 
             IconButton(
                 onClick = {
-                    if (transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(transaction.responseMessage)) {
+                    if ((transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(
+                            transaction.responseMessage
+                        )) ||
+                        transaction.status == TransactionStatus.PAUSED
+                    ) {
                         onRetry(transaction)
                     }
                 },
@@ -141,7 +142,7 @@ private fun TransactionItemPreview() {
         time = System.currentTimeMillis(),
         mpesaMessage = "Confirmed You have received",
         responseMessage = "Request Submitted Successfully",
-            status = TransactionStatus.UNMATCHED,
+        status = TransactionStatus.UNMATCHED,
         offer = offer
     )
 

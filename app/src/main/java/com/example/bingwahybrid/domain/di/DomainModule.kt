@@ -125,10 +125,11 @@ object DomainModule {
         getOfferByPriceUseCase: GetOfferByPriceUseCase,
         createTransactionUseCase: CreateSmsTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
-        incrementCustomerBalanceUseCase: IncrementCustomerBalanceUseCase,
-        prefsRepository: PrefsRepository,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
+        appControl: AppControl,
+        updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
+        updateTransactionResponseUseCase: UpdateTransactionResponseUseCase
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -137,10 +138,11 @@ object DomainModule {
             getOfferByPriceUseCase,
             createTransactionUseCase,
             dialUssdUseCase,
-            incrementCustomerBalanceUseCase,
-            prefsRepository,
             sendAutoReplyMessageUseCase,
             getLastTransactionForCustomerUseCase,
+            appControl,
+            updateTransactionStatusUseCase,
+            updateTransactionResponseUseCase
         )
     }
 
