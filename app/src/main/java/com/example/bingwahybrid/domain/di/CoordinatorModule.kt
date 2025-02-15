@@ -4,7 +4,6 @@ import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.usecase.LoginCoordinator
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
-import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -19,14 +18,12 @@ object CoordinatorModule {
     fun provideLoginCoordinator(
         loginUserUseCase: LoginUserUseCase,
         siteLinkRepository: SiteLinkRepository,
-        paymentRepository: PaymentRepository,
-        syncSiteLinkOffersUseCase: SyncSiteLinkOffersUseCase
+        paymentRepository: PaymentRepository
     ): LoginCoordinator {
         return LoginCoordinator(
             loginUserUseCase,
             siteLinkRepository,
-            paymentRepository,
-            syncSiteLinkOffersUseCase
+            paymentRepository
         )
     }
 }
