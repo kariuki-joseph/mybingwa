@@ -19,6 +19,8 @@ interface TransactionRepository {
 
     suspend fun getTransactions()
 
+    suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction>
+
     suspend fun getTransactionsForCustomer(customer: Customer): List<Transaction>
 
     suspend fun deleteTransactionsForCustomer(customer: Customer)

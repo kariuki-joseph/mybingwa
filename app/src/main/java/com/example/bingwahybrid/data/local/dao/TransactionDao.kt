@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import java.util.UUID
 
 @Dao
@@ -52,5 +53,8 @@ interface TransactionDao {
 
     @Query("UPDATE transactions SET retries = 0 WHERE id = :transactionId")
     suspend fun resetRetries(transactionId: UUID)
+
+    @Query("SELECT * FROM transactions WHERE status = :transactionStatus")
+    suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<TransactionEntity>
 
 }

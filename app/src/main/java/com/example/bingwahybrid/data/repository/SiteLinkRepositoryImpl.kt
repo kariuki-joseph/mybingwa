@@ -189,7 +189,7 @@ class SiteLinkRepositoryImpl(
             if (!response.isSuccessful) {
                 throw Exception(
                     response.errorBody().toApiError()?.message
-                        ?: "Error Syncing SiteLink offer. Please try again"
+                        ?: "Error adding SiteLink offer. Please try again"
                 )
             }
         } catch (e: Exception) {
@@ -203,7 +203,7 @@ class SiteLinkRepositoryImpl(
             val response = apiService.deleteSiteLinkOffer(offer.id.toString())
             if (!response.isSuccessful) {
                 val errorMessage = response.errorBody().toApiError()?.message
-                throw Exception(errorMessage ?: "Error Syncing SiteLink offer. Please try again")
+                throw Exception(errorMessage ?: "Error deleting SiteLink offer. Please try again")
             }
         } catch (e: Exception) {
             Log.e(TAG, e.toString())

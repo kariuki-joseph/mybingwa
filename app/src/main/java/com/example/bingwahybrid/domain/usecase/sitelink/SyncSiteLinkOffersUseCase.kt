@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.usecase.sitelink
 
 import android.util.Log
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.SiteLink
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
@@ -17,40 +18,67 @@ class SyncSiteLinkOffersUseCase @Inject constructor(
             val siteLinkOffers = siteLinkRepository.getSiteLinkOffers(siteLink)
             val localOffers = offerRepository.getAllOffers()
 
-            // Split the offers into two sets: one with tags, and one without
-            val siteLinkDefaultOffers = siteLinkOffers.filter { it.tag != null }.toSet()
-            val otherSiteLinkOffers = siteLinkOffers.filter { it.tag == null }.toSet()
+            syncTagBasedOffers(siteLinkOffers, localOffers)
+            syncIdBasedOffers(siteLinkOffers, localOffers)
 
-            // Process default offers (with tags)
-            siteLinkDefaultOffers.forEach { offer ->
-                val localDefaultOffer = localOffers.find { it.tag == offer.tag }
-                if (localDefaultOffer != null) {
-                    Log.d(TAG, "Local offer that is online found $localDefaultOffer")
-
-                    if (offer.id != localDefaultOffer.id) {
-                        siteLinkRepository.deleteSiteLinkOffer(offer)
-                        siteLinkRepository.addSiteLinkOffer(localDefaultOffer)
-                    }
-
-                    offerRepository.updateOffer(offer.copy(isSiteLinked = true))
-                } else {
-                    offerRepository.addOffer(offer.copy(isSiteLinked = true))
-                }
-            }
-
-            // Process offers without tags, using IDs for matching
-            otherSiteLinkOffers.forEach { offer ->
-                Log.d(TAG, "processing siteLink offer without tag: $offer")
-                val localOffer = localOffers.find { it.id == offer.id }
-                if (localOffer != null) {
-                    offerRepository.updateOffer(offer.copy(isSiteLinked = true))
-                } else {
-                    offerRepository.addOffer(offer.copy(isSiteLinked = true))
-                }
-            }
         } catch (e: Exception) {
             Log.e(TAG, "syncSiteLinkOffers", e)
             throw e
+        }
+    }
+
+
+    private suspend fun syncTagBasedOffers(siteLinkOffers: List<Offer>, localOffers: List<Offer>) {
+        val siteLinkTagOffers = siteLinkOffers.filter { it.tag != null }
+        val localTagOffers = localOffers.filter { it.tag != null }
+
+        val offersToDelete = mutableListOf<Offer>()
+        val offersToAdd = mutableListOf<Offer>()
+
+        siteLinkTagOffers.forEach { siteLinkOffer ->
+            val matchingLocalOffer = localTagOffers.find { it.tag == siteLinkOffer.tag }
+
+            if (matchingLocalOffer == null) {
+                offersToDelete.add(siteLinkOffer)
+            } else {
+                if (matchingLocalOffer.id != siteLinkOffer.id) {
+                    // delete SiteLink offer with this tag.
+                    offersToDelete.add(siteLinkOffer)
+                    offersToAdd.add(matchingLocalOffer)
+                } else {
+                    offerRepository.updateOffer(matchingLocalOffer.copy(isSiteLinked = true))
+                }
+            }
+        }
+
+        // Correctly delete offers that are no longer synced (using the Set)
+        offersToDelete.forEach { offer -> siteLinkRepository.deleteSiteLinkOffer(offer) }
+
+        offersToAdd.forEach { offer ->
+            siteLinkRepository.addSiteLinkOffer(offer)
+            offerRepository.updateOffer(offer.copy(isSiteLinked = true))
+        }
+    }
+
+
+    private suspend fun syncIdBasedOffers(siteLinkOffers: List<Offer>, localOffers: List<Offer>) {
+        val siteLinkIdOffers = siteLinkOffers.filter { it.tag == null }
+        val localIdOffers = localOffers.filter { it.tag == null }
+
+        siteLinkIdOffers.forEach { siteLinkOffer ->
+            val matchingLocalOffer = localIdOffers.find { it.id == siteLinkOffer.id }
+
+            if (matchingLocalOffer != null) { // Found a match
+                val offerToUpdate =
+                    matchingLocalOffer.copy(isSiteLinked = true) // Online takes priority
+                offerRepository.updateOffer(offerToUpdate)
+                Log.d(TAG, "ID-based offer synced: $offerToUpdate")
+
+            } else { // No match found locally, add the online offer
+                val newOffer = siteLinkOffer.copy(isSiteLinked = true)
+                offerRepository.addOffer(newOffer)
+                Log.d(TAG, "ID-based offer added: $newOffer")
+            }
         }
     }
 }

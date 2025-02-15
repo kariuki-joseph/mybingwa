@@ -13,6 +13,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -45,6 +46,7 @@ class HomeViewModel @Inject constructor(
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val appControl: AppControl,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
@@ -189,6 +191,7 @@ class HomeViewModel @Inject constructor(
                 AppState.STATE_PAUSED -> {
                     appControl.resumeApp()
                     _snackbarMessage.value = "Processing resumed"
+                    dialPausedTransactionsUseCase()
                 }
 
                 AppState.STATE_STOPPED -> {

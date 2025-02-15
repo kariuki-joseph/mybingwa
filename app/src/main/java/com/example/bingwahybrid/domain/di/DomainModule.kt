@@ -35,6 +35,7 @@ import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -602,6 +603,15 @@ object DomainModule {
         offerRepository: OfferRepository,
     ): SyncSiteLinkOffersUseCase {
         return SyncSiteLinkOffersUseCase(siteLinkRepository, offerRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideDialPausedTransactionsUseCase(
+        transactionRepository: TransactionRepository,
+        dialUssdUseCase: DialUssdUseCase
+    ): DialPausedTransactionsUseCase {
+        return DialPausedTransactionsUseCase(transactionRepository, dialUssdUseCase)
     }
 
     @Provides
