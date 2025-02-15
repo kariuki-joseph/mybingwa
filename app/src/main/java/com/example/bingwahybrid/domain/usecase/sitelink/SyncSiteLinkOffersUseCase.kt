@@ -35,7 +35,7 @@ class SyncSiteLinkOffersUseCase @Inject constructor(
         val localTagOffers = localOffers.filter { it.tag != null }
 
         val offersToDelete = mutableListOf<Offer>()
-        val offersToAdd = mutableListOf<Offer>()
+        val offersToAdd = mutableSetOf<Offer>()
 
         siteLinkTagOffers.forEach { siteLinkOffer ->
             val matchingLocalOffer = localTagOffers.find { it.tag == siteLinkOffer.tag }
