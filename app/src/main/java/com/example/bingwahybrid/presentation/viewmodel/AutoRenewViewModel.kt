@@ -6,8 +6,10 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -15,8 +17,15 @@ import javax.inject.Inject
 class AutoRenewViewModel @Inject constructor(
     private val observeTransactionsUseCase: ObserveTransactionsUseCase,
 ) : ViewModel() {
-    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
-    val transactions: StateFlow<List<Transaction>> = _transactions
+    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
+        .map { list ->
+            list.filter { it.status == TransactionStatus.RESCHEDULED && it.rescheduleInfo == null }
+        }
+        .stateIn(
+            viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
 
     init {
         fetchScheduledTransactions()
@@ -24,11 +33,7 @@ class AutoRenewViewModel @Inject constructor(
 
     private fun fetchScheduledTransactions() {
         viewModelScope.launch {
-            observeTransactionsUseCase().collect { transactions ->
-                val filteredTransactions =
-                    transactions.filter { it.status == TransactionStatus.RESCHEDULED && it.rescheduleInfo == null }
-                _transactions.value = filteredTransactions
-            }
+            observeTransactionsUseCase()
         }
     }
 }
