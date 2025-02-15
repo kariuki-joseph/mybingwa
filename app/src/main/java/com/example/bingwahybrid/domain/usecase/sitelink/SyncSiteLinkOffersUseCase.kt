@@ -17,6 +17,8 @@ class SyncSiteLinkOffersUseCase @Inject constructor(
         try {
             val siteLinkOffers = siteLinkRepository.getSiteLinkOffers(siteLink)
             val localOffers = offerRepository.getAllOffers()
+            
+            localOffers.map { offerRepository.updateOffer(it.copy(isSiteLinked = false)) }
 
             syncTagBasedOffers(siteLinkOffers, localOffers)
             syncIdBasedOffers(siteLinkOffers, localOffers)
