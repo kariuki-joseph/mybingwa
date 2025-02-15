@@ -73,6 +73,21 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction> {
+        try {
+            val pendingTransactions = transactionDao.getTransactionsByStatus(transactionStatus)
+
+            return pendingTransactions.map {
+                val customer = customerRepository.getCustomerById(it.customerId)
+                val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
+                it.toDomain(customer,offer)
+            }
+        } catch (e: Exception){
+            Log.e(TAG, "getTransactionsByStatus", e)
+            throw e
+        }
+    }
+
     override suspend fun getTransactionsForCustomer(customer: Customer): List<Transaction> {
         return transactionDao.getTransactionsByCustomerId(customer.id).map {
             val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }

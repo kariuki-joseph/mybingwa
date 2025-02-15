@@ -5,6 +5,9 @@ import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PauseCircleOutline
+import androidx.compose.material.icons.filled.PausePresentation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.Close
@@ -23,7 +26,7 @@ fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: Stri
         TransactionStatus.FAILED -> if (isAlreadyRecommendedResponse(responseMessage)) Icons.Outlined.Close else Icons.Filled.Refresh
         TransactionStatus.UNMATCHED -> Icons.Filled.Info
         TransactionStatus.RESCHEDULED -> Icons.Filled.Schedule
-        TransactionStatus.PAUSED -> Icons.Filled.Refresh
+        TransactionStatus.PAUSED -> Icons.Filled.Pause
     }
 }
 
