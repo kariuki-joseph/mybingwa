@@ -66,7 +66,7 @@ class HomeViewModel @Inject constructor(
 
     val agentFirstName: StateFlow<String?> = agent.map { agent ->
         agent?.firstName
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _greetings = MutableStateFlow("Hello")
     val greetings: StateFlow<String> = _greetings.asStateFlow()
@@ -82,18 +82,18 @@ class HomeViewModel @Inject constructor(
         }
         .stateIn(
             viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.Eagerly,
             initialValue = emptyList()
         )
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
         list.count { it.status == TransactionStatus.SUCCESS && it.time in todayRange() }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+    }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
 
     val failedCount: StateFlow<Int> = transactions.map { list ->
         list.count { it.status == TransactionStatus.FAILED && it.time in todayRange() }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+    }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
 
     val agentCommissions: StateFlow<List<AgentCommission>> =
         getCommissionForDatesUseCase.agentCommissions
