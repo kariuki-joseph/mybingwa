@@ -79,7 +79,7 @@ class TransactionsViewModel @Inject constructor(
             val notProcessedTransactions =
                 notAutoRenewParentTransactions.filter { it.status != TransactionStatus.SCHEDULED }
             val durationFilteredTransactions =
-                filterTransactionDuration(notProcessedTransactions, selectedDurationFilterChip)
+                filterTransactionDuration(notAutoRenewParentTransactions, selectedDurationFilterChip)
             filterTransactionStatus(selectedChip, durationFilteredTransactions)
         }.onEach {
             _filteredTransactions.value = it
