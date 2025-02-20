@@ -45,8 +45,9 @@ class DialUssdUseCase @Inject constructor(
         }
 
         checkIfShouldUpdateTokens(transaction)
+
         try {
-            val delay = time - System.currentTimeMillis()
+            val delay = maxOf(0, time - System.currentTimeMillis())
             val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
 
             if (delay in 0..oneMinuteInMillis) {
