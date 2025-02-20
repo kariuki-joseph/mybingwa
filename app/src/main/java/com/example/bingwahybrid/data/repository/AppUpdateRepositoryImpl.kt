@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
+private const val TAG = "AppUpdateRepositoryImpl"
 class AppUpdateRepositoryImpl @Inject constructor(
     private val context: Context,
     private val apiService: ApiService,
@@ -103,6 +104,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
 
     override fun downloadAndInstall(apkUrl: String) {
         if (!hasInstallPermission(context)) {
+            Log.d(TAG, "You do not have permissions to install from unknown sources")
             requestInstallPermission(context)
             return
         }

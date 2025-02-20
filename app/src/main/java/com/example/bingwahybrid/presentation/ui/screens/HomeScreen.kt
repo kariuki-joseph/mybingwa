@@ -42,7 +42,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -112,8 +111,11 @@ fun HomeScreen(
         is UpdateState.UpdateRequired -> {
             showUpdateAppDialog = true
         }
+        UpdateState.UpToDate -> {
+            showUpdateAppDialog = false
+        }
 
-        else -> {}
+        else -> { }
     }
 
     LaunchedEffect(logoutSuccess) {
@@ -317,7 +319,7 @@ private fun ShowUpdateDialog(
             Text(
                 when (updateState) {
                     is UpdateState.UpdateRequired -> "A new version is available. Please update to continue."
-                    is UpdateState.Downloading -> "Updating... Please wait."
+                    is UpdateState.Downloading -> "Downloading Update. Please wait."
                     else -> "A new version is available. Please update for better experience."
                 }
             )
@@ -325,7 +327,7 @@ private fun ShowUpdateDialog(
         confirmButton = {
             Button(onClick = onUpdate) {
                 Text(
-                    text = when(updateState){
+                    text = when (updateState) {
                         is UpdateState.Downloading -> "Downloading..."
                         else -> "Update"
                     }, style = MaterialTheme.typography.labelLarge.copy(

@@ -244,10 +244,9 @@ class HomeViewModel @Inject constructor(
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = when (currentHour) {
-            in 0..24 -> "Good Kilimanjaro"
-//            in 12..14 -> "Good Afternoon"
-//            in 15..22 -> "Good Evening"
-            else -> "Good Night"
+            in 0..24 -> "Good Morning"
+            in 12..14 -> "Good Afternoon"
+            else -> "Good Evening"
         }
         _greetings.value = greeting
     }
