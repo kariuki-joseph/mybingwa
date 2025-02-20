@@ -80,7 +80,8 @@ class HomeViewModel @Inject constructor(
                 transaction.rescheduleInfo?.parentTransactionId == null &&
                         transaction.type != TransactionType.SUBSCRIPTION_RENEWAL &&
                         transaction.status != TransactionStatus.SCHEDULED &&
-                        !(transaction.status == TransactionStatus.RESCHEDULED && transaction.rescheduleInfo == null)
+                        !(transaction.status == TransactionStatus.RESCHEDULED && transaction.rescheduleInfo == null) &&
+                        transaction.status != TransactionStatus.PROCESSING
             }
         }
         .stateIn(
