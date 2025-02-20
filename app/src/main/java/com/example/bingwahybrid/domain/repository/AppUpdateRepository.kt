@@ -7,4 +7,5 @@ interface AppUpdateRepository {
     val updateState: StateFlow<UpdateState>
     suspend fun checkForUpdates()
     fun downloadAndInstall(apkUrl: String)
+    fun hideInstallDialog(time: Long)
 }

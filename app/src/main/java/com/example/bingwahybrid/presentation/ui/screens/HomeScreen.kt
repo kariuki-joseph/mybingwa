@@ -298,7 +298,7 @@ fun HomeScreen(
     if (showUpdateAppDialog) {
         ShowUpdateDialog(
             updateState = updateState,
-            onDismiss = { showUpdateAppDialog = false },
+            onDismiss = { viewModel.hideShowUpdateDialog() },
             onUpdate = { viewModel.updateApp() }
         )
     }

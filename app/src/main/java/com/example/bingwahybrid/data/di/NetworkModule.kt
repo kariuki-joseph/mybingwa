@@ -88,9 +88,10 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideAppUpdateRepository(
+        @ApplicationContext context: Context,
         apiService: ApiService,
-        @ApplicationContext context: Context
+        prefsRepository: PrefsRepository
     ): AppUpdateRepository {
-        return AppUpdateRepositoryImpl(apiService, context)
+        return AppUpdateRepositoryImpl(context, apiService, prefsRepository)
     }
 }

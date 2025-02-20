@@ -297,4 +297,9 @@ class HomeViewModel @Inject constructor(
             else -> {}
         }
     }
+
+    fun hideShowUpdateDialog(){
+        val tenMin = 1000*60*60*10L
+        appUpdateRepository.hideInstallDialog(tenMin)
+    }
 }

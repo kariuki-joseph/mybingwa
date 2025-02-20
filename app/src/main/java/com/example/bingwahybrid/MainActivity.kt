@@ -25,6 +25,8 @@ import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
+import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
 import com.example.bingwahybrid.presentation.theme.BingwaHybridTheme
 import com.example.bingwahybrid.presentation.ui.components.GlobalSnackbarHost
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
         requestPermissions(this)
         socketService.connect()
         requestBatterOptimizationExemption()
+        // workers
+        AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
+        SubscriptionUpdateWorkerManager.scheduleSubscriptionUpdateWorker(this)
 
         enableEdgeToEdge()
         setContent {

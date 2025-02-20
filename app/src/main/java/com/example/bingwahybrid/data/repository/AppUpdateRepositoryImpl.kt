@@ -9,8 +9,10 @@ import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,8 +25,9 @@ import java.io.File
 import javax.inject.Inject
 
 class AppUpdateRepositoryImpl @Inject constructor(
-    private val apiService: ApiService,
     private val context: Context,
+    private val apiService: ApiService,
+    private val prefsRepository: PrefsRepository,
 ) : AppUpdateRepository {
     private val currentAppVersion = Constants.APP_VERSION
 
@@ -48,14 +51,26 @@ class AppUpdateRepositoryImpl @Inject constructor(
                                     latestVersion.changelog,
                                     latestVersion.isMandatory
                                 )
+                            prefsRepository.saveSetting(
+                                AppSetting.APP_UPDATE_REQUIRED,
+                                true.toString()
+                            )
                         }
 
                         comparisonResult == 0 -> {
                             _updateState.value = UpdateState.UpToDate
+                            prefsRepository.saveSetting(
+                                AppSetting.APP_UPDATE_REQUIRED,
+                                false.toString()
+                            )
                         }
 
                         else -> {
                             _updateState.value = UpdateState.UpToDate
+                            prefsRepository.saveSetting(
+                                AppSetting.APP_UPDATE_REQUIRED,
+                                false.toString()
+                            )
                         }
                     }
                 } ?: run { _updateState.value = UpdateState.Error("Empty response") }
@@ -109,12 +124,27 @@ class AppUpdateRepositoryImpl @Inject constructor(
         val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
         val downloadId = manager.enqueue(request)
 
-//        val intent = Intent(context, DownloadReceiver::class.java).apply {
-//            putExtra(DownloadManager.EXTRA_DOWNLOAD_ID, downloadId)
-//        }
-//        context.sendBroadcast(intent)
-
         trackDownloadProgress(manager, downloadId)
+    }
+
+    override fun hideInstallDialog(time: Long) {
+        CoroutineScope(Dispatchers.IO).launch {
+            _updateState.value = UpdateState.UpToDate
+            delay(time)
+
+            val isUpdateRequired =
+                prefsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
+            if (isUpdateRequired) {
+                val latestVersion = apiService.getLatestAppVersion().body()?.data
+                if (latestVersion != null) {
+                    _updateState.value = UpdateState.UpdateRequired(
+                        latestVersion.apkUrl,
+                        latestVersion.changelog,
+                        latestVersion.isMandatory
+                    )
+                }
+            }
+        }
     }
 
     private fun installApk() {
@@ -135,6 +165,10 @@ class AppUpdateRepositoryImpl @Inject constructor(
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(installIntent)
+
+        CoroutineScope(Dispatchers.IO).launch {
+            prefsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, false.toString())
+        }
     }
 
     private fun hasInstallPermission(context: Context): Boolean {
