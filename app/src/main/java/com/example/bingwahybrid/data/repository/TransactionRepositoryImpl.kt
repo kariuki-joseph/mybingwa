@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.UUID
@@ -29,21 +30,25 @@ class TransactionRepositoryImpl(
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
-    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
     override val transactionQueue = PriorityBlockingQueue<Transaction>()
 
-    override val transactions: StateFlow<List<Transaction>> = _transactions
-        .map { it.sortedByDescending { transaction -> transaction.createdAt } }
-        .stateIn(
-            scope = CoroutineScope(Dispatchers.IO),
-            started = SharingStarted.Eagerly,
-            initialValue = emptyList()
-        )
+    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
+    override val transactions: StateFlow<List<Transaction>> = _transactions.asStateFlow()
+
+    override suspend fun getTransactions() {
+        val transactions = transactionDao.getTransactions()
+        _transactions.value = transactions.map {
+            val customer = customerRepository.getCustomerById(it.customerId)
+            val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
+            it.toDomain(customer, offer)
+        }
+    }
 
     override suspend fun createTransaction(transaction: Transaction) {
         try {
-            if(transaction.mpesaCode != null){
-                val existingTransaction = transactionDao.getTransactionByMpesaCode(transaction.mpesaCode)
+            if (transaction.mpesaCode != null) {
+                val existingTransaction =
+                    transactionDao.getTransactionByMpesaCode(transaction.mpesaCode)
                 if (existingTransaction != null) {
                     throw Exception("Existing transaction with same M-Pesa code exists. Aborting")
                 }
@@ -51,7 +56,7 @@ class TransactionRepositoryImpl(
 
             transactionDao.insert(transaction.toEntity())
             _transactions.value += transaction
-        } catch(e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message, e)
             throw e
         }
@@ -64,15 +69,6 @@ class TransactionRepositoryImpl(
 
     }
 
-    override suspend fun getTransactions() {
-        val transactions = transactionDao.getTransactions()
-        _transactions.value = transactions.map {
-            val customer = customerRepository.getCustomerById(it.customerId)
-            val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
-            it.toDomain(customer, offer)
-        }
-    }
-
     override suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction> {
         try {
             val pendingTransactions = transactionDao.getTransactionsByStatus(transactionStatus)
@@ -80,9 +76,9 @@ class TransactionRepositoryImpl(
             return pendingTransactions.map {
                 val customer = customerRepository.getCustomerById(it.customerId)
                 val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
-                it.toDomain(customer,offer)
+                it.toDomain(customer, offer)
             }
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, "getTransactionsByStatus", e)
             throw e
         }
@@ -209,15 +205,15 @@ class TransactionRepositoryImpl(
         try {
             transactionDao.resetRetries(transactionId)
             _transactions.value = _transactions.value.map { transaction ->
-                if(transaction.id == transactionId) {
+                if (transaction.id == transactionId) {
                     transaction.copy(retries = 0)
                 } else {
                     transaction
                 }
             }
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, "resetRetriesForTransaction", e)
-            throw  e
+            throw e
         }
     }
 }
