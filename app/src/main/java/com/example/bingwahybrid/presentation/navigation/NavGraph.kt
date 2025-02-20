@@ -16,6 +16,7 @@ import com.example.bingwahybrid.presentation.ui.screens.AddAutoRenewTransactionS
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
+import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
 import com.example.bingwahybrid.presentation.ui.screens.CreateSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
@@ -244,6 +245,9 @@ fun NavGraph(
         }
         composable(Route.AddAutoRenew.name) {
             AddAutoRenewTransactionScreen(navController = navController)
+        }
+        composable(Route.CheckForUpdates.name) {
+            CheckForUpdatesScreen(navController = navController)
         }
     }
 }

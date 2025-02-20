@@ -59,6 +59,7 @@ fun DrawerScaffoldScreen(
         DrawerItem.AutoReply,
         DrawerItem.HybridConnect,
         DrawerItem.Settings,
+        DrawerItem.CheckForUpdates
     )
 
     ModalNavigationDrawer(drawerState = drawerState, drawerContent = {
@@ -227,6 +228,10 @@ fun handleDrawerItemClick(
 
         is DrawerItem.HybridConnect -> {
             navController.navigate(Route.HybridConnect.name)
+        }
+
+        is DrawerItem.CheckForUpdates -> {
+            navController.navigate(Route.CheckForUpdates.name)
         }
 
         else -> {

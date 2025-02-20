@@ -7,6 +7,7 @@ sealed class UpdateState {
         val apkUrl: String,
         val changelog: String,
         val isMandatory: Boolean,
+        val versionCode: String,
     ) : UpdateState()
     data object Downloading : UpdateState()
     data class Error(val message: String) : UpdateState()

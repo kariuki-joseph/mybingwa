@@ -35,7 +35,6 @@ import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,11 +69,7 @@ fun AddOfferScreen(
                 title = { Text("Add New Offer") },
                 navigationIcon = {
                     IconButton(onClick = {
-                        scope.launch {
-                            withContext(Dispatchers.Main) {
-                                navController?.popBackStack()
-                            }
-                        }
+                        navController?.popBackStack()
                     }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
@@ -86,7 +81,7 @@ fun AddOfferScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .imePadding()
         ) {
             OutlinedTextField(
@@ -119,7 +114,8 @@ fun AddOfferScreen(
 
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Add Offer",
+                Text(
+                    "Add Offer",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold
                     )

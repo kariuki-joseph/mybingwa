@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Subscriptions
+import androidx.compose.material.icons.outlined.Update
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class DrawerItem(val title: String, val icon: ImageVector) {
@@ -28,4 +29,5 @@ sealed class DrawerItem(val title: String, val icon: ImageVector) {
     data object Subscription : DrawerItem("Subscriptions", Icons.Outlined.Subscriptions)
     data object HybridConnect : DrawerItem("Hybrid Connect", Icons.Outlined.LeakAdd)
     data object Logout : DrawerItem("Logout", Icons.AutoMirrored.Outlined.Logout)
+    data object CheckForUpdates: DrawerItem("Check For Updates", Icons.Outlined.Update)
 }

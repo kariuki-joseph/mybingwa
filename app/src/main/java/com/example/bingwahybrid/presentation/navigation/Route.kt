@@ -35,4 +35,5 @@ sealed class Route(val name: String, val title: String) {
     data object CreateSiteLink: Route("site-link/create", "Create SiteLink")
     data object EditSiteLink: Route("site-link/edit", "EditSiteLink")
     data object HybridConnect: Route("hybrid-connect", "Hybrid Connect")
+    data object CheckForUpdates: Route("updates-check", "Check For Updates")
 }
