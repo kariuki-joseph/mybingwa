@@ -43,13 +43,27 @@ class DialUssdUseCase @Inject constructor(
             showSubscriptionPlanNotActiveError(transaction)
             return
         }
+
         checkIfShouldUpdateTokens(transaction)
         try {
             val delay = time - System.currentTimeMillis()
-            if (delay > 0) {
+            val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
+
+            if (delay in 0..oneMinuteInMillis) {
+                transactionRepository.transactionQueue.add(transaction)
+                Log.d(
+                    TAG,
+                    "Transaction added to queue instead of scheduling. Queue size: ${transactionRepository.transactionQueue.size}"
+                )
+
+                val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().build()
+                WorkManager.getInstance(context)
+                    .enqueueUniqueWork("UssdDialWork", ExistingWorkPolicy.KEEP, ussdWork)
+            } else {
                 val inputData = Data.Builder()
                     .putString(ScheduleTransactionWorker.TRANSACTION_ID, transaction.id.toString())
                     .build()
+
                 val workRequest = OneTimeWorkRequestBuilder<ScheduleTransactionWorker>()
                     .setInputData(inputData)
                     .setInitialDelay(delay, TimeUnit.MILLISECONDS)
@@ -62,16 +76,6 @@ class DialUssdUseCase @Inject constructor(
                         ExistingWorkPolicy.REPLACE,
                         workRequest
                     )
-
-            } else {
-                transactionRepository.transactionQueue.add(transaction)
-                Log.d(
-                    TAG,
-                    "Current transaction queue size: ${transactionRepository.transactionQueue.size}"
-                )
-                val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().build()
-                WorkManager.getInstance(context)
-                    .enqueueUniqueWork("UssdDialWork", ExistingWorkPolicy.KEEP, ussdWork)
             }
 
         } catch (e: Exception) {
