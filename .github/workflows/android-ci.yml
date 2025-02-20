@@ -38,7 +38,7 @@ jobs:
           SERVER_IP: ${{ secrets.SSH_HOST }}
           SERVER_USER: ${{ secrets.SSH_USER }}
         run: |
-          echo "$SSH_KEY" > private_key && chmod 600 private_key
-          scp -i private_key app/build/outputs/apk/debug/app-debug.apk $SSH_USER@$SSH_HOST:$DEPLOY_DIR/$APK_NAME
+          echo "$SSH_PRIVATE_KEY" > private_key && chmod 600 private_key
+          scp -i private_key app/build/outputs/apk/debug/app-debug.apk $SERVER_USER@$SERVER_IP:${{ secrets.DEPLOY_DIR }}/${{ secrets.APK_NAME }}
           rm -f private_key
 
