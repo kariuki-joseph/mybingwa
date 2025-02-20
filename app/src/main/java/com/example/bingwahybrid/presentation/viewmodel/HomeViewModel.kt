@@ -10,6 +10,8 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
@@ -48,6 +50,7 @@ class HomeViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val appControl: AppControl,
+    private val appUpdateRepository: AppUpdateRepository,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -105,13 +108,22 @@ class HomeViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
+    val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
+
     init {
+        checkForUpdate()
         loadAgent()
         loadTransactions()
         createGreetings()
         startGreetingTimer()
         getAgentCommissions()
         observeActivePlans()
+    }
+
+    private fun checkForUpdate() {
+        viewModelScope.launch {
+            appUpdateRepository.checkForUpdates()
+        }
     }
 
     private fun loadTransactions() {
@@ -232,9 +244,9 @@ class HomeViewModel @Inject constructor(
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = when (currentHour) {
-            in 0..11 -> "Good Morning"
-            in 12..14 -> "Good Afternoon"
-            in 15..22 -> "Good Evening"
+            in 0..24 -> "Good Kilimanjaro"
+//            in 12..14 -> "Good Afternoon"
+//            in 15..22 -> "Good Evening"
             else -> "Good Night"
         }
         _greetings.value = greeting
@@ -274,5 +286,15 @@ class HomeViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
+    }
+
+    fun updateApp() {
+        when (updateState.value) {
+            is UpdateState.UpdateRequired -> {
+                val apkUrl = (updateState.value as UpdateState.UpdateRequired).apkUrl
+                appUpdateRepository.downloadAndInstall(apkUrl)
+            }
+            else -> {}
+        }
     }
 }

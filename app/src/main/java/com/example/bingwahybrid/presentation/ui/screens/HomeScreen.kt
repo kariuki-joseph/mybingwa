@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -21,11 +22,13 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -39,11 +42,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -96,10 +102,19 @@ fun HomeScreen(
         }
     }
 
-
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
+    var showUpdateAppDialog by remember { mutableStateOf(false) }
+
+    when (updateState) {
+        is UpdateState.UpdateRequired -> {
+            showUpdateAppDialog = true
+        }
+
+        else -> {}
+    }
 
     LaunchedEffect(logoutSuccess) {
         if (logoutSuccess) {
@@ -279,4 +294,57 @@ fun HomeScreen(
             }
         )
     }
+
+    if (showUpdateAppDialog) {
+        ShowUpdateDialog(
+            updateState = updateState,
+            onDismiss = { showUpdateAppDialog = false },
+            onUpdate = { viewModel.updateApp() }
+        )
+    }
+}
+
+@Composable
+private fun ShowUpdateDialog(
+    updateState: UpdateState,
+    onUpdate: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = {},
+        title = { Text("App Update") },
+        text = {
+            Text(
+                when (updateState) {
+                    is UpdateState.UpdateRequired -> "A new version is available. Please update to continue."
+                    is UpdateState.Downloading -> "Updating... Please wait."
+                    else -> "A new version is available. Please update for better experience."
+                }
+            )
+        },
+        confirmButton = {
+            Button(onClick = onUpdate) {
+                Text(
+                    text = when(updateState){
+                        is UpdateState.Downloading -> "Downloading..."
+                        else -> "Update"
+                    }, style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+        },
+        dismissButton = {
+            OutlinedButton(
+                modifier = Modifier.wrapContentHeight(),
+                onClick = onDismiss
+            ) {
+                Text(
+                    "Later", style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+        }
+    )
 }

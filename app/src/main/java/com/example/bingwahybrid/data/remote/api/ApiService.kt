@@ -17,6 +17,7 @@ import com.example.bingwahybrid.data.remote.api.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
 import com.example.bingwahybrid.data.remote.api.response.HybridConnectResponse
+import com.example.bingwahybrid.data.remote.api.response.LatestAppVersionResponse
 import com.example.bingwahybrid.data.remote.api.response.ResendOtpResponse
 import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
@@ -139,4 +140,7 @@ interface ApiService {
 
     @POST("hybrid-connect/generate")
     suspend fun generateHybridConnectId(): retrofit2.Response<ApiResponse<HybridConnectResponse>>
+
+    @GET("app-versions/latest")
+    suspend fun getLatestAppVersion():retrofit2.Response<ApiResponse<LatestAppVersionResponse>>
 }

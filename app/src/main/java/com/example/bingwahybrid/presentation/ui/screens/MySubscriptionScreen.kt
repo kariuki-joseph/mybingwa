@@ -227,7 +227,7 @@ fun MySubscriptionScreenContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Subscribe",
+                        text = "Subscribe To Me Updated",
                         style = TextStyle(
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
