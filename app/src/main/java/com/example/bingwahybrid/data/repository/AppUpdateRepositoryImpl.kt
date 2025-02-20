@@ -181,6 +181,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
         if (!hasInstallPermission(context)) {
             val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                 data = Uri.parse("package:${context.packageName}")
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
         }

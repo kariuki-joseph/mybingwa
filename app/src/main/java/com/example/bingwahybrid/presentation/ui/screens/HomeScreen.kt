@@ -339,7 +339,7 @@ private fun ShowUpdateDialog(
         dismissButton = {
             OutlinedButton(
                 modifier = Modifier.wrapContentHeight(),
-                onClick = onDismiss
+                onClick = onDismiss,
             ) {
                 Text(
                     "Later", style = MaterialTheme.typography.labelLarge.copy(
