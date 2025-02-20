@@ -50,7 +50,8 @@ class AppUpdateRepositoryImpl @Inject constructor(
                                 UpdateState.UpdateRequired(
                                     latestVersion.apkUrl,
                                     latestVersion.changelog,
-                                    latestVersion.isMandatory
+                                    latestVersion.isMandatory,
+                                    latestVersion.versionCode
                                 )
                             prefsRepository.saveSetting(
                                 AppSetting.APP_UPDATE_REQUIRED,
@@ -142,7 +143,8 @@ class AppUpdateRepositoryImpl @Inject constructor(
                     _updateState.value = UpdateState.UpdateRequired(
                         latestVersion.apkUrl,
                         latestVersion.changelog,
-                        latestVersion.isMandatory
+                        latestVersion.isMandatory,
+                        latestVersion.versionCode
                     )
                 }
             }

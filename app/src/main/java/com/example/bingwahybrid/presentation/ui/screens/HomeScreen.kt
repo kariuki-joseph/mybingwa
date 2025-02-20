@@ -109,7 +109,9 @@ fun HomeScreen(
 
     when (updateState) {
         is UpdateState.UpdateRequired -> {
-            showUpdateAppDialog = true
+            if ((updateState as UpdateState.UpdateRequired).isMandatory){
+                showUpdateAppDialog = true
+            }
         }
         UpdateState.UpToDate -> {
             showUpdateAppDialog = false
