@@ -58,7 +58,8 @@ fun TransactionItem(
                     if ((transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(
                             transaction.responseMessage
                         )) ||
-                        transaction.status == TransactionStatus.PAUSED
+                        transaction.status == TransactionStatus.PAUSED ||
+                        transaction.status == TransactionStatus.SCHEDULED
                     ) {
                         onRetry(transaction)
                     }

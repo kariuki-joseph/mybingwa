@@ -10,6 +10,8 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
@@ -48,6 +50,7 @@ class HomeViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val appControl: AppControl,
+    private val appUpdateRepository: AppUpdateRepository,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -66,7 +69,7 @@ class HomeViewModel @Inject constructor(
 
     val agentFirstName: StateFlow<String?> = agent.map { agent ->
         agent?.firstName
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _greetings = MutableStateFlow("Hello")
     val greetings: StateFlow<String> = _greetings.asStateFlow()
@@ -82,18 +85,18 @@ class HomeViewModel @Inject constructor(
         }
         .stateIn(
             viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
+            started = SharingStarted.Eagerly,
             initialValue = emptyList()
         )
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
         list.count { it.status == TransactionStatus.SUCCESS && it.time in todayRange() }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+    }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
 
     val failedCount: StateFlow<Int> = transactions.map { list ->
         list.count { it.status == TransactionStatus.FAILED && it.time in todayRange() }
-    }.stateIn(viewModelScope, started = SharingStarted.WhileSubscribed(5000), initialValue = 0)
+    }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
 
     val agentCommissions: StateFlow<List<AgentCommission>> =
         getCommissionForDatesUseCase.agentCommissions
@@ -105,13 +108,22 @@ class HomeViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
+    val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
+
     init {
+        checkForUpdate()
         loadAgent()
         loadTransactions()
         createGreetings()
         startGreetingTimer()
         getAgentCommissions()
         observeActivePlans()
+    }
+
+    private fun checkForUpdate() {
+        viewModelScope.launch {
+            appUpdateRepository.checkForUpdates()
+        }
     }
 
     private fun loadTransactions() {
@@ -232,10 +244,9 @@ class HomeViewModel @Inject constructor(
     private fun createGreetings() {
         val currentHour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val greeting = when (currentHour) {
-            in 0..11 -> "Good Morning"
+            in 0..24 -> "Good Morning"
             in 12..14 -> "Good Afternoon"
-            in 15..22 -> "Good Evening"
-            else -> "Good Night"
+            else -> "Good Evening"
         }
         _greetings.value = greeting
     }
@@ -274,5 +285,20 @@ class HomeViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
+    }
+
+    fun updateApp() {
+        when (updateState.value) {
+            is UpdateState.UpdateRequired -> {
+                val apkUrl = (updateState.value as UpdateState.UpdateRequired).apkUrl
+                appUpdateRepository.downloadAndInstall(apkUrl)
+            }
+            else -> {}
+        }
+    }
+
+    fun hideShowUpdateDialog(){
+        val tenMin = 1000*60*60*10L
+        appUpdateRepository.hideInstallDialog(tenMin)
     }
 }

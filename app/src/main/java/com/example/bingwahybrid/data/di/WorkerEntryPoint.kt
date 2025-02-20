@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.di
 
+import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
@@ -9,7 +10,6 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
-import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
@@ -23,7 +23,6 @@ import dagger.hilt.components.SingletonComponent
 interface WorkerEntryPoint {
     fun transactionRepository(): TransactionRepository
     fun prefsRepository(): PrefsRepository
-    fun incrementCustomerBalanceUseCase(): IncrementCustomerBalanceUseCase
     fun decrementCustomerBalanceUseCase(): DecrementCustomerBalanceUseCase
     fun getTransactionUseCase(): GetTransactionUseCase
     fun getUpdateTransactionStatusUseCase(): UpdateTransactionStatusUseCase
@@ -35,4 +34,5 @@ interface WorkerEntryPoint {
     fun subscriptionIdFetcherUseCase(): SubscriptionIdFetcherUseCase
     fun formatUssdUseCase(): FormatUssdUseCase
     fun dialUssdUseCase(): DialUssdUseCase
+    fun appUpdateRepository(): AppUpdateRepository
 }

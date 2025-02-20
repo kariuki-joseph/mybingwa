@@ -33,10 +33,10 @@ class SubscriptionUpdateWorker @AssistedInject constructor(
             Result.success()
         } catch (e: HttpException) {
             Log.e(TAG, "Network error: ${e.message()}")
-            Result.retry()
+            Result.failure()
         } catch (e: Exception) {
             Log.e(TAG, "Unexpected error: ${e.message}", e)
-            Result.retry()
+            Result.failure()
         }
     }
 

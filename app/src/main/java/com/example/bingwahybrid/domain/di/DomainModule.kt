@@ -495,7 +495,7 @@ object DomainModule {
         subscriptionPlanRepository: SubscriptionPlanRepository,
         @ApplicationContext context: Context,
     ): AddSubscriptionUseCase {
-        return AddSubscriptionUseCase(subscriptionPlanRepository, context)
+        return AddSubscriptionUseCase(subscriptionPlanRepository)
     }
 
     @Provides
