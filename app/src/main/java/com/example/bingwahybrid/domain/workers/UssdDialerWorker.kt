@@ -209,15 +209,16 @@ class UssdDialerWorker(
             return
         }
 
-        transactionRepository.incrementRetriesForTransaction(transaction.id)
-
-        val ussdCode = formatUssdUseCase(
-            transaction.offer?.ussdCode ?: "",
-            transaction.customer.phone,
-            transaction.amount
-        )
-        Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
         try {
+            transactionRepository.incrementRetriesForTransaction(transaction.id)
+            val ussdCode = formatUssdUseCase(
+                transaction.offer?.ussdCode ?: "",
+                transaction.customer.phone,
+                transaction.amount
+            )
+            Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
+            updateTransactionStatusUseCase(transaction.id, TransactionStatus.PROCESSING)
+
             updatedUssdService(transaction, ussdCode, subscriptionId).await()
         } catch (throwable: Throwable) {
             Log.e(TAG, "USSD Error", throwable)
