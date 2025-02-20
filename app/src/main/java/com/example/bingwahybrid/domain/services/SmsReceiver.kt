@@ -42,38 +42,54 @@ class SmsReceiver : BroadcastReceiver() {
                 val subscriptionId = bundle.getInt("subscription", -1)
                 val simSlot = getSimSlotForSubscription(context, subscriptionId)
 
-                // Extract sender information from the first PDU
-                val smsMessage = SmsMessage.createFromPdu(pdus[0] as ByteArray)
-                val sender = smsMessage.displayOriginatingAddress
-                val timestamp = smsMessage.timestampMillis
-                val messageId = "$sender-$timestamp" // Unique key based on sender and timestamp
+                try {
+                    // Extract sender information from the first PDU
+                    val smsMessage = SmsMessage.createFromPdu(pdus[0] as ByteArray)
+                    if (smsMessage != null) {
+                        val sender = smsMessage.displayOriginatingAddress
+                        val timestamp = smsMessage.timestampMillis
+                        val messageId = "$sender-$timestamp" // Unique key based on sender and timestamp
 
-                // Initialize StringBuilder for this messageId if not already present
-                if (!messageParts.containsKey(messageId)) {
-                    messageParts[messageId] = StringBuilder()
+                        // Initialize StringBuilder for this messageId if not already present
+                        if (!messageParts.containsKey(messageId)) {
+                            messageParts[messageId] = StringBuilder()
+                        }
+
+                        // Iterate through all PDUs and append the message bodies
+                        for (i in pdus.indices) {
+                            val partMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
+                            if (partMessage != null) {
+                                val messageBody = partMessage.displayMessageBody
+                                // Append message body to the StringBuilder
+                                messageParts[messageId]?.append(messageBody)
+                            } else {
+                                Log.e(TAG, "Part message is null for PDU index $i")
+                            }
+                        }
+
+                        // After processing all parts, send the complete message
+                        val fullMessage = messageParts[messageId].toString()
+
+                        // Clean up the message parts map for this messageId
+                        messageParts.remove(messageId)
+                        // start foreground service with SMS data
+                        val serviceIntent = Intent(context, SmsProcessingService::class.java).apply {
+                            putExtra("message", fullMessage)
+                            putExtra("sender", sender)
+                            putExtra("simSlot", simSlot)
+                        }
+                        context.startForegroundService(serviceIntent)
+                    } else {
+                        Log.e(TAG, "SmsMessage is null for the first PDU")
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Exception while decoding SMS: ${e.message}")
                 }
-
-                // Iterate through all PDUs and append the message bodies
-                for (i in pdus.indices) {
-                    val partMessage = SmsMessage.createFromPdu(pdus[i] as ByteArray)
-                    val messageBody = partMessage.displayMessageBody
-                    // Append message body to the StringBuilder
-                    messageParts[messageId]?.append(messageBody)
-                }
-
-                // After processing all parts, send the complete message
-                val fullMessage = messageParts[messageId].toString()
-
-                // Clean up the message parts map for this messageId
-                messageParts.remove(messageId)
-                // start foreground service with SMS data
-                val serviceIntent = Intent(context, SmsProcessingService::class.java).apply {
-                    putExtra("message", fullMessage)
-                    putExtra("sender", sender)
-                    putExtra("simSlot", simSlot)
-                }
-                context.startForegroundService(serviceIntent)
+            } else {
+                Log.e(TAG, "PDUs array is null")
             }
+        } else {
+            Log.e(TAG, "Bundle is null")
         }
     }
 
@@ -103,5 +119,4 @@ class SmsReceiver : BroadcastReceiver() {
             -1
         }
     }
-
 }

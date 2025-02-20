@@ -20,12 +20,13 @@ class DefaultAppControl @Inject constructor(
     private val prefsRepository: PrefsRepository,
 ) : AppControl {
 
+    private var _appState: MutableStateFlow<AppState> = MutableStateFlow(AppState.STATE_STOPPED)
+    override val appState: StateFlow<AppState>
+        get() = _appState.asStateFlow()
+
     init {
         initializeAppState()
     }
-
-    private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
-    override val appState: StateFlow<AppState> = _appState.asStateFlow()
 
     override suspend fun startApp() {
         prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
