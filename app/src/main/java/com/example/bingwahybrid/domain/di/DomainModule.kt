@@ -493,7 +493,6 @@ object DomainModule {
     @Singleton
     fun provideAddSubscriptionUseCase(
         subscriptionPlanRepository: SubscriptionPlanRepository,
-        @ApplicationContext context: Context,
     ): AddSubscriptionUseCase {
         return AddSubscriptionUseCase(subscriptionPlanRepository)
     }
