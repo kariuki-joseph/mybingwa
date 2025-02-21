@@ -9,12 +9,18 @@ import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val TAG = "SocketServiceImpl"
+private const val HEARTBEAT_INTERVAL = 10000L // Send heartbeat every 10 seconds
+private const val HEARTBEAT_TIMEOUT = 15000L // Timeout if no response in 15 sec
+
 class SocketServiceImpl(
     private val serverUrl: String,
     private val prefsRepository: PrefsRepository,
@@ -24,6 +30,9 @@ class SocketServiceImpl(
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean>
         get() = _isConnected.asStateFlow()
+
+    private var lastHeartbeatAckTime = System.currentTimeMillis()
+    private var heartbeatJob: Job? = null
 
     override fun connect() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -57,11 +66,18 @@ class SocketServiceImpl(
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
                     _isConnected.value = true
+                    startHeartbeat()
                 }
                 socket.on(Socket.EVENT_DISCONNECT) {
                     println("Socket disconnected")
                     _isConnected.value = false
+                    stopHeartbeat()
                 }
+
+                socket.on("heartbeat_ack") {
+                    lastHeartbeatAckTime = System.currentTimeMillis()
+                }
+
                 registerDynamicEventListeners()
                 socket.connect()
             } catch (e: Exception) {
@@ -74,6 +90,7 @@ class SocketServiceImpl(
         if (::socket.isInitialized) {
             socket.disconnect()
         }
+        stopHeartbeat()
     }
 
     override fun sendMessage(event: String, data: Any) {
@@ -113,4 +130,31 @@ class SocketServiceImpl(
         listener?.invoke(data)
     }
 
+    private fun startHeartbeat() {
+        heartbeatJob?.cancel() // Ensure only one job is running
+        heartbeatJob = CoroutineScope(Dispatchers.IO).launch {
+            while (isActive) {
+                delay(HEARTBEAT_INTERVAL)
+                if (::socket.isInitialized && socket.connected()) {
+                    Log.d(TAG, "Sending heartbeat...")
+                    socket.emit("heartbeat")
+
+                    // Check if last heartbeat was acknowledged
+                    if (System.currentTimeMillis() - lastHeartbeatAckTime > HEARTBEAT_TIMEOUT) {
+                        Log.w(TAG, "Heartbeat timeout! Reconnecting...")
+                        reconnect()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopHeartbeat() {
+        heartbeatJob?.cancel()
+    }
+
+    private fun reconnect() {
+        disconnect()
+        connect()
+    }
 }
