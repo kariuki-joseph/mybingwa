@@ -33,7 +33,9 @@ class TransactionRepositoryImpl(
     override val transactionQueue = PriorityBlockingQueue<Transaction>()
 
     private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
-    override val transactions: StateFlow<List<Transaction>> = _transactions.asStateFlow()
+    override val transactions: StateFlow<List<Transaction>> = _transactions
+        .map { it.sortedByDescending { transaction -> transaction.createdAt } }
+        .stateIn(CoroutineScope(Dispatchers.IO), SharingStarted.Eagerly, emptyList())
 
     override suspend fun getTransactions() {
         val transactions = transactionDao.getTransactions()
