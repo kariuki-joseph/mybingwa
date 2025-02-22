@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 private const val TAG = "SocketServiceImpl"
 private const val HEARTBEAT_INTERVAL = 10000L // Send heartbeat every 10 seconds
-private const val HEARTBEAT_TIMEOUT = 15000L // Timeout if no response in 15 sec
+private const val HEARTBEAT_TIMEOUT = 30000L // Timeout if no response in 30 sec
 
 class SocketServiceImpl(
     private val serverUrl: String,
