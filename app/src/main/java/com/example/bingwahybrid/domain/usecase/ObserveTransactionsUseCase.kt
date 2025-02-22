@@ -2,16 +2,22 @@ package com.example.bingwahybrid.domain.usecase
 
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 class ObserveTransactionsUseCase @Inject constructor(
-    private val transactionRepository: TransactionRepository,
+    transactionRepository: TransactionRepository,
+    applicationScope: CoroutineScope,
 ) {
-    val transactions: StateFlow<List<Transaction>> = transactionRepository.transactions
+    private val cachedTransactions = transactionRepository.transactions
+        .stateIn(
+            applicationScope,  // Keep active across ViewModels
+            SharingStarted.Eagerly, // Always start collecting immediately
+            emptyList() // Initial value
+        )
 
-    suspend operator fun invoke(): StateFlow<List<Transaction>> {
-        transactionRepository.getTransactions()
-        return transactionRepository.transactions
-    }
+    operator fun invoke(): StateFlow<List<Transaction>> = cachedTransactions
 }

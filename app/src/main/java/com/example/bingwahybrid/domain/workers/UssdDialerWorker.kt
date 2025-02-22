@@ -172,7 +172,7 @@ class UssdDialerWorker(
                 }
                 updateTransactionResponseUseCase(transaction.id, response)
                 updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-                transactionRepository.resetRetriesForTransaction(transaction.id)
+                transactionRepository.resetRetriesForTransactionId(transaction.id)
                 if (isAlreadyRecommendedResponse(response)) {
                     sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
                 } else {
@@ -195,7 +195,7 @@ class UssdDialerWorker(
                 "Failed: Max retries of ${transaction.retries} reached"
             )
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-            transactionRepository.resetRetriesForTransaction(transaction.id)
+            transactionRepository.resetRetriesForTransactionId(transaction.id)
             return
         }
 
@@ -205,7 +205,7 @@ class UssdDialerWorker(
                 "Failed: Max retries of ${transaction.retries} reached"
             )
             updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
-            transactionRepository.resetRetriesForTransaction(transaction.id)
+            transactionRepository.resetRetriesForTransactionId(transaction.id)
             return
         }
 

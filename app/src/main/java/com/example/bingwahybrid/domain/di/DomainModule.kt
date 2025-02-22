@@ -88,6 +88,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
 import javax.inject.Named
 import javax.inject.Singleton
 
@@ -213,8 +214,9 @@ object DomainModule {
     @Singleton
     fun provideObserveTransactionsUseCase(
         transactionRepository: TransactionRepository,
+        applicationScope: CoroutineScope
     ): ObserveTransactionsUseCase {
-        return ObserveTransactionsUseCase(transactionRepository)
+        return ObserveTransactionsUseCase(transactionRepository, applicationScope)
     }
 
     @Provides

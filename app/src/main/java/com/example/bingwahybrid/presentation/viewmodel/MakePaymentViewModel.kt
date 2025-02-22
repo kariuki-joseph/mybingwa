@@ -3,8 +3,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
@@ -12,7 +12,6 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
@@ -25,13 +24,15 @@ import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -49,13 +50,14 @@ class MakePaymentViewModel @Inject constructor(
     private val paymentRepository: PaymentRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
-    private val prefsRepository: PrefsRepository,
-    private val offerRepository: OfferRepository
+    private val offerRepository: OfferRepository,
 ) : ViewModel() {
+    private val transactions: Flow<List<Transaction>> = observeTransactionsUseCase()
+
     private val agent: StateFlow<Agent?> = authRepository.agent
 
     private val _mpesaNumber = MutableStateFlow("")
@@ -140,7 +142,7 @@ class MakePaymentViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 authRepository.fetchAgent()
-            }catch (e: Exception){
+            } catch (e: Exception) {
                 _errorMessage.value = e.message.toString()
             }
         }
@@ -242,7 +244,7 @@ class MakePaymentViewModel @Inject constructor(
                                     _subscriptionMessage.value =
                                         getSubscriptionMessage(subscription, updatedPlan.limit)
                                 }
-                            } catch (e: Exception){
+                            } catch (e: Exception) {
                                 Log.e(TAG, e.message.toString())
                                 _errorMessage.value = e.message
                             }
@@ -273,37 +275,18 @@ class MakePaymentViewModel @Inject constructor(
 
     private suspend fun observeTransactionStatus(
         transactionId: UUID,
-        callback: (Boolean, String) -> Unit,
+        callback: (success: Boolean, response: String) -> Unit,
     ) {
-        var isProcessed = false
-
-        observeTransactionsUseCase.transactions
-            .filter { transactions ->
-                transactions.any { it.id == transactionId }
-            }
-            .map { transactions ->
-                transactions.first { it.id == transactionId }
-            }
+        transactions.map { list -> list.firstOrNull { it.id == transactionId } }
+            .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache transaction
             .collect { transaction ->
-                if (isProcessed) {
-                    return@collect
-                }
-
-                Log.d(TAG, transaction.toString())
-                when (transaction.status) {
-                    TransactionStatus.SUCCESS -> {
-                        isProcessed = true
-                        _isLoading.value = false
-                        callback(true, "Subscription Successful: ${transaction.responseMessage}")
+                transaction?.let {
+                    Log.d(TAG, it.toString())
+                    when (it.status) {
+                        TransactionStatus.SUCCESS -> callback(true, it.responseMessage)
+                        TransactionStatus.FAILED -> callback(false, it.responseMessage)
+                        else -> {}
                     }
-
-                    TransactionStatus.FAILED -> {
-                        isProcessed = true
-                        _isLoading.value = false
-                        callback(false, "Subscription Failed: ${transaction.responseMessage}")
-                    }
-
-                    else -> {}
                 }
             }
     }
@@ -318,6 +301,7 @@ class MakePaymentViewModel @Inject constructor(
                 "Thank you for purchasing ${subscription.limit.toInt()} token${if (subscription.limit.toInt() > 1) "s" else ""}. " +
                         "Your new token balance is $updatedLimit."
             }
+
             else -> {
                 val dateFormatter =
                     SimpleDateFormat("MMMM dd yyyy 'at' HH:mm:ss", Locale.getDefault())

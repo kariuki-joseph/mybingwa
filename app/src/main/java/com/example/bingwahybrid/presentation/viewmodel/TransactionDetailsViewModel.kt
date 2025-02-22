@@ -12,17 +12,14 @@ import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
@@ -31,25 +28,22 @@ private const val TAG = "TransactionDetailsViewModel"
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
-
-    private val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
+    private val transactions: Flow<List<Transaction>> = observeTransactionsUseCase()
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
     val scheduledTransactions: StateFlow<List<Transaction>> =
-        combine(transactions, transaction) { transactionsList, currentTransaction ->
-            if (currentTransaction != null) {
+        transactions.map { transactionsList ->
+            transaction.value?.id?.let { parentId ->
                 transactionsList
-                    .filter { it.rescheduleInfo?.parentTransactionId == currentTransaction.id }
+                    .filter { it.rescheduleInfo?.parentTransactionId == parentId }
                     .sortedBy { it.rescheduleInfo?.time }
-            } else {
-                emptyList()
-            }
+            } ?: emptyList()
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
@@ -61,23 +55,11 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
 
-    init {
-        getTransactions()
-    }
-
-    private fun getTransactions() {
-        viewModelScope.launch {
-            observeTransactionsUseCase()
-        }
-    }
-
     fun getTransaction(transactionId: UUID) {
         viewModelScope.launch {
-            getTransactions()
             transactions.map { list -> list.find { it.id == transactionId } }
-                .collect { currentTransaction ->
-                    _transaction.value = currentTransaction
-                }
+                .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache result
+                .collect { _transaction.value = it }
         }
     }
 
@@ -107,35 +89,16 @@ class TransactionDetailsViewModel @Inject constructor(
         transactionId: UUID,
         callback: (success: Boolean, response: String) -> Unit,
     ) {
-        var isProcessed = false
-
-        observeTransactionsUseCase.transactions
-            .filter { transactions ->
-                transactions.any { it.id == transactionId }
-            }
-            .map { transactions ->
-                transactions.first { it.id == transactionId }
-            }
+        transactions.map { list -> list.firstOrNull { it.id == transactionId } }
+            .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache transaction
             .collect { transaction ->
-                if (isProcessed) {
-                    return@collect
-                }
-
-                Log.d(TAG, transaction.toString())
-                when (transaction.status) {
-                    TransactionStatus.SUCCESS -> {
-                        isProcessed = true
-                        _isRetrying.value = false
-                        callback(true, transaction.responseMessage)
+                transaction?.let {
+                    Log.d(TAG, it.toString())
+                    when (it.status) {
+                        TransactionStatus.SUCCESS -> callback(true, it.responseMessage)
+                        TransactionStatus.FAILED -> callback(false, it.responseMessage)
+                        else -> {}
                     }
-
-                    TransactionStatus.FAILED -> {
-                        isProcessed = true
-                        _isRetrying.value = false
-                        callback(false, transaction.responseMessage)
-                    }
-
-                    else -> {}
                 }
             }
     }
@@ -145,10 +108,7 @@ class TransactionDetailsViewModel @Inject constructor(
             try {
                 _transaction.value?.let { transaction ->
                     deleteTransactionUseCase(transaction.id)
-                    withContext(Dispatchers.Main) {
-                        WorkManager.getInstance(context)
-                            .cancelAllWorkByTag(transaction.id.toString())
-                    }
+                    WorkManager.getInstance(context).cancelAllWorkByTag(transaction.id.toString())
                     _onDeleteSuccess.value = true
                 }
             } catch (e: Exception) {

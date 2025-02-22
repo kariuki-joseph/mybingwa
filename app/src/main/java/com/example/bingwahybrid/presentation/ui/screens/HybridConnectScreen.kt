@@ -68,7 +68,6 @@ fun HybridConnectScreen(
     val isGenerating by viewModel.isGenerating.collectAsState()
     val connectId by viewModel.connectId.collectAsState()
     val isOnline by viewModel.isOnline.collectAsState()
-    val connectedCount by viewModel.connectedCount.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val connectionStatusProgress by viewModel.connectionStatusProgress.collectAsState()
