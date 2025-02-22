@@ -10,6 +10,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -73,7 +75,7 @@ class TransactionDetailsViewModel @Inject constructor(
             try {
                 _isRetrying.value = true
                 retryTransactionUseCase(transaction)
-                observeTransactionStatus(transaction.id) { success, responseMessage ->
+                observeTransactionStatus(transactions, transaction.id) { success, responseMessage ->
                     _isRetrying.value = false
                     _snackbarMessage.value =
                         if (success) "Success: $responseMessage" else "Failed: $responseMessage"
@@ -83,24 +85,6 @@ class TransactionDetailsViewModel @Inject constructor(
                 _isRetrying.value = false
             }
         }
-    }
-
-    private suspend fun observeTransactionStatus(
-        transactionId: UUID,
-        callback: (success: Boolean, response: String) -> Unit,
-    ) {
-        transactions.map { list -> list.firstOrNull { it.id == transactionId } }
-            .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache transaction
-            .collect { transaction ->
-                transaction?.let {
-                    Log.d(TAG, it.toString())
-                    when (it.status) {
-                        TransactionStatus.SUCCESS -> callback(true, it.responseMessage)
-                        TransactionStatus.FAILED -> callback(false, it.responseMessage)
-                        else -> {}
-                    }
-                }
-            }
     }
 
     fun deleteTransaction() {

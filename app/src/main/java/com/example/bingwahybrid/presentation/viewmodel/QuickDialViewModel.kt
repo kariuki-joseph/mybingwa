@@ -1,9 +1,7 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
@@ -14,14 +12,12 @@ import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -108,7 +104,7 @@ class QuickDialViewModel @Inject constructor(
                 dialUssdUseCase(transaction)
                 _ussdResponse.value = null
 
-                observeTransactionStatus(transaction.id) { success, message ->
+                observeTransactionStatus(transactions, transaction.id) { success, message ->
                     _isDialing.value = false
                     _ussdDialSuccess.value = success
                     _ussdResponse.value = message
@@ -133,23 +129,4 @@ class QuickDialViewModel @Inject constructor(
     fun resetUssdResponse() {
         _ussdResponse.value = null
     }
-
-    private suspend fun observeTransactionStatus(
-        transactionId: UUID,
-        callback: (success: Boolean, response: String) -> Unit,
-    ) {
-        transactions.map { list -> list.firstOrNull { it.id == transactionId } }
-            .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache transaction
-            .collect { transaction ->
-                transaction?.let {
-                    Log.d(TAG, it.toString())
-                    when (it.status) {
-                        TransactionStatus.SUCCESS -> callback(true, it.responseMessage)
-                        TransactionStatus.FAILED -> callback(false, it.responseMessage)
-                        else -> {}
-                    }
-                }
-            }
-    }
-
 }
