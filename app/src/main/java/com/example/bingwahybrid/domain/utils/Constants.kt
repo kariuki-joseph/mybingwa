@@ -2,7 +2,7 @@ package com.example.bingwahybrid.domain.utils
 
 object Constants {
     const val APP_NAME = "Bingwa Hybrid"
-    const val APP_VERSION = "1.0.12"
+    const val APP_VERSION = "1.0.13"
     const val DATABASE_NAME = "app_database"
     const val BASE_URL = "https://api.bingwahybrid.com"
 //    const val BASE_URL = "https://31cc-102-209-136-66.ngrok-free.app"
