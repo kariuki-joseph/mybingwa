@@ -31,7 +31,7 @@ data class Transaction(
 
         return when {
             thisPriority != otherPriority -> thisPriority.compareTo(otherPriority)
-            else -> time.compareTo(other.time)
+            else -> createdAt.compareTo(other.createdAt)
         }
     }
 }
