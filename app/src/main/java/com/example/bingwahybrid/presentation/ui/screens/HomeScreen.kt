@@ -320,7 +320,7 @@ private fun ShowUpdateDialog(
         text = {
             Text(
                 when (updateState) {
-                    is UpdateState.UpdateRequired -> "A new version is available. Please update to continue."
+                    is UpdateState.UpdateRequired -> "A new version is available. We advise you deactivate/remove the SIM card receiving messages to avoid missed transactions."
                     is UpdateState.Downloading -> "Downloading Update. Please wait."
                     else -> "A new version is available. Please update for better experience."
                 }
