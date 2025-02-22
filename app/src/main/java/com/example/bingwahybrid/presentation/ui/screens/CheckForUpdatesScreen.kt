@@ -123,12 +123,12 @@ fun CheckForUpdatesScreenContent(
             when (updateState) {
                 is UpdateState.UpdateRequired -> {
                     Text(
-                        text = "Current Version: ${Constants.APP_VERSION}, ",
+                        text = "Current: ${Constants.APP_VERSION}, ",
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Latest Version: ${updateState.versionCode}",
+                        text = "Latest : ${updateState.versionCode}",
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
