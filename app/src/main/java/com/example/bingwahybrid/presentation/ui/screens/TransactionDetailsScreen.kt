@@ -143,11 +143,12 @@ fun TransactionDetailsScreen(
             },
             confirmButton = {
                 OutlinedButton(
+                    enabled = when(deleteState){
+                        DeleteState.Deleting -> false
+                        else -> true
+                    },
                     onClick = { viewModel.deleteTransaction() }) {
-                    when(deleteState){
-                        DeleteState.Deleting -> CircularProgressIndicator()
-                        else -> Text("Delete")
-                    }
+                    Text("Delete")
                 }
             },
             dismissButton = {
