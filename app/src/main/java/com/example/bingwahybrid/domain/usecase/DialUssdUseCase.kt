@@ -1,8 +1,11 @@
 package com.example.bingwahybrid.domain.usecase
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Context
+import android.content.Intent
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -14,8 +17,8 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.UssdDialerService
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
-import com.example.bingwahybrid.domain.workers.UssdDialerWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -52,14 +55,11 @@ class DialUssdUseCase @Inject constructor(
 
             if (delay in 0..oneMinuteInMillis) {
                 transactionRepository.transactionQueue.add(transaction)
-                Log.d(
-                    TAG,
-                    "Transaction added to queue instead of scheduling. Queue size: ${transactionRepository.transactionQueue.size}"
-                )
-
-                val ussdWork = OneTimeWorkRequestBuilder<UssdDialerWorker>().build()
-                WorkManager.getInstance(context)
-                    .enqueueUniqueWork("UssdDialWork", ExistingWorkPolicy.KEEP, ussdWork)
+                if (!isServiceRunning()) {
+                    val intent = Intent(context, UssdDialerService::class.java)
+                    ContextCompat.startForegroundService(context, intent)
+                    Log.d(TAG, "UssdDialerService started.")
+                }
             } else {
                 val inputData = Data.Builder()
                     .putString(ScheduleTransactionWorker.TRANSACTION_ID, transaction.id.toString())
@@ -119,6 +119,13 @@ class DialUssdUseCase @Inject constructor(
                 TAG,
                 "Conditions not met for decrementing tokens: hasActiveUnlimitedPlan=$hasActiveUnlimitedPlan, isSubscriptionRenewal=$isSubscriptionRenewal"
             )
+        }
+    }
+
+    private fun isServiceRunning(): Boolean {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        return activityManager.getRunningServices(Integer.MAX_VALUE).any {
+            it.service.className == UssdDialerService::class.java.name
         }
     }
 }
