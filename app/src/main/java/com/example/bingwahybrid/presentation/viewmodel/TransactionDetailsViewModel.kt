@@ -5,7 +5,6 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -13,14 +12,16 @@ import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.takeWhile
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -34,6 +35,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+    private var observeTransactionJob: Job? = null
     private val transactions: Flow<List<Transaction>> = observeTransactionsUseCase()
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
@@ -75,11 +77,18 @@ class TransactionDetailsViewModel @Inject constructor(
             try {
                 _isRetrying.value = true
                 retryTransactionUseCase(transaction)
-                observeTransactionStatus(transactions, transaction.id) { success, responseMessage ->
-                    _isRetrying.value = false
-                    _snackbarMessage.value =
-                        if (success) "Success: $responseMessage" else "Failed: $responseMessage"
-                }
+
+                // Cancel previous job before starting a new one
+                observeTransactionJob?.cancel()
+
+                // Start observing transaction status by collecting the flow
+                observeTransactionJob = observeTransactionStatus(transactions, transaction.id)
+                    .onEach { (success, message) ->
+                        _isRetrying.value = false
+                        _snackbarMessage.value =
+                            if (success) "Success: $message" else "Failed: $message"
+                    }.launchIn(viewModelScope)
+
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
                 _isRetrying.value = false

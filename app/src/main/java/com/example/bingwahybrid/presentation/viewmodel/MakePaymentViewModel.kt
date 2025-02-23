@@ -24,6 +24,7 @@ import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +53,8 @@ class MakePaymentViewModel @Inject constructor(
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val offerRepository: OfferRepository,
 ) : ViewModel() {
+    private var observeTransactionJob: Job? = null
+
     private val transactions: Flow<List<Transaction>> = observeTransactionsUseCase()
 
     private val agent: StateFlow<Agent?> = authRepository.agent
@@ -226,32 +229,38 @@ class MakePaymentViewModel @Inject constructor(
                 createTransactionUseCase(subscriptionTransaction)
                 dialUssdUseCase(subscriptionTransaction)
 
-                observeTransactionStatus(transactions, subscriptionTransaction.id) { success, message ->
-                    _isLoading.value = false
-                    _subscriptionSuccess.value = success
-                    if (success) {
-                        viewModelScope.launch(Dispatchers.IO) {
-                            try {
-                                addSubscriptionUseCase(subscription)
-                                val updatedPlan = subscriptionPlanRepository.getActivePlans()
-                                    .find { it.type == subscription.type }
+                // Cancel previous job before starting a new one
+                observeTransactionJob?.cancel()
 
-                                if (updatedPlan != null) {
-                                    _subscriptionMessage.value =
-                                        getSubscriptionMessage(subscription, updatedPlan.limit)
+                // Start observing transaction status by collecting the flow
+                observeTransactionJob = observeTransactionStatus(transactions, subscriptionTransaction.id)
+                    .onEach { (success, message) ->
+                        _isLoading.value = false
+                        _subscriptionSuccess.value = success
+                        if (success) {
+                            viewModelScope.launch(Dispatchers.IO) {
+                                try {
+                                    addSubscriptionUseCase(subscription)
+                                    val updatedPlan = subscriptionPlanRepository.getActivePlans()
+                                        .find { it.type == subscription.type }
+
+                                    if (updatedPlan != null) {
+                                        _subscriptionMessage.value =
+                                            getSubscriptionMessage(subscription, updatedPlan.limit)
+                                    }
+                                } catch (e: Exception) {
+                                    Log.e(TAG, e.message.toString())
+                                    _errorMessage.value = e.message
                                 }
-                            } catch (e: Exception) {
-                                Log.e(TAG, e.message.toString())
-                                _errorMessage.value = e.message
                             }
-                        }
 
-                    } else {
-                        val errorMsg =
-                            if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
-                        _errorMessage.value = errorMsg
+                        } else {
+                            val errorMsg =
+                                if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
+                            _errorMessage.value = errorMsg
+                        }
                     }
-                }
+                    .launchIn(viewModelScope)
 
             } catch (e: Exception) {
                 Log.e(TAG, e.toString())
