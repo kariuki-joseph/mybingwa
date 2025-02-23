@@ -1,27 +1,26 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -33,11 +32,14 @@ class QuickDialViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val getCustomersUseCase: GetCustomersUseCase,
     private val getOffersUseCase: GetOffersUseCase,
-    private val decrementCustomerBalanceUseCase: DecrementCustomerBalanceUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    observeTransactionsUseCase: ObserveTransactionsUseCase,
 ) : ViewModel() {
+    private var observeTransactionJob: Job? = null
+
+    private val transactions = observeTransactionsUseCase()
+
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
 
@@ -99,23 +101,30 @@ class QuickDialViewModel @Inject constructor(
                     type = TransactionType.QUICK_DIAL,
                     offer = selectedOffer,
                 )
+
                 createTransactionUseCase(transaction)
+
                 _ussdDialSuccess.value = false
                 _isDialing.value = true
                 dialUssdUseCase(transaction)
-                decrementCustomerBalanceUseCase(customer, selectedOffer.price)
-
                 _ussdResponse.value = null
-                observeTransactionStatus(transaction.id) { success, message ->
-                    _isDialing.value = false
-                    _ussdDialSuccess.value = success
-                    _ussdResponse.value = message
-                    if (success) {
-                        _customerPhone.value = ""
-                        _selectedOffer.value = null
+
+                // Cancel previous job before starting a new one
+                observeTransactionJob?.cancel()
+
+                // Start observing transaction status by collecting the flow
+                observeTransactionJob = observeTransactionStatus(transactions, transaction.id)
+                    .onEach { (success, message) ->
+                        _isDialing.value = false
+                        _ussdDialSuccess.value = success
+                        _ussdResponse.value = message
+                        if (success) {
+                            _customerPhone.value = ""
+                            _selectedOffer.value = null
+                        }
                     }
+                    .launchIn(viewModelScope)
                 }
-            }
 
         } catch (e: Exception) {
             _ussdDialSuccess.value = false
@@ -128,44 +137,7 @@ class QuickDialViewModel @Inject constructor(
         _errorMessage.value = null
     }
 
-    fun resetUssdResponse(){
+    fun resetUssdResponse() {
         _ussdResponse.value = null
-    }
-
-    private suspend fun observeTransactionStatus(
-        transactionId: UUID,
-        callback: (Boolean, String) -> Unit,
-    ) {
-        var isProcessed = false
-
-        observeTransactionsUseCase.transactions
-            .filter { transactions ->
-                transactions.any { it.id == transactionId }
-            }
-            .map { transactions ->
-                transactions.first { it.id == transactionId }
-            }
-            .collect { transaction ->
-                if (isProcessed) {
-                    return@collect
-                }
-
-                Log.d(TAG, transaction.toString())
-                when (transaction.status) {
-                    TransactionStatus.SUCCESS -> {
-                        isProcessed = true
-                        _isDialing.value = false
-                        callback(true, "Success: ${transaction.responseMessage}")
-                    }
-
-                    TransactionStatus.FAILED -> {
-                        isProcessed = true
-                        _isDialing.value = false
-                        callback(false, "Failed: ${transaction.responseMessage}")
-                    }
-
-                    else -> {}
-                }
-            }
     }
 }

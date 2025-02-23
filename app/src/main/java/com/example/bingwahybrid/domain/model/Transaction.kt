@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.model
 
+import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import java.util.UUID
@@ -33,5 +34,25 @@ data class Transaction(
             thisPriority != otherPriority -> thisPriority.compareTo(otherPriority)
             else -> createdAt.compareTo(other.createdAt)
         }
+    }
+
+    companion object {
+        fun Transaction.isSubscriptionRenewal() =
+            type == TransactionType.SUBSCRIPTION_RENEWAL
+
+        fun Transaction.isScheduled() =
+            status == TransactionStatus.SCHEDULED
+
+        fun Transaction.isProcessing() =
+            status == TransactionStatus.PROCESSING
+
+        fun Transaction.isRescheduled() =
+            status == TransactionStatus.RESCHEDULED && rescheduleInfo?.rescheduleMode == RescheduleMode.ONCE
+
+        fun Transaction.isAutoRenewalTransaction() =
+            status == TransactionStatus.SCHEDULED && rescheduleInfo?.rescheduleMode == RescheduleMode.AUTO_RENEW
+
+        fun Transaction.isAutoRenewalParentTransaction() =
+            status == TransactionStatus.RESCHEDULED && rescheduleInfo == null
     }
 }
