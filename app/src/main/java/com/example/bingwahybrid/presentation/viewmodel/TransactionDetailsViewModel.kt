@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -53,8 +54,8 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
-    private val _onDeleteSuccess = MutableStateFlow(false)
-    val onDeleteSuccess: StateFlow<Boolean> = _onDeleteSuccess.asStateFlow()
+    private val _deleteState = MutableStateFlow<DeleteState>(DeleteState.Idle)
+    val deleteState: StateFlow<DeleteState> = _deleteState
 
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
@@ -100,13 +101,15 @@ class TransactionDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _transaction.value?.let { transaction ->
+                    _deleteState.value = DeleteState.Deleting
                     deleteTransactionUseCase(transaction.id)
                     WorkManager.getInstance(context).cancelAllWorkByTag(transaction.id.toString())
-                    _onDeleteSuccess.value = true
+                    _deleteState.value = DeleteState.Deleted
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error deleting transaction", e)
                 _snackbarMessage.value = e.message
+                _deleteState.value = DeleteState.Failed(e.message ?: "Unknown error")
             }
         }
     }

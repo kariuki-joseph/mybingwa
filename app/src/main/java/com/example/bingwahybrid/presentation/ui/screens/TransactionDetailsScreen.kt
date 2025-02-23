@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,9 +38,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.RescheduleMode
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
@@ -50,6 +52,7 @@ import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
 import com.example.bingwahybrid.presentation.viewmodel.TransactionDetailsViewModel
+import kotlinx.coroutines.delay
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,19 +67,21 @@ fun TransactionDetailsScreen(
 ) {
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
-    val onDeleteSuccess by viewModel.onDeleteSuccess.collectAsState()
+    val deleteState by viewModel.deleteState.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
     val isRetrying by viewModel.isRetrying.collectAsState()
 
-    LaunchedEffect(transactionId) {
-        viewModel.getTransaction(transactionId)
-    }
+    LaunchedEffect(deleteState) {
+        when (deleteState) {
+            DeleteState.Deleted -> {
+                showDeleteDialog = false
+                SnackbarManager.showMessage(scope, "Transaction deleted successfully")
+                navController.popBackStack()
+            }
 
-    LaunchedEffect(onDeleteSuccess) {
-        if (onDeleteSuccess) {
-            navController.popBackStack()
+            else -> {}
         }
     }
 
@@ -85,6 +90,10 @@ fun TransactionDetailsScreen(
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
         }
+    }
+
+    LaunchedEffect(transactionId) {
+        viewModel.getTransaction(transactionId)
     }
 
     Scaffold(topBar = {
@@ -123,23 +132,32 @@ fun TransactionDetailsScreen(
     }
 
     if (showDeleteDialog) {
-        AlertDialog(onDismissRequest = { showDeleteDialog = false },
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
             title = { Text("Delete Transaction") },
-            text = { Text("Are you sure you want to delete this transaction?") },
+            text = {
+                when (deleteState) {
+                    is DeleteState.Failed -> Text("Error: ${(deleteState as DeleteState.Failed).error}")
+                    else -> Text("Are you sure you want to delete this transaction?")
+                }
+            },
             confirmButton = {
-                OutlinedButton(onClick = {
-                    viewModel.deleteTransaction()
-                    showDeleteDialog = false
-                }) {
-                    Text("Delete")
+                OutlinedButton(
+                    onClick = { viewModel.deleteTransaction() }) {
+                    when(deleteState){
+                        DeleteState.Deleting -> CircularProgressIndicator()
+                        else -> Text("Delete")
+                    }
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteDialog = false }) {
                     Text("Cancel")
                 }
-            })
+            }
+        )
     }
+
 }
 
 @Composable
