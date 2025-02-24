@@ -30,8 +30,7 @@ class DialUssdUseCase @Inject constructor(
     private val permissionHandler: PermissionHandlerUseCase,
     private val transactionRepository: TransactionRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
-    private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
+    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
@@ -85,11 +84,11 @@ class DialUssdUseCase @Inject constructor(
     }
 
     private suspend fun showSubscriptionPlanNotActiveError(transaction: Transaction) {
-        updateTransactionResponseUseCase(
+        updateTransactionFieldsUseCase(
             transaction.id,
-            "Failed. You have no active subscription. Please subscribe then retry"
+            responseMessage = "Failed. You have no active subscription. Please subscribe then retry",
+            transactionStatus = TransactionStatus.FAILED
         )
-        updateTransactionStatusUseCase(transaction.id, TransactionStatus.FAILED)
     }
 
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {

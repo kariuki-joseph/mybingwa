@@ -25,7 +25,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,7 +54,7 @@ class MakePaymentViewModel @Inject constructor(
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
 
-    private val transactions: Flow<List<Transaction>> = observeTransactionsUseCase()
+    private val transactions = observeTransactionsUseCase()
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -227,48 +226,50 @@ class MakePaymentViewModel @Inject constructor(
                 )
 
                 createTransactionUseCase(subscriptionTransaction)
-                dialUssdUseCase(subscriptionTransaction)
 
-                // Cancel previous job before starting a new one
                 observeTransactionJob?.cancel()
+                observeTransactionJob =
+                    observeTransactionStatus(transactions, subscriptionTransaction.id)
+                        .onEach { (success, message) ->
+                            observeTransactionJob?.cancel()
+                            _isLoading.value = false
+                            _subscriptionSuccess.value = success
+                            _errorMessage.value = message
+                            if (success) {
+                                viewModelScope.launch(Dispatchers.IO) {
+                                    try {
+                                        addSubscriptionUseCase(subscription)
+                                        val updatedPlan =
+                                            subscriptionPlanRepository.getActivePlans()
+                                                .find { it.type == subscription.type }
 
-                // Start observing transaction status by collecting the flow
-                observeTransactionJob = observeTransactionStatus(transactions, subscriptionTransaction.id)
-                    .onEach { (success, message) ->
-                        observeTransactionJob?.cancel()
-                        _isLoading.value = false
-                        _subscriptionSuccess.value = success
-                        if (success) {
-                            viewModelScope.launch(Dispatchers.IO) {
-                                try {
-                                    addSubscriptionUseCase(subscription)
-                                    val updatedPlan = subscriptionPlanRepository.getActivePlans()
-                                        .find { it.type == subscription.type }
-
-                                    if (updatedPlan != null) {
-                                        _subscriptionMessage.value =
-                                            getSubscriptionMessage(subscription, updatedPlan.limit)
+                                        if (updatedPlan != null) {
+                                            _subscriptionMessage.value =
+                                                getSubscriptionMessage(
+                                                    subscription,
+                                                    updatedPlan.limit
+                                                )
+                                        }
+                                    } catch (e: Exception) {
+                                        Log.e(TAG, e.message.toString())
+                                        _errorMessage.value = e.message
                                     }
-                                } catch (e: Exception) {
-                                    Log.e(TAG, e.message.toString())
-                                    _errorMessage.value = e.message
                                 }
+
+                            } else {
+                                val errorMsg =
+                                    if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
+                                _errorMessage.value = errorMsg
                             }
-
-                        } else {
-                            val errorMsg =
-                                if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
-                            _errorMessage.value = errorMsg
                         }
-                    }
-                    .launchIn(viewModelScope)
+                        .launchIn(viewModelScope)
 
+
+                dialUssdUseCase(subscriptionTransaction)
             } catch (e: Exception) {
                 Log.e(TAG, e.toString())
                 e.printStackTrace()
                 _errorMessage.value = e.message
-            } finally {
-                _isLoading.value = false
             }
         }
 

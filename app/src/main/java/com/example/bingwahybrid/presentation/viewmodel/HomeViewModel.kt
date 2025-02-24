@@ -9,8 +9,8 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
@@ -79,8 +79,8 @@ class HomeViewModel @Inject constructor(
     val greetings: StateFlow<String> = _greetings.asStateFlow()
 
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase()
-        .map { transactions ->
-            transactions
+        .map { transactionsMap ->
+            transactionsMap.values
                 .asSequence()
                 .filterNot { it.isAutoRenewalParentTransaction() }
                 .filterNot { it.isAutoRenewalTransaction() }

@@ -12,8 +12,7 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -23,10 +22,8 @@ import dagger.hilt.components.SingletonComponent
 interface WorkerEntryPoint {
     fun transactionRepository(): TransactionRepository
     fun prefsRepository(): PrefsRepository
-    fun decrementCustomerBalanceUseCase(): DecrementCustomerBalanceUseCase
     fun getTransactionUseCase(): GetTransactionUseCase
-    fun getUpdateTransactionStatusUseCase(): UpdateTransactionStatusUseCase
-    fun getUpdateTransactionReposeUseCase(): UpdateTransactionResponseUseCase
+    fun getUpdateTransactionReposeUseCase(): UpdateTransactionFieldsUseCase
     fun incrementAgentCommissionUseCase(): IncrementAgentCommissionUseCase
     fun sendAutoReplyMessageUseCase(): SendAutoReplyMessageUseCase
     fun subscriptionPlanRepository(): SubscriptionPlanRepository

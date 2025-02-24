@@ -17,8 +17,8 @@ class AutoRenewViewModel @Inject constructor(
     observeTransactionsUseCase: ObserveTransactionsUseCase,
 ) : ViewModel() {
     val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase()
-        .map { list ->
-            list.filter { it.isAutoRenewalParentTransaction() }
+        .map { sortedMap ->
+            sortedMap.values.filter { it.isAutoRenewalParentTransaction() }
         }
         .stateIn(
             viewModelScope,

@@ -21,7 +21,7 @@ interface TransactionDao {
     suspend fun getTransactionByMpesaCode(mpesaCode: String): TransactionEntity?
 
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 8000")
-    fun getTransactions(): Flow<List<TransactionEntity>>
+    fun getTransactions(): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
     suspend fun getTransactionsByCustomerId(customerId: Int): List<TransactionEntity>

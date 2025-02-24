@@ -10,10 +10,20 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.SortedMap
+import java.util.TreeMap
 import java.util.UUID
 import java.util.concurrent.PriorityBlockingQueue
+import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "TransactionRepositoryImpl"
 
@@ -22,19 +32,38 @@ class TransactionRepositoryImpl(
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
+    private val transactionCounter = AtomicLong(0)
+    private val transactionsMutex = Mutex()
+
     override val transactionQueue = PriorityBlockingQueue<Transaction>()
 
-    override val transactions: Flow<List<Transaction>> = transactionDao.getTransactions()
-        .map { transactionEntities ->
-            transactionEntities.map { entity ->
-                val customer = customerRepository.getCustomerById(entity.customerId)
-                val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
-                entity.toDomain(customer, offer)
-            }.sortedByDescending { it.createdAt }
-        }
+    private val _transactions =
+        MutableStateFlow(TreeMap<Long, Transaction>(compareByDescending { it }))
+    override val transactions: StateFlow<SortedMap<Long, Transaction>> = _transactions.asStateFlow()
 
-    override suspend fun getTransactions() {
-        transactionDao.getTransactions()
+    override fun refreshTransactions() {
+        CoroutineScope(Dispatchers.IO).launch {
+            transactionsMutex.withLock {
+                try {
+                    val fetchedTransactions = transactionDao.getTransactions().map { entity ->
+                        val customer = customerRepository.getCustomerById(entity.customerId)
+                        val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                        entity.toDomain(customer, offer)
+                    }
+
+                    val sortedTransactions = TreeMap<Long, Transaction>(compareByDescending { it })
+                    fetchedTransactions.forEach { transaction ->
+                        val key = generateUniqueKey(transaction.createdAt)
+                        sortedTransactions[key] = transaction
+                    }
+
+                    _transactions.update { sortedTransactions }
+                } catch (e: Exception) {
+                    Log.e(TAG, "refreshTransactions", e)
+                    throw e
+                }
+            }
+        }
     }
 
     override suspend fun createTransaction(transaction: Transaction) {
@@ -48,6 +77,13 @@ class TransactionRepositoryImpl(
             }
 
             transactionDao.insert(transaction.toEntity())
+
+            val key = generateUniqueKey(transaction.createdAt)
+
+            _transactions.update { oldState ->
+                TreeMap(oldState).apply { put(key, transaction) }
+            }
+
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)
             throw e
@@ -79,7 +115,7 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransactionsForCustomer(customer: Customer) {
         try {
             transactionDao.deleteTransactionsForCustomer(customer.id)
-            getTransactions()
+            refreshTransactions()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
@@ -119,17 +155,49 @@ class TransactionRepositoryImpl(
         return transaction.toDomain(customer, offer)
     }
 
-    override suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus) {
-        transactionDao.updateTransactionStatus(transactionId, status)
-    }
+    override suspend fun updateTransactionFields(
+        transactionId: UUID,
+        status: TransactionStatus?,
+        responseMessage: String?,
+    ) {
+        transactionsMutex.withLock {
+            try {
+                if (status != null) transactionDao.updateTransactionStatus(transactionId, status)
+                if (responseMessage != null) transactionDao.updateTransactionResponse(
+                    transactionId,
+                    responseMessage
+                )
 
-    override suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String) {
-        transactionDao.updateTransactionResponse(transactionId, responseMessage)
+                _transactions.update { oldState ->
+                    TreeMap(oldState).apply {
+                        entries.find { it.value.id == transactionId }
+                            ?.let { (key, oldTransaction) ->
+
+                                val updatedTransaction = oldTransaction.copy(
+                                    status = status ?: oldTransaction.status,
+                                    responseMessage = responseMessage
+                                        ?: oldTransaction.responseMessage
+                                )
+                                put(key, updatedTransaction)
+                            }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "updateTransactionFields", e)
+                throw e
+            }
+        }
     }
 
     override suspend fun deleteTransaction(id: UUID) {
         try {
-            transactionDao.deleteTransaction(id)
+            transactionsMutex.withLock {
+                transactionDao.deleteTransaction(id)
+
+                _transactions.update { oldState ->
+                    TreeMap(oldState).apply { entries.removeIf { it.value.id == id } }
+                }
+            }
         } catch (e: Exception) {
             Log.e(TAG, "deleteTransaction", e)
             throw e
@@ -158,5 +226,9 @@ class TransactionRepositoryImpl(
             Log.e(TAG, "resetRetriesForTransaction", e)
             throw e
         }
+    }
+
+    private fun generateUniqueKey(createdAt: Long): Long {
+        return createdAt * 1_000_000 + transactionCounter.incrementAndGet()
     }
 }

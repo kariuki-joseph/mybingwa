@@ -3,8 +3,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.RenewInterval
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.RescheduleMode
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
@@ -13,7 +13,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,8 +29,8 @@ class RescheduleViewModel @Inject constructor(
     private val observeOffersUseCase: ObserveOffersUseCase,
     private val getTransactionUseCase: GetTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
-    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase
+    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 
@@ -58,6 +58,7 @@ class RescheduleViewModel @Inject constructor(
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }
+
     fun onAutoRenew(renewCount: Int, interval: RenewInterval) {
         this.renewCount = renewCount
         this.renewInterval = interval
@@ -77,7 +78,7 @@ class RescheduleViewModel @Inject constructor(
         val currentTime = System.currentTimeMillis()
         val diff = time - currentTime
 
-        if(originalTransaction == null){
+        if (originalTransaction == null) {
             _snackbarMessage.value = "Original transaction not found. Please go back and try again"
             return
         }
@@ -87,7 +88,7 @@ class RescheduleViewModel @Inject constructor(
             return
         }
 
-        if(diff < 0){
+        if (diff < 0) {
             _snackbarMessage.value = "You can only reschedule to a future date"
             return
         }
@@ -142,7 +143,10 @@ class RescheduleViewModel @Inject constructor(
                     }
                 }
 
-                updateTransactionStatusUseCase(originalTransaction.id, TransactionStatus.RESCHEDULED)
+                updateTransactionFieldsUseCase(
+                    originalTransaction.id,
+                    transactionStatus = TransactionStatus.RESCHEDULED
+                )
                 _rescheduleSuccess.value = true
                 _snackbarMessage.value = "Offer rescheduled successfully"
             } catch (e: Exception) {

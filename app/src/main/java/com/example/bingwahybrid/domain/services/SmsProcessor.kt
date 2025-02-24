@@ -14,8 +14,7 @@ import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseC
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionResponseUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionStatusUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,8 +33,7 @@ class SmsProcessor @Inject constructor(
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
     private val appControl: AppControl,
-    private val updateTransactionStatusUseCase: UpdateTransactionStatusUseCase,
-    private val updateTransactionResponseUseCase: UpdateTransactionResponseUseCase,
+    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -48,10 +46,10 @@ class SmsProcessor @Inject constructor(
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
                     if (offer != null) {
-                        updateTransactionStatusUseCase(transaction.id, TransactionStatus.PAUSED)
-                        updateTransactionResponseUseCase(
+                        updateTransactionFieldsUseCase(
                             transaction.id,
-                            "App processing has been paused"
+                            responseMessage = "App processing has been paused",
+                            transactionStatus = TransactionStatus.PAUSED
                         )
                     }
 

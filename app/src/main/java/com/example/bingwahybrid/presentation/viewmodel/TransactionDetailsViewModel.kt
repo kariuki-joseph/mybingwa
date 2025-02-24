@@ -14,7 +14,6 @@ import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +23,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.SortedMap
 import java.util.UUID
 import javax.inject.Inject
 
@@ -37,19 +37,18 @@ class TransactionDetailsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
-    private val transactions: Flow<List<Transaction>> = observeTransactionsUseCase()
+    private val transactions: StateFlow<SortedMap<Long, Transaction>> = observeTransactionsUseCase()
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
     val scheduledTransactions: StateFlow<List<Transaction>> =
-        transactions.map { transactionsList ->
+        transactions.map { sortedMap ->
             transaction.value?.id?.let { parentId ->
-                transactionsList
-                    .filter { it.rescheduleInfo?.parentTransactionId == parentId }
+                sortedMap.values.filter { it.rescheduleInfo?.parentTransactionId == parentId }
                     .sortedBy { it.rescheduleInfo?.time }
             } ?: emptyList()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -62,7 +61,7 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun getTransaction(transactionId: UUID) {
         viewModelScope.launch {
-            transactions.map { list -> list.find { it.id == transactionId } }
+            transactions.map { sortedMap -> sortedMap.values.find { it.id == transactionId } }
                 .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache result
                 .collect { _transaction.value = it }
         }

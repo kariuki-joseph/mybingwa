@@ -42,8 +42,8 @@ class TransactionsViewModel @Inject constructor(
         observeTransactionsUseCase(),
         selectedChip,
         selectedDurationFilterChip
-    ) { transactions, selectedChip, selectedDurationFilterChip ->
-        transactions
+    ) { transactionsMap, selectedChip, selectedDurationFilterChip ->
+        transactionsMap.values
             .filterNot { it.isAutoRenewalParentTransaction() }
             .filterNot { it.isAutoRenewalTransaction() }
             .filterNot { it.isSubscriptionRenewal() }
