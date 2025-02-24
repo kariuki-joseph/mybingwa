@@ -115,6 +115,7 @@ class QuickDialViewModel @Inject constructor(
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob = observeTransactionStatus(transactions, transaction.id)
                     .onEach { (success, message) ->
+                        observeTransactionJob?.cancel()
                         _isDialing.value = false
                         _ussdDialSuccess.value = success
                         _ussdResponse.value = message

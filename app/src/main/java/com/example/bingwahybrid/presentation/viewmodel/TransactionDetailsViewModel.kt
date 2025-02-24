@@ -85,6 +85,7 @@ class TransactionDetailsViewModel @Inject constructor(
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob = observeTransactionStatus(transactions, transaction.id)
                     .onEach { (success, message) ->
+                        observeTransactionJob?.cancel()
                         _isRetrying.value = false
                         _snackbarMessage.value =
                             if (success) "Success: $message" else "Failed: $message"

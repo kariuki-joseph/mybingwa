@@ -235,6 +235,7 @@ class MakePaymentViewModel @Inject constructor(
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob = observeTransactionStatus(transactions, subscriptionTransaction.id)
                     .onEach { (success, message) ->
+                        observeTransactionJob?.cancel()
                         _isLoading.value = false
                         _subscriptionSuccess.value = success
                         if (success) {
