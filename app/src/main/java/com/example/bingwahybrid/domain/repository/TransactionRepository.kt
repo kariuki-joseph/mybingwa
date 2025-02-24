@@ -4,20 +4,19 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.StateFlow
+import java.util.SortedMap
 import java.util.UUID
 import java.util.concurrent.PriorityBlockingQueue
 
 interface TransactionRepository {
 
-    val transactions: StateFlow<List<Transaction>>
+    val transactions: StateFlow<SortedMap<Long, Transaction>>
 
     val transactionQueue: PriorityBlockingQueue<Transaction>
 
     suspend fun createTransaction(transaction: Transaction)
 
-    suspend fun createScheduledTransaction(originalTransaction: Transaction, scheduledTransaction: Transaction)
-
-    suspend fun getTransactions()
+    fun refreshTransactions()
 
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction>
 
@@ -33,9 +32,11 @@ interface TransactionRepository {
 
     suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction?
 
-    suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
-
-    suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)
+    suspend fun updateTransactionFields(
+        transactionId: UUID,
+        status: TransactionStatus? = null,
+        responseMessage: String? = null,
+    )
 
     suspend fun deleteTransaction(id: UUID)
 
@@ -43,5 +44,5 @@ interface TransactionRepository {
 
     suspend fun incrementRetriesForTransaction(transactionId: UUID)
 
-    suspend fun resetRetriesForTransaction(transactionId: UUID)
+    suspend fun resetRetriesForTransactionId(transactionId: UUID)
 }

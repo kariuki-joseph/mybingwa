@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.presentation.dto.DurationFilter
@@ -13,10 +16,10 @@ import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import javax.inject.Inject
@@ -25,13 +28,9 @@ private const val TAG = "TransactionsViewModel"
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
-    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
+    observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
 ) : ViewModel() {
-    private val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
-
-    private val _filteredTransactions = MutableStateFlow<List<Transaction>>(emptyList())
-    val filteredTransactions: StateFlow<List<Transaction>> = _filteredTransactions
 
     private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.All)
     val selectedChip: StateFlow<FilterChipState> = _selectedChip
@@ -39,55 +38,37 @@ class TransactionsViewModel @Inject constructor(
     private val _selectedDurationFilterChip = MutableStateFlow<DurationFilter?>(null)
     val selectedDurationFilterChip: StateFlow<DurationFilter?> = _selectedDurationFilterChip
 
-    init {
-        getAllTransactions()
-        observeFilteredTransactions()
-    }
+    val filteredTransactions: StateFlow<List<Transaction>> = combine(
+        observeTransactionsUseCase(),
+        selectedChip,
+        selectedDurationFilterChip
+    ) { transactionsMap, selectedChip, selectedDurationFilterChip ->
+        transactionsMap.values
+            .filterNot { it.isAutoRenewalParentTransaction() }
+            .filterNot { it.isAutoRenewalTransaction() }
+            .filterNot { it.isSubscriptionRenewal() }
+            .let { filterTransactionStatus(it, selectedChip) }
+            .let { filterTransactionDuration(it, selectedDurationFilterChip) }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    private fun getAllTransactions() {
-        viewModelScope.launch {
-            observeTransactionsUseCase()
-        }
-    }
 
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
-        if(chip == FilterChipState.Scheduled(0)){
+        if (chip == FilterChipState.Scheduled(0)) {
             _selectedDurationFilterChip.value = null
         }
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
         // exclude Scheduled from Duration Filtering
-        if(_selectedChip.value != FilterChipState.Scheduled(0)){
+        if (_selectedChip.value != FilterChipState.Scheduled(0)) {
             _selectedDurationFilterChip.value = chip
         }
     }
 
-    private fun observeFilteredTransactions() {
-        combine(
-            transactions,
-            selectedChip,
-            selectedDurationFilterChip,
-        ) { transactions, selectedChip, selectedDurationFilterChip ->
-            val notAutoRenewTransactions =
-                transactions.filter { it.rescheduleInfo?.parentTransactionId == null }
-            val notSubscriptionTransactions =
-                notAutoRenewTransactions.filter { it.type != TransactionType.SUBSCRIPTION_RENEWAL }
-            val notAutoRenewParentTransactions =
-                notSubscriptionTransactions.filter { !(it.status == TransactionStatus.RESCHEDULED && it.rescheduleInfo == null) }
-            val durationFilteredTransactions =
-                filterTransactionDuration(notAutoRenewParentTransactions, selectedDurationFilterChip)
-            filterTransactionStatus(selectedChip, durationFilteredTransactions)
-        }.onEach {
-            _filteredTransactions.value = it
-        }.launchIn(viewModelScope)
-    }
-
-
     private fun filterTransactionStatus(
-        chip: FilterChipState,
         transactions: List<Transaction>,
+        chip: FilterChipState,
     ): List<Transaction> {
         return when (chip) {
             is FilterChipState.All -> transactions
@@ -97,6 +78,7 @@ class TransactionsViewModel @Inject constructor(
             is FilterChipState.Scheduled -> {
                 transactions.filter { it.status == TransactionStatus.RESCHEDULED }
             }
+
             is FilterChipState.SiteLink -> transactions.filter { it.type == TransactionType.SITE_LINK }
         }
     }
@@ -107,10 +89,10 @@ class TransactionsViewModel @Inject constructor(
     ): List<Transaction> {
         return when (chip) {
             null -> transactions
-            is DurationFilter.Today -> transactions.filter { it.time in todayRange() }
-            is DurationFilter.Yesterday -> transactions.filter { it.time in yesterdayRange() }
-            is DurationFilter.Last7Days -> transactions.filter { it.time in last7DaysRange() }
-            is DurationFilter.Last30Days -> transactions.filter { it.time in last30DaysRange() }
+            is DurationFilter.Today -> transactions.filter { it.createdAt in todayRange() }
+            is DurationFilter.Yesterday -> transactions.filter { it.createdAt in yesterdayRange() }
+            is DurationFilter.Last7Days -> transactions.filter { it.createdAt in last7DaysRange() }
+            is DurationFilter.Last30Days -> transactions.filter { it.createdAt in last30DaysRange() }
         }
     }
 

@@ -2,11 +2,9 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.TransactionDao
-import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -15,13 +13,17 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.util.SortedMap
+import java.util.TreeMap
 import java.util.UUID
 import java.util.concurrent.PriorityBlockingQueue
+import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "TransactionRepositoryImpl"
 
@@ -30,19 +32,37 @@ class TransactionRepositoryImpl(
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
+    private val transactionCounter = AtomicLong(0)
+    private val transactionsMutex = Mutex()
+
     override val transactionQueue = PriorityBlockingQueue<Transaction>()
 
-    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
-    override val transactions: StateFlow<List<Transaction>> = _transactions
-        .map { it.sortedByDescending { transaction -> transaction.createdAt } }
-        .stateIn(CoroutineScope(Dispatchers.IO), SharingStarted.Eagerly, emptyList())
+    private val _transactions =
+        MutableStateFlow(TreeMap<Long, Transaction>(compareByDescending { it }))
+    override val transactions: StateFlow<SortedMap<Long, Transaction>> = _transactions.asStateFlow()
 
-    override suspend fun getTransactions() {
-        val transactions = transactionDao.getTransactions()
-        _transactions.value = transactions.map {
-            val customer = customerRepository.getCustomerById(it.customerId)
-            val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
-            it.toDomain(customer, offer)
+    override fun refreshTransactions() {
+        CoroutineScope(Dispatchers.IO).launch {
+            transactionsMutex.withLock {
+                try {
+                    val fetchedTransactions = transactionDao.getTransactions().map { entity ->
+                        val customer = customerRepository.getCustomerById(entity.customerId)
+                        val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                        entity.toDomain(customer, offer)
+                    }
+
+                    val sortedTransactions = TreeMap<Long, Transaction>(compareByDescending { it })
+                    fetchedTransactions.forEach { transaction ->
+                        val key = generateUniqueKey(transaction.createdAt)
+                        sortedTransactions[key] = transaction
+                    }
+
+                    _transactions.update { sortedTransactions }
+                } catch (e: Exception) {
+                    Log.e(TAG, "refreshTransactions", e)
+                    throw e
+                }
+            }
         }
     }
 
@@ -57,18 +77,17 @@ class TransactionRepositoryImpl(
             }
 
             transactionDao.insert(transaction.toEntity())
-            _transactions.value += transaction
+
+            val key = generateUniqueKey(transaction.createdAt)
+
+            _transactions.update { oldState ->
+                TreeMap(oldState).apply { put(key, transaction) }
+            }
+
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)
             throw e
         }
-    }
-
-    override suspend fun createScheduledTransaction(
-        originalTransaction: Transaction,
-        scheduledTransaction: Transaction,
-    ) {
-
     }
 
     override suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction> {
@@ -96,7 +115,7 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransactionsForCustomer(customer: Customer) {
         try {
             transactionDao.deleteTransactionsForCustomer(customer.id)
-            getTransactions()
+            refreshTransactions()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
@@ -131,47 +150,54 @@ class TransactionRepositoryImpl(
 
     override suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction? {
         val transaction = transactionDao.getTransactionByMpesaCode(mpesaCode) ?: return null
-
         val customer = customerRepository.getCustomerById(transaction.customerId)
         val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
         return transaction.toDomain(customer, offer)
     }
 
-    override suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus) {
-        _transactions.value = _transactions.value.map { transaction ->
-            if (transaction.id == transactionId) {
-                transaction.copy(status = status)
-            } else {
-                transaction
-            }
-        }
+    override suspend fun updateTransactionFields(
+        transactionId: UUID,
+        status: TransactionStatus?,
+        responseMessage: String?,
+    ) {
+        transactionsMutex.withLock {
+            try {
+                if (status != null) transactionDao.updateTransactionStatus(transactionId, status)
+                if (responseMessage != null) transactionDao.updateTransactionResponse(
+                    transactionId,
+                    responseMessage
+                )
 
-        val transaction: TransactionEntity? = transactionDao.getTransactionById(transactionId)
-        transaction?.let {
-            it.status = status
-            transactionDao.update(it)
-        }
-    }
+                _transactions.update { oldState ->
+                    TreeMap(oldState).apply {
+                        entries.find { it.value.id == transactionId }
+                            ?.let { (key, oldTransaction) ->
 
-    override suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String) {
-        val transaction = transactionDao.getTransactionById(transactionId)
-        transaction?.let {
-            it.responseMessage = responseMessage
-            transactionDao.update(it)
-            _transactions.value = _transactions.value.map { transaction ->
-                if (transaction.id == transactionId) {
-                    transaction.copy(responseMessage = responseMessage)
-                } else {
-                    transaction
+                                val updatedTransaction = oldTransaction.copy(
+                                    status = status ?: oldTransaction.status,
+                                    responseMessage = responseMessage
+                                        ?: oldTransaction.responseMessage
+                                )
+                                put(key, updatedTransaction)
+                            }
+                    }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "updateTransactionFields", e)
+                throw e
             }
         }
     }
 
     override suspend fun deleteTransaction(id: UUID) {
         try {
-            transactionDao.deleteTransaction(id)
-            _transactions.value = _transactions.value.filter { it.id != id }
+            transactionsMutex.withLock {
+                transactionDao.deleteTransaction(id)
+
+                _transactions.update { oldState ->
+                    TreeMap(oldState).apply { entries.removeIf { it.value.id == id } }
+                }
+            }
         } catch (e: Exception) {
             Log.e(TAG, "deleteTransaction", e)
             throw e
@@ -191,31 +217,18 @@ class TransactionRepositoryImpl(
 
     override suspend fun incrementRetriesForTransaction(transactionId: UUID) {
         transactionDao.incrementRetries(transactionId)
-        val transaction = transactionDao.getTransactionById(transactionId)
-        transaction?.let {
-            _transactions.value = _transactions.value.map { currentTransaction ->
-                if (currentTransaction.id == transactionId) {
-                    currentTransaction.copy(retries = it.retries)
-                } else {
-                    currentTransaction
-                }
-            }
-        }
     }
 
-    override suspend fun resetRetriesForTransaction(transactionId: UUID) {
+    override suspend fun resetRetriesForTransactionId(transactionId: UUID) {
         try {
-            transactionDao.resetRetries(transactionId)
-            _transactions.value = _transactions.value.map { transaction ->
-                if (transaction.id == transactionId) {
-                    transaction.copy(retries = 0)
-                } else {
-                    transaction
-                }
-            }
+            transactionDao.resetRetriesForTransactionId(transactionId)
         } catch (e: Exception) {
             Log.e(TAG, "resetRetriesForTransaction", e)
             throw e
         }
+    }
+
+    private fun generateUniqueKey(createdAt: Long): Long {
+        return createdAt * 1_000_000 + transactionCounter.incrementAndGet()
     }
 }

@@ -49,6 +49,14 @@
             android:foregroundServiceType="phoneCall"
             />
         <!-- SMS Broadcast Receiver -->
+
+        <!--        USSD Dialing Service-->
+        <service
+            android:name=".domain.services.UssdDialerService"
+            android:foregroundServiceType="phoneCall"
+            android:exported="false" />
+        <!-- USSD Dialing Service -->
+
         <receiver android:name=".domain.services.SmsReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">

@@ -5,11 +5,15 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -74,15 +78,16 @@ class HomeViewModel @Inject constructor(
     private val _greetings = MutableStateFlow("Hello")
     val greetings: StateFlow<String> = _greetings.asStateFlow()
 
-    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase.transactions
-        .map { list ->
-            list.filter { transaction ->
-                transaction.rescheduleInfo?.parentTransactionId == null &&
-                        transaction.type != TransactionType.SUBSCRIPTION_RENEWAL &&
-                        transaction.status != TransactionStatus.SCHEDULED &&
-                        !(transaction.status == TransactionStatus.RESCHEDULED && transaction.rescheduleInfo == null) &&
-                        transaction.status != TransactionStatus.PROCESSING
-            }
+    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase()
+        .map { transactionsMap ->
+            transactionsMap.values
+                .asSequence()
+                .filterNot { it.isAutoRenewalParentTransaction() }
+                .filterNot { it.isAutoRenewalTransaction() }
+                .filterNot { it.isProcessing() }
+                .filterNot { it.isSubscriptionRenewal() }
+                .filterNot { it.isScheduled() }
+                .toList()
         }
         .stateIn(
             viewModelScope,
@@ -92,11 +97,11 @@ class HomeViewModel @Inject constructor(
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.SUCCESS && it.time in todayRange() }
+        list.count { it.status == TransactionStatus.SUCCESS && it.createdAt in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
 
     val failedCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.FAILED && it.time in todayRange() }
+        list.count { it.status == TransactionStatus.FAILED && it.createdAt in todayRange() }
     }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
 
     val agentCommissions: StateFlow<List<AgentCommission>> =
@@ -294,12 +299,13 @@ class HomeViewModel @Inject constructor(
                 val apkUrl = (updateState.value as UpdateState.UpdateRequired).apkUrl
                 appUpdateRepository.downloadAndInstall(apkUrl)
             }
+
             else -> {}
         }
     }
 
-    fun hideShowUpdateDialog(){
-        val tenMin = 1000*60*60*10L
+    fun hideShowUpdateDialog() {
+        val tenMin = 1000 * 60 * 60 * 10L
         appUpdateRepository.hideInstallDialog(tenMin)
     }
 }

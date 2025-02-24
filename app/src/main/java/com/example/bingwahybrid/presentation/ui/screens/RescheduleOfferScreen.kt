@@ -169,7 +169,6 @@ fun RescheduleOfferScreenContent(
     )
 
     var renewIntervalUnit by remember { mutableStateOf(RenewInterval.DAY) }
-    var originalDateMillis by remember { mutableLongStateOf(0L) }
 
     Column(
         modifier = modifier

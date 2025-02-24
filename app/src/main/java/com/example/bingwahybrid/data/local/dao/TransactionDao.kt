@@ -6,6 +6,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 @Dao
@@ -20,7 +21,7 @@ interface TransactionDao {
     suspend fun getTransactionByMpesaCode(mpesaCode: String): TransactionEntity?
 
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 8000")
-    suspend fun getTransactions(): List<TransactionEntity>
+    fun getTransactions(): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
     suspend fun getTransactionsByCustomerId(customerId: Int): List<TransactionEntity>
@@ -34,25 +35,33 @@ interface TransactionDao {
     @Update
     suspend fun update(transaction: TransactionEntity)
 
+    @Query("UPDATE transactions SET responseMessage = :responseMessage WHERE id = :transactionId")
+    suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)
+
+    @Query("UPDATE transactions SET status = :status WHERE id = :transactionId")
+    suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
+
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteTransaction(id: UUID)
 
     @Query("DELETE FROM transactions WHERE customerId = :customerId")
     suspend fun deleteTransactionsForCustomer(customerId: Int)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM transactions 
         WHERE customerId = :customerId 
         ORDER BY createdAt DESC 
         LIMIT 1
-    """)
+    """
+    )
     suspend fun getLastTransactionForCustomer(customerId: Int): TransactionEntity?
 
     @Query("UPDATE transactions SET retries = retries + 1 WHERE id = :transactionId")
     suspend fun incrementRetries(transactionId: UUID)
 
     @Query("UPDATE transactions SET retries = 0 WHERE id = :transactionId")
-    suspend fun resetRetries(transactionId: UUID)
+    suspend fun resetRetriesForTransactionId(transactionId: UUID)
 
     @Query("SELECT * FROM transactions WHERE status = :transactionStatus")
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<TransactionEntity>

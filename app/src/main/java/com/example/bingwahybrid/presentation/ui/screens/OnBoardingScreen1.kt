@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import com.example.bingwahybrid.presentation.ui.components.CustomButton
 @Composable
 fun OnBoardingScreen1(
     modifier: Modifier = Modifier,
-    onSkip: () -> Unit,
     onNext: () -> Unit,
 ) {
     Scaffold(
@@ -116,7 +114,6 @@ fun OnBoardingScreen1(
 @Composable
 fun PreviewOnBoardingScreen1() {
     OnBoardingScreen1(
-        onSkip = {},
         onNext = {},
     )
 }
