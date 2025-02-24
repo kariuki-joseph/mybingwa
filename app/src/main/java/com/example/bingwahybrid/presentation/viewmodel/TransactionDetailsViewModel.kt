@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
@@ -103,7 +102,6 @@ class TransactionDetailsViewModel @Inject constructor(
                 _transaction.value?.let { transaction ->
                     _deleteState.value = DeleteState.Deleting
                     deleteTransactionUseCase(transaction.id)
-                    WorkManager.getInstance(context).cancelAllWorkByTag(transaction.id.toString())
                     _deleteState.value = DeleteState.Deleted
                 }
             } catch (e: Exception) {

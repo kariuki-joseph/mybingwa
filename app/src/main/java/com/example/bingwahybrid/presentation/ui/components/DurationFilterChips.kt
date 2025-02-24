@@ -1,10 +1,11 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.FilterChip
@@ -16,16 +17,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.presentation.dto.DurationFilter
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DurationFilterChips(
     selectedChip: DurationFilter?,
     onChipSelected: (DurationFilter) -> Unit,
 ) {
-    FlowRow(
+    val scrollState = rememberScrollState()
+    Row(
         modifier = Modifier
-            .padding(0.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .horizontalScroll(scrollState),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         listOf(
             DurationFilter.Today,
