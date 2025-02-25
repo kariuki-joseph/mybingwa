@@ -77,8 +77,8 @@ fun TransactionDetailsScreen(
         when (deleteState) {
             DeleteState.Deleted -> {
                 showDeleteDialog = false
-                SnackbarManager.showMessage(scope, "Transaction deleted successfully")
                 navController.popBackStack()
+                SnackbarManager.showMessage(scope, "Transaction deleted successfully")
             }
 
             else -> {}
