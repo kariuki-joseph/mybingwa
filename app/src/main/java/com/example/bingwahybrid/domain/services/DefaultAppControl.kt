@@ -37,6 +37,7 @@ class DefaultAppControl @Inject constructor(
     override suspend fun pauseApp() {
         prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_PAUSED.name)
         _appState.value = AppState.STATE_PAUSED
+        stopUssdDialerService()
     }
 
     override suspend fun resumeApp() {
@@ -48,6 +49,7 @@ class DefaultAppControl @Inject constructor(
         prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
         _appState.value = AppState.STATE_STOPPED
         stopService()
+        stopUssdDialerService()
     }
 
     private fun initializeAppState() {
@@ -60,13 +62,18 @@ class DefaultAppControl @Inject constructor(
     }
 
     private fun startService() {
-        val serviceIntent = Intent(context, SmsProcessingService::class.java)
-        ContextCompat.startForegroundService(context, serviceIntent)
+        val smsProcessingServiceIntent = Intent(context, SmsProcessingService::class.java)
+        ContextCompat.startForegroundService(context, smsProcessingServiceIntent)
     }
 
     private fun stopService() {
-        val serviceIntent = Intent(context, SmsProcessingService::class.java)
-        context.stopService(serviceIntent)
+        val smsProcessingServiceIntent = Intent(context, SmsProcessingService::class.java)
+        context.stopService(smsProcessingServiceIntent)
+    }
+
+    private fun stopUssdDialerService() {
+        val dialerServiceIntent = Intent(context, UssdDialerService::class.java)
+        context.stopService(dialerServiceIntent)
     }
 
 }
