@@ -13,7 +13,7 @@ class CustomUssdResponseCallback(
 
     companion object {
         private val SUCCESS_REGEX = Regex(
-            "(?i)\\b(Kindly wait as we process your request|You have successfully purchased|You have transferred \\d+\\.\\d{2} KSH from your account to|Airtime Bal).*"
+            "(?i)\\b(Kindly wait (?:as|while) we process your request|You have successfully purchased|You have transferred \\d+\\.\\d{2} KSH from your account to|Airtime Bal).*"
         )
     }
 
