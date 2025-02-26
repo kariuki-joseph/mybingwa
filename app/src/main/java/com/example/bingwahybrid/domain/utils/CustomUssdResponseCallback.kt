@@ -12,8 +12,8 @@ class CustomUssdResponseCallback(
 ) : TelephonyManager.UssdResponseCallback() {
 
     companion object {
-        val FAILURE_REGEX = Regex(
-            "(?i)\\b(sorry|error|failed|fail|not available|invalid|denied|unavailable|unsupported|try again|does not exist|timeout|not recognized|insufficient|blocked|restricted|forbidden|service not reachable|balance too low|expired|network problem|cancelled|connection problem|terminated|invalid input|unregistered|unsuccessful|Max Number of Menu Retries|Duplicate sessions)\\b"
+        private val SUCCESS_REGEX = Regex(
+            "(?i)\\b(Kindly wait as we process your request|You have successfully purchased|You have transferred \\d+\\.\\d{2} KSH from your account to|Airtime Bal).*"
         )
     }
 
@@ -23,10 +23,10 @@ class CustomUssdResponseCallback(
         response: CharSequence,
     ) {
         val responseText = response.toString()
-        if (FAILURE_REGEX.containsMatchIn(responseText)) {
-            onFailure(transaction, -1, responseText)
-        } else {
+        if (SUCCESS_REGEX.containsMatchIn(responseText)) {
             onSuccess(transaction, responseText)
+        } else {
+            onFailure(transaction, -1, responseText)
         }
     }
 

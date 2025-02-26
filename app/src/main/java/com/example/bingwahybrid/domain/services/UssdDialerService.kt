@@ -50,7 +50,7 @@ import java.util.concurrent.PriorityBlockingQueue
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
-private const val NOTIFICATION_ID = 1
+private const val NOTIFICATION_ID = 2
 
 class UssdDialerService : Service() {
 
@@ -68,6 +68,7 @@ class UssdDialerService : Service() {
 
     private val mutex = Mutex()
     private var isProcessingQueue = false
+    private var lastProcessedTransactionTime: Long? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -85,23 +86,29 @@ class UssdDialerService : Service() {
         subscriptionIdFetcher = entryPoint.subscriptionIdFetcherUseCase()
         formatUssdUseCase = entryPoint.formatUssdUseCase()
 
-        startForeground(NOTIFICATION_ID, createNotification())
+        createNotificationChannel()
         processQueue()
     }
 
-    private fun createNotification(): Notification {
+    private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Bingwa Hybrid Dialer Service",
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_DEFAULT
         )
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val manager = getSystemService(NotificationManager::class.java)
+        manager?.createNotificationChannel(channel)
+    }
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Bingwa Hybrid Running")
-            .setContentText("Processing transaction")
+    private fun showNotification(title: String, content: String, time: Long? = null) {
+        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setContentTitle(title)
+            .setContentText(content)
+            .setWhen(time ?: System.currentTimeMillis())
+            .setShowWhen(true)
             .setSmallIcon(R.drawable.logo)
             .build()
+        startForeground(NOTIFICATION_ID, notification)
     }
 
     private fun processQueue() {
@@ -113,9 +120,17 @@ class UssdDialerService : Service() {
                 val transaction = transactionQueue.poll()
                 if (transaction != null) {
                     mutex.withLock {
+                        showNotification("Processing", "Processing transaction")
                         processTransaction(transaction)
+                        lastProcessedTransactionTime = System.currentTimeMillis()
                     }
                 } else {
+
+                    showNotification(
+                        "StandBy Mode",
+                        "All transactions have been processed",
+                        time = lastProcessedTransactionTime
+                    )
                     delay(900) // Prevents busy looping
                 }
             }
@@ -282,6 +297,12 @@ class UssdDialerService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        showNotification("Processing", "Processing transaction")
+        processQueue()
+        return START_STICKY
+    }
 
     private suspend fun shouldRetryServiceUnavailable(response: String): Boolean {
         return isOutOfServiceResponse(response) &&

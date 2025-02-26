@@ -234,7 +234,6 @@ class MakePaymentViewModel @Inject constructor(
                             observeTransactionJob?.cancel()
                             _isLoading.value = false
                             _subscriptionSuccess.value = success
-                            _errorMessage.value = message
                             if (success) {
                                 viewModelScope.launch(Dispatchers.IO) {
                                     try {
