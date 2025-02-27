@@ -268,6 +268,10 @@ class TransactionRepositoryImpl(
         status: TransactionStatus?,
         responseMessage: String?,
     ) {
+        if(status == TransactionStatus.FAILED) {
+            ongoingTransactions.remove(transactionId)
+        }
+
         _liveTransactions.update { oldState ->
             LinkedHashMap(oldState).apply {
                 entries.find { it.value.id == transactionId }
