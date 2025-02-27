@@ -41,6 +41,14 @@ class DialUssdUseCase @Inject constructor(
             return
         }
 
+        if (!transactionRepository.ongoingTransactions.add(transaction.id)) {
+            Log.d(
+                TAG,
+                "Transaction already being processed. Skipping duplicate."
+            )
+            return
+        }
+
         if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
             showSubscriptionPlanNotActiveError(transaction)
             return

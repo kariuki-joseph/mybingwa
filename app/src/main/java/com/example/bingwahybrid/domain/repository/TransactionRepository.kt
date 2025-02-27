@@ -16,6 +16,8 @@ interface TransactionRepository {
 
     val liveTransactions: StateFlow<Map<Long, Transaction>>
 
+    val ongoingTransactions: MutableSet<UUID>
+
     suspend fun createTransaction(transaction: Transaction)
 
     fun refreshTransactions()

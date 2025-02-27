@@ -52,7 +52,6 @@ import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
 import com.example.bingwahybrid.presentation.viewmodel.TransactionDetailsViewModel
-import kotlinx.coroutines.delay
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)

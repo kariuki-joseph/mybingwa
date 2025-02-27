@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "TransactionsViewModel"
@@ -41,27 +42,37 @@ class TransactionsViewModel @Inject constructor(
     private val _selectedDurationFilterChip = MutableStateFlow<DurationFilter?>(null)
     val selectedDurationFilterChip: StateFlow<DurationFilter?> = _selectedDurationFilterChip
 
-    private val liveTransactions = transactionRepository.liveTransactions
-        .map { it.values.toList() }
+    private val _liveTransactions = transactionRepository.liveTransactions
+        .map { it.values.toSet().toList() }
         .stateIn(
             viewModelScope,
             SharingStarted.Lazily,
             emptyList()
         )
 
-    val filteredTransactions: StateFlow<List<Transaction>> = combine(
-        observeTransactionsUseCase(),
-        liveTransactions,
-        selectedChip,
-        selectedDurationFilterChip
-    ) { transactionsMap, liveTransactionsList, selectedChip, selectedDurationFilterChip ->
+    val liveTransactions: StateFlow<List<Transaction>> = combine(
+        _liveTransactions, selectedChip
+    ) { liveTransactionList, selectedChip ->
         val transactions = if (selectedChip is FilterChipState.Live) {
-            liveTransactionsList
+            liveTransactionList
         } else {
-            transactionsMap.values.toList()
+            emptyList()
         }
 
         transactions
+            .filterNot { it.isAutoRenewalParentTransaction() }
+            .filterNot { it.isAutoRenewalTransaction() }
+            .filterNot { it.isSubscriptionRenewal() }
+            .sortedByDescending { it.createdAt }
+    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+
+    val filteredTransactions: StateFlow<List<Transaction>> = combine(
+        observeTransactionsUseCase(),
+        selectedChip,
+        selectedDurationFilterChip
+    ) { transactionsMap, selectedChip, selectedDurationFilterChip ->
+        transactionsMap.values.toList()
             .filterNot { it.isAutoRenewalParentTransaction() }
             .filterNot { it.isAutoRenewalTransaction() }
             .filterNot { it.isSubscriptionRenewal() }

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Collections
 import java.util.SortedMap
 import java.util.TreeMap
 import java.util.UUID
@@ -43,6 +44,10 @@ class TransactionRepositoryImpl(
         MutableStateFlow<LinkedHashMap<Long, Transaction>>(LinkedHashMap())
     override val liveTransactions: StateFlow<Map<Long, Transaction>> =
         _liveTransactions.asStateFlow()
+
+    private val _ongoingTransactions = Collections.synchronizedSet(mutableSetOf<UUID>())
+    override val ongoingTransactions: MutableSet<UUID>
+        get() = _ongoingTransactions
 
     override fun refreshTransactions() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -182,6 +187,7 @@ class TransactionRepositoryImpl(
 
             updateLiveTransaction(transactionId, status, responseMessage)
 
+
             _transactions.update { oldState ->
                 TreeMap(oldState).apply {
                     entries.find { it.value.id == transactionId }
@@ -247,8 +253,12 @@ class TransactionRepositoryImpl(
 
     private fun removeLiveTransaction(transactionId: UUID) {
         _liveTransactions.update { oldState ->
-            LinkedHashMap(oldState).apply {
-                entries.removeIf { it.value.id == transactionId }
+            LinkedHashMap<Long, Transaction>().apply {
+                oldState.entries.forEach { (key, transaction) ->
+                    if (transaction.id != transactionId) {
+                        put(key, transaction)
+                    }
+                }
             }
         }
     }
