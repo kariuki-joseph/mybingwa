@@ -60,6 +60,7 @@ import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
@@ -211,7 +212,7 @@ object DomainModule {
     @Singleton
     fun provideObserveTransactionsUseCase(
         transactionRepository: TransactionRepository,
-        applicationScope: CoroutineScope
+        applicationScope: CoroutineScope,
     ): ObserveTransactionsUseCase {
         return ObserveTransactionsUseCase(transactionRepository)
     }
@@ -599,7 +600,7 @@ object DomainModule {
     @Singleton
     fun provideDialPausedTransactionsUseCase(
         transactionRepository: TransactionRepository,
-        dialUssdUseCase: DialUssdUseCase
+        dialUssdUseCase: DialUssdUseCase,
     ): DialPausedTransactionsUseCase {
         return DialPausedTransactionsUseCase(transactionRepository, dialUssdUseCase)
     }
@@ -611,5 +612,13 @@ object DomainModule {
         prefsRepository: PrefsRepository,
     ): AppControl {
         return DefaultAppControl(context, prefsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideObserveTransactionStatusUseCase(
+        transactionRepository: TransactionRepository,
+    ): ObserveTransactionStatusUseCase {
+        return ObserveTransactionStatusUseCase(transactionRepository)
     }
 }

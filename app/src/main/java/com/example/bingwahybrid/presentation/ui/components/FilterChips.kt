@@ -43,6 +43,7 @@ fun FilterChips(
         ).forEach { chip ->
             val labelText = when (chip) {
                 is FilterChipState.All -> "All"
+                is FilterChipState.Live -> "Live"
                 is FilterChipState.Successful -> "Successful (${chip.count})"
                 is FilterChipState.Failed -> "Failed (${chip.count})"
                 is FilterChipState.Unmatched -> "Unmatched (${chip.count})"

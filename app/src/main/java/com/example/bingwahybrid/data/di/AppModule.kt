@@ -60,7 +60,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.UUID
-import java.util.concurrent.PriorityBlockingQueue
 import javax.inject.Singleton
 
 @Module
@@ -286,9 +285,13 @@ object AppModule {
         db: AppDatabase,
         customerRepository: CustomerRepository,
         offerRepository: OfferRepository,
+        applicationScope: CoroutineScope
     ): TransactionRepository {
         return TransactionRepositoryImpl(
-            db.transactionDao(), customerRepository, offerRepository
+            db.transactionDao(),
+            customerRepository,
+            offerRepository,
+            applicationScope
         )
     }
 

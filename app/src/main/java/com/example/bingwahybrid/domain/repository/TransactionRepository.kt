@@ -14,9 +14,13 @@ interface TransactionRepository {
 
     val transactionQueue: PriorityBlockingQueue<Transaction>
 
+    val liveTransactions: StateFlow<Map<Long, Transaction>>
+
     suspend fun createTransaction(transaction: Transaction)
 
     fun refreshTransactions()
+
+    fun addLiveTransaction(transaction: Transaction)
 
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction>
 

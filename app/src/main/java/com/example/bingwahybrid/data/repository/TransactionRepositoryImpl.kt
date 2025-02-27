@@ -29,6 +29,7 @@ class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
+    applicationScope: CoroutineScope,
 ) : TransactionRepository {
     private val transactionCounter = AtomicLong(0)
 
@@ -37,6 +38,11 @@ class TransactionRepositoryImpl(
     private val _transactions =
         MutableStateFlow(TreeMap<Long, Transaction>(compareByDescending { it }))
     override val transactions: StateFlow<SortedMap<Long, Transaction>> = _transactions.asStateFlow()
+
+    private val _liveTransactions =
+        MutableStateFlow<LinkedHashMap<Long, Transaction>>(LinkedHashMap())
+    override val liveTransactions: StateFlow<Map<Long, Transaction>> =
+        _liveTransactions.asStateFlow()
 
     override fun refreshTransactions() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -61,6 +67,19 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override fun addLiveTransaction(transaction: Transaction) {
+        val key = generateUniqueKey(transaction.createdAt)
+
+        _liveTransactions.update { oldState ->
+            LinkedHashMap<Long, Transaction>(oldState).apply {
+                put(key, transaction)
+                while (size > 600) {
+                    remove(keys.first())
+                }
+            }
+        }
+    }
+
     override suspend fun createTransaction(transaction: Transaction) {
         try {
             if (transaction.mpesaCode != null) {
@@ -74,7 +93,6 @@ class TransactionRepositoryImpl(
             transactionDao.insert(transaction.toEntity())
 
             val key = generateUniqueKey(transaction.createdAt)
-
             _transactions.update { oldState ->
                 TreeMap(oldState).apply { put(key, transaction) }
             }
@@ -162,6 +180,8 @@ class TransactionRepositoryImpl(
                 responseMessage
             )
 
+            updateLiveTransaction(transactionId, status, responseMessage)
+
             _transactions.update { oldState ->
                 TreeMap(oldState).apply {
                     entries.find { it.value.id == transactionId }
@@ -185,6 +205,8 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransaction(id: UUID) {
         try {
             transactionDao.deleteTransaction(id)
+
+            removeLiveTransaction(id)
 
             _transactions.update { oldState ->
                 TreeMap(oldState).apply { entries.removeIf { it.value.id == id } }
@@ -221,5 +243,32 @@ class TransactionRepositoryImpl(
 
     private fun generateUniqueKey(createdAt: Long): Long {
         return createdAt * 1_000_000 + transactionCounter.incrementAndGet()
+    }
+
+    private fun removeLiveTransaction(transactionId: UUID) {
+        _liveTransactions.update { oldState ->
+            LinkedHashMap(oldState).apply {
+                entries.removeIf { it.value.id == transactionId }
+            }
+        }
+    }
+
+    private fun updateLiveTransaction(
+        transactionId: UUID,
+        status: TransactionStatus?,
+        responseMessage: String?,
+    ) {
+        _liveTransactions.update { oldState ->
+            LinkedHashMap(oldState).apply {
+                entries.find { it.value.id == transactionId }
+                    ?.let { (key, oldTransaction) ->
+                        val updatedTransaction = oldTransaction.copy(
+                            status = status ?: oldTransaction.status,
+                            responseMessage = responseMessage ?: oldTransaction.responseMessage
+                        )
+                        put(key, updatedTransaction)
+                    }
+            }
+        }
     }
 }

@@ -34,6 +34,7 @@ fun TransactionsFilterChips(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         listOf(
+            FilterChipState.Live,
             FilterChipState.All,
             FilterChipState.Successful(0),
             FilterChipState.Failed(0),
@@ -42,6 +43,7 @@ fun TransactionsFilterChips(
             FilterChipState.SiteLink(0)
         ).forEach { chip ->
             val labelText = when (chip) {
+                is FilterChipState.Live -> "Live"
                 is FilterChipState.All -> "All"
                 is FilterChipState.Successful -> "Successful"
                 is FilterChipState.Failed -> "Failed"

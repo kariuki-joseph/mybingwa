@@ -9,6 +9,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.presentation.dto.DurationFilter
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -30,20 +32,36 @@ private const val TAG = "TransactionsViewModel"
 class TransactionsViewModel @Inject constructor(
     observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
 
-    private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.All)
+    private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.Live)
     val selectedChip: StateFlow<FilterChipState> = _selectedChip
 
     private val _selectedDurationFilterChip = MutableStateFlow<DurationFilter?>(null)
     val selectedDurationFilterChip: StateFlow<DurationFilter?> = _selectedDurationFilterChip
 
+    private val liveTransactions = transactionRepository.liveTransactions
+        .map { it.values.toList() }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Lazily,
+            emptyList()
+        )
+
     val filteredTransactions: StateFlow<List<Transaction>> = combine(
         observeTransactionsUseCase(),
+        liveTransactions,
         selectedChip,
         selectedDurationFilterChip
-    ) { transactionsMap, selectedChip, selectedDurationFilterChip ->
-        transactionsMap.values
+    ) { transactionsMap, liveTransactionsList, selectedChip, selectedDurationFilterChip ->
+        val transactions = if (selectedChip is FilterChipState.Live) {
+            liveTransactionsList
+        } else {
+            transactionsMap.values.toList()
+        }
+
+        transactions
             .filterNot { it.isAutoRenewalParentTransaction() }
             .filterNot { it.isAutoRenewalTransaction() }
             .filterNot { it.isSubscriptionRenewal() }
@@ -54,14 +72,14 @@ class TransactionsViewModel @Inject constructor(
 
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
-        if (chip == FilterChipState.Scheduled(0)) {
+        if (chip == FilterChipState.Scheduled(0) || chip == FilterChipState.Live) {
             _selectedDurationFilterChip.value = null
         }
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
         // exclude Scheduled from Duration Filtering
-        if (_selectedChip.value != FilterChipState.Scheduled(0)) {
+        if (_selectedChip.value != FilterChipState.Scheduled(0) && _selectedChip.value != FilterChipState.Live) {
             _selectedDurationFilterChip.value = chip
         }
     }
@@ -72,6 +90,7 @@ class TransactionsViewModel @Inject constructor(
     ): List<Transaction> {
         return when (chip) {
             is FilterChipState.All -> transactions
+            is FilterChipState.Live -> transactions
             is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
             is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
             is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }

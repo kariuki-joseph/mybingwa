@@ -54,7 +54,7 @@ class HomeViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val appControl: AppControl,
-    private val appUpdateRepository: AppUpdateRepository,
+    private val appUpdateRepository: AppUpdateRepository
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 

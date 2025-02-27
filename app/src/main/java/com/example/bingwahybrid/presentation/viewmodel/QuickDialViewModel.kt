@@ -11,8 +11,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
-import com.example.bingwahybrid.domain.utils.observeTransactionStatus
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,11 +33,9 @@ class QuickDialViewModel @Inject constructor(
     private val getOffersUseCase: GetOffersUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    observeTransactionsUseCase: ObserveTransactionsUseCase,
+    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
-
-    private val transactions = observeTransactionsUseCase()
 
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
@@ -113,7 +110,7 @@ class QuickDialViewModel @Inject constructor(
                 observeTransactionJob?.cancel()
 
                 // Start observing transaction status by collecting the flow
-                observeTransactionJob = observeTransactionStatus(transactions, transaction.id)
+                observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
                     .onEach { (success, message) ->
                         observeTransactionJob?.cancel()
                         _isDialing.value = false
@@ -125,7 +122,7 @@ class QuickDialViewModel @Inject constructor(
                         }
                     }
                     .launchIn(viewModelScope)
-                }
+            }
 
         } catch (e: Exception) {
             _ussdDialSuccess.value = false

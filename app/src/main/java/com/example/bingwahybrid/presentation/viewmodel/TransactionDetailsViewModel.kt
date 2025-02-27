@@ -1,17 +1,15 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,7 +31,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    @ApplicationContext private val context: Context,
+    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
     private val transactions: StateFlow<SortedMap<Long, Transaction>> = observeTransactionsUseCase()
@@ -81,7 +79,7 @@ class TransactionDetailsViewModel @Inject constructor(
                 observeTransactionJob?.cancel()
 
                 // Start observing transaction status by collecting the flow
-                observeTransactionJob = observeTransactionStatus(transactions, transaction.id)
+                observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
                     .onEach { (success, message) ->
                         observeTransactionJob?.cancel()
                         _isRetrying.value = false
