@@ -68,20 +68,29 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateSetting(setting: AppSetting, value: Boolean) {
+    fun updateSetting(setting: AppSetting, isChecked: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             val updatedSettings = _settings.value.toMutableMap()
-            // handle special cases
-            if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && value) {
+            // toggle for USSD
+            if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && isChecked) {
                 prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false.toString())
                 updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_2] = false
-            } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && value) {
+            } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && isChecked) {
                 prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false.toString())
                 updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_1] = false
             }
 
-            updatedSettings[setting] = value
-            prefsRepository.saveSetting(setting, value.toString())
+            // toggle for SMS
+            if (setting == AppSetting.SEND_SMS_VIA_SIM_1 && isChecked) {
+                prefsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_2, false.toString())
+                updatedSettings[AppSetting.SEND_SMS_VIA_SIM_2] = false
+            } else if (setting == AppSetting.SEND_SMS_VIA_SIM_2 && isChecked) {
+                prefsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, false.toString())
+                updatedSettings[AppSetting.SEND_SMS_VIA_SIM_1] = false
+            }
+
+            updatedSettings[setting] = isChecked
+            prefsRepository.saveSetting(setting, isChecked.toString())
             _settings.value = updatedSettings
         }
     }

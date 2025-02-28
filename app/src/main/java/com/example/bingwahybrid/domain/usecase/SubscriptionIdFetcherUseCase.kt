@@ -20,6 +20,12 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
         return getSubscriptionIdForSimSlot(simSlot) ?: throw Exception("Invalid SIM Card for Dialing USSD")
     }
 
+    suspend fun getSmsSimSubscriptionId(): Int {
+        val useSim2 = prefsRepository.getSetting(AppSetting.SEND_SMS_VIA_SIM_2).toBoolean()
+        val simSlot = if(useSim2) 2 else 1
+
+        return getSubscriptionIdForSimSlot(simSlot) ?: throw Exception("Invalid SIM Card for Sending AutoReply Messages ")
+    }
 
     @SuppressLint("MissingPermission")
     private fun getSubscriptionIdForSimSlot(simSlot: Int): Int? {

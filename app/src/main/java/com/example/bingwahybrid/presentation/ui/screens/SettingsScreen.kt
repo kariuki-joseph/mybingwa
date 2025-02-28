@@ -156,6 +156,32 @@ fun SettingsScreenContent(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Send Auto-Replies Using",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.SEND_SMS_VIA_SIM_1,
+                title = "SIM 1",
+                isChecked = settings[AppSetting.SEND_SMS_VIA_SIM_1] ?: false,
+                onCheckedChange = onSettingChange,
+                icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
+            )
+        }
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.SEND_SMS_VIA_SIM_2,
+                title = "SIM 2",
+                isChecked = settings[AppSetting.SEND_SMS_VIA_SIM_2] ?: false,
+                onCheckedChange = onSettingChange,
+                icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
+            )
+        }
+
+
+        Spacer(modifier = Modifier.height(16.dp))
         SectionTitle("Message Processing")
         SettingItem {
             SwitchSettingItem(

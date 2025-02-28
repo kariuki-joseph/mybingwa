@@ -524,8 +524,9 @@ object DomainModule {
     @Singleton
     fun provideSendSmsUseCase(
         @ApplicationContext context: Context,
+        subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
     ): SendSmsUseCase {
-        return SendSmsUseCase(context)
+        return SendSmsUseCase(context, subscriptionIdFetcherUseCase)
     }
 
 

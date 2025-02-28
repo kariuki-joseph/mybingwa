@@ -32,6 +32,7 @@ class DatabaseInitializer(
         prefsRepository.saveSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1, "true")
         prefsRepository.saveSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2, "true")
         prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, "true")
+        prefsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, "true")
         prefsRepository.saveSetting(AppSetting.PROCESS_TILL_MESSAGES, "true")
         prefsRepository.saveSetting(AppSetting.PROCESS_MPESA_MESSAGES, "true")
         prefsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, "true")
