@@ -20,7 +20,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE mpesaCode = :mpesaCode LIMIT 1")
     suspend fun getTransactionByMpesaCode(mpesaCode: String): TransactionEntity?
 
-    @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 8000")
+    @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 7000")
     fun getTransactions(): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
