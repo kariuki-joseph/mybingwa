@@ -43,6 +43,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -67,7 +68,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    val transactions by viewModel.transactions.collectAsState()
+    val transactions by viewModel.liveTransactions.collectAsState()
     val agentFirstName by viewModel.agentFirstName.collectAsState()
     val greetings by viewModel.greetings.collectAsState()
     val successCount by viewModel.successCount.collectAsState()
@@ -109,15 +110,16 @@ fun HomeScreen(
 
     when (updateState) {
         is UpdateState.UpdateRequired -> {
-            if ((updateState as UpdateState.UpdateRequired).isMandatory){
+            if ((updateState as UpdateState.UpdateRequired).isMandatory) {
                 showUpdateAppDialog = true
             }
         }
+
         UpdateState.UpToDate -> {
             showUpdateAppDialog = false
         }
 
-        else -> { }
+        else -> {}
     }
 
     LaunchedEffect(logoutSuccess) {
@@ -193,9 +195,16 @@ fun HomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp),
-                    horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "Recent Transactions",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.secondary
+                        )
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
                     Text(
                         text = "All",
                         style = MaterialTheme.typography.bodySmall.copy(
@@ -217,12 +226,28 @@ fun HomeScreen(
                         )
                     }
                 }
-                TransactionList(transactions = transactions,
-                    onTransactionClick = {
-                        navController.navigate("transactions/${it.id}")
-                    },
-                    onRetry = { transaction -> viewModel.retryTransaction(transaction) }
-                )
+                if (transactions.isEmpty()) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "Your most recent transactions will appear here",
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else {
+                    TransactionList(transactions = transactions,
+                        onTransactionClick = {
+                            navController.navigate("transactions/${it.id}")
+                        },
+                        onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+                    )
+                }
             }
         }
 
