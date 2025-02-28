@@ -288,7 +288,7 @@ class TransactionRepositoryImpl(
         status: TransactionStatus?,
         responseMessage: String?,
     ) {
-        if (status == TransactionStatus.FAILED) {
+        if (status == TransactionStatus.FAILED || status == TransactionStatus.SUCCESS) {
             ongoingTransactions.remove(transactionId)
         }
 
