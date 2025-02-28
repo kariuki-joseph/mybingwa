@@ -19,6 +19,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -83,12 +84,29 @@ class TransactionsViewModel @Inject constructor(
     private val _searchedTransactions = MutableStateFlow<List<Transaction>>(emptyList())
     val searchedTransactions: StateFlow<List<Transaction>> = _searchedTransactions
 
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching = _isSearching.asStateFlow()
+
+    private val _searchText = MutableStateFlow("")
+    val searchText = _searchText.asStateFlow()
+
+    fun updateSearchQuery(query: String) {
+        _searchText.value = query
+    }
 
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
         if (chip == FilterChipState.Scheduled(0) || chip == FilterChipState.Live) {
             _selectedDurationFilterChip.value = null
         }
+    }
+
+    fun startSearch() {
+        _isSearching.value = true
+    }
+
+    fun stopSearch() {
+        _isSearching.value = false
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
@@ -210,6 +228,8 @@ class TransactionsViewModel @Inject constructor(
     }
 
     fun clearSearch() {
+        _searchText.value = ""
         _searchedTransactions.value = emptyList()
     }
+
 }

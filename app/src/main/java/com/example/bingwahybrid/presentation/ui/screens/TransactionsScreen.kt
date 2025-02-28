@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -41,8 +40,9 @@ fun TransactionsScreen(
     navController: NavHostController,
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var isSearching by remember { mutableStateOf(false) }
+    val isSearching by viewModel.isSearching.collectAsState()
+    val searchText by viewModel.searchText.collectAsState()
+    var requestFocus by remember { mutableStateOf(false)}
 
     val selectedChip by viewModel.selectedChip.collectAsState()
     val selectedDurationFilterChip by viewModel.selectedDurationFilterChip.collectAsState()
@@ -56,17 +56,16 @@ fun TransactionsScreen(
                 title = {
                     if (isSearching) {
                         SearchBox(
-                            searchText = searchQuery,
+                            searchText = searchText,
                             onSearchTextChange = {
-                                searchQuery = it
+                                viewModel.updateSearchQuery(it)
                                 viewModel.searchTransactions(it)
                             },
-                            onCloseSearch = {
-                                searchQuery = ""
-                                viewModel.clearSearch()
-                            },
-                            onBackPress = { isSearching = false },
-                            modifier = Modifier.fillMaxWidth()
+                            onCloseSearch = { viewModel.clearSearch() },
+                            onBackPress = { viewModel.stopSearch() },
+                            requestFocus = requestFocus,
+                            modifier = Modifier
+                                .fillMaxWidth()
                                 .padding(end = 16.dp)
                         )
                     } else {
@@ -82,7 +81,10 @@ fun TransactionsScreen(
                 },
                 actions = {
                     if (!isSearching) {
-                        IconButton(onClick = { isSearching = true }) {
+                        IconButton(onClick = {
+                            viewModel.startSearch()
+                            requestFocus = true
+                        }) {
                             Icon(Icons.Default.Search, contentDescription = "Search")
                         }
                         Spacer(modifier = Modifier.width(8.dp))
