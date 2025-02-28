@@ -18,7 +18,9 @@ class DialPendingScheduledTransactionsUseCase @Inject constructor(
             val pendingTransactions =
                 transactionRepository.getTransactionsByStatus(TransactionStatus.SCHEDULED)
 
-            val transactionsToDial = pendingTransactions.filterNot { it.id in ongoingTransactions }
+            val transactionsToDial = pendingTransactions
+                .filterNot { it.id in ongoingTransactions }
+                .filter { it.rescheduleInfo == null }
 
             for (transaction in transactionsToDial) {
                 dialUssdUseCase(transaction)
