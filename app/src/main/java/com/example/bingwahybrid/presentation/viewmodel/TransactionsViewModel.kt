@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "TransactionsViewModel"
@@ -79,6 +78,10 @@ class TransactionsViewModel @Inject constructor(
             .let { filterTransactionStatus(it, selectedChip) }
             .let { filterTransactionDuration(it, selectedDurationFilterChip) }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+
+    private val _searchedTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val searchedTransactions: StateFlow<List<Transaction>> = _searchedTransactions
 
 
     fun setSelectedChip(chip: FilterChipState) {
@@ -193,5 +196,20 @@ class TransactionsViewModel @Inject constructor(
                 Log.e(TAG, e.message, e)
             }
         }
+    }
+
+    fun searchTransactions(query: String) {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isBlank()) {
+            return
+        }
+
+        viewModelScope.launch {
+            _searchedTransactions.value = transactionRepository.searchTransaction(trimmedQuery)
+        }
+    }
+
+    fun clearSearch() {
+        _searchedTransactions.value = emptyList()
     }
 }

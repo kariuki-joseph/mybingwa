@@ -2,10 +2,14 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -16,12 +20,16 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import com.example.bingwahybrid.presentation.ui.components.DurationFilterChips
+import com.example.bingwahybrid.presentation.ui.components.SearchBox
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.ui.components.TransactionsFilterChips
 import com.example.bingwahybrid.presentation.viewmodel.TransactionsViewModel
@@ -33,18 +41,51 @@ fun TransactionsScreen(
     navController: NavHostController,
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
+    var searchQuery by remember { mutableStateOf("") }
+    var isSearching by remember { mutableStateOf(false) }
+
     val selectedChip by viewModel.selectedChip.collectAsState()
     val selectedDurationFilterChip by viewModel.selectedDurationFilterChip.collectAsState()
     val transactions by viewModel.filteredTransactions.collectAsState()
     val liveTransactions by viewModel.liveTransactions.collectAsState()
+    val searchedTransactions by viewModel.searchedTransactions.collectAsState()
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Transactions") },
+                title = {
+                    if (isSearching) {
+                        SearchBox(
+                            searchText = searchQuery,
+                            onSearchTextChange = {
+                                searchQuery = it
+                                viewModel.searchTransactions(it)
+                            },
+                            onCloseSearch = {
+                                searchQuery = ""
+                                viewModel.clearSearch()
+                            },
+                            onBackPress = { isSearching = false },
+                            modifier = Modifier.fillMaxWidth()
+                                .padding(end = 16.dp)
+                        )
+                    } else {
+                        Text("Transactions")
+                    }
+                },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    if (!isSearching) {
+                        IconButton(onClick = { navController.popBackStack() }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                },
+                actions = {
+                    if (!isSearching) {
+                        IconButton(onClick = { isSearching = true }) {
+                            Icon(Icons.Default.Search, contentDescription = "Search")
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
                 }
             )
@@ -55,37 +96,33 @@ fun TransactionsScreen(
                 .padding(horizontal = 16.dp)
                 .padding(paddingValues)
         ) {
-            TransactionsFilterChips(
-                onChipSelected = { chip -> viewModel.setSelectedChip(chip) },
-                selectedChip = selectedChip,
-            )
-            HorizontalDivider()
-            DurationFilterChips(
-                selectedChip = selectedDurationFilterChip,
-                onChipSelected = {
-                    viewModel.setSelectedDurationFilterChip(it)
-                }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            if (selectedChip == FilterChipState.Live){
-                TransactionList(
-                    autoScroll = false,
-                    transactions = liveTransactions,
-                    onTransactionClick = {
-                        navController.navigate("transactions/${it.id}")
-                    },
-                    onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+            if (!isSearching) {
+                TransactionsFilterChips(
+                    onChipSelected = { chip -> viewModel.setSelectedChip(chip) },
+                    selectedChip = selectedChip,
                 )
-            } else {
-                TransactionList(
-                    autoScroll = false,
-                    transactions = transactions,
-                    onTransactionClick = {
-                        navController.navigate("transactions/${it.id}")
-                    },
-                    onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+                HorizontalDivider()
+                DurationFilterChips(
+                    selectedChip = selectedDurationFilterChip,
+                    onChipSelected = {
+                        viewModel.setSelectedDurationFilterChip(it)
+                    }
                 )
+                Spacer(modifier = Modifier.height(8.dp))
             }
+
+            val listToShow = when {
+                isSearching -> searchedTransactions
+                selectedChip == FilterChipState.Live -> liveTransactions
+                else -> transactions
+            }
+
+            TransactionList(
+                autoScroll = false,
+                transactions = listToShow,
+                onTransactionClick = { navController.navigate("transactions/${it.id}") },
+                onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+            )
         }
     }
 }
