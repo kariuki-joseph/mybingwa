@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.AutoReplyViewModel
 
@@ -49,10 +49,11 @@ fun EditAutoReplyMessageScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: AutoReplyViewModel = hiltViewModel(),
-    autoReplyType: AutoReplyType
+    autoReplyType: AutoReplyType,
 ) {
     val autoReplyMessage by viewModel.autoReplyMessage.collectAsState()
     val updateSuccess by viewModel.updateSuccess.collectAsState()
+    val autoReplyPlaceHolders = AutoReplyPlaceHolder.allPlaceHolders()
 
     LaunchedEffect(autoReplyType) {
         viewModel.getAutoReplyByType(autoReplyType)
@@ -85,6 +86,7 @@ fun EditAutoReplyMessageScreen(
         ) {
             EditAutoReplyMessageScreenContent(
                 message = autoReplyMessage,
+                autoReplyPlaceHolders = autoReplyPlaceHolders,
                 onMessageChanged = { viewModel.onAutoReplyMessageChanged(it) },
                 onSave = { viewModel.updateReplyMessage() }
             )
@@ -95,6 +97,7 @@ fun EditAutoReplyMessageScreen(
 @Composable
 private fun EditAutoReplyMessageScreenContent(
     message: String,
+    autoReplyPlaceHolders: List<AutoReplyPlaceHolder>,
     onMessageChanged: (String) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -103,66 +106,31 @@ private fun EditAutoReplyMessageScreenContent(
 
     Column(
         modifier = Modifier
-            .imePadding()
             .verticalScroll(scrollState)
     ) {
         Text(text = "PlaceHolders: ")
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text = buildAnnotatedString {
-            withStyle(
-                style = SpanStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            ) {
-                append("<firstName>")
-            }
-            withStyle(
-                style = SpanStyle(
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 12.sp
-                )
-            ) {
-                append(" - Customer's first name, ")
-            }
-        })
-        Text(text = buildAnnotatedString {
-            withStyle(
-                style = SpanStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            ) {
-                append("<surname>")
-            }
-            withStyle(
-                style = SpanStyle(
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 12.sp
-                )
-            ) {
-                append(" - Customer's surname, ")
-            }
-        })
 
-        Text(text = buildAnnotatedString {
-            withStyle(
-                style = SpanStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 12.sp
-                )
-            ) {
-                append("<amount>")
-            }
-            withStyle(
-                style = SpanStyle(
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 12.sp
-                )
-            ) {
-                append(" - Amount paid by the customer")
-            }
-        })
+        autoReplyPlaceHolders.forEach { placeholder ->
+            Text(text = buildAnnotatedString {
+                withStyle(
+                    style = SpanStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp
+                    )
+                ) {
+                    append(placeholder.key)
+                }
+                withStyle(
+                    style = SpanStyle(
+                        fontStyle = FontStyle.Italic,
+                        fontSize = 12.sp
+                    )
+                ) {
+                    append(" - ${placeholder.description}")
+                }
+            })
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
@@ -203,8 +171,14 @@ private fun EditAutoReplyMessageScreenContent(
 @Preview(showBackground = true)
 @Composable
 private fun EditAutoReplyMessageScreenPreview() {
+    val autoReplyPlaceHolders = listOf(
+        AutoReplyPlaceHolder.FirstName,
+        AutoReplyPlaceHolder.Surname,
+        AutoReplyPlaceHolder.MpesaCode
+    )
     EditAutoReplyMessageScreenContent(
         message = "Thank you for your purchase",
+        autoReplyPlaceHolders = autoReplyPlaceHolders,
         onMessageChanged = {},
         onSave = {},
     )

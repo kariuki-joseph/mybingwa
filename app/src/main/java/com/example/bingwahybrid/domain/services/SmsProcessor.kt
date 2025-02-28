@@ -51,6 +51,8 @@ class SmsProcessor @Inject constructor(
                             responseMessage = "App processing has been paused",
                             transactionStatus = TransactionStatus.PAUSED
                         )
+
+                        sendAutoReplyMessageUseCase(transaction, AutoReplyType.APP_PAUSED)
                     }
 
                     if (offer == null) {

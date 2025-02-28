@@ -5,8 +5,8 @@ import androidx.room.PrimaryKey
 
 @Entity(tableName = "auto_replies")
 data class AutoReplyEntity(
-    val title: String,
     @PrimaryKey val type: String,
+    val title: String,
     val message: String,
     val isActive: Boolean = false,
 )

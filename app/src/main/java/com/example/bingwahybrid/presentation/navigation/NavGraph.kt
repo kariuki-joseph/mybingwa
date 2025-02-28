@@ -59,7 +59,7 @@ fun NavGraph(
     val isNavigated = remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        settingsViewModel.getInitialDestination()
+        settingsViewModel.initializeApp()
         isNavigated.value = true
     }
 
