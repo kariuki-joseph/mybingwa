@@ -61,8 +61,8 @@ class DialUssdUseCase @Inject constructor(
             val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
 
             if (delay in 0..oneMinuteInMillis) {
-                transactionRepository.addLiveTransaction(transaction)
                 transactionRepository.transactionQueue.add(transaction)
+                transactionRepository.addLiveTransaction(transaction)
                 if (!isServiceRunning()) {
                     val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
