@@ -36,6 +36,7 @@ import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.DialPendingScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -608,6 +609,15 @@ object DomainModule {
 
     @Provides
     @Singleton
+    fun provideDialPendingScheduledTransactions(
+        transactionRepository: TransactionRepository,
+        dialUssdUseCase: DialUssdUseCase,
+    ): DialPendingScheduledTransactionsUseCase {
+        return DialPendingScheduledTransactionsUseCase(transactionRepository, dialUssdUseCase)
+    }
+
+    @Provides
+    @Singleton
     fun provideAppControl(
         @ApplicationContext context: Context,
         prefsRepository: PrefsRepository,
@@ -622,4 +632,5 @@ object DomainModule {
     ): ObserveTransactionStatusUseCase {
         return ObserveTransactionStatusUseCase(transactionRepository)
     }
+
 }

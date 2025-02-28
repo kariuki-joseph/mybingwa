@@ -20,6 +20,8 @@ class DeleteTransactionUseCase @Inject constructor(
             val transaction = transactionRepository.getTransactionById(transactionId)
                 ?: throw Exception("Transaction seems to have already been deleted")
 
+            transactionRepository.transactionQueue.removeIf { it.id == transactionId }
+            
             when {
                 isParentTransaction(transaction) -> {
                     val childTransactions =
