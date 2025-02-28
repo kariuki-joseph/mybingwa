@@ -25,6 +25,7 @@ import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "TransactionRepositoryImpl"
+private const val LIVE_TRANSACTIONS_MAX_BUFFER = 200
 
 class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
@@ -73,13 +74,18 @@ class TransactionRepositoryImpl(
     }
 
     override fun addLiveTransaction(transaction: Transaction) {
-        val key = generateUniqueKey(transaction.createdAt)
-
         _liveTransactions.update { oldState ->
             LinkedHashMap<Long, Transaction>(oldState).apply {
-                put(key, transaction)
-                while (size > 600) {
-                    remove(keys.first())
+                val existingTransaction = entries.find { it.value.id == transaction.id }
+                if (existingTransaction != null) {
+                    put(existingTransaction.key, transaction)
+                } else {
+                    val key = generateUniqueKey(transaction.createdAt)
+
+                    put(key, transaction)
+                    while (size > LIVE_TRANSACTIONS_MAX_BUFFER) {
+                        remove(keys.first())
+                    }
                 }
             }
         }
@@ -192,7 +198,6 @@ class TransactionRepositoryImpl(
                 TreeMap(oldState).apply {
                     entries.find { it.value.id == transactionId }
                         ?.let { (key, oldTransaction) ->
-
                             val updatedTransaction = oldTransaction.copy(
                                 status = status ?: oldTransaction.status,
                                 responseMessage = responseMessage
@@ -268,7 +273,7 @@ class TransactionRepositoryImpl(
         status: TransactionStatus?,
         responseMessage: String?,
     ) {
-        if(status == TransactionStatus.FAILED) {
+        if (status == TransactionStatus.FAILED) {
             ongoingTransactions.remove(transactionId)
         }
 
