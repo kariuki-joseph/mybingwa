@@ -105,6 +105,7 @@ class HomeViewModel @Inject constructor(
                 .filterNot { it.isAutoRenewalParentTransaction() }
                 .filterNot { it.isAutoRenewalTransaction() }
                 .filterNot { it.isSubscriptionRenewal() }
+                .filterNot { it.isScheduled() }
                 .filterNot { it.isProcessing() }
                 .sortedByDescending { it.createdAt }.toList()
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
@@ -225,7 +226,7 @@ class HomeViewModel @Inject constructor(
                     appControl.resumeApp()
                     _snackbarMessage.value = "Processing resumed"
                     dialPendingScheduledTransactionsUseCase()
-                    dialPausedTransactionsUseCase()
+//                    dialPausedTransactionsUseCase()
                 }
 
                 AppState.STATE_STOPPED -> {
