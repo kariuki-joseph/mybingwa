@@ -65,5 +65,17 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE status = :transactionStatus")
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<TransactionEntity>
-
+    @Query(
+        """
+        SELECT t.* 
+        FROM transactions t
+        INNER JOIN customers c ON t.customerId = c.id 
+        WHERE c.phone LIKE '%' || :searchQuery || '%' 
+           OR c.name LIKE '%' || :searchQuery || '%' 
+           OR t.mpesaCode LIKE '%' || :searchQuery || '%'
+        ORDER BY t.createdAt DESC
+        LIMIT 10
+        """
+    )
+    suspend fun searchTransaction(searchQuery: String): List<TransactionEntity>
 }

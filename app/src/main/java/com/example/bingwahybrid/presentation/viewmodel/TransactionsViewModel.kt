@@ -19,12 +19,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "TransactionsViewModel"
@@ -81,11 +81,32 @@ class TransactionsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
 
+    private val _searchedTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val searchedTransactions: StateFlow<List<Transaction>> = _searchedTransactions
+
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching = _isSearching.asStateFlow()
+
+    private val _searchText = MutableStateFlow("")
+    val searchText = _searchText.asStateFlow()
+
+    fun updateSearchQuery(query: String) {
+        _searchText.value = query
+    }
+
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
         if (chip == FilterChipState.Scheduled(0) || chip == FilterChipState.Live) {
             _selectedDurationFilterChip.value = null
         }
+    }
+
+    fun startSearch() {
+        _isSearching.value = true
+    }
+
+    fun stopSearch() {
+        _isSearching.value = false
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
@@ -194,4 +215,21 @@ class TransactionsViewModel @Inject constructor(
             }
         }
     }
+
+    fun searchTransactions(query: String) {
+        val trimmedQuery = query.trim()
+        if (trimmedQuery.isBlank()) {
+            return
+        }
+
+        viewModelScope.launch {
+            _searchedTransactions.value = transactionRepository.searchTransaction(trimmedQuery)
+        }
+    }
+
+    fun clearSearch() {
+        _searchText.value = ""
+        _searchedTransactions.value = emptyList()
+    }
+
 }

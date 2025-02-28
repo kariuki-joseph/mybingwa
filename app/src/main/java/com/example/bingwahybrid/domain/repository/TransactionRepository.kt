@@ -51,4 +51,6 @@ interface TransactionRepository {
     suspend fun incrementRetriesForTransaction(transactionId: UUID)
 
     suspend fun resetRetriesForTransactionId(transactionId: UUID)
+
+    suspend fun searchTransaction(searchQuery: String): List<Transaction>
 }

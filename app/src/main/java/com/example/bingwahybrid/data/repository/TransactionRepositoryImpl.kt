@@ -252,6 +252,19 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun searchTransaction(searchQuery: String): List<Transaction> {
+        try {
+            return transactionDao.searchTransaction(searchQuery).map {
+                val customer = customerRepository.getCustomerById(it.customerId)
+                val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
+                it.toDomain(customer, offer)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "searchTransaction", e)
+            throw e
+        }
+    }
+
     private fun generateUniqueKey(createdAt: Long): Long {
         return createdAt * 1_000_000 + transactionCounter.incrementAndGet()
     }
