@@ -21,6 +21,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.DialPendingScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -54,6 +55,7 @@ class HomeViewModel @Inject constructor(
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
+    private val dialPendingScheduledTransactionsUseCase: DialPendingScheduledTransactionsUseCase,
     private val appControl: AppControl,
     private val appUpdateRepository: AppUpdateRepository,
     private val transactionRepository: TransactionRepository,
@@ -222,6 +224,7 @@ class HomeViewModel @Inject constructor(
                 AppState.STATE_PAUSED -> {
                     appControl.resumeApp()
                     _snackbarMessage.value = "Processing resumed"
+                    dialPendingScheduledTransactionsUseCase()
                     dialPausedTransactionsUseCase()
                 }
 
