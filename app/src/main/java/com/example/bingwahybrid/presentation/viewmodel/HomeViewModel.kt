@@ -103,6 +103,7 @@ class HomeViewModel @Inject constructor(
                 .filterNot { it.isAutoRenewalParentTransaction() }
                 .filterNot { it.isAutoRenewalTransaction() }
                 .filterNot { it.isSubscriptionRenewal() }
+                .filterNot { it.isProcessing() }
                 .sortedByDescending { it.createdAt }.toList()
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
