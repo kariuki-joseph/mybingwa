@@ -64,11 +64,14 @@ fun StatisticsGraph(
     ) {
         Text(
             text = buildAnnotatedString {
-                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                withStyle(style = SpanStyle(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp
+                )) {
                     append("This week's commission (Ksh. %.2f)".format(totalCommission))
                 }
             },
-            style = MaterialTheme.typography.bodyLarge.copy(
+            style = MaterialTheme.typography.bodyMedium.copy(
                 color = MaterialTheme.colorScheme.primary,
                 textAlign = TextAlign.Center
             ),
