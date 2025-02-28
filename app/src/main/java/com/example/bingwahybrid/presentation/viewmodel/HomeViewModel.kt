@@ -135,6 +135,7 @@ class HomeViewModel @Inject constructor(
         startGreetingTimer()
         getAgentCommissions()
         observeActivePlans()
+        syncAppActiveStatus()
     }
 
     private fun checkForUpdate() {
@@ -236,6 +237,16 @@ class HomeViewModel @Inject constructor(
             try {
                 appControl.stopApp()
                 _snackbarMessage.value = "Processing stopped successfully"
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
+    private fun syncAppActiveStatus() {
+        viewModelScope.launch {
+            try {
+                appControl.syncAppStatus()
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
             }
