@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.services
 
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
@@ -23,6 +24,22 @@ class DefaultAppControl @Inject constructor(
     private var _appState: MutableStateFlow<AppState> = MutableStateFlow(AppState.STATE_STOPPED)
     override val appState: StateFlow<AppState>
         get() = _appState.asStateFlow()
+
+    override suspend fun syncAppStatus() {
+        CoroutineScope(Dispatchers.IO).launch {
+            val isSmsProcessingActive = isServiceRunning(context, SmsProcessingService::class.java)
+            val isUssdDialerActive = isServiceRunning(context, UssdDialerService::class.java)
+
+            val newState = when {
+                isSmsProcessingActive && isUssdDialerActive -> AppState.STATE_RUNNING
+                isSmsProcessingActive -> AppState.STATE_PAUSED
+                else -> AppState.STATE_STOPPED
+            }
+
+            _appState.value = newState
+            prefsRepository.saveSetting(AppSetting.APP_STATE, newState.name)
+        }
+    }
 
     init {
         initializeAppState()
@@ -74,6 +91,13 @@ class DefaultAppControl @Inject constructor(
     private fun stopUssdDialerService() {
         val dialerServiceIntent = Intent(context, UssdDialerService::class.java)
         context.stopService(dialerServiceIntent)
+    }
+
+    private fun isServiceRunning(context: Context, serviceClass: Class<*>): Boolean {
+        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        @Suppress("DEPRECATION")
+        return activityManager.getRunningServices(Int.MAX_VALUE)
+            .any { it.service.className == serviceClass.name }
     }
 
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface AppControl {
     val appState: StateFlow<AppState>
+    suspend fun syncAppStatus()
     suspend fun startApp()
     suspend fun pauseApp()
     suspend fun resumeApp()
