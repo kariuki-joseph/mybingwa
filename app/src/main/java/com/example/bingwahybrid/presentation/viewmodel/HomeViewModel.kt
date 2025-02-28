@@ -18,6 +18,7 @@ import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
@@ -54,7 +55,8 @@ class HomeViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val appControl: AppControl,
-    private val appUpdateRepository: AppUpdateRepository
+    private val appUpdateRepository: AppUpdateRepository,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -94,6 +96,15 @@ class HomeViewModel @Inject constructor(
             started = SharingStarted.Eagerly,
             initialValue = emptyList()
         )
+
+    val liveTransactions: StateFlow<List<Transaction>> = transactionRepository.liveTransactions
+        .map { transactionsMap ->
+            transactionsMap.values.asSequence()
+                .filterNot { it.isAutoRenewalParentTransaction() }
+                .filterNot { it.isAutoRenewalTransaction() }
+                .filterNot { it.isSubscriptionRenewal() }
+                .sortedByDescending { it.createdAt }.toList()
+        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Counts for different statuses
     val successCount: StateFlow<Int> = transactions.map { list ->
