@@ -2,9 +2,10 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.local.database.DatabaseInitializer
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -20,6 +21,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val prefsRepository: PrefsRepository,
     private val authRepository: AuthRepository,
+    private val databaseInitializer: DatabaseInitializer,
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -48,7 +50,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 authRepository.fetchAgent()
-            }catch (e: Exception){
+            } catch (e: Exception) {
                 _snackbarMessage.value = e.message.toString()
             }
         }
@@ -98,7 +100,7 @@ class SettingsViewModel @Inject constructor(
         _paymentSimCards.value = currentSimCards
     }
 
-    fun getInitialDestination() {
+    fun initializeApp() {
         viewModelScope.launch(Dispatchers.IO) {
             val isOnBoarded = prefsRepository.isOnBoardingCompleted()
             val isLoggedIn = prefsRepository.getSetting(AppSetting.AGENT_ID).isNotEmpty()
@@ -106,6 +108,7 @@ class SettingsViewModel @Inject constructor(
             if (isOnBoarded && isLoggedIn) {
                 _initialRoute.value = Route.Home
             }
+            
             if (isOnBoarded && !isLoggedIn) {
                 delay(1500)
                 _initialRoute.value = Route.Login
@@ -114,6 +117,7 @@ class SettingsViewModel @Inject constructor(
                 delay(200)
                 _initialRoute.value = Route.OnboardingScreen1
             }
+            databaseInitializer.initialize()
         }
     }
 
