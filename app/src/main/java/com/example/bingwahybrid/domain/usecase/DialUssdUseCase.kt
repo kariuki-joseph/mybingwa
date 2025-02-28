@@ -41,6 +41,14 @@ class DialUssdUseCase @Inject constructor(
             return
         }
 
+        if (!transactionRepository.ongoingTransactions.add(transaction.id)) {
+            Log.d(
+                TAG,
+                "Transaction already being processed. Skipping duplicate."
+            )
+            return
+        }
+
         if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
             showSubscriptionPlanNotActiveError(transaction)
             return
@@ -53,6 +61,7 @@ class DialUssdUseCase @Inject constructor(
             val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
 
             if (delay in 0..oneMinuteInMillis) {
+                transactionRepository.addLiveTransaction(transaction)
                 transactionRepository.transactionQueue.add(transaction)
                 if (!isServiceRunning()) {
                     val intent = Intent(context, UssdDialerService::class.java)

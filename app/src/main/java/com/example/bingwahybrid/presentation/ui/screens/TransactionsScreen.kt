@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.presentation.dto.FilterChipState
 import com.example.bingwahybrid.presentation.ui.components.DurationFilterChips
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.ui.components.TransactionsFilterChips
@@ -35,6 +36,7 @@ fun TransactionsScreen(
     val selectedChip by viewModel.selectedChip.collectAsState()
     val selectedDurationFilterChip by viewModel.selectedDurationFilterChip.collectAsState()
     val transactions by viewModel.filteredTransactions.collectAsState()
+    val liveTransactions by viewModel.liveTransactions.collectAsState()
 
     Scaffold(
         topBar = {
@@ -65,14 +67,25 @@ fun TransactionsScreen(
                 }
             )
             Spacer(modifier = Modifier.height(8.dp))
-            TransactionList(
-                autoScroll = false,
-                transactions = transactions,
-                onTransactionClick = {
-                    navController.navigate("transactions/${it.id}")
-                },
-                onRetry = { transaction -> viewModel.retryTransaction(transaction) }
-            )
+            if (selectedChip == FilterChipState.Live){
+                TransactionList(
+                    autoScroll = false,
+                    transactions = liveTransactions,
+                    onTransactionClick = {
+                        navController.navigate("transactions/${it.id}")
+                    },
+                    onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+                )
+            } else {
+                TransactionList(
+                    autoScroll = false,
+                    transactions = transactions,
+                    onTransactionClick = {
+                        navController.navigate("transactions/${it.id}")
+                    },
+                    onRetry = { transaction -> viewModel.retryTransaction(transaction) }
+                )
+            }
         }
     }
 }

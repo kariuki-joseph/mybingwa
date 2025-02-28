@@ -16,11 +16,11 @@ import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
-import com.example.bingwahybrid.domain.utils.observeTransactionStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +51,7 @@ class MakePaymentViewModel @Inject constructor(
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val offerRepository: OfferRepository,
+    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
 
@@ -229,7 +230,7 @@ class MakePaymentViewModel @Inject constructor(
 
                 observeTransactionJob?.cancel()
                 observeTransactionJob =
-                    observeTransactionStatus(transactions, subscriptionTransaction.id)
+                    observeTransactionStatusUseCase(subscriptionTransaction.id)
                         .onEach { (success, message) ->
                             observeTransactionJob?.cancel()
                             _isLoading.value = false

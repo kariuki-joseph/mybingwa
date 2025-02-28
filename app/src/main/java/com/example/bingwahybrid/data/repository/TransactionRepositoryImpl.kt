@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Collections
 import java.util.SortedMap
 import java.util.TreeMap
 import java.util.UUID
@@ -24,11 +25,13 @@ import java.util.concurrent.PriorityBlockingQueue
 import java.util.concurrent.atomic.AtomicLong
 
 private const val TAG = "TransactionRepositoryImpl"
+private const val LIVE_TRANSACTIONS_MAX_BUFFER = 200
 
 class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
+    applicationScope: CoroutineScope,
 ) : TransactionRepository {
     private val transactionCounter = AtomicLong(0)
 
@@ -37,6 +40,15 @@ class TransactionRepositoryImpl(
     private val _transactions =
         MutableStateFlow(TreeMap<Long, Transaction>(compareByDescending { it }))
     override val transactions: StateFlow<SortedMap<Long, Transaction>> = _transactions.asStateFlow()
+
+    private val _liveTransactions =
+        MutableStateFlow<LinkedHashMap<Long, Transaction>>(LinkedHashMap())
+    override val liveTransactions: StateFlow<Map<Long, Transaction>> =
+        _liveTransactions.asStateFlow()
+
+    private val _ongoingTransactions = Collections.synchronizedSet(mutableSetOf<UUID>())
+    override val ongoingTransactions: MutableSet<UUID>
+        get() = _ongoingTransactions
 
     override fun refreshTransactions() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -61,6 +73,24 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override fun addLiveTransaction(transaction: Transaction) {
+        _liveTransactions.update { oldState ->
+            LinkedHashMap<Long, Transaction>(oldState).apply {
+                val existingTransaction = entries.find { it.value.id == transaction.id }
+                if (existingTransaction != null) {
+                    put(existingTransaction.key, transaction)
+                } else {
+                    val key = generateUniqueKey(transaction.createdAt)
+
+                    put(key, transaction)
+                    while (size > LIVE_TRANSACTIONS_MAX_BUFFER) {
+                        remove(keys.first())
+                    }
+                }
+            }
+        }
+    }
+
     override suspend fun createTransaction(transaction: Transaction) {
         try {
             if (transaction.mpesaCode != null) {
@@ -74,7 +104,6 @@ class TransactionRepositoryImpl(
             transactionDao.insert(transaction.toEntity())
 
             val key = generateUniqueKey(transaction.createdAt)
-
             _transactions.update { oldState ->
                 TreeMap(oldState).apply { put(key, transaction) }
             }
@@ -162,11 +191,13 @@ class TransactionRepositoryImpl(
                 responseMessage
             )
 
+            updateLiveTransaction(transactionId, status, responseMessage)
+
+
             _transactions.update { oldState ->
                 TreeMap(oldState).apply {
                     entries.find { it.value.id == transactionId }
                         ?.let { (key, oldTransaction) ->
-
                             val updatedTransaction = oldTransaction.copy(
                                 status = status ?: oldTransaction.status,
                                 responseMessage = responseMessage
@@ -185,6 +216,8 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransaction(id: UUID) {
         try {
             transactionDao.deleteTransaction(id)
+
+            removeLiveTransaction(id)
 
             _transactions.update { oldState ->
                 TreeMap(oldState).apply { entries.removeIf { it.value.id == id } }
@@ -221,5 +254,40 @@ class TransactionRepositoryImpl(
 
     private fun generateUniqueKey(createdAt: Long): Long {
         return createdAt * 1_000_000 + transactionCounter.incrementAndGet()
+    }
+
+    private fun removeLiveTransaction(transactionId: UUID) {
+        _liveTransactions.update { oldState ->
+            LinkedHashMap<Long, Transaction>().apply {
+                oldState.entries.forEach { (key, transaction) ->
+                    if (transaction.id != transactionId) {
+                        put(key, transaction)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateLiveTransaction(
+        transactionId: UUID,
+        status: TransactionStatus?,
+        responseMessage: String?,
+    ) {
+        if (status == TransactionStatus.FAILED) {
+            ongoingTransactions.remove(transactionId)
+        }
+
+        _liveTransactions.update { oldState ->
+            LinkedHashMap(oldState).apply {
+                entries.find { it.value.id == transactionId }
+                    ?.let { (key, oldTransaction) ->
+                        val updatedTransaction = oldTransaction.copy(
+                            status = status ?: oldTransaction.status,
+                            responseMessage = responseMessage ?: oldTransaction.responseMessage
+                        )
+                        put(key, updatedTransaction)
+                    }
+            }
+        }
     }
 }
