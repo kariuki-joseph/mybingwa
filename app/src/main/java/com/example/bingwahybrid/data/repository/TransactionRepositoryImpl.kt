@@ -10,8 +10,10 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.utils.todayRange
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -49,6 +51,24 @@ class TransactionRepositoryImpl(
     private val _ongoingTransactions = Collections.synchronizedSet(mutableSetOf<UUID>())
     override val ongoingTransactions: MutableSet<UUID>
         get() = _ongoingTransactions
+
+    override fun getSuccessCount(): Flow<Int> {
+        val (startOfDay, endOfDay) = todayRange()
+        return transactionDao.getCountByStatusAndDate(
+            TransactionStatus.SUCCESS,
+            startOfDay,
+            endOfDay
+        )
+    }
+
+    override fun getFailedCount(): Flow<Int> {
+        val (startOfDay, endOfDay) = todayRange()
+        return transactionDao.getCountByStatusAndDate(
+            TransactionStatus.FAILED,
+            startOfDay,
+            endOfDay
+        )
+    }
 
     override fun refreshTransactions() {
         CoroutineScope(Dispatchers.IO).launch {

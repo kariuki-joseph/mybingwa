@@ -59,7 +59,7 @@ fun formatDateTime(timeInMillis: Long): String {
     return formatter.format(date)
 }
 
-fun todayRange(): LongRange {
+fun todayRange(): Pair<Long, Long> {
     val calendar = Calendar.getInstance().apply {
         set(Calendar.HOUR_OF_DAY, 0)
         set(Calendar.MINUTE, 0)
@@ -71,5 +71,5 @@ fun todayRange(): LongRange {
     calendar.add(Calendar.DAY_OF_MONTH, 1)
     val endOfDay = calendar.timeInMillis - 1
 
-    return startOfDay..endOfDay
+    return startOfDay to endOfDay
 }

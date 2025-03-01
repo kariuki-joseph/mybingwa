@@ -20,7 +20,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE mpesaCode = :mpesaCode LIMIT 1")
     suspend fun getTransactionByMpesaCode(mpesaCode: String): TransactionEntity?
 
-    @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 7000")
+    @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 20000")
     fun getTransactions(): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
@@ -78,4 +78,7 @@ interface TransactionDao {
         """
     )
     suspend fun searchTransaction(searchQuery: String): List<TransactionEntity>
+
+    @Query("SELECT COUNT(*) FROM transactions WHERE status = :status AND createdAt BETWEEN :startOfDay AND :endOfDay")
+    fun getCountByStatusAndDate(status: TransactionStatus, startOfDay: Long, endOfDay: Long): Flow<Int>
 }
