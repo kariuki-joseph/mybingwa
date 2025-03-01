@@ -337,7 +337,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onToggleTransactionsVisibility() {
-        _isTransactionsHidden.value = !_isTransactionsHidden.value
+        _isTransactionsHidden.value = false
     }
 
     fun onToggleAirtimeVisibility() {
