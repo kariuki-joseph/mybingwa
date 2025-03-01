@@ -140,7 +140,7 @@ class UssdDialerService : Service() {
     @SuppressLint("MissingPermission")
     private suspend fun processTransaction(transaction: Transaction) {
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
-        val maxRetryCount = 7
+        val maxRetryCount = 10
         val maxRetryCountSms = 2
 
         if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
