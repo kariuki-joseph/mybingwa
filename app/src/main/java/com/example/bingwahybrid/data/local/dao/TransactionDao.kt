@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -24,8 +25,25 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 20000")
     fun getTransactions(): List<TransactionEntity>
 
-    @Query("SELECT * FROM transactions ORDER BY createdAt DESC")
-    fun getPagedTransactions(): PagingSource<Int, TransactionEntity>
+    @Query(
+        """
+        SELECT * FROM transactions 
+        WHERE (:status IS NULL OR status = :status)
+        AND (:type IS NULL OR type = :type)
+        AND (:startDate IS NULL OR createdAt >= :startDate)
+        AND (:endDate IS NULL OR createdAt <= :endDate)
+        AND type != 'SUBSCRIPTION_RENEWAL'
+        AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW')
+        AND NOT (status = 'RESCHEDULED' AND reschedule_parentTransactionId IS NULL)
+        ORDER BY createdAt DESC
+    """
+    )
+    fun getPagedTransactions(
+        status: TransactionStatus?,
+        type: TransactionType?,
+        startDate: Long?,
+        endDate: Long?,
+    ): PagingSource<Int, TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
     suspend fun getTransactionsByCustomerId(customerId: Int): List<TransactionEntity>
@@ -69,6 +87,7 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE status = :transactionStatus")
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<TransactionEntity>
+
     @Query(
         """
         SELECT t.* 
@@ -84,5 +103,9 @@ interface TransactionDao {
     suspend fun searchTransaction(searchQuery: String): List<TransactionEntity>
 
     @Query("SELECT COUNT(*) FROM transactions WHERE status = :status AND createdAt BETWEEN :startOfDay AND :endOfDay")
-    fun getCountByStatusAndDate(status: TransactionStatus, startOfDay: Long, endOfDay: Long): Flow<Int>
+    fun getCountByStatusAndDate(
+        status: TransactionStatus,
+        startOfDay: Long,
+        endOfDay: Long,
+    ): Flow<Int>
 }

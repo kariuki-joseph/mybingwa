@@ -53,7 +53,6 @@ fun TransactionsScreen(
 
     val selectedChip by viewModel.selectedChip.collectAsState()
     val selectedDurationFilterChip by viewModel.selectedDurationFilterChip.collectAsState()
-    val transactions by viewModel.filteredTransactions.collectAsState()
     val liveTransactions by viewModel.liveTransactions.collectAsState()
     val searchedTransactions by viewModel.searchedTransactions.collectAsState()
 

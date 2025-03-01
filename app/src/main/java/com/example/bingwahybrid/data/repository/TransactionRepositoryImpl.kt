@@ -9,6 +9,7 @@ import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
@@ -98,11 +99,16 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override fun getPagedTransactions(): Flow<PagingData<Transaction>> {
+    override fun getPagedTransactions(
+        status: TransactionStatus?,
+        type: TransactionType?,
+        startDate: Long?,
+        endDate: Long?,
+    ): Flow<PagingData<Transaction>> {
         return Pager(
             config = PagingConfig(pageSize = 20, enablePlaceholders = false),
             pagingSourceFactory = {
-                transactionDao.getPagedTransactions()
+                transactionDao.getPagedTransactions(status, type, startDate, endDate)
             }
         ).flow.map { pagingData ->
             pagingData.map { entity ->

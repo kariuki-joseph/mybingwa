@@ -13,11 +13,9 @@ import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
@@ -34,7 +32,6 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "MakePaymentViewModel"
@@ -46,8 +43,6 @@ class MakePaymentViewModel @Inject constructor(
     private val observeWebsocketMessages: ObserveWebsocketMessages,
     private val paymentRepository: PaymentRepository,
     private val dialUssdUseCase: DialUssdUseCase,
-    private val createTransactionUseCase: CreateTransactionUseCase,
-    observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
@@ -55,8 +50,6 @@ class MakePaymentViewModel @Inject constructor(
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
-
-    private val transactions = observeTransactionsUseCase()
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
