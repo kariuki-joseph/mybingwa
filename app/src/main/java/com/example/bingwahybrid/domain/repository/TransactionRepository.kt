@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.repository
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.SortedMap
 import java.util.UUID
@@ -18,6 +19,10 @@ interface TransactionRepository {
 
     val ongoingTransactions: MutableSet<UUID>
 
+    fun getSuccessCount(): Flow<Int>
+
+    fun getFailedCount(): Flow<Int>
+    
     suspend fun createTransaction(transaction: Transaction)
 
     fun refreshTransactions()

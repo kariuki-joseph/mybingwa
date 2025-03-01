@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
-import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
@@ -24,9 +23,7 @@ import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialPendingScheduledTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.utils.todayRange
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,7 +45,6 @@ private const val TAG = "HomeViewModel"
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val authRepository: AuthRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
@@ -82,23 +78,6 @@ class HomeViewModel @Inject constructor(
     private val _greetings = MutableStateFlow("Hello")
     val greetings: StateFlow<String> = _greetings.asStateFlow()
 
-    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase()
-        .map { transactionsMap ->
-            transactionsMap.values
-                .asSequence()
-                .filterNot { it.isAutoRenewalParentTransaction() }
-                .filterNot { it.isAutoRenewalTransaction() }
-                .filterNot { it.isProcessing() }
-                .filterNot { it.isSubscriptionRenewal() }
-                .filterNot { it.isScheduled() }
-                .toList()
-        }
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = emptyList()
-        )
-
     val liveTransactions: StateFlow<List<Transaction>> = transactionRepository.liveTransactions
         .map { transactionsMap ->
             transactionsMap.values.asSequence()
@@ -111,13 +90,11 @@ class HomeViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Counts for different statuses
-    val successCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.SUCCESS && it.createdAt in todayRange() }
-    }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
+    private val _successCount = MutableStateFlow(0)
+    val successCount: StateFlow<Int> = _successCount.asStateFlow()
 
-    val failedCount: StateFlow<Int> = transactions.map { list ->
-        list.count { it.status == TransactionStatus.FAILED && it.createdAt in todayRange() }
-    }.stateIn(viewModelScope, started = SharingStarted.Eagerly, initialValue = 0)
+    private val _failedCount = MutableStateFlow(0)
+    val failedCount: StateFlow<Int> = _failedCount.asStateFlow()
 
     val agentCommissions: StateFlow<List<AgentCommission>> =
         getCommissionForDatesUseCase.agentCommissions
@@ -132,25 +109,33 @@ class HomeViewModel @Inject constructor(
     val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
 
     init {
-        checkForUpdate()
+        checkForUpdates()
         loadAgent()
-        loadTransactions()
         createGreetings()
         startGreetingTimer()
         getAgentCommissions()
         observeActivePlans()
         syncAppActiveStatus()
+        observeSuccessAndFailedCount()
     }
 
-    private fun checkForUpdate() {
+    private fun checkForUpdates() {
         viewModelScope.launch {
             appUpdateRepository.checkForUpdates()
         }
     }
 
-    private fun loadTransactions() {
-        viewModelScope.launch(Dispatchers.IO) {
-            observeTransactionsUseCase()
+    private fun observeSuccessAndFailedCount() {
+        viewModelScope.launch {
+            transactionRepository.getSuccessCount().collect { count ->
+                _successCount.value = count
+            }
+        }
+
+        viewModelScope.launch {
+            transactionRepository.getFailedCount().collect { count ->
+                _failedCount.value = count
+            }
         }
     }
 
