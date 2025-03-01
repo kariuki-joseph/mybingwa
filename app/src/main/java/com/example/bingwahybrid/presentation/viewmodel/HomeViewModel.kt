@@ -11,6 +11,7 @@ import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceCheck
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
@@ -89,6 +90,7 @@ class HomeViewModel @Inject constructor(
                 .filterNot { it.isSubscriptionRenewal() }
                 .filterNot { it.isScheduled() }
                 .filterNot { it.isProcessing() }
+                .filterNot { it.isBalanceCheck() }
                 .sortedByDescending { it.createdAt }.toList()
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 

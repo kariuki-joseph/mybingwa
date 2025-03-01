@@ -55,5 +55,8 @@ data class Transaction(
 
         fun Transaction.isAutoRenewalParentTransaction() =
             status == TransactionStatus.RESCHEDULED && rescheduleInfo == null
+
+        fun Transaction.isBalanceCheck() =
+            type == TransactionType.AIRTIME_BALANCE_CHECK
     }
 }
