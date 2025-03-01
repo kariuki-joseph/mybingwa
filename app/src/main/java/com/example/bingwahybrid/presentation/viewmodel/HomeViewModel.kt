@@ -54,7 +54,6 @@ class HomeViewModel @Inject constructor(
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
-    private val dialPendingScheduledTransactionsUseCase: DialPendingScheduledTransactionsUseCase,
     private val appControl: AppControl,
     private val appUpdateRepository: AppUpdateRepository,
     private val transactionRepository: TransactionRepository,
@@ -227,8 +226,7 @@ class HomeViewModel @Inject constructor(
                 AppState.STATE_PAUSED -> {
                     appControl.resumeApp()
                     _snackbarMessage.value = "Processing resumed"
-                    dialPendingScheduledTransactionsUseCase()
-//                    dialPausedTransactionsUseCase()
+                    dialPausedTransactionsUseCase()
                 }
 
                 AppState.STATE_STOPPED -> {
