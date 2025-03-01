@@ -35,17 +35,7 @@ data class Transaction(
             else -> createdAt.compareTo(other.createdAt)
         }
     }
-
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (other !is Transaction) return false
-        return id == other.id
-    }
-
-    override fun hashCode(): Int {
-        return id.hashCode()
-    }
-
+    
     companion object {
         fun Transaction.isSubscriptionRenewal() =
             type == TransactionType.SUBSCRIPTION_RENEWAL
