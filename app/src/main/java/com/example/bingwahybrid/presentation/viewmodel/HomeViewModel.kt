@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppState
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
@@ -16,6 +17,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptio
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
@@ -55,6 +57,7 @@ class HomeViewModel @Inject constructor(
     private val appControl: AppControl,
     private val appUpdateRepository: AppUpdateRepository,
     private val transactionRepository: TransactionRepository,
+    private val balanceRepository: BalanceRepository,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -105,6 +108,18 @@ class HomeViewModel @Inject constructor(
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
+
+    val balanceLoadingState: StateFlow<LoadingState> = balanceRepository.getLoadingState()
+
+    val transactionsAmount: StateFlow<String> = balanceRepository.getTotalTransactedToday()
+
+    val airtimeBalance: StateFlow<String> = balanceRepository.getAirtimeBalance()
+
+    private val _isTransactionsHidden = MutableStateFlow(false)
+    val isTransactionsHidden: StateFlow<Boolean> = _isTransactionsHidden.asStateFlow()
+
+    private val _isAirtimeHidden = MutableStateFlow(false)
+    val isAirtimeHidden: StateFlow<Boolean> = _isAirtimeHidden.asStateFlow()
 
     val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
 
@@ -319,5 +334,19 @@ class HomeViewModel @Inject constructor(
     fun hideShowUpdateDialog() {
         val tenMin = 1000 * 60 * 60 * 10L
         appUpdateRepository.hideInstallDialog(tenMin)
+    }
+
+    fun onToggleTransactionsVisibility() {
+        _isTransactionsHidden.value = !_isTransactionsHidden.value
+    }
+
+    fun onToggleAirtimeVisibility() {
+        _isAirtimeHidden.value = !_isAirtimeHidden.value
+    }
+
+    fun refreshBalance() {
+        viewModelScope.launch {
+            balanceRepository.refreshAirtimeBalance()
+        }
     }
 }

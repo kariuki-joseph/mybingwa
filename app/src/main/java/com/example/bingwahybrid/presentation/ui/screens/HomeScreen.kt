@@ -53,6 +53,7 @@ import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.ui.components.BalanceStatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
@@ -77,6 +78,12 @@ fun HomeScreen(
     val subscriptionLimit by viewModel.subscriptionLimit.collectAsState()
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
+
+    val transactionsAmount by viewModel.transactionsAmount.collectAsState()
+    val airtimeBalance by viewModel.airtimeBalance.collectAsState()
+    val isTransactionsHidden by viewModel.isTransactionsHidden.collectAsState()
+    val isAirtimeHidden by viewModel.isAirtimeHidden.collectAsState()
+    val balanceLoadingState by viewModel.balanceLoadingState.collectAsState()
 
     val remainingTime = remember(subscriptionLimit, activeSubscriptionType) {
         when (activeSubscriptionType) {
@@ -149,17 +156,16 @@ fun HomeScreen(
             topBarTitle = "$greetings, $agentFirstName",
             onLogout = { viewModel.logoutUser() }
         ) {
+
             Column(
                 modifier = modifier
                     .fillMaxHeight()
             ) {
                 Row(
                     modifier = modifier
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        28.dp,
-                        Alignment.CenterHorizontally
-                    ),
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     StatisticsBox(
                         label = "Successful",
@@ -181,16 +187,32 @@ fun HomeScreen(
                         }
                     )
                 }
+
+                BalanceStatisticsBox(
+                    modifier = Modifier.fillMaxWidth(),
+                    transactionsAmount = transactionsAmount,
+                    airtimeBalance = airtimeBalance,
+                    isTransactionsHidden = isTransactionsHidden,
+                    isAirtimeHidden = isAirtimeHidden,
+                    loadingState = balanceLoadingState,
+                    onToggleTransactionsVisibility = { viewModel.onToggleTransactionsVisibility()},
+                    onToggleAirtimeVisibility = {
+                        viewModel.onToggleAirtimeVisibility()
+                    },
+                    onRefreshBalance = {
+                        viewModel.refreshBalance()
+                    }
+                )
+
                 Row(
                     modifier = Modifier
-                        .padding(horizontal = 15.dp, vertical = 8.dp)
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
                         .fillMaxWidth()
                         .height(150.dp),
                 ) {
-                    StatisticsGraph(
-                        agentCommissions = agentCommissions
-                    )
+                    StatisticsGraph(agentCommissions = agentCommissions)
                 }
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
