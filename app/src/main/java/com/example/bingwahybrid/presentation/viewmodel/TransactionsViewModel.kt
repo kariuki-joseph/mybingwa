@@ -3,6 +3,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
@@ -17,6 +19,7 @@ import com.example.bingwahybrid.presentation.dto.DurationFilter
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -83,6 +86,9 @@ class TransactionsViewModel @Inject constructor(
             .let { filterTransactionStatus(it, selectedChip) }
             .let { filterTransactionDuration(it, selectedDurationFilterChip) }
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+
+    val pagedTransactions: Flow<PagingData<Transaction>> = transactionRepository.getPagedTransactions()
+        .cachedIn(viewModelScope)
 
 
     private val _searchedTransactions = MutableStateFlow<List<Transaction>>(emptyList())

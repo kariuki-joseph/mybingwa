@@ -1,6 +1,10 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
+import androidx.paging.map
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
@@ -17,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Collections
@@ -89,6 +94,21 @@ class TransactionRepositoryImpl(
             } catch (e: Exception) {
                 Log.e(TAG, "refreshTransactions", e)
                 throw e
+            }
+        }
+    }
+
+    override fun getPagedTransactions(): Flow<PagingData<Transaction>> {
+        return Pager(
+            config = PagingConfig(pageSize = 20, enablePlaceholders = false),
+            pagingSourceFactory = {
+                transactionDao.getPagedTransactions()
+            }
+        ).flow.map { pagingData ->
+            pagingData.map { entity ->
+                val customer = customerRepository.getCustomerById(entity.customerId)
+                val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                entity.toDomain(customer, offer)
             }
         }
     }

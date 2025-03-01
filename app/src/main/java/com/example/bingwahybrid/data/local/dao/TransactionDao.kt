@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.local.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
@@ -22,6 +23,9 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 20000")
     fun getTransactions(): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions ORDER BY createdAt DESC")
+    fun getPagedTransactions(): PagingSource<Int, TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
     suspend fun getTransactionsByCustomerId(customerId: Int): List<TransactionEntity>

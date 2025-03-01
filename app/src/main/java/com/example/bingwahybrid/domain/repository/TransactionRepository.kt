@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.repository
 
+import androidx.paging.PagingData
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
@@ -26,6 +27,8 @@ interface TransactionRepository {
     suspend fun createTransaction(transaction: Transaction)
 
     fun refreshTransactions()
+
+    fun getPagedTransactions(): Flow<PagingData<Transaction>>
 
     fun addLiveTransaction(transaction: Transaction)
 
