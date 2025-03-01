@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "MakePaymentViewModel"
@@ -226,13 +227,12 @@ class MakePaymentViewModel @Inject constructor(
                     offer = subscriptionOffer
                 )
 
-                createTransactionUseCase(subscriptionTransaction)
+                dialUssdUseCase(subscriptionTransaction)
 
-                observeTransactionJob?.cancel()
                 observeTransactionJob =
                     observeTransactionStatusUseCase(subscriptionTransaction.id)
                         .onEach { (success, message) ->
-                            observeTransactionJob?.cancel()
+                            Log.d(TAG, "Subscription Success: $success, $message")
                             _isLoading.value = false
                             _subscriptionSuccess.value = success
                             if (success) {
@@ -261,11 +261,10 @@ class MakePaymentViewModel @Inject constructor(
                                     if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
                                 _errorMessage.value = errorMsg
                             }
+
+                            observeTransactionJob?.cancel()
                         }
                         .launchIn(viewModelScope)
-
-
-                dialUssdUseCase(subscriptionTransaction)
             } catch (e: Exception) {
                 Log.e(TAG, e.toString())
                 e.printStackTrace()

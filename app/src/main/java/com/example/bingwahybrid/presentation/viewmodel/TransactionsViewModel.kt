@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceCheck
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -60,10 +61,13 @@ class TransactionsViewModel @Inject constructor(
         }
 
         transactions
+            .asSequence()
             .filterNot { it.isAutoRenewalParentTransaction() }
             .filterNot { it.isAutoRenewalTransaction() }
             .filterNot { it.isSubscriptionRenewal() }
+            .filterNot { it.isBalanceCheck() }
             .sortedByDescending { it.createdAt }
+            .toList()
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
 

@@ -1,0 +1,133 @@
+package com.example.bingwahybrid.data.repository
+
+import android.util.Log
+import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.LoadingState
+import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import java.util.UUID
+import javax.inject.Inject
+
+private const val TAG = "BalanceRepositoryImpl"
+
+class BalanceRepositoryImpl @Inject constructor(
+    private val applicationScope: CoroutineScope,
+    private val prefsRepository: PrefsRepository,
+    private val authRepository: AuthRepository,
+    private val dialUssdUseCase: DialUssdUseCase,
+    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
+    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+) : BalanceRepository {
+    private var airtimeBalanceCheckJob: Job? = null
+
+    private val _airtimeBalance = MutableStateFlow("0.00")
+    override fun getAirtimeBalance(): StateFlow<String> = _airtimeBalance.asStateFlow()
+
+    private val _totalTransactedToday = MutableStateFlow("0.00")
+    override fun getTotalTransactedToday(): StateFlow<String> = _totalTransactedToday.asStateFlow()
+
+    private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
+    override fun getLoadingState(): StateFlow<LoadingState> = _loadingState.asStateFlow()
+
+    init {
+        applicationScope.launch {
+            val savedBalance = prefsRepository.getSetting(AppSetting.STATS_AIRTIME_BALANCE)
+            _airtimeBalance.value = savedBalance
+        }
+
+        refreshAmountTransactedToday()
+    }
+
+    override suspend fun refreshAirtimeBalance() {
+        try {
+            this.refreshAmountTransactedToday()
+            val agent = authRepository.fetchAgent()
+            val customer = getOrCreateCustomerUseCase(
+                agent.phoneNumber,
+                "${agent.firstName} ${agent.lastName}"
+            )
+            val checkBalanceOffer = Offer(
+                id = UUID.randomUUID(),
+                name = "Balance Check",
+                ussdCode = "*144#",
+                price = 0,
+                type = OfferType.VOICE,
+            )
+
+            val transaction = Transaction(
+                id = UUID.randomUUID(),
+                amount = 0,
+                offer = checkBalanceOffer,
+                customer = customer,
+                type = TransactionType.AIRTIME_BALANCE_CHECK,
+            )
+
+            dialUssdUseCase(transaction)
+
+            _loadingState.value = LoadingState.Loading
+            airtimeBalanceCheckJob = observeTransactionStatusUseCase(transaction.id)
+                .onEach { (success, message) ->
+                    if (success) {
+                        val balance = extractAirtimeBalance(message)
+                        prefsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, balance)
+
+                        _airtimeBalance.value = balance
+                        _loadingState.value = LoadingState.Success(balance)
+                        Log.d(TAG, "Balance: $balance")
+                    } else {
+                        Log.d(TAG, "BalanceFail")
+                        _loadingState.value = LoadingState.Failure("Failed to fetch balance")
+                    }
+
+                    airtimeBalanceCheckJob?.cancel()
+
+                }.launchIn(applicationScope)
+        } catch (e: Exception) {
+            Log.e(TAG, "refreshAirtimeBalance", e)
+        }
+    }
+
+    override suspend fun incrementTransactedToday(amount: Double) {
+        applicationScope.launch {
+            val currentTransacted =
+                prefsRepository.getSetting(AppSetting.STATS_TRANSACTED_AMOUNT).toDoubleOrNull()
+                    ?: 0.0
+            val newAmount = currentTransacted + amount
+            prefsRepository.saveSetting(AppSetting.STATS_TRANSACTED_AMOUNT, newAmount.toString())
+
+            _totalTransactedToday.value = newAmount.toString()
+        }
+    }
+
+    private fun extractAirtimeBalance(message: String): String {
+        val regex = Regex("Airtime Bal: ([0-9]+\\.?[0-9]*)KSH")
+        val matchResult = regex.find(message)
+        val airtimeBalance = matchResult?.groups?.get(1)?.value ?: "N/A"
+        return airtimeBalance
+    }
+
+    private fun refreshAmountTransactedToday() {
+        applicationScope.launch {
+            val savedAmount =
+                prefsRepository.getSetting(AppSetting.STATS_TRANSACTED_AMOUNT).toDoubleOrNull()
+                    ?: 0.00
+            _totalTransactedToday.value = savedAmount.toString()
+        }
+    }
+}

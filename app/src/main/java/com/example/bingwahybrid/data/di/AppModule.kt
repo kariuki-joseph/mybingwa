@@ -23,6 +23,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
+import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
@@ -34,6 +35,7 @@ import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
@@ -42,6 +44,10 @@ import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
 import dagger.Provides
@@ -240,5 +246,25 @@ object AppModule {
         subscriptionPlanDao: SubscriptionPlanDao,
     ): SubscriptionPlanRepository {
         return SubscriptionPlanRepositoryImpl(apiService, subscriptionPlanDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideBalanceRepository(
+        applicationScope: CoroutineScope,
+        prefsRepository: PrefsRepository,
+        authRepository: AuthRepository,
+        dialUssdUseCase: DialUssdUseCase,
+        observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
+        getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+    ): BalanceRepository {
+        return BalanceRepositoryImpl(
+            applicationScope,
+            prefsRepository,
+            authRepository,
+            dialUssdUseCase,
+            observeTransactionStatusUseCase,
+            getOrCreateCustomerUseCase,
+        )
     }
 }

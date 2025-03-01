@@ -5,5 +5,6 @@ enum class TransactionType {
     MPESA,
     SITE_LINK,
     SUBSCRIPTION_RENEWAL,
-    QUICK_DIAL
+    QUICK_DIAL,
+    AIRTIME_BALANCE_CHECK
 }

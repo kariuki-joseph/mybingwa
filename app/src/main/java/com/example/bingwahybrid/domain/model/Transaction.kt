@@ -24,7 +24,8 @@ data class Transaction(
     override fun compareTo(other: Transaction): Int {
         val priorityOrder = listOf(
             TransactionType.SUBSCRIPTION_RENEWAL,
-            TransactionType.QUICK_DIAL
+            TransactionType.QUICK_DIAL,
+            TransactionType.AIRTIME_BALANCE_CHECK
         )
 
         val thisPriority = priorityOrder.indexOf(type).takeIf { it >= 0 } ?: Int.MAX_VALUE
@@ -35,7 +36,7 @@ data class Transaction(
             else -> createdAt.compareTo(other.createdAt)
         }
     }
-    
+
     companion object {
         fun Transaction.isSubscriptionRenewal() =
             type == TransactionType.SUBSCRIPTION_RENEWAL
@@ -54,5 +55,8 @@ data class Transaction(
 
         fun Transaction.isAutoRenewalParentTransaction() =
             status == TransactionStatus.RESCHEDULED && rescheduleInfo == null
+
+        fun Transaction.isBalanceCheck() =
+            type == TransactionType.AIRTIME_BALANCE_CHECK
     }
 }

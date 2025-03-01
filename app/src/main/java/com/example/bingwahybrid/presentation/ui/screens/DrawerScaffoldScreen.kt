@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +18,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
@@ -76,19 +76,20 @@ fun DrawerScaffoldScreen(
             },
         )
     }, content = {
-        Scaffold(
-            topBar = {
-                CustomTopAppBar(
-                    topBarTitle = topBarTitle,
-                    onMenuClick = { scope.launch { drawerState.open() } },
-                )
-            },
-        ) { innerPadding ->
+        Box(
+            modifier = Modifier.fillMaxSize()
+        ) {
+            CustomTopAppBar(
+                topBarTitle = topBarTitle,
+                onMenuClick = { scope.launch { drawerState.open() } },
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
-            ) { content() }
+                    .padding(top = 54.dp) // Offset to avoid overlapping with top bar
+            ) {
+                content()
+            }
         }
     })
 
