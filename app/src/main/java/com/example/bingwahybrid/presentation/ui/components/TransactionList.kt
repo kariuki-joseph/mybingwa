@@ -35,14 +35,8 @@ fun TransactionList(
 ) {
     val listState = rememberLazyListState()
 
-    val firstItemVisible by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex == 0
-        }
-    }
-
-    LaunchedEffect(transactions.size) {
-        if(transactions.isNotEmpty() && autoScroll){
+    LaunchedEffect(transactions.firstOrNull()?.id) {
+        if (autoScroll && transactions.isNotEmpty()) {
             listState.scrollToItem(0)
         }
     }
