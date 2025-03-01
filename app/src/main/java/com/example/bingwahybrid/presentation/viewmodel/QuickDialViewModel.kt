@@ -106,13 +106,9 @@ class QuickDialViewModel @Inject constructor(
                 dialUssdUseCase(transaction)
                 _ussdResponse.value = null
 
-                // Cancel previous job before starting a new one
-                observeTransactionJob?.cancel()
-
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
                     .onEach { (success, message) ->
-                        observeTransactionJob?.cancel()
                         _isDialing.value = false
                         _ussdDialSuccess.value = success
                         _ussdResponse.value = message
@@ -120,6 +116,8 @@ class QuickDialViewModel @Inject constructor(
                             _customerPhone.value = ""
                             _selectedOffer.value = null
                         }
+
+                        observeTransactionJob?.cancel()
                     }
                     .launchIn(viewModelScope)
             }

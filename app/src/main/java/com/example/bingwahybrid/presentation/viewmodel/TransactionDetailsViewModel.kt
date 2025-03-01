@@ -31,7 +31,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase
+    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
     private val transactions: StateFlow<SortedMap<Long, Transaction>> = observeTransactionsUseCase()
@@ -75,16 +75,14 @@ class TransactionDetailsViewModel @Inject constructor(
                 _isRetrying.value = true
                 retryTransactionUseCase(transaction)
 
-                // Cancel previous job before starting a new one
-                observeTransactionJob?.cancel()
-
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
                     .onEach { (success, message) ->
-                        observeTransactionJob?.cancel()
                         _isRetrying.value = false
                         _snackbarMessage.value =
                             if (success) "Success: $message" else "Failed: $message"
+
+                        observeTransactionJob?.cancel()
                     }.launchIn(viewModelScope)
 
             } catch (e: Exception) {

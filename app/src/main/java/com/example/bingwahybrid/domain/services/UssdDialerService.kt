@@ -267,10 +267,6 @@ class UssdDialerService : Service() {
         Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val savedTransaction = getTransactionUseCase(transaction.id)
-                if (savedTransaction.status == TransactionStatus.SUCCESS) {
-                    return@launch
-                }
                 updateTransactionFieldsUseCase(
                     transaction.id,
                     responseMessage = response,
