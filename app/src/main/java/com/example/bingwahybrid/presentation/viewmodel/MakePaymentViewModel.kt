@@ -222,6 +222,7 @@ class MakePaymentViewModel @Inject constructor(
 
                 dialUssdUseCase(subscriptionTransaction)
 
+                observeTransactionJob?.cancel()
                 observeTransactionJob =
                     observeTransactionStatusUseCase(subscriptionTransaction.id)
                         .onEach { (success, message) ->

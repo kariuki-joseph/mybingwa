@@ -76,6 +76,7 @@ class TransactionDetailsViewModel @Inject constructor(
                 retryTransactionUseCase(transaction)
 
                 // Start observing transaction status by collecting the flow
+                observeTransactionJob?.cancel()
                 observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
                     .onEach { (success, message) ->
                         _isRetrying.value = false
