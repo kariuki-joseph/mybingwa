@@ -1,11 +1,13 @@
 package com.example.bingwahybrid.data.local.dao
 
+import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -17,11 +19,35 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getTransactionById(id: UUID): TransactionEntity?
 
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun getTransactionByIdFlow(id: UUID): Flow<TransactionEntity?>
+
     @Query("SELECT * FROM transactions WHERE mpesaCode = :mpesaCode LIMIT 1")
     suspend fun getTransactionByMpesaCode(mpesaCode: String): TransactionEntity?
 
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC LIMIT 20000")
     fun getTransactions(): List<TransactionEntity>
+
+    @Query(
+        """
+        SELECT * FROM transactions 
+        WHERE (:status IS NULL OR status = :status)
+        AND (:type IS NULL OR type = :type)
+        AND (:status IS NOT NULL OR :type IS NOT NULL OR 1=1)
+        AND (:startDate IS NULL OR createdAt >= :startDate)
+        AND (:endDate IS NULL OR createdAt <= :endDate)
+        AND type != 'SUBSCRIPTION_RENEWAL'
+        AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW' AND reschedule_rescheduleMode IS NOT NULL)
+        AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
+        ORDER BY createdAt DESC
+    """
+    )
+    fun getPagedTransactions(
+        status: TransactionStatus?,
+        type: TransactionType?,
+        startDate: Long?,
+        endDate: Long?,
+    ): PagingSource<Int, TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE customerId = :customerId")
     suspend fun getTransactionsByCustomerId(customerId: Int): List<TransactionEntity>
@@ -65,20 +91,27 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE status = :transactionStatus")
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<TransactionEntity>
+
     @Query(
         """
         SELECT t.* 
         FROM transactions t
         INNER JOIN customers c ON t.customerId = c.id 
-        WHERE c.phone LIKE '%' || :searchQuery || '%' 
-           OR c.name LIKE '%' || :searchQuery || '%' 
-           OR t.mpesaCode LIKE '%' || :searchQuery || '%'
+        WHERE (c.phone LIKE '%' || :searchQuery || '%' 
+            OR c.name LIKE '%' || :searchQuery || '%' 
+            OR t.mpesaCode LIKE '%' || :searchQuery || '%')
+          AND NOT (t.status = 'RESCHEDULED' AND t.reschedule_rescheduleMode IS NULL)
+          AND t.type != 'SUBSCRIPTION_RENEWAL'
         ORDER BY t.createdAt DESC
-        LIMIT 10
-        """
+        LIMIT 50
+    """
     )
     suspend fun searchTransaction(searchQuery: String): List<TransactionEntity>
 
     @Query("SELECT COUNT(*) FROM transactions WHERE status = :status AND createdAt BETWEEN :startOfDay AND :endOfDay")
-    fun getCountByStatusAndDate(status: TransactionStatus, startOfDay: Long, endOfDay: Long): Flow<Int>
+    fun getCountByStatusAndDate(
+        status: TransactionStatus,
+        startOfDay: Long,
+        endOfDay: Long,
+    ): Flow<Int>
 }

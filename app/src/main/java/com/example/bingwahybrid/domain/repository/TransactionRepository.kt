@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.domain.repository
 
+import androidx.paging.PagingData
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +29,13 @@ interface TransactionRepository {
 
     fun refreshTransactions()
 
+    fun getPagedTransactions(
+        status: TransactionStatus? = null,
+        type: TransactionType? = null,
+        startDate: Long? = null,
+        endDate: Long? = null
+    ): Flow<PagingData<Transaction>>
+
     fun addLiveTransaction(transaction: Transaction)
 
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction>
@@ -40,6 +49,8 @@ interface TransactionRepository {
     suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction>
 
     suspend fun getTransactionById(transactionId: UUID): Transaction?
+
+    suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?>
 
     suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction?
 

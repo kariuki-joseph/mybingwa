@@ -64,14 +64,14 @@ fun BalanceStatisticsBox(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Transacted Today",
+                    text = "Airtime Used Today",
                     style = MaterialTheme.typography.labelSmall
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = transactionsAmount,
+                        text = "Ksh $transactionsAmount",
                         style = MaterialTheme.typography.titleSmall.copy(
                             color = MaterialTheme.colorScheme.tertiary
                         ),
@@ -109,7 +109,7 @@ fun BalanceStatisticsBox(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = airtimeBalance,
+                        text = "Ksh $airtimeBalance",
                         style = MaterialTheme.typography.titleSmall.copy(
                             color = MaterialTheme.colorScheme.tertiary
                         ),

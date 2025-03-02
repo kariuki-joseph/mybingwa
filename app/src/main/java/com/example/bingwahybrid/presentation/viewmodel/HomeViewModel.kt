@@ -116,7 +116,7 @@ class HomeViewModel @Inject constructor(
 
     val airtimeBalance: StateFlow<String> = balanceRepository.getAirtimeBalance()
 
-    private val _isTransactionsHidden = MutableStateFlow(false)
+    private val _isTransactionsHidden = MutableStateFlow(true)
     val isTransactionsHidden: StateFlow<Boolean> = _isTransactionsHidden.asStateFlow()
 
     private val _isAirtimeHidden = MutableStateFlow(false)
@@ -337,7 +337,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onToggleTransactionsVisibility() {
-        _isTransactionsHidden.value = !_isTransactionsHidden.value
+        _isTransactionsHidden.value = true
     }
 
     fun onToggleAirtimeVisibility() {

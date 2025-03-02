@@ -3,6 +3,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
@@ -11,17 +13,19 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewal
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceCheck
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.presentation.dto.DurationFilter
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -32,7 +36,6 @@ private const val TAG = "TransactionsViewModel"
 
 @HiltViewModel
 class TransactionsViewModel @Inject constructor(
-    observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
@@ -70,19 +73,26 @@ class TransactionsViewModel @Inject constructor(
             .toList()
     }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val pagedTransactions: Flow<PagingData<Transaction>> =
+        combine(_selectedChip, _selectedDurationFilterChip) { chip, duration ->
+            val (startDate, endDate) = getDurationRange(duration)
+            val status = when (chip) {
+                is FilterChipState.Failed -> TransactionStatus.FAILED
+                is FilterChipState.Successful -> TransactionStatus.SUCCESS
+                is FilterChipState.Unmatched -> TransactionStatus.UNMATCHED
+                is FilterChipState.Scheduled -> TransactionStatus.RESCHEDULED
+                is FilterChipState.SiteLink -> null
+                else -> null
+            }
 
-    val filteredTransactions: StateFlow<List<Transaction>> = combine(
-        observeTransactionsUseCase(),
-        selectedChip,
-        selectedDurationFilterChip
-    ) { transactionsMap, selectedChip, selectedDurationFilterChip ->
-        transactionsMap.values.toList()
-            .filterNot { it.isAutoRenewalParentTransaction() }
-            .filterNot { it.isAutoRenewalTransaction() }
-            .filterNot { it.isSubscriptionRenewal() }
-            .let { filterTransactionStatus(it, selectedChip) }
-            .let { filterTransactionDuration(it, selectedDurationFilterChip) }
-    }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+            val type = when(chip){
+                is FilterChipState.SiteLink -> TransactionType.SITE_LINK
+                else -> null
+            }
+
+            transactionRepository.getPagedTransactions(status, type, startDate, endDate)
+        }.flatMapLatest { it }.cachedIn(viewModelScope)
 
 
     private val _searchedTransactions = MutableStateFlow<List<Transaction>>(emptyList())
@@ -120,38 +130,7 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    private fun filterTransactionStatus(
-        transactions: List<Transaction>,
-        chip: FilterChipState,
-    ): List<Transaction> {
-        return when (chip) {
-            is FilterChipState.All -> transactions
-            is FilterChipState.Live -> transactions
-            is FilterChipState.Failed -> transactions.filter { it.status == TransactionStatus.FAILED }
-            is FilterChipState.Successful -> transactions.filter { it.status == TransactionStatus.SUCCESS }
-            is FilterChipState.Unmatched -> transactions.filter { it.status == TransactionStatus.UNMATCHED }
-            is FilterChipState.Scheduled -> {
-                transactions.filter { it.status == TransactionStatus.RESCHEDULED }
-            }
-
-            is FilterChipState.SiteLink -> transactions.filter { it.type == TransactionType.SITE_LINK }
-        }
-    }
-
-    private fun filterTransactionDuration(
-        transactions: List<Transaction>,
-        chip: DurationFilter?,
-    ): List<Transaction> {
-        return when (chip) {
-            null -> transactions
-            is DurationFilter.Today -> transactions.filter { it.createdAt in todayRange() }
-            is DurationFilter.Yesterday -> transactions.filter { it.createdAt in yesterdayRange() }
-            is DurationFilter.Last7Days -> transactions.filter { it.createdAt in last7DaysRange() }
-            is DurationFilter.Last30Days -> transactions.filter { it.createdAt in last30DaysRange() }
-        }
-    }
-
-    private fun todayRange(): LongRange {
+    private fun todayRange(): Pair<Long, Long> {
         val calendar = Calendar.getInstance()
         calendar.set(Calendar.HOUR_OF_DAY, 0)
         calendar.set(Calendar.MINUTE, 0)
@@ -165,10 +144,10 @@ class TransactionsViewModel @Inject constructor(
         calendar.set(Calendar.MILLISECOND, 999)
         val endOfDay = calendar.timeInMillis
 
-        return startOfDay..endOfDay
+        return startOfDay to endOfDay
     }
 
-    private fun yesterdayRange(): LongRange {
+    private fun yesterdayRange(): Pair<Long, Long> {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.DAY_OF_MONTH, -1)
         val startOfDay = calendar.timeInMillis
@@ -179,10 +158,10 @@ class TransactionsViewModel @Inject constructor(
         calendar.set(Calendar.MILLISECOND, 999)
         val endOfDay = calendar.timeInMillis
 
-        return startOfDay..endOfDay
+        return startOfDay to endOfDay
     }
 
-    private fun last7DaysRange(): LongRange {
+    private fun last7DaysRange(): Pair<Long, Long> {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.DAY_OF_MONTH, -7)
         calendar.set(Calendar.HOUR_OF_DAY, 0)
@@ -193,10 +172,10 @@ class TransactionsViewModel @Inject constructor(
 
         val endOfDay = Calendar.getInstance().timeInMillis
 
-        return startOfDay..endOfDay
+        return startOfDay to endOfDay
     }
 
-    private fun last30DaysRange(): LongRange {
+    private fun last30DaysRange(): Pair<Long, Long> {
         val calendar = Calendar.getInstance()
         calendar.add(Calendar.DAY_OF_MONTH, -30)
         calendar.set(Calendar.HOUR_OF_DAY, 0)
@@ -207,7 +186,17 @@ class TransactionsViewModel @Inject constructor(
 
         val endOfDay = Calendar.getInstance().timeInMillis
 
-        return startOfDay..endOfDay
+        return startOfDay to endOfDay
+    }
+
+    private fun getDurationRange(filter: DurationFilter?): Pair<Long?, Long?> {
+        return when (filter) {
+            is DurationFilter.Today -> todayRange()
+            is DurationFilter.Yesterday -> yesterdayRange()
+            is DurationFilter.Last7Days -> last7DaysRange()
+            is DurationFilter.Last30Days -> last30DaysRange()
+            else -> Pair(null, null)
+        }
     }
 
     fun retryTransaction(transaction: Transaction) {

@@ -79,6 +79,12 @@ dependencies {
     kapt(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
 
+    // Room Paging
+    implementation("androidx.paging:paging-runtime:3.3.6")
+    implementation("androidx.room:room-paging:2.6.1")
+    implementation("androidx.paging:paging-compose:3.2.1")
+
+
     // work manager
     implementation("androidx.work:work-runtime-ktx:2.8.1")
 

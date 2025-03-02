@@ -4,7 +4,9 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.DeleteState
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
@@ -15,9 +17,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.SortedMap
@@ -32,6 +37,7 @@ class TransactionDetailsViewModel @Inject constructor(
     observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
     private val transactions: StateFlow<SortedMap<Long, Transaction>> = observeTransactionsUseCase()
@@ -56,11 +62,23 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
 
+    private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
+    val loadingState: StateFlow<LoadingState> = _loadingState
+
     fun getTransaction(transactionId: UUID) {
         viewModelScope.launch {
-            transactions.map { sortedMap -> sortedMap.values.find { it.id == transactionId } }
-                .stateIn(viewModelScope, SharingStarted.Lazily, null) // Cache result
-                .collect { _transaction.value = it }
+            transactionRepository.getTransactionByIdFlow(transactionId)
+                .onStart { _loadingState.value = LoadingState.Loading }
+                .catch { e ->
+                    _loadingState.value =
+                        LoadingState.Failure(e.message ?: "An unknown error occurred")
+                }
+                .stateIn(viewModelScope, SharingStarted.Lazily, null)
+                .collectLatest {
+                    _transaction.value = it
+                    _loadingState.value =
+                        if (it != null) LoadingState.Success("Transaction loaded") else LoadingState.Idle
+                }
         }
     }
 
@@ -76,6 +94,7 @@ class TransactionDetailsViewModel @Inject constructor(
                 retryTransactionUseCase(transaction)
 
                 // Start observing transaction status by collecting the flow
+                observeTransactionJob?.cancel()
                 observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
                     .onEach { (success, message) ->
                         _isRetrying.value = false
