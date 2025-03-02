@@ -40,6 +40,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import kotlinx.coroutines.delay
@@ -167,7 +168,7 @@ fun InfoCard(
                 verticalAlignment = Alignment.Bottom
             ) {
                 ActionButtons(
-                    transactionStatus = transaction.status,
+                    transaction = transaction,
                     isRetrying = isRetrying,
                     onDelete = { onDelete(transaction) },
                     onReschedule = { onReschedule(transaction) },
@@ -180,7 +181,7 @@ fun InfoCard(
 
 @Composable
 fun ActionButtons(
-    transactionStatus: TransactionStatus,
+    transaction: Transaction,
     isRetrying: Boolean,
     onDelete: () -> Unit = {},
     onReschedule: () -> Unit = {},
@@ -193,7 +194,14 @@ fun ActionButtons(
         IconButton(onClick = onDelete, modifier = Modifier.size(24.dp)) {
             Icon(imageVector = Icons.Outlined.Delete, contentDescription = "Delete")
         }
-        IconButton(onClick = onReschedule, modifier = Modifier.size(24.dp)) {
+        IconButton(
+            onClick = onReschedule,
+            modifier = Modifier.size(24.dp),
+            enabled = when {
+                transaction.isAutoRenewalParentTransaction() -> false
+                else -> true
+            }
+        ) {
             Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
         }
         if (isRetrying) {
@@ -204,10 +212,11 @@ fun ActionButtons(
             IconButton(
                 onClick = onRetry,
                 modifier = Modifier.size(24.dp),
-                enabled = when (transactionStatus) {
-                    TransactionStatus.SUCCESS -> false
-                    TransactionStatus.PROCESSING -> false
-                    TransactionStatus.UNMATCHED -> false
+                enabled = when {
+                    transaction.status == TransactionStatus.SUCCESS -> false
+                    transaction.status == TransactionStatus.PROCESSING -> false
+                    transaction.status == TransactionStatus.UNMATCHED -> false
+                    transaction.isAutoRenewalParentTransaction() -> false
                     else -> true
                 }
             ) {
