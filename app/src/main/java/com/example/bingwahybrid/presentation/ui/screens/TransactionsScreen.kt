@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -127,8 +128,10 @@ private fun TransactionsTopBar(
                     },
                     onCloseSearch = { viewModel.clearSearch() },
                     onBackPress = { viewModel.stopSearch() },
-                    requestFocus = requestFocus
+                    requestFocus = requestFocus,
+                    placeholder = "Search by M-Pesa code, phone or customer's name"
                 )
+                Spacer(modifier = Modifier.width(4.dp))
             } else {
                 Text("Transactions")
             }
@@ -145,6 +148,8 @@ private fun TransactionsTopBar(
                 IconButton(onClick = { onStartSearch() }) {
                     Icon(Icons.Default.Search, contentDescription = "Search")
                 }
+            } else {
+                Spacer(modifier = Modifier.width(16.dp))
             }
         }
     )

@@ -212,6 +212,7 @@ class TransactionsViewModel @Inject constructor(
     fun searchTransactions(query: String) {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isBlank()) {
+            clearSearch()
             return
         }
 
