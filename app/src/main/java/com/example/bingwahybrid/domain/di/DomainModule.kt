@@ -572,11 +572,13 @@ object DomainModule {
         createTransactionUseCase: CreateTransactionUseCase,
         deleteTransactionUseCase: DeleteTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
+        transactionRepository: TransactionRepository
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
             deleteTransactionUseCase,
             dialUssdUseCase,
+            transactionRepository
         )
     }
 
