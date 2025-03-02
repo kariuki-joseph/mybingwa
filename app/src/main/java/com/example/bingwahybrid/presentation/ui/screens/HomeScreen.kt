@@ -49,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
@@ -265,7 +266,16 @@ fun HomeScreen(
                 } else {
                     TransactionList(transactions = transactions,
                         onTransactionClick = {
-                            navController.navigate("transactions/${it.id}")
+                            navController.navigate(
+                                Route.TransactionDetails.name.replace(
+                                    "{transactionId}",
+                                    it.id.toString()
+                                )
+                                    .replace(
+                                        "{hasScheduledTransactions}",
+                                        it.isAutoRenewalTransaction().toString()
+                                    )
+                            )
                         },
                         onRetry = { transaction -> viewModel.retryTransaction(transaction) }
                     )

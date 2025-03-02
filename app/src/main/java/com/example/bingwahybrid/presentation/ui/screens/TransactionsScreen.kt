@@ -39,8 +39,10 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.presentation.dto.DurationFilter
 import com.example.bingwahybrid.presentation.dto.FilterChipState
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.DurationFilterChips
 import com.example.bingwahybrid.presentation.ui.components.SearchBox
 import com.example.bingwahybrid.presentation.ui.components.TransactionItem
@@ -203,7 +205,7 @@ private fun TransactionPagingList(
                 "There was an error loading transactions. Please try again",
                 style = MaterialTheme.typography.bodyLarge
             )
-            
+
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -212,10 +214,21 @@ private fun TransactionPagingList(
                     count = pagedTransactions.itemCount,
                     key = pagedTransactions.itemKey { it.id }
                 ) { index ->
-                    pagedTransactions[index]?.let {
+                    pagedTransactions[index]?.let { t ->
                         TransactionItem(
-                            transaction = it,
-                            onClick = { navController.navigate("transactions/${it.id}") },
+                            transaction = t,
+                            onClick = {
+                                navController.navigate(
+                                    Route.TransactionDetails.name.replace(
+                                        "{transactionId}",
+                                        t.id.toString()
+                                    )
+                                        .replace(
+                                            "{hasScheduledTransactions}",
+                                            t.isAutoRenewalTransaction().toString()
+                                        )
+                                )
+                            },
                             onRetry = { t -> viewModel.retryTransaction(t) }
                         )
                     }

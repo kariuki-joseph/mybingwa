@@ -206,14 +206,21 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction> {
-        val transactions = transactionDao.getScheduledTransactionsForTransactionId(transactionId)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): Flow<List<Transaction>> {
+        return transactionDao.getScheduledTransactionsForTransactionId(transactionId)
+            .mapLatest { transactionEntities ->
+                coroutineScope {
+                    transactionEntities.map { entity ->
+                        val customerDeferred =
+                            async { customerRepository.getCustomerById(entity.customerId) }
+                        val offerDeferred =
+                            async { entity.offerId?.let { offerRepository.getOfferById(it) } }
 
-        return transactions.map { transaction ->
-            val customer = customerRepository.getCustomerById(transaction.customerId)
-            val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
-            transaction.toDomain(customer, offer)
-        }
+                        entity.toDomain(customerDeferred.await(), offerDeferred.await())
+                    }
+                }
+            }
     }
 
     override suspend fun getTransactionById(transactionId: UUID): Transaction? {

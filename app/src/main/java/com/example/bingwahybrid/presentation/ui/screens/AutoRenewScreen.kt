@@ -30,6 +30,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.AutoRenewViewModel
@@ -67,6 +68,10 @@ fun AutoRenewScreen(
                         "{transactionId}",
                         it.id.toString()
                     )
+                        .replace(
+                            "{hasScheduledTransactions}",
+                            true.toString()
+                        )
                 )
             },
             onAddAutoRenew = {
