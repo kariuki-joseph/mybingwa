@@ -3,8 +3,7 @@ package com.example.bingwahybrid.domain.usecase
 import android.content.Context
 import android.util.Log
 import androidx.work.WorkManager
-import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import java.util.UUID
 import javax.inject.Inject
@@ -20,31 +19,34 @@ class DeleteTransactionUseCase @Inject constructor(
             val transaction = transactionRepository.getTransactionById(transactionId)
                 ?: throw Exception("Transaction seems to have already been deleted")
 
-            transactionRepository.transactionQueue.removeIf { it.id == transactionId }
-            
             when {
-                isParentTransaction(transaction) -> {
-                    val childTransactions =
-                        transactionRepository.getScheduledTransactionsForTransactionId(transactionId)
-                    transactionRepository.deleteTransaction(transactionId)
+                transaction.isAutoRenewalParentTransaction() -> {
+                    transactionRepository.getScheduledTransactionsForTransactionId(transactionId)
+                        .collect { childTransactions ->
+                            childTransactions.forEach { trans ->
+                                transactionRepository.deleteTransaction(trans.id)
+                                cancelScheduledTransactionWork(trans.id)
+                            }
+                        }
 
-                    childTransactions.forEach { trans ->
-                        transactionRepository.deleteTransaction(trans.id)
-                        WorkManager.getInstance(context).cancelAllWorkByTag(trans.id.toString())
-                    }
+                    transactionRepository.deleteTransaction(transactionId)
                 }
 
                 else -> {
                     transactionRepository.deleteTransaction(transactionId)
                 }
             }
+
+            transactionRepository.transactionQueue.removeIf { it.id == transactionId }
+            cancelScheduledTransactionWork(transactionId)
+
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
-    private fun isParentTransaction(transaction: Transaction): Boolean {
-        return transaction.status == TransactionStatus.RESCHEDULED && transaction.rescheduleInfo == null
+    private fun cancelScheduledTransactionWork(transactionId: UUID) {
+        WorkManager.getInstance(context).cancelAllWorkByTag(transactionId.toString())
     }
 }
