@@ -18,11 +18,15 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.utils.todayRange
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Collections
@@ -218,6 +222,23 @@ class TransactionRepositoryImpl(
         val customer = customerRepository.getCustomerById(transaction.customerId)
         val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
         return transaction.toDomain(customer, offer)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?> {
+        return transactionDao.getTransactionByIdFlow(transactionId)
+            .mapLatest { transactionEntity ->
+                transactionEntity?.let { entity ->
+                    coroutineScope {
+                        val customerDeferred =
+                            async { customerRepository.getCustomerById(entity.customerId) }
+                        val offerDeferred =
+                            async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+
+                        entity.toDomain(customerDeferred.await(), offerDeferred.await())
+                    }
+                }
+            }
     }
 
     override suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction? {

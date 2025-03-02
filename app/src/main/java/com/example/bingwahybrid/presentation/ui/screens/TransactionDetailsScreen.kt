@@ -71,6 +71,7 @@ fun TransactionDetailsScreen(
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
     val isRetrying by viewModel.isRetrying.collectAsState()
+    val loadingState by viewModel.loadingState.collectAsState()
 
     LaunchedEffect(deleteState) {
         when (deleteState) {

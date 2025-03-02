@@ -50,6 +50,8 @@ interface TransactionRepository {
 
     suspend fun getTransactionById(transactionId: UUID): Transaction?
 
+    suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?>
+
     suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction?
 
     suspend fun updateTransactionFields(

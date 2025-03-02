@@ -19,6 +19,9 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getTransactionById(id: UUID): TransactionEntity?
 
+    @Query("SELECT * FROM transactions WHERE id = :id")
+    fun getTransactionByIdFlow(id: UUID): Flow<TransactionEntity?>
+
     @Query("SELECT * FROM transactions WHERE mpesaCode = :mpesaCode LIMIT 1")
     suspend fun getTransactionByMpesaCode(mpesaCode: String): TransactionEntity?
 
