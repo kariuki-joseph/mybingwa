@@ -93,12 +93,14 @@ interface TransactionDao {
         SELECT t.* 
         FROM transactions t
         INNER JOIN customers c ON t.customerId = c.id 
-        WHERE c.phone LIKE '%' || :searchQuery || '%' 
-           OR c.name LIKE '%' || :searchQuery || '%' 
-           OR t.mpesaCode LIKE '%' || :searchQuery || '%'
+        WHERE (c.phone LIKE '%' || :searchQuery || '%' 
+            OR c.name LIKE '%' || :searchQuery || '%' 
+            OR t.mpesaCode LIKE '%' || :searchQuery || '%')
+          AND NOT (t.status = 'RESCHEDULED' AND t.reschedule_rescheduleMode IS NULL)
+          AND t.type != 'SUBSCRIPTION_RENEWAL'
         ORDER BY t.createdAt DESC
-        LIMIT 10
-        """
+        LIMIT 50
+    """
     )
     suspend fun searchTransaction(searchQuery: String): List<TransactionEntity>
 
