@@ -33,10 +33,11 @@ interface TransactionDao {
         SELECT * FROM transactions 
         WHERE (:status IS NULL OR status = :status)
         AND (:type IS NULL OR type = :type)
+        AND (:status IS NOT NULL OR :type IS NOT NULL OR 1=1)
         AND (:startDate IS NULL OR createdAt >= :startDate)
         AND (:endDate IS NULL OR createdAt <= :endDate)
         AND type != 'SUBSCRIPTION_RENEWAL'
-        AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW')
+        AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW' AND reschedule_rescheduleMode IS NOT NULL)
         AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
         ORDER BY createdAt DESC
     """
