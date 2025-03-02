@@ -34,7 +34,7 @@ interface TransactionDao {
         AND (:endDate IS NULL OR createdAt <= :endDate)
         AND type != 'SUBSCRIPTION_RENEWAL'
         AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW')
-        AND NOT (status = 'RESCHEDULED' AND reschedule_parentTransactionId IS NULL)
+        AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
         ORDER BY createdAt DESC
     """
     )
