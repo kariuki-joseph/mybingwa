@@ -26,7 +26,7 @@ class RescheduleTransactionUseCase @Inject constructor(
 
             deleteTransactionUseCase(originalTransaction.id)
             createTransactionUseCase(scheduledTransaction)
-            transactionRepository.ongoingTransactions.remove(originalTransaction.id)
+            transactionRepository.ongoingTransactions.remove(scheduledTransaction.id)
             dialUssdUseCase(scheduledTransaction, time)
         } catch (e: Exception) {
             Log.d(TAG, e.message, e)
