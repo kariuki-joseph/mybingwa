@@ -15,6 +15,10 @@ fun getSmsType(message: String): SmsType {
 
         // Check Recommendation Timeout messages by regex pattern
         Regex("Recommendation for (\\d{9,12}) timed out", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.RECOMMENDATION_TIMEOUT
+
+        // Check Airtime Balance Messages
+        Regex("Airtime Bal: ", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.AIRTIME_BALANCE
+
         // Default case if none match
         else -> throw IllegalArgumentException("Unknown SMS type")
     }

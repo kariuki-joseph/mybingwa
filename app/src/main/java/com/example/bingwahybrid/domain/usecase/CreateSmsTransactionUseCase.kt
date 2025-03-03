@@ -32,6 +32,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
                 SmsType.TILL -> TransactionType.TILL
                 SmsType.SITE_LINK -> TransactionType.SITE_LINK
                 SmsType.RECOMMENDATION_TIMEOUT -> TransactionType.TILL
+                SmsType.AIRTIME_BALANCE -> throw Exception("Cannot create airtime balance transaction")
             }
 
             val transaction = Transaction(

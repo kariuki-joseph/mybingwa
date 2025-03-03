@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
@@ -131,6 +132,7 @@ object DomainModule {
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
         appControl: AppControl,
         updateTransactionUseCase: UpdateTransactionUseCase,
+        balanceRepository: BalanceRepository
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -142,7 +144,8 @@ object DomainModule {
             sendAutoReplyMessageUseCase,
             getLastTransactionForCustomerUseCase,
             appControl,
-            updateTransactionUseCase
+            updateTransactionUseCase,
+            balanceRepository
         )
     }
 

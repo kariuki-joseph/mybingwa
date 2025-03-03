@@ -45,6 +45,15 @@ class BalanceRepositoryImpl @Inject constructor(
     private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     override fun getLoadingState(): StateFlow<LoadingState> = _loadingState.asStateFlow()
 
+    override suspend fun parseAndUpdateAirtimeBalance(balanceText: String) {
+        val balance = extractAirtimeBalance(balanceText)
+
+        balance?.let { bal ->
+            prefsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
+            _airtimeBalance.value = bal
+        }
+    }
+
     init {
         applicationScope.launch {
             val savedBalance = prefsRepository.getSetting(AppSetting.STATS_AIRTIME_BALANCE)
@@ -85,11 +94,13 @@ class BalanceRepositoryImpl @Inject constructor(
                 .onEach { (success, message) ->
                     if (success) {
                         val balance = extractAirtimeBalance(message)
-                        prefsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, balance)
 
-                        _airtimeBalance.value = balance
-                        _loadingState.value = LoadingState.Success(balance)
-                        Log.d(TAG, "Balance: $balance")
+                        balance?.let { bal ->
+                            prefsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
+                            _airtimeBalance.value = bal
+                        }
+
+                        _loadingState.value = LoadingState.Success(balance ?: "")
                     } else {
                         Log.d(TAG, "BalanceFail")
                         _loadingState.value = LoadingState.Failure("Failed to fetch balance")
@@ -115,10 +126,10 @@ class BalanceRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun extractAirtimeBalance(message: String): String {
-        val regex = Regex("Airtime Bal: ([0-9]+\\.?[0-9]*)KSH")
+    private fun extractAirtimeBalance(message: String): String? {
+        val regex = Regex("""Airtime Bal:\s*([0-9]+\.?[0-9]*)KSH""")
         val matchResult = regex.find(message)
-        val airtimeBalance = matchResult?.groups?.get(1)?.value ?: "N/A"
+        val airtimeBalance = matchResult?.groups?.get(1)?.value
         return airtimeBalance
     }
 
