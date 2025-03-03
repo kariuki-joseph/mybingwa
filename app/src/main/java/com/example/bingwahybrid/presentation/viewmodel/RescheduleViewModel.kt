@@ -13,7 +13,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,7 +29,7 @@ class RescheduleViewModel @Inject constructor(
     private val observeOffersUseCase: ObserveOffersUseCase,
     private val getTransactionUseCase: GetTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
@@ -143,9 +143,10 @@ class RescheduleViewModel @Inject constructor(
                     }
                 }
 
-                updateTransactionFieldsUseCase(
-                    originalTransaction.id,
-                    transactionStatus = TransactionStatus.RESCHEDULED
+                updateTransactionUseCase(
+                    originalTransaction.copy(
+                        status = TransactionStatus.RESCHEDULED
+                    ),
                 )
                 _rescheduleSuccess.value = true
                 _snackbarMessage.value = "Offer rescheduled successfully"

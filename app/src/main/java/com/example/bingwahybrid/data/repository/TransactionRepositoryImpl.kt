@@ -43,7 +43,6 @@ class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
-    applicationScope: CoroutineScope,
 ) : TransactionRepository {
     private val transactionCounter = AtomicLong(0)
 

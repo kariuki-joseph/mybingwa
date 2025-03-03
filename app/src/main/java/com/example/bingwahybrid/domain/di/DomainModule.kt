@@ -12,6 +12,7 @@ import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
@@ -74,7 +75,7 @@ import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
@@ -88,7 +89,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineScope
 import javax.inject.Named
 import javax.inject.Singleton
 
@@ -130,7 +130,7 @@ object DomainModule {
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
         appControl: AppControl,
-        updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+        updateTransactionUseCase: UpdateTransactionUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -142,7 +142,7 @@ object DomainModule {
             sendAutoReplyMessageUseCase,
             getLastTransactionForCustomerUseCase,
             appControl,
-            updateTransactionFieldsUseCase
+            updateTransactionUseCase
         )
     }
 
@@ -212,7 +212,6 @@ object DomainModule {
     @Singleton
     fun provideObserveTransactionsUseCase(
         transactionRepository: TransactionRepository,
-        applicationScope: CoroutineScope,
     ): ObserveTransactionsUseCase {
         return ObserveTransactionsUseCase(transactionRepository)
     }
@@ -259,14 +258,14 @@ object DomainModule {
         permissionHandler: PermissionHandlerUseCase,
         transactionRepository: TransactionRepository,
         subscriptionPlanRepository: SubscriptionPlanRepository,
-        updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+        updateTransactionUseCase: UpdateTransactionUseCase,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
             permissionHandler,
             transactionRepository,
             subscriptionPlanRepository,
-            updateTransactionFieldsUseCase
+            updateTransactionUseCase
         )
     }
 
@@ -417,8 +416,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideUpdateTransactionResponseUseCase(transactionRepository: TransactionRepository): UpdateTransactionFieldsUseCase {
-        return UpdateTransactionFieldsUseCase(transactionRepository)
+    fun provideUpdateTransactionUseCase(
+        transactionRepository: TransactionRepository,
+        statisticsRepository: StatisticsRepository
+    ): UpdateTransactionUseCase {
+        return UpdateTransactionUseCase(transactionRepository, statisticsRepository)
     }
 
     @Provides
@@ -550,11 +552,11 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideRetryTransactionUseCase(
-        updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+        updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
-            updateTransactionFieldsUseCase,
+            updateTransactionUseCase,
             dialUssdUseCase
         )
     }

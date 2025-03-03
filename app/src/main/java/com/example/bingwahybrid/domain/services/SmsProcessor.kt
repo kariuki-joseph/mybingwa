@@ -14,7 +14,7 @@ import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseC
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +33,7 @@ class SmsProcessor @Inject constructor(
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
     private val appControl: AppControl,
-    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -46,10 +46,11 @@ class SmsProcessor @Inject constructor(
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
                     if (offer != null) {
-                        updateTransactionFieldsUseCase(
-                            transaction.id,
-                            responseMessage = "App processing has been paused",
-                            transactionStatus = TransactionStatus.PAUSED
+                        updateTransactionUseCase(
+                            transaction.copy(
+                                responseMessage = "App processing has been paused",
+                                status = TransactionStatus.PAUSED
+                            )
                         )
 
                         sendAutoReplyMessageUseCase(transaction, AutoReplyType.APP_PAUSED)

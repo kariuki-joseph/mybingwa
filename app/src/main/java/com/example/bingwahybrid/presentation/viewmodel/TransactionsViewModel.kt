@@ -14,6 +14,10 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceChec
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.utils.last30DaysRange
+import com.example.bingwahybrid.domain.utils.last7DaysRange
+import com.example.bingwahybrid.domain.utils.todayRange
+import com.example.bingwahybrid.domain.utils.yesterdayRange
 import com.example.bingwahybrid.presentation.dto.DurationFilter
 import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -124,69 +128,11 @@ class TransactionsViewModel @Inject constructor(
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
-        // exclude Scheduled from Duration Filtering
+        // exclude Scheduled clear
+        // from Duration Filtering
         if (_selectedChip.value != FilterChipState.Scheduled(0) && _selectedChip.value != FilterChipState.Live) {
             _selectedDurationFilterChip.value = chip
         }
-    }
-
-    private fun todayRange(): Pair<Long, Long> {
-        val calendar = Calendar.getInstance()
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        calendar.set(Calendar.MILLISECOND, 999)
-        val endOfDay = calendar.timeInMillis
-
-        return startOfDay to endOfDay
-    }
-
-    private fun yesterdayRange(): Pair<Long, Long> {
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DAY_OF_MONTH, -1)
-        val startOfDay = calendar.timeInMillis
-
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        calendar.set(Calendar.MILLISECOND, 999)
-        val endOfDay = calendar.timeInMillis
-
-        return startOfDay to endOfDay
-    }
-
-    private fun last7DaysRange(): Pair<Long, Long> {
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DAY_OF_MONTH, -7)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        val endOfDay = Calendar.getInstance().timeInMillis
-
-        return startOfDay to endOfDay
-    }
-
-    private fun last30DaysRange(): Pair<Long, Long> {
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DAY_OF_MONTH, -30)
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        val startOfDay = calendar.timeInMillis
-
-        val endOfDay = Calendar.getInstance().timeInMillis
-
-        return startOfDay to endOfDay
     }
 
     private fun getDurationRange(filter: DurationFilter?): Pair<Long?, Long?> {

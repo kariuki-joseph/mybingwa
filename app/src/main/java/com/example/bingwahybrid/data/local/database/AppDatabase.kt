@@ -1,9 +1,12 @@
 package com.example.bingwahybrid.data.local.database
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
+import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
@@ -12,6 +15,7 @@ import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
+import com.example.bingwahybrid.data.local.dao.StatisticsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
@@ -23,6 +27,7 @@ import com.example.bingwahybrid.data.local.entity.CustomerEntity
 import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
+import com.example.bingwahybrid.data.local.entity.StatisticsEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
@@ -39,11 +44,17 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         AgentCommissionEntity::class,
         SiteLinkEntity::class,
         AutoReplyEntity::class,
-        SubscriptionPlanEntity::class
+        SubscriptionPlanEntity::class,
+        StatisticsEntity::class
     ],
-    version = 1,
-    exportSchema = false
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [
+        AutoMigration(from =1 , to = 2) // StatisticsEntity
+    ]
 )
+
+@TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun customerDao(): CustomerDao
     abstract fun offerDao(): OfferDao
@@ -56,6 +67,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun siteLinkDao(): SiteLinkDao
     abstract fun autoReplyDao(): AutoReplyDao
     abstract fun subscriptionPlanDao(): SubscriptionPlanDao
+    abstract fun statisticsDao(): StatisticsDao
 
     companion object {
         @Volatile

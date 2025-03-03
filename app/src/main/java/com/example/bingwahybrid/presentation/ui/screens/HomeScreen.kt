@@ -80,7 +80,7 @@ fun HomeScreen(
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
 
-    val transactionsAmount by viewModel.transactionsAmount.collectAsState()
+    val transactionsAmount by viewModel.airtimeUsedToday.collectAsState()
     val airtimeBalance by viewModel.airtimeBalance.collectAsState()
     val isTransactionsHidden by viewModel.isTransactionsHidden.collectAsState()
     val isAirtimeHidden by viewModel.isAirtimeHidden.collectAsState()
@@ -191,7 +191,7 @@ fun HomeScreen(
 
                 BalanceStatisticsBox(
                     modifier = Modifier.fillMaxWidth(),
-                    transactionsAmount = transactionsAmount,
+                    airtimeUsedToday = transactionsAmount,
                     airtimeBalance = airtimeBalance,
                     isTransactionsHidden = isTransactionsHidden,
                     isAirtimeHidden = isAirtimeHidden,

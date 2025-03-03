@@ -73,3 +73,47 @@ fun todayRange(): Pair<Long, Long> {
 
     return startOfDay to endOfDay
 }
+
+
+fun last7DaysRange(): Pair<Long, Long> {
+    val calendar = Calendar.getInstance()
+    calendar.add(Calendar.DAY_OF_MONTH, -7)
+    calendar.set(Calendar.HOUR_OF_DAY, 0)
+    calendar.set(Calendar.MINUTE, 0)
+    calendar.set(Calendar.SECOND, 0)
+    calendar.set(Calendar.MILLISECOND, 0)
+    val startOfDay = calendar.timeInMillis
+
+    val endOfDay = Calendar.getInstance().timeInMillis
+
+    return startOfDay to endOfDay
+}
+
+
+fun last30DaysRange(): Pair<Long, Long> {
+    val calendar = Calendar.getInstance()
+    calendar.add(Calendar.DAY_OF_MONTH, -30)
+    calendar.set(Calendar.HOUR_OF_DAY, 0)
+    calendar.set(Calendar.MINUTE, 0)
+    calendar.set(Calendar.SECOND, 0)
+    calendar.set(Calendar.MILLISECOND, 0)
+    val startOfDay = calendar.timeInMillis
+
+    val endOfDay = Calendar.getInstance().timeInMillis
+
+    return startOfDay to endOfDay
+}
+
+fun yesterdayRange(): Pair<Long, Long> {
+    val calendar = Calendar.getInstance()
+    calendar.add(Calendar.DAY_OF_MONTH, -1)
+    val startOfDay = calendar.timeInMillis
+
+    calendar.set(Calendar.HOUR_OF_DAY, 23)
+    calendar.set(Calendar.MINUTE, 59)
+    calendar.set(Calendar.SECOND, 59)
+    calendar.set(Calendar.MILLISECOND, 999)
+    val endOfDay = calendar.timeInMillis
+
+    return startOfDay to endOfDay
+}
