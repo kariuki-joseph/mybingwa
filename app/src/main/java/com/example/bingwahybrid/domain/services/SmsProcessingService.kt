@@ -87,26 +87,35 @@ class SmsProcessingService : Service() {
     private fun listenForWebsocketMessages() {
         socketService.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
             if (args.isNotEmpty()) {
-                val jsonData = args[0]
+                serviceScope.launch {
+                    try {
+                        val jsonData = args[0]
 
-                if (jsonData is JSONObject) {
-                    val message = jsonData.optString("message", "")
-                    val sender = SmsSender.HYBRID_CONNECT
-                    val simSlot = 1
+                        if (jsonData is JSONObject) {
+                            val message = jsonData.optString("message", "")
+                            val sender = SmsSender.HYBRID_CONNECT
+                            val simSlot = 1
 
-                    Log.d(
-                        TAG,
-                        "New HybridConnect Message: $sender, Message: ${message.take(30)}..."
-                    )
-                    smsProcessor.processMessage(message, sender, simSlot)
+                            Log.d(
+                                TAG,
+                                "New HybridConnect Message: $sender, Message: ${message.take(30)}..."
+                            )
+                            smsProcessor.processMessage(message, sender, simSlot)
 
-                   val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
-                   val response = JSONObject().apply {
-                       put("mpesaCode", mpesaCode)
-                   }
-                   socketService.sendMessage(SocketEvent.EVENT_ACK_MESSAGE.name, response)
-                } else {
-                    Log.e(TAG, "Received unexpected WebSocket data type: ${jsonData.javaClass}")
+                            val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
+                            val response = JSONObject().apply {
+                                put("mpesaCode", mpesaCode)
+                            }
+                            socketService.sendMessage(SocketEvent.EVENT_ACK_MESSAGE.name, response)
+                        } else {
+                            Log.e(
+                                TAG,
+                                "Received unexpected WebSocket data type: ${jsonData.javaClass}"
+                            )
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, e.message, e)
+                    }
                 }
             }
         }
