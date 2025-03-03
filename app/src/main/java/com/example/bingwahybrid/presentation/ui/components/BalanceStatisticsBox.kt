@@ -32,10 +32,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.domain.enums.LoadingState
+import java.text.DecimalFormat
 
 @Composable
 fun BalanceStatisticsBox(
-    transactionsAmount: String,
+    airtimeUsedToday: Double,
     airtimeBalance: String,
     isTransactionsHidden: Boolean,
     isAirtimeHidden: Boolean,
@@ -45,6 +46,8 @@ fun BalanceStatisticsBox(
     onRefreshBalance: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val decimalFormat = DecimalFormat("#,##0.00")
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -71,7 +74,7 @@ fun BalanceStatisticsBox(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Ksh $transactionsAmount",
+                        text = "Ksh ${decimalFormat.format(airtimeUsedToday)}",
                         style = MaterialTheme.typography.titleSmall.copy(
                             color = MaterialTheme.colorScheme.tertiary
                         ),
@@ -168,8 +171,8 @@ private fun BalanceStatisticsBoxPreview() {
     var isAirtimeHidden by remember { mutableStateOf(false) }
 
     BalanceStatisticsBox(
-        transactionsAmount = "Ksh.12,6909.00",
-        airtimeBalance = "Ksh.150,000.00",
+        airtimeUsedToday = 126909.00,
+        airtimeBalance = "150,000.00",
         isTransactionsHidden = isTransactionHidden,
         isAirtimeHidden = isAirtimeHidden,
         onToggleTransactionsVisibility = { isTransactionHidden = !isTransactionHidden },

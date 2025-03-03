@@ -9,7 +9,6 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -20,12 +19,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.SortedMap
 import java.util.UUID
 import javax.inject.Inject
 
@@ -34,24 +31,17 @@ private const val TAG = "TransactionDetailsViewModel"
 @HiltViewModel
 class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
-    observeTransactionsUseCase: ObserveTransactionsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
-    private val transactions: StateFlow<SortedMap<Long, Transaction>> = observeTransactionsUseCase()
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
-    val scheduledTransactions: StateFlow<List<Transaction>> =
-        transactions.map { sortedMap ->
-            transaction.value?.id?.let { parentId ->
-                sortedMap.values.filter { it.rescheduleInfo?.parentTransactionId == parentId }
-                    .sortedBy { it.rescheduleInfo?.time }
-            } ?: emptyList()
-        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+    private val _scheduledTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val scheduledTransactions: StateFlow<List<Transaction>> = _scheduledTransactions.asStateFlow()
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -62,22 +52,44 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
 
-    private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
-    val loadingState: StateFlow<LoadingState> = _loadingState
+    private val _transactionLoadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
+    val loadingState: StateFlow<LoadingState> = _transactionLoadingState
+
+    private val _scheduledTransactionsLoadingState =
+        MutableStateFlow<LoadingState>(LoadingState.Idle)
+    val scheduledTransactionsLoadingState: StateFlow<LoadingState> =
+        _scheduledTransactionsLoadingState
 
     fun getTransaction(transactionId: UUID) {
         viewModelScope.launch {
             transactionRepository.getTransactionByIdFlow(transactionId)
-                .onStart { _loadingState.value = LoadingState.Loading }
+                .onStart { _transactionLoadingState.value = LoadingState.Loading }
                 .catch { e ->
-                    _loadingState.value =
+                    _transactionLoadingState.value =
                         LoadingState.Failure(e.message ?: "An unknown error occurred")
                 }
                 .stateIn(viewModelScope, SharingStarted.Lazily, null)
                 .collectLatest {
                     _transaction.value = it
-                    _loadingState.value =
+                    _transactionLoadingState.value =
                         if (it != null) LoadingState.Success("Transaction loaded") else LoadingState.Idle
+                }
+        }
+    }
+
+    fun getScheduledTransactionsForTransactionId(transactionId: UUID) {
+        viewModelScope.launch {
+            transactionRepository.getScheduledTransactionsForTransactionId(transactionId)
+                .onStart { _scheduledTransactionsLoadingState.value = LoadingState.Loading }
+                .catch { e ->
+                    _scheduledTransactionsLoadingState.value =
+                        LoadingState.Failure(e.message ?: "Unknown error loading transactions")
+                }
+                .stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+                .collectLatest {
+                    _scheduledTransactions.value = it
+                    _scheduledTransactionsLoadingState.value =
+                        if (it.isNotEmpty()) LoadingState.Success("Scheduled transactions loaded successfully") else LoadingState.Idle
                 }
         }
     }

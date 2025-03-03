@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.navigation
 
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -152,10 +153,14 @@ fun NavGraph(
         }
         composable(Route.TransactionDetails.name) {
             val transactionId = it.arguments?.getString("transactionId")
+            val hasScheduledTransactions = it.arguments?.getString("hasScheduledTransactions").toBoolean()
+
+            Log.d("NavGraph", "hasScheduled: $hasScheduledTransactions")
             transactionId?.let { id ->
                 TransactionDetailsScreen(
                     transactionId = UUID.fromString(id),
-                    navController = navController
+                    navController = navController,
+                    hasScheduledTransactions = hasScheduledTransactions
                 )
             }
         }

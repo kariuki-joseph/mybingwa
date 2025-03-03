@@ -13,6 +13,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.AutoRenewViewModel
@@ -66,6 +68,10 @@ fun AutoRenewScreen(
                         "{transactionId}",
                         it.id.toString()
                     )
+                        .replace(
+                            "{hasScheduledTransactions}",
+                            true.toString()
+                        )
                 )
             },
             onAddAutoRenew = {
@@ -85,12 +91,23 @@ private fun AutoRenewScreenContent(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        TransactionList(
-            autoScroll = false,
-            transactions = transactions,
-            onTransactionClick = { onTransactionClick(it) },
-            onRetry = { }
-        )
+        if (transactions.isEmpty()) {
+            Text(
+                text = "Looks like you don’t have any auto-renewals yet. Tap the + button to set one up",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(horizontal = 24.dp)
+            )
+        } else {
+            TransactionList(
+                autoScroll = false,
+                transactions = transactions,
+                onTransactionClick = { onTransactionClick(it) },
+                onRetry = { }
+            )
+        }
 
         FloatingActionButton(
             onClick = onAddAutoRenew,
@@ -105,6 +122,7 @@ private fun AutoRenewScreenContent(
         }
     }
 }
+
 
 @Preview(showBackground = true)
 @Composable

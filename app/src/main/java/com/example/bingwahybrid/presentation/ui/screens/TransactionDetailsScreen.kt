@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.DeleteState
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -63,6 +65,7 @@ fun TransactionDetailsScreen(
     viewModel: TransactionDetailsViewModel = hiltViewModel(),
     onBackClick: () -> Unit = { navController.popBackStack() },
     transactionId: UUID,
+    hasScheduledTransactions: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -71,7 +74,8 @@ fun TransactionDetailsScreen(
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
     val isRetrying by viewModel.isRetrying.collectAsState()
-    val loadingState by viewModel.loadingState.collectAsState()
+    val transactionLoadingState by viewModel.loadingState.collectAsState()
+    val scheduledTransactionsLoadingState by viewModel.scheduledTransactionsLoadingState.collectAsState()
 
     LaunchedEffect(deleteState) {
         when (deleteState) {
@@ -94,6 +98,9 @@ fun TransactionDetailsScreen(
 
     LaunchedEffect(transactionId) {
         viewModel.getTransaction(transactionId)
+        if (hasScheduledTransactions) {
+            viewModel.getScheduledTransactionsForTransactionId(transactionId)
+        }
     }
 
     Scaffold(topBar = {
@@ -112,6 +119,7 @@ fun TransactionDetailsScreen(
                 TransactionDetailsScreenContent(
                     transaction = transaction,
                     scheduledTransactions = scheduledTransactions,
+                    scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
                     isRetrying = isRetrying,
                     onRetry = { trans -> viewModel.retryTransaction(trans) },
                     onDelete = { showDeleteDialog = true },
@@ -143,7 +151,7 @@ fun TransactionDetailsScreen(
             },
             confirmButton = {
                 OutlinedButton(
-                    enabled = when(deleteState){
+                    enabled = when (deleteState) {
                         DeleteState.Deleting -> false
                         else -> true
                     },
@@ -165,8 +173,9 @@ fun TransactionDetailsScreen(
 fun TransactionDetailsScreenContent(
     transaction: Transaction,
     scheduledTransactions: List<Transaction>,
+    scheduledTransactionsLoadingState: LoadingState = LoadingState.Idle,
     isRetrying: Boolean,
-    onRetry: (transaction: Transaction) -> Unit,
+    onRetry: (Transaction) -> Unit,
     onDelete: () -> Unit,
     onReschedule: (Transaction) -> Unit,
     onViewTransaction: (Transaction) -> Unit,
@@ -175,44 +184,86 @@ fun TransactionDetailsScreenContent(
         InfoCard(
             transaction = transaction,
             isRetrying = isRetrying,
-            onRetry = { onRetry(it) },
+            onRetry = onRetry,
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) }
         )
 
-        transaction.rescheduleInfo?.let { rescheduleInfo ->
-            if (transaction.status == TransactionStatus.RESCHEDULED && rescheduleInfo.rescheduleMode == RescheduleMode.ONCE) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(text = buildAnnotatedString {
-                    append("Rescheduled to ")
-                    withStyle(
-                        style = SpanStyle(
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.secondary,
-                        )
-                    ) {
-                        append(transaction.rescheduleInfo.time.let { formatDateTime(it) })
-                    }
-                })
-            }
+        transaction.rescheduleInfo?.takeIf {
+            transaction.status == TransactionStatus.RESCHEDULED && it.rescheduleMode == RescheduleMode.ONCE
+        }?.let {
+            RescheduleText(it.time)
         }
 
-        if (scheduledTransactions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("Rescheduled To")
-            Spacer(modifier = Modifier.height(8.dp))
-            LazyColumn(
-                modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(scheduledTransactions) { transaction ->
-                    ScheduledTransactionItem(
-                        transaction = transaction,
-                        onClick = { onViewTransaction(it) },
-                        onRetry = { onRetry(it) })
+        ScheduledTransactionsSection(
+            loadingState = scheduledTransactionsLoadingState,
+            scheduledTransactions = scheduledTransactions,
+            onRetry = onRetry,
+            onViewTransaction = onViewTransaction
+        )
+    }
+}
+
+@Composable
+private fun RescheduleText(time: Long) {
+    Spacer(modifier = Modifier.height(16.dp))
+    Text(buildAnnotatedString {
+        append("Rescheduled to ")
+        withStyle(
+            style = SpanStyle(
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.secondary
+            )
+        ) {
+            append(formatDateTime(time))
+        }
+    })
+}
+
+@Composable
+private fun ScheduledTransactionsSection(
+    loadingState: LoadingState,
+    scheduledTransactions: List<Transaction>,
+    onRetry: (Transaction) -> Unit,
+    onViewTransaction: (Transaction) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+
+        when (loadingState) {
+            is LoadingState.Loading -> {
+                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
+            }
+
+            is LoadingState.Failure -> {
+                Text(
+                    text = "Failed to load scheduled transactions: ${loadingState.error}",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(8.dp)
+                )
+            }
+
+            is LoadingState.Success, LoadingState.Idle -> {
+                if (scheduledTransactions.isNotEmpty()) {
+                    Text("Rescheduled To")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(scheduledTransactions) { transaction ->
+                            ScheduledTransactionItem(
+                                transaction = transaction,
+                                onClick = { onViewTransaction(transaction) },
+                                onRetry = { onRetry(transaction) }
+                            )
+                        }
+                    }
                 }
             }
         }
-
     }
 }
 
@@ -249,6 +300,7 @@ private fun TransactionDetailsScreenPreview() {
     TransactionDetailsScreenContent(
         transaction = transaction,
         scheduledTransactions = listOf(transaction),
+        scheduledTransactionsLoadingState = LoadingState.Loading,
         isRetrying = true,
         onRetry = {},
         onDelete = {},

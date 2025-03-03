@@ -8,7 +8,7 @@ import javax.inject.Inject
 private const val TAG = "RetryTransactionUseCase"
 
 class RetryTransactionUseCase @Inject constructor(
-    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
 ) {
     suspend operator fun invoke(transaction: Transaction) {
@@ -16,10 +16,7 @@ class RetryTransactionUseCase @Inject constructor(
             if (transaction.offer == null) {
                 throw Exception("Offer is empty. Could not retry transaction")
             }
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                transactionStatus = TransactionStatus.SCHEDULED
-            )
+            updateTransactionUseCase(transaction.copy(status = TransactionStatus.SCHEDULED))
             dialUssdUseCase(transaction)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())

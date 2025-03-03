@@ -49,6 +49,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
@@ -79,7 +80,7 @@ fun HomeScreen(
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
 
-    val transactionsAmount by viewModel.transactionsAmount.collectAsState()
+    val transactionsAmount by viewModel.airtimeUsedToday.collectAsState()
     val airtimeBalance by viewModel.airtimeBalance.collectAsState()
     val isTransactionsHidden by viewModel.isTransactionsHidden.collectAsState()
     val isAirtimeHidden by viewModel.isAirtimeHidden.collectAsState()
@@ -190,7 +191,7 @@ fun HomeScreen(
 
                 BalanceStatisticsBox(
                     modifier = Modifier.fillMaxWidth(),
-                    transactionsAmount = transactionsAmount,
+                    airtimeUsedToday = transactionsAmount,
                     airtimeBalance = airtimeBalance,
                     isTransactionsHidden = isTransactionsHidden,
                     isAirtimeHidden = isAirtimeHidden,
@@ -265,7 +266,16 @@ fun HomeScreen(
                 } else {
                     TransactionList(transactions = transactions,
                         onTransactionClick = {
-                            navController.navigate("transactions/${it.id}")
+                            navController.navigate(
+                                Route.TransactionDetails.name.replace(
+                                    "{transactionId}",
+                                    it.id.toString()
+                                )
+                                    .replace(
+                                        "{hasScheduledTransactions}",
+                                        it.isAutoRenewalTransaction().toString()
+                                    )
+                            )
                         },
                         onRetry = { transaction -> viewModel.retryTransaction(transaction) }
                     )

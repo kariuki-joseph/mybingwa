@@ -46,7 +46,7 @@ interface TransactionRepository {
 
     suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction>
 
-    suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): List<Transaction>
+    suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): Flow<List<Transaction>>
 
     suspend fun getTransactionById(transactionId: UUID): Transaction?
 

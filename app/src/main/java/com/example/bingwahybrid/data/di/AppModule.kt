@@ -29,6 +29,7 @@ import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
+import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
@@ -41,10 +42,10 @@ import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PrefsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
@@ -162,13 +163,11 @@ object AppModule {
         db: AppDatabase,
         customerRepository: CustomerRepository,
         offerRepository: OfferRepository,
-        applicationScope: CoroutineScope,
     ): TransactionRepository {
         return TransactionRepositoryImpl(
             db.transactionDao(),
             customerRepository,
-            offerRepository,
-            applicationScope
+            offerRepository
         )
     }
 
@@ -267,4 +266,13 @@ object AppModule {
             getOrCreateCustomerUseCase,
         )
     }
+
+    @Provides
+    @Singleton
+    fun provideStatisticsRepository(
+        db: AppDatabase,
+    ): StatisticsRepository {
+        return StatisticsRepositoryImpl(db.statisticsDao())
+    }
+    
 }

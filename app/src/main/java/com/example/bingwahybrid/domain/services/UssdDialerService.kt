@@ -28,7 +28,7 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isInsufficientAirtimeResponse
@@ -57,7 +57,7 @@ class UssdDialerService : Service() {
     private lateinit var transactionRepository: TransactionRepository
     private lateinit var prefsRepository: PrefsRepository
     private lateinit var getTransactionUseCase: GetTransactionUseCase
-    private lateinit var updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase
+    private lateinit var updateTransactionUseCase: UpdateTransactionUseCase
     private lateinit var incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
     private lateinit var sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
     private lateinit var transactionQueue: PriorityBlockingQueue<Transaction>
@@ -79,7 +79,7 @@ class UssdDialerService : Service() {
         transactionRepository = entryPoint.transactionRepository()
         prefsRepository = entryPoint.prefsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
-        updateTransactionFieldsUseCase = entryPoint.getUpdateTransactionReposeUseCase()
+        updateTransactionUseCase = entryPoint.getUpdateTransactionUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
         sendAutoReplyMessageUseCase = entryPoint.sendAutoReplyMessageUseCase()
         transactionQueue = entryPoint.transactionRepository().transactionQueue
@@ -144,22 +144,22 @@ class UssdDialerService : Service() {
         val maxRetryCountSms = 2
 
         if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                responseMessage =
-                "Failed: Max retries of ${transaction.retries} reached",
-                transactionStatus = TransactionStatus.FAILED
+            updateTransactionUseCase(
+                transaction.copy(
+                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
+                    status = TransactionStatus.FAILED
+                )
             )
             transactionRepository.resetRetriesForTransactionId(transaction.id)
             return
         }
 
         if (transaction.retries >= maxRetryCount) {
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                responseMessage =
-                "Failed: Max retries of ${transaction.retries} reached",
-                transactionStatus = TransactionStatus.FAILED
+            updateTransactionUseCase(
+                transaction.copy(
+                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
+                    status = TransactionStatus.FAILED
+                )
             )
             transactionRepository.resetRetriesForTransactionId(transaction.id)
             return
@@ -173,17 +173,17 @@ class UssdDialerService : Service() {
                 transaction.amount
             )
             Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                transactionStatus = TransactionStatus.PROCESSING
+            updateTransactionUseCase(
+                transaction.copy(status = TransactionStatus.PROCESSING)
             )
 
             updatedUssdService(transaction, ussdCode, subscriptionId).await()
         } catch (throwable: Throwable) {
             Log.e(TAG, "USSD Error", throwable)
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                transactionStatus = TransactionStatus.FAILED
+            updateTransactionUseCase(
+                transaction.copy(
+                    status = TransactionStatus.FAILED
+                )
             )
         }
     }
@@ -242,10 +242,11 @@ class UssdDialerService : Service() {
         Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                updateTransactionFieldsUseCase(
-                    transaction.id,
-                    responseMessage = response,
-                    transactionStatus = TransactionStatus.SUCCESS
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = response,
+                        status = TransactionStatus.SUCCESS
+                    )
                 )
 
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
@@ -267,10 +268,11 @@ class UssdDialerService : Service() {
         Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                updateTransactionFieldsUseCase(
-                    transaction.id,
-                    responseMessage = response,
-                    transactionStatus = TransactionStatus.FAILED
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = response,
+                        status = TransactionStatus.FAILED
+                    )
                 )
 
                 transactionRepository.resetRetriesForTransactionId(transaction.id)

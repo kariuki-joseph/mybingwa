@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -38,8 +39,10 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.presentation.dto.DurationFilter
 import com.example.bingwahybrid.presentation.dto.FilterChipState
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.DurationFilterChips
 import com.example.bingwahybrid.presentation.ui.components.SearchBox
 import com.example.bingwahybrid.presentation.ui.components.TransactionItem
@@ -127,8 +130,10 @@ private fun TransactionsTopBar(
                     },
                     onCloseSearch = { viewModel.clearSearch() },
                     onBackPress = { viewModel.stopSearch() },
-                    requestFocus = requestFocus
+                    requestFocus = requestFocus,
+                    placeholder = "Search by M-Pesa code, phone or customer's name"
                 )
+                Spacer(modifier = Modifier.width(4.dp))
             } else {
                 Text("Transactions")
             }
@@ -145,6 +150,8 @@ private fun TransactionsTopBar(
                 IconButton(onClick = { onStartSearch() }) {
                     Icon(Icons.Default.Search, contentDescription = "Search")
                 }
+            } else {
+                Spacer(modifier = Modifier.width(16.dp))
             }
         }
     )
@@ -198,7 +205,7 @@ private fun TransactionPagingList(
                 "There was an error loading transactions. Please try again",
                 style = MaterialTheme.typography.bodyLarge
             )
-            
+
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -207,10 +214,21 @@ private fun TransactionPagingList(
                     count = pagedTransactions.itemCount,
                     key = pagedTransactions.itemKey { it.id }
                 ) { index ->
-                    pagedTransactions[index]?.let {
+                    pagedTransactions[index]?.let { t ->
                         TransactionItem(
-                            transaction = it,
-                            onClick = { navController.navigate("transactions/${it.id}") },
+                            transaction = t,
+                            onClick = {
+                                navController.navigate(
+                                    Route.TransactionDetails.name.replace(
+                                        "{transactionId}",
+                                        t.id.toString()
+                                    )
+                                        .replace(
+                                            "{hasScheduledTransactions}",
+                                            t.isAutoRenewalTransaction().toString()
+                                        )
+                                )
+                            },
                             onRetry = { t -> viewModel.retryTransaction(t) }
                         )
                     }

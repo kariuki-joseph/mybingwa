@@ -21,7 +21,7 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionFieldsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isInsufficientAirtimeResponse
@@ -49,7 +49,7 @@ class UssdDialerWorker(
     private var transactionRepository: TransactionRepository
     private var prefsRepository: PrefsRepository
     private var getTransactionUseCase: GetTransactionUseCase
-    private val updateTransactionFieldsUseCase: UpdateTransactionFieldsUseCase
+    private val updateTransactionUseCase: UpdateTransactionUseCase
     private val incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
     private val transactionQueue: PriorityBlockingQueue<Transaction>
@@ -63,7 +63,7 @@ class UssdDialerWorker(
         transactionRepository = entryPoint.transactionRepository()
         prefsRepository = entryPoint.prefsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
-        updateTransactionFieldsUseCase = entryPoint.getUpdateTransactionReposeUseCase()
+        updateTransactionUseCase = entryPoint.getUpdateTransactionUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
         sendAutoReplyMessageUseCase = entryPoint.sendAutoReplyMessageUseCase()
         transactionQueue = entryPoint.transactionRepository().transactionQueue
@@ -142,10 +142,11 @@ class UssdDialerWorker(
         Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                updateTransactionFieldsUseCase(
-                    transaction.id,
-                    responseMessage = response,
-                    transactionStatus = TransactionStatus.SUCCESS
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = response,
+                        status = TransactionStatus.SUCCESS
+                    )
                 )
 
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
@@ -172,11 +173,13 @@ class UssdDialerWorker(
                 if (savedTransaction.status == TransactionStatus.SUCCESS) {
                     return@launch
                 }
-                updateTransactionFieldsUseCase(
-                    transaction.id,
-                    responseMessage = response,
-                    transactionStatus = TransactionStatus.FAILED
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = response,
+                        status = TransactionStatus.FAILED
+                    )
                 )
+
                 transactionRepository.resetRetriesForTransactionId(transaction.id)
                 if (isAlreadyRecommendedResponse(response)) {
                     sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
@@ -195,23 +198,24 @@ class UssdDialerWorker(
         val maxRetryCountSms = 2
 
         if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                responseMessage =
-                "Failed: Max retries of ${transaction.retries} reached",
-                transactionStatus = TransactionStatus.FAILED
+            updateTransactionUseCase(
+                transaction.copy(
+                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
+                    status = TransactionStatus.FAILED
+                )
             )
             transactionRepository.resetRetriesForTransactionId(transaction.id)
             return
         }
 
         if (transaction.retries >= maxRetryCount) {
-            updateTransactionFieldsUseCase(
-                transaction.id,
-                responseMessage =
-                "Failed: Max retries of ${transaction.retries} reached",
-                transactionStatus = TransactionStatus.FAILED
+            updateTransactionUseCase(
+                transaction.copy(
+                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
+                    status = TransactionStatus.FAILED
+                )
             )
+
             transactionRepository.resetRetriesForTransactionId(transaction.id)
             return
         }
@@ -224,12 +228,12 @@ class UssdDialerWorker(
                 transaction.amount
             )
 
-            updateTransactionFieldsUseCase(transaction.id, transactionStatus = TransactionStatus.PROCESSING)
+            updateTransactionUseCase(transaction.copy(status = TransactionStatus.PROCESSING))
 
             updatedUssdService(transaction, ussdCode, subscriptionId).await()
         } catch (throwable: Throwable) {
             Log.e(TAG, "USSD Error", throwable)
-            updateTransactionFieldsUseCase(transaction.id, transactionStatus = TransactionStatus.FAILED)
+            updateTransactionUseCase(transaction.copy(status = TransactionStatus.FAILED))
         }
     }
 
