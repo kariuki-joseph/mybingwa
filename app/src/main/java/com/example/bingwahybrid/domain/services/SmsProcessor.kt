@@ -3,9 +3,11 @@ package com.example.bingwahybrid.domain.services
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
+import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
@@ -16,6 +18,7 @@ import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
+import com.example.bingwahybrid.domain.utils.getSmsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,11 +37,18 @@ class SmsProcessor @Inject constructor(
     private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val balanceRepository: BalanceRepository,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 validateMessageUseCase(message, sender, simSlot)
+
+                if (getSmsType(message) == SmsType.AIRTIME_BALANCE) {
+                    balanceRepository.parseAndUpdateAirtimeBalance(message)
+                    return@launch
+                }
+
                 val sms = extractMessageDetailsUseCase(message)
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)

@@ -25,7 +25,7 @@ class ValidateMessageUseCase @Inject constructor(
             validateEnabledSimCards(simSlot)
             checkValidSender(sender, message)
         }
-        
+
         validateEnabledSmsTypes(message)
         checkRecommendationTimeoutMessage(message)
         checkValidMessage(message)
@@ -43,6 +43,7 @@ class ValidateMessageUseCase @Inject constructor(
                 .toBoolean()
 
             SmsType.RECOMMENDATION_TIMEOUT -> true
+            SmsType.AIRTIME_BALANCE -> true
         }
 
         val errorMessage = when (smsType) {
@@ -50,6 +51,7 @@ class ValidateMessageUseCase @Inject constructor(
             SmsType.TILL -> "Not allowed to process Till messages"
             SmsType.SITE_LINK -> "Not allowed to process SiteLink messages"
             SmsType.RECOMMENDATION_TIMEOUT -> "Not allowed to process recommendation timeout messages"
+            SmsType.AIRTIME_BALANCE -> "Not allowed to process Airtime balance transactions"
         }
 
         if (!isAllowed) {
@@ -61,12 +63,14 @@ class ValidateMessageUseCase @Inject constructor(
         if (message.contains("MWIRIGI AIRTIME SPOT", ignoreCase = true)) {
             throw Exception("Cannot process Admin Payment message")
         }
+
         // Updated regex to validate the message format for the three cases
         val regex = Regex(
-            pattern = "(^BHSL)|((received from \\d{9,12})|(received Ksh\\d+(\\.\\d{2})?))",
+            pattern = "(^BHSL|received (from \\d{9,12}|Ksh\\d+(\\.\\d{2})?)|Airtime Bal:)",
             options = setOf(RegexOption.IGNORE_CASE)
         )
-        if (regex.find(message) == null) {
+
+        if (!regex.containsMatchIn(message)) {
             throw InvalidMessageFormatException("Invalid message format: $message")
         }
     }
@@ -90,7 +94,9 @@ class ValidateMessageUseCase @Inject constructor(
         }
         val smsType = getSmsType(message)
 
-        if (sender != SmsSender.MPESA && sender != SmsSender.SAFARICOM && smsType != SmsType.SITE_LINK) {
+        val isValidSender = sender == SmsSender.MPESA || sender == SmsSender.SAFARICOM || smsType == SmsType.SITE_LINK
+
+        if (!isValidSender) {
             throw InvalidSenderException("Not allowed to process messages from sender $sender")
         }
 

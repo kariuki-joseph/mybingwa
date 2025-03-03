@@ -37,6 +37,11 @@ class ExtractMessageDetailsUseCase @Inject constructor(
                     Log.d(TAG, "Extracting as Recommendation Timeout message")
                     tillMessageExtractor.extractDetails(message)
                 }
+
+                SmsType.AIRTIME_BALANCE -> {
+                    Log.d(TAG, "Extracting as Airtime Balance")
+                    tillMessageExtractor.extractDetails(message)
+                }
             }
 
         } catch (e: Exception) {
