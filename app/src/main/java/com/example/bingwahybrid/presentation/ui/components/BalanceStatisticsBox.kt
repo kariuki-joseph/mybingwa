@@ -56,7 +56,8 @@ fun BalanceStatisticsBox(
             .background(MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Spacer(modifier = Modifier.weight(2f))
@@ -75,8 +76,8 @@ fun BalanceStatisticsBox(
                 ) {
                     Text(
                         text = "Ksh ${decimalFormat.format(airtimeUsedToday)}",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            color = MaterialTheme.colorScheme.tertiary
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.secondary
                         ),
                         modifier = Modifier
                             .then(if (isTransactionsHidden) Modifier.blur(30.dp) else Modifier),
@@ -113,8 +114,8 @@ fun BalanceStatisticsBox(
                 ) {
                     Text(
                         text = "Ksh $airtimeBalance",
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            color = MaterialTheme.colorScheme.tertiary
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.secondary
                         ),
                         modifier = Modifier.then(if (isAirtimeHidden) Modifier.blur(30.dp) else Modifier),
                     )

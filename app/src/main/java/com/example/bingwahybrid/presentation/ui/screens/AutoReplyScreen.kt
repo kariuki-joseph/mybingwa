@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -137,7 +139,6 @@ fun AutoReplyItem(
                 Text(
                     text = autoReply.message,
                     style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.tertiary,
                         fontStyle = FontStyle.Italic
                     ),
                     maxLines = 2,
@@ -145,30 +146,31 @@ fun AutoReplyItem(
                 )
 
             }
+            Spacer(modifier = Modifier.width(8.dp))
             Column(
-                verticalArrangement = Arrangement.Center,
+                verticalArrangement = Arrangement.SpaceAround,
                 horizontalAlignment = Alignment.End
             ) {
+                IconButton(
+                    onClick = { onEdit(autoReply) },
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = "Edit",
+                        modifier = Modifier
+                            .size(38.dp)
+                            .padding(8.dp),
+                        tint = MaterialTheme.colorScheme.primaryContainer
+                    )
+                }
+
                 Switch(
                     checked = autoReply.isActive,
                     onCheckedChange = { onActiveStatusChanged(autoReply, it) },
                     modifier = Modifier
                         .scale(.8f),
                 )
-
-                IconButton(
-                    onClick = { onEdit(autoReply) },
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Edit,
-                        contentDescription = "Edit",
-                        modifier = Modifier
-                            .size(42.dp)
-                            .padding(8.dp),
-                        tint = MaterialTheme.colorScheme.primaryContainer
-                    )
-                }
             }
         }
     }

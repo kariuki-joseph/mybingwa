@@ -95,11 +95,11 @@ class HomeViewModel @Inject constructor(
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     // Counts for different statuses
-    private val _successCount = MutableStateFlow(0)
-    val successCount: StateFlow<Int> = _successCount.asStateFlow()
+    val successCount: StateFlow<Int> = transactionRepository.getSuccessCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    private val _failedCount = MutableStateFlow(0)
-    val failedCount: StateFlow<Int> = _failedCount.asStateFlow()
+    val failedCount: StateFlow<Int> = transactionRepository.getFailedCount()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
     val agentCommissions: StateFlow<List<AgentCommission>> =
         getCommissionForDatesUseCase.agentCommissions
@@ -137,26 +137,11 @@ class HomeViewModel @Inject constructor(
         getAgentCommissions()
         observeActivePlans()
         syncAppActiveStatus()
-        observeSuccessAndFailedCount()
     }
 
     private fun checkForUpdates() {
         viewModelScope.launch {
             appUpdateRepository.checkForUpdates()
-        }
-    }
-
-    private fun observeSuccessAndFailedCount() {
-        viewModelScope.launch {
-            transactionRepository.getSuccessCount().collect { count ->
-                _successCount.value = count
-            }
-        }
-
-        viewModelScope.launch {
-            transactionRepository.getFailedCount().collect { count ->
-                _failedCount.value = count
-            }
         }
     }
 
