@@ -8,7 +8,7 @@ import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.model.SmsSender
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.utils.getSmsType
 import javax.inject.Inject
@@ -16,7 +16,7 @@ import javax.inject.Inject
 private const val TAG = "ValidateMessageUseCase"
 
 class ValidateMessageUseCase @Inject constructor(
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
 ) {
     suspend operator fun invoke(message: String, sender: String, simSlot: Int) {
         Log.d(TAG, "Params to validate: Sender: $sender, Message: $message, SimSlot: $simSlot")
@@ -35,11 +35,11 @@ class ValidateMessageUseCase @Inject constructor(
         val smsType = getSmsType(message)
 
         val isAllowed = when (smsType) {
-            SmsType.MPESA -> prefsRepository.getSetting(AppSetting.PROCESS_MPESA_MESSAGES)
+            SmsType.MPESA -> settingsRepository.getSetting(AppSetting.PROCESS_MPESA_MESSAGES)
                 .toBoolean()
 
-            SmsType.TILL -> prefsRepository.getSetting(AppSetting.PROCESS_TILL_MESSAGES).toBoolean()
-            SmsType.SITE_LINK -> prefsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES)
+            SmsType.TILL -> settingsRepository.getSetting(AppSetting.PROCESS_TILL_MESSAGES).toBoolean()
+            SmsType.SITE_LINK -> settingsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES)
                 .toBoolean()
 
             SmsType.RECOMMENDATION_TIMEOUT -> true
@@ -101,7 +101,7 @@ class ValidateMessageUseCase @Inject constructor(
         }
 
         if (smsType == SmsType.SITE_LINK) {
-            val siteLinkNumber = prefsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
+            val siteLinkNumber = settingsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
             val formattedSender = formatPhoneToTenDigits(sender)
             if (formattedSender != siteLinkNumber) {
                 throw Exception("App is only allowed to process SiteLink messages from $siteLinkNumber")
@@ -114,11 +114,11 @@ class ValidateMessageUseCase @Inject constructor(
             throw InvalidSubscriptionId("Invalid SIM Slot : $slot")
         }
         val allowedSimSlots = mutableSetOf<Int>()
-        if (prefsRepository.getSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1).toBoolean()) {
+        if (settingsRepository.getSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1).toBoolean()) {
             allowedSimSlots.add(0)
         }
 
-        if (prefsRepository.getSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2).toBoolean()) {
+        if (settingsRepository.getSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2).toBoolean()) {
             allowedSimSlots.add(1)
         }
 

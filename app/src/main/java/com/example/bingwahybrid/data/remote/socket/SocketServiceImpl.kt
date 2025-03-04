@@ -3,7 +3,7 @@ package com.example.bingwahybrid.data.remote.socket
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SocketEvent
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -23,7 +23,7 @@ private const val HEARTBEAT_TIMEOUT = 30000L // Timeout if no response in 30 sec
 
 class SocketServiceImpl(
     private val serverUrl: String,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -38,8 +38,8 @@ class SocketServiceImpl(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 Log.d(TAG, "Trying to connect to socket...")
-                val agentId = prefsRepository.getSetting(AppSetting.AGENT_ID)
-                val connectId = prefsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+                val agentId = settingsRepository.getSetting(AppSetting.AGENT_ID)
+                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
                 if (agentId.isEmpty()) {
                     invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("You need to be logged in to use this feature"))
                     Log.d(TAG, "Agent not logged in. Could not connect")

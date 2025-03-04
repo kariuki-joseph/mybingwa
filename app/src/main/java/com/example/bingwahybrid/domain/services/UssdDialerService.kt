@@ -21,7 +21,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
@@ -55,7 +55,7 @@ private const val NOTIFICATION_ID = 2
 class UssdDialerService : Service() {
 
     private lateinit var transactionRepository: TransactionRepository
-    private lateinit var prefsRepository: PrefsRepository
+    private lateinit var settingsRepository: SettingsRepository
     private lateinit var getTransactionUseCase: GetTransactionUseCase
     private lateinit var updateTransactionUseCase: UpdateTransactionUseCase
     private lateinit var incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
@@ -77,7 +77,7 @@ class UssdDialerService : Service() {
         val entryPoint =
             EntryPointAccessors.fromApplication(applicationContext, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
-        prefsRepository = entryPoint.prefsRepository()
+        settingsRepository = entryPoint.prefsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
         updateTransactionUseCase = entryPoint.getUpdateTransactionUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
@@ -304,7 +304,7 @@ class UssdDialerService : Service() {
 
     private suspend fun shouldRetryServiceUnavailable(response: String): Boolean {
         return isOutOfServiceResponse(response) &&
-                prefsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
+                settingsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
                     .toBoolean()
     }
 

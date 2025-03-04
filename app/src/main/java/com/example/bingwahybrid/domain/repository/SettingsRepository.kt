@@ -2,11 +2,12 @@ package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import kotlinx.coroutines.flow.StateFlow
-import java.util.UUID
 
-interface PrefsRepository {
+interface SettingsRepository {
     val isAppActive: StateFlow<Boolean>
+    val processingMode: StateFlow<ProcessingMode>
     suspend fun saveSetting(setting: AppSetting, value: String)
     suspend fun getSetting(setting: AppSetting): String
     suspend fun deleteSetting(setting: AppSetting)

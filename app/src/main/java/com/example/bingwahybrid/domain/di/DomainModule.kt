@@ -11,7 +11,7 @@ import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
@@ -153,9 +153,9 @@ object DomainModule {
     @Singleton
     fun providePaymentRepository(
         apiService: ApiService,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): PaymentRepository {
-        return PaymentRepositoryImpl(apiService, prefsRepository)
+        return PaymentRepositoryImpl(apiService, settingsRepository)
     }
 
     @Provides
@@ -180,18 +180,18 @@ object DomainModule {
     @Singleton
     fun provideLoginUserUseCase(
         authRepository: AuthRepository,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): LoginUserUseCase {
-        return LoginUserUseCase(authRepository, prefsRepository)
+        return LoginUserUseCase(authRepository, settingsRepository)
     }
 
     @Provides
     @Singleton
     fun provideVerifyOtpUseCase(
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         authRepository: AuthRepository,
     ): VerifyOtpUseCase {
-        return VerifyOtpUseCase(prefsRepository, authRepository)
+        return VerifyOtpUseCase(settingsRepository, authRepository)
     }
 
     @Provides
@@ -203,12 +203,12 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideLogoutUserUseCase(
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         authRepository: AuthRepository,
         siteLinkRepository: SiteLinkRepository,
         appControl: AppControl,
     ): LogoutUserUseCase {
-        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository, appControl)
+        return LogoutUserUseCase(settingsRepository, authRepository, siteLinkRepository, appControl)
     }
 
     @Provides
@@ -221,8 +221,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideValidateMessageUseCase(prefsRepository: PrefsRepository): ValidateMessageUseCase {
-        return ValidateMessageUseCase(prefsRepository)
+    fun provideValidateMessageUseCase(settingsRepository: SettingsRepository): ValidateMessageUseCase {
+        return ValidateMessageUseCase(settingsRepository)
     }
 
     @Provides
@@ -289,9 +289,9 @@ object DomainModule {
     @Singleton
     fun provideSubscriptionIdFetcherUseCase(
         @ApplicationContext context: Context,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): SubscriptionIdFetcherUseCase {
-        return SubscriptionIdFetcherUseCase(context, prefsRepository)
+        return SubscriptionIdFetcherUseCase(context, settingsRepository)
     }
 
     @Provides
@@ -380,20 +380,20 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideActivateAppUseCase(prefsRepository: PrefsRepository): ActivateAppUseCase {
-        return ActivateAppUseCase(prefsRepository)
+    fun provideActivateAppUseCase(settingsRepository: SettingsRepository): ActivateAppUseCase {
+        return ActivateAppUseCase(settingsRepository)
     }
 
     @Provides
     @Singleton
-    fun provideDeactivateAppUseCase(prefsRepository: PrefsRepository): DeactivateAppUseCase {
-        return DeactivateAppUseCase(prefsRepository)
+    fun provideDeactivateAppUseCase(settingsRepository: SettingsRepository): DeactivateAppUseCase {
+        return DeactivateAppUseCase(settingsRepository)
     }
 
     @Provides
     @Singleton
-    fun provideGetAppStatusUseCase(prefsRepository: PrefsRepository): GetAppStatusUseCase {
-        return GetAppStatusUseCase(prefsRepository)
+    fun provideGetAppStatusUseCase(settingsRepository: SettingsRepository): GetAppStatusUseCase {
+        return GetAppStatusUseCase(settingsRepository)
     }
 
     @Provides
@@ -620,9 +620,9 @@ object DomainModule {
     @Singleton
     fun provideAppControl(
         @ApplicationContext context: Context,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): AppControl {
-        return DefaultAppControl(context, prefsRepository)
+        return DefaultAppControl(context, settingsRepository)
     }
 
     @Provides

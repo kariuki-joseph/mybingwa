@@ -6,7 +6,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -16,7 +16,7 @@ private const val TAG = "PaymentRepositoryImpl"
 @Singleton
 class PaymentRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : PaymentRepository {
 
     private var _subscriptionPackage: SubscriptionPackage? = null
@@ -44,7 +44,7 @@ class PaymentRepositoryImpl @Inject constructor(
             val activeNumber = response.body()?.data?.firstOrNull { it.isActive }
             if (activeNumber == null) {
                 // fallback to local
-                val cachedNumber = prefsRepository.getSetting(AppSetting.ADMIN_PAYMENT_NUMBER)
+                val cachedNumber = settingsRepository.getSetting(AppSetting.ADMIN_PAYMENT_NUMBER)
                 if (cachedNumber.isNotBlank()) {
                     Log.w(TAG, "Returning cached subscription number: $cachedNumber")
                     return cachedNumber
@@ -53,7 +53,7 @@ class PaymentRepositoryImpl @Inject constructor(
                 }
             }
 
-            prefsRepository.saveSetting(
+            settingsRepository.saveSetting(
                 AppSetting.ADMIN_PAYMENT_NUMBER,
                 formatPhoneToTenDigits(activeNumber.phone)
             )
@@ -80,7 +80,7 @@ class PaymentRepositoryImpl @Inject constructor(
             val activeNumber = response.body()?.data?.firstOrNull { it.isActive }
             if (activeNumber == null) {
                 // Fallback: Try fetching from local storage
-                val cachedNumber = prefsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
+                val cachedNumber = settingsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
                 if (cachedNumber.isNotBlank()) {
                     Log.w(TAG, "Returning cached site link number: $cachedNumber")
                     return cachedNumber
@@ -89,7 +89,7 @@ class PaymentRepositoryImpl @Inject constructor(
                 }
             }
 
-            prefsRepository.saveSetting(
+            settingsRepository.saveSetting(
                 AppSetting.ADMIN_SITE_LINK_NUMBER,
                 formatPhoneToTenDigits(activeNumber.phone)
             )

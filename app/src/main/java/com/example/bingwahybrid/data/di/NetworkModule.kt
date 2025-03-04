@@ -6,7 +6,7 @@ import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
 import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
 import com.example.bingwahybrid.data.repository.AppUpdateRepositoryImpl
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.utils.Constants
@@ -30,13 +30,13 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(prefsRepository: PrefsRepository): OkHttpClient {
+    fun provideOkHttpClient(settingsRepository: SettingsRepository): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
         val authInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
-            val token = prefsRepository.getAccessToken()
+            val token = settingsRepository.getAccessToken()
             if (token.isNotEmpty()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")
             }
@@ -70,18 +70,18 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideSocketService(
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): SocketService {
-        return SocketServiceImpl(BASE_URL, prefsRepository)
+        return SocketServiceImpl(BASE_URL, settingsRepository)
     }
 
     @Provides
     @Singleton
     fun provideHybridConnectRepository(
         apiService: ApiService,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): HybridConnectRepository {
-        return HybridConnectRepositoryImpl(apiService, prefsRepository)
+        return HybridConnectRepositoryImpl(apiService, settingsRepository)
     }
 
 
@@ -90,8 +90,8 @@ object NetworkModule {
     fun provideAppUpdateRepository(
         @ApplicationContext context: Context,
         apiService: ApiService,
-        prefsRepository: PrefsRepository
+        settingsRepository: SettingsRepository
     ): AppUpdateRepository {
-        return AppUpdateRepositoryImpl(context, apiService, prefsRepository)
+        return AppUpdateRepositoryImpl(context, apiService, settingsRepository)
     }
 }
