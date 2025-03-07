@@ -1,0 +1,20 @@
+package com.example.bingwahybrid.domain.utils
+
+class UssdUtils {
+    companion object {
+        private val SUCCESS_REGEX = Regex(
+            "(?i)\\b(Kindly wait as we process your request|Kindly wait while we process your request|You have successfully purchased|You have transferred \\d+\\.\\d{2} KSH from your account to|Airtime Bal).*"
+        )
+
+        fun isSuccessfulResponse(response: String): Boolean {
+            return SUCCESS_REGEX.containsMatchIn(response)
+        }
+
+        fun isConnectionProblemResponse(responseMessage: String): Boolean {
+            return responseMessage.contains(
+                "Connection problem or invalid MMI Code",
+                ignoreCase = true
+            )
+        }
+    }
+}
