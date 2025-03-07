@@ -23,8 +23,8 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
+import com.example.bingwahybrid.domain.utils.UssdUtils
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
-import com.example.bingwahybrid.domain.utils.isInsufficientAirtimeResponse
 import com.example.bingwahybrid.domain.utils.isOutOfServiceResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -103,7 +103,7 @@ class UssdDialerWorker(
                 res.complete(Result.success())
             },
             onFailure = { trans, failureCode, response ->
-                if (isInsufficientAirtimeResponse(response)) {
+                if (UssdUtils.isInsufficientAirtimeResponse(response)) {
                     onUssdFailure(trans, failureCode, response)
                     res.complete(Result.failure())
                     return@CustomUssdResponseCallback

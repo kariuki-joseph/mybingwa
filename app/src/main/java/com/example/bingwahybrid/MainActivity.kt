@@ -3,6 +3,7 @@ package com.example.bingwahybrid
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -10,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -35,9 +37,14 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-    @Inject lateinit var database: AppDatabase
-    @Inject lateinit var smsListener: SmsProcessor
-    @Inject lateinit var socketService: SocketService
+    @Inject
+    lateinit var database: AppDatabase
+
+    @Inject
+    lateinit var smsListener: SmsProcessor
+
+    @Inject
+    lateinit var socketService: SocketService
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,9 +63,11 @@ class MainActivity : ComponentActivity() {
                     snackbarHost = { GlobalSnackbarHost() }
                 ) { innerPadding ->
                     Surface(
-                        modifier = Modifier.fillMaxSize().padding(innerPadding),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding),
                         color = MaterialTheme.colorScheme.background,
-                        ) {
+                    ) {
                         val navController = rememberNavController()
                         NavGraph(navController = navController)
                     }
@@ -80,13 +89,22 @@ class MainActivity : ComponentActivity() {
             permissions.add(android.Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        if (permissions.any { ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED }) {
+        if (permissions.any {
+                ContextCompat.checkSelfPermission(
+                    activity,
+                    it
+                ) != PackageManager.PERMISSION_GRANTED
+            }) {
             ActivityCompat.requestPermissions(activity, permissions.toArray(arrayOf()), 0)
+        }
+
+        isAccessibilityServicesEnable(activity).also {
+            if (!it) openSettingsAccessibility(activity)
         }
     }
 
     @SuppressLint("BatteryLife")
-    private fun requestBatterOptimizationExemption(){
+    private fun requestBatterOptimizationExemption() {
         val packageName = packageName
         val pm = getSystemService(PowerManager::class.java)
         if (!pm.isIgnoringBatteryOptimizations(packageName)) {
@@ -94,5 +112,38 @@ class MainActivity : ComponentActivity() {
             intent.data = Uri.parse("package:$packageName")
             startActivity(intent)
         }
+    }
+
+    private fun openSettingsAccessibility(activity: Activity) {
+        activity.startActivityForResult(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1)
+    }
+
+    private fun isAccessibilityServicesEnable(context: Context): Boolean {
+        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.apply {
+            installedAccessibilityServiceList.forEach { service ->
+                if (service.id.contains(context.packageName) &&
+                    Settings.Secure.getInt(
+                        context.applicationContext.contentResolver,
+                        Settings.Secure.ACCESSIBILITY_ENABLED
+                    ) == 1
+                ) {
+                    Settings.Secure.getString(
+                        context.applicationContext.contentResolver,
+                        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                    )?.let {
+                        if (it.split(':').contains(service.id)) return true
+                    }
+                } else if (service.id.contains(context.packageName) && Settings.Secure.getString(
+                        context.applicationContext.contentResolver,
+                        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                    )?.contains(service.id) == true
+                ) {
+                    return true;
+                }
+
+
+            }
+        }
+        return false
     }
 }

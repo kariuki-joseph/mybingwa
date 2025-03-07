@@ -16,5 +16,9 @@ class UssdUtils {
                 ignoreCase = true
             )
         }
+
+        fun isInsufficientAirtimeResponse(responseMessage: String): Boolean {
+            return responseMessage.contains("do not have sufficient airtime", ignoreCase = true)
+        }
     }
 }

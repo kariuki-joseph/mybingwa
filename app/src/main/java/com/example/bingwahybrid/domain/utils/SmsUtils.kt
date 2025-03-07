@@ -8,16 +8,27 @@ fun getSmsType(message: String): SmsType {
         message.startsWith("BHSL") -> SmsType.SITE_LINK
 
         // Check for Till message by regex pattern
-        Regex("received from \\d{9,12}", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.TILL
+        Regex(
+            "received from \\d{9,12}",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(message) -> SmsType.TILL
 
         // Check for Mpesa message by regex pattern
-        Regex("received Ksh\\d+(\\.\\d{2})?", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.MPESA
+        Regex(
+            "received Ksh\\d+(\\.\\d{2})?",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(message) -> SmsType.MPESA
 
         // Check Recommendation Timeout messages by regex pattern
-        Regex("Recommendation for (\\d{9,12}) timed out", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.RECOMMENDATION_TIMEOUT
+        Regex("Recommendation for (\\d{9,12}) timed out", RegexOption.IGNORE_CASE).containsMatchIn(
+            message
+        ) -> SmsType.RECOMMENDATION_TIMEOUT
 
         // Check Airtime Balance Messages
-        Regex("Airtime Bal: ", RegexOption.IGNORE_CASE).containsMatchIn(message) -> SmsType.AIRTIME_BALANCE
+        Regex(
+            "Airtime Bal: ",
+            RegexOption.IGNORE_CASE
+        ).containsMatchIn(message) -> SmsType.AIRTIME_BALANCE
 
         // Default case if none match
         else -> throw IllegalArgumentException("Unknown SMS type")
@@ -34,8 +45,4 @@ fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
 
 fun isOutOfServiceResponse(responseMessage: String): Boolean {
     return responseMessage.contains("Service is currently unavailable", ignoreCase = true)
-}
-
-fun isInsufficientAirtimeResponse(responseMessage: String): Boolean {
-    return responseMessage.contains("do not have sufficient airtime", ignoreCase = true)
 }

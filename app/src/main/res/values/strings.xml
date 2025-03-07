@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Bingwa Hybrid</string>
+    <string name="accessibility_service_description">This feature will help in automating dialing of Multi-Step USSD Codes</string>
 </resources>

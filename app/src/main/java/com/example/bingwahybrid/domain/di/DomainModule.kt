@@ -17,12 +17,14 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
+import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
@@ -30,6 +32,7 @@ import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
+import com.example.bingwahybrid.domain.usecase.AdvancedUssdUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
@@ -132,7 +135,7 @@ object DomainModule {
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
         appControl: AppControl,
         updateTransactionUseCase: UpdateTransactionUseCase,
-        balanceRepository: BalanceRepository
+        balanceRepository: BalanceRepository,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -270,6 +273,23 @@ object DomainModule {
             subscriptionPlanRepository,
             updateTransactionUseCase
         )
+    }
+
+    @Provides
+    @Singleton
+    fun provideUssdAccessibilityService(): UssdAccessibilityService {
+        return UssdAccessibilityService()
+    }
+
+
+    @Provides
+    @Singleton
+    fun provideAdvancedUssdUseCase(
+        @ApplicationContext context: Context,
+        transactionRepository: TransactionRepository,
+        ussdStepsRepository: UssdStepsRepository
+    ): AdvancedUssdUseCase {
+        return AdvancedUssdUseCase(context, transactionRepository, ussdStepsRepository)
     }
 
     @Provides
@@ -421,7 +441,7 @@ object DomainModule {
     @Singleton
     fun provideUpdateTransactionUseCase(
         transactionRepository: TransactionRepository,
-        statisticsRepository: StatisticsRepository
+        statisticsRepository: StatisticsRepository,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(transactionRepository, statisticsRepository)
     }
@@ -570,7 +590,7 @@ object DomainModule {
         createTransactionUseCase: CreateTransactionUseCase,
         deleteTransactionUseCase: DeleteTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
-        transactionRepository: TransactionRepository
+        transactionRepository: TransactionRepository,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
@@ -632,5 +652,6 @@ object DomainModule {
     ): ObserveTransactionStatusUseCase {
         return ObserveTransactionStatusUseCase(transactionRepository)
     }
+
 
 }

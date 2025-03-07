@@ -7,9 +7,11 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -20,9 +22,12 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
@@ -30,11 +35,12 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
+import com.example.bingwahybrid.domain.utils.UssdUtils
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
-import com.example.bingwahybrid.domain.utils.isInsufficientAirtimeResponse
 import com.example.bingwahybrid.domain.utils.isOutOfServiceResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -43,6 +49,7 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
@@ -51,6 +58,7 @@ import java.util.concurrent.PriorityBlockingQueue
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
+private const val advancedMode = true
 
 class UssdDialerService : Service() {
 
@@ -63,6 +71,8 @@ class UssdDialerService : Service() {
     private lateinit var transactionQueue: PriorityBlockingQueue<Transaction>
     private lateinit var subscriptionIdFetcher: SubscriptionIdFetcherUseCase
     private lateinit var formatUssdUseCase: FormatUssdUseCase
+    private lateinit var ussdSessionManager: UssdSessionManager
+    private lateinit var ussdStepsRepository: UssdStepsRepository
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -85,6 +95,8 @@ class UssdDialerService : Service() {
         transactionQueue = entryPoint.transactionRepository().transactionQueue
         subscriptionIdFetcher = entryPoint.subscriptionIdFetcherUseCase()
         formatUssdUseCase = entryPoint.formatUssdUseCase()
+        ussdSessionManager = entryPoint.ussdSessionManager()
+        ussdStepsRepository = entryPoint.ussdStepsRepository()
 
         createNotificationChannel()
         processQueue()
@@ -140,6 +152,7 @@ class UssdDialerService : Service() {
     @SuppressLint("MissingPermission")
     private suspend fun processTransaction(transaction: Transaction) {
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
+        val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle()
         val maxRetryCount = 10
         val maxRetryCountSms = 2
 
@@ -177,12 +190,35 @@ class UssdDialerService : Service() {
                 transaction.copy(status = TransactionStatus.PROCESSING)
             )
 
-            updatedUssdService(transaction, ussdCode, subscriptionId).await()
+            when {
+                advancedMode -> {
+                    val sessionState =
+                        multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
+
+                    when (sessionState) {
+                        is UssdSessionState.Success -> {
+                            onUssdSuccess(transaction, sessionState.response)
+                        }
+
+                        is UssdSessionState.Failure -> {
+                            handleRetry(transaction, sessionState.reason)
+                        }
+
+                        is UssdSessionState.Processing -> {}
+                    }
+                }
+
+                else -> {
+                    updatedUssdService(transaction, ussdCode, subscriptionId).await()
+                }
+            }
         } catch (throwable: Throwable) {
             Log.e(TAG, "USSD Error", throwable)
+
             updateTransactionUseCase(
                 transaction.copy(
-                    status = TransactionStatus.FAILED
+                    status = TransactionStatus.FAILED,
+                    responseMessage = throwable.message.toString()
                 )
             )
         }
@@ -203,34 +239,15 @@ class UssdDialerService : Service() {
                 res.complete(Result.success())
             },
             onFailure = { trans, failureCode, response ->
-                if (isInsufficientAirtimeResponse(response)) {
+                if (UssdUtils.isInsufficientAirtimeResponse(response)) {
                     onUssdFailure(trans, failureCode, response)
                     res.complete(Result.failure())
                     return@CustomUssdResponseCallback
                 }
 
                 CoroutineScope(Dispatchers.IO).launch {
-                    val shouldRetryOutOfService = shouldRetryServiceUnavailable(response)
-                    val shouldRetryData = shouldRetryDataOffer(trans, response)
-
-                    when {
-                        shouldRetryOutOfService -> {
-                            Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
-                            retryTransaction(transaction)
-                            res.complete(Result.success())
-                        }
-
-                        shouldRetryData -> {
-                            Log.d(TAG, "Data Offer failed, adding back to queue...")
-                            retryTransaction(transaction)
-                            res.complete(Result.success())
-                        }
-
-                        else -> {
-                            onUssdFailure(trans, failureCode, response)
-                            res.complete(Result.failure())
-                        }
-                    }
+                    val retrySuccess = handleRetry(trans, response)
+                    res.complete(if (retrySuccess) Result.success() else Result.failure())
                 }
             })
 
@@ -288,6 +305,32 @@ class UssdDialerService : Service() {
         }
     }
 
+    private suspend fun handleRetry(transaction: Transaction, response: String): Boolean {
+        return withContext(Dispatchers.IO) {
+            val shouldRetryOutOfService = shouldRetryServiceUnavailable(response)
+            val shouldRetryData = shouldRetryDataOffer(transaction, response)
+
+            when {
+                shouldRetryOutOfService -> {
+                    Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
+                    retryTransaction(transaction)
+                    true
+                }
+
+                shouldRetryData -> {
+                    Log.d(TAG, "Data Offer failed, adding back to queue...")
+                    retryTransaction(transaction)
+                    true
+                }
+
+                else -> {
+                    onUssdFailure(transaction, 0, response)
+                    false
+                }
+            }
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
@@ -315,5 +358,35 @@ class UssdDialerService : Service() {
     private fun retryTransaction(transaction: Transaction) {
         transaction.retries++
         transactionQueue.put(transaction)
+    }
+
+
+    private fun multiStepUssd(
+        transaction: Transaction,
+        ussdCode: String,
+        phoneAccountHandle: PhoneAccountHandle,
+    ): Deferred<UssdSessionState> {
+        val steps = ussdCode.split("*", "#").filter { it.isNotEmpty() }
+        if (steps.isEmpty()) {
+            throw IllegalArgumentException("Oops! Unable to get the current USSD to process")
+        }
+
+        ussdStepsRepository.addSteps(steps.drop(1))
+        Log.d(TAG, "All Steps: ${ussdStepsRepository.getSteps()}")
+
+        val firstStep = "*${steps[0]}#"
+        val encodedFirstStep = Uri.encode(firstStep)
+
+        Log.d(TAG, "Dialing USSD code: $firstStep")
+
+        ussdSessionManager.resetSession()
+
+        val ussdIntent = Intent(Intent.ACTION_CALL).apply {
+            data = Uri.parse("tel:$encodedFirstStep")
+            putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", phoneAccountHandle)
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
+        applicationContext.startActivity(ussdIntent)
+        return ussdSessionManager.waitForCompletion()
     }
 }
