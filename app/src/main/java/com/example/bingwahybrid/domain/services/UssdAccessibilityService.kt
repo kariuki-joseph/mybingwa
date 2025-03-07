@@ -52,6 +52,7 @@ class UssdAccessibilityService : AccessibilityService() {
 
             if (!hasInputField && !ussdStepsRepository.isEmpty()) {
                 val response = getFinalResponse(event)
+                clickButton(event, 1) // Dismiss dialog if no more steps
                 if (UssdUtils.isConnectionProblemResponse(response)) {
                     completeSession(response)
                 }
@@ -123,7 +124,10 @@ class UssdAccessibilityService : AccessibilityService() {
             nodes.add(node)
         } else {
             for (i in 0 until node.childCount) {
-                extractNodes(nodes, node.getChild(i))
+                val child = node.getChild(i)
+                if (child != null) {
+                    extractNodes(nodes, child)
+                }
             }
         }
     }
