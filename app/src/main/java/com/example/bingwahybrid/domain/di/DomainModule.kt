@@ -281,17 +281,6 @@ object DomainModule {
         return UssdAccessibilityService()
     }
 
-
-    @Provides
-    @Singleton
-    fun provideAdvancedUssdUseCase(
-        @ApplicationContext context: Context,
-        transactionRepository: TransactionRepository,
-        ussdStepsRepository: UssdStepsRepository
-    ): AdvancedUssdUseCase {
-        return AdvancedUssdUseCase(context, transactionRepository, ussdStepsRepository)
-    }
-
     @Provides
     @Singleton
     fun provideGetOfferByPriceUseCase(offerRepository: OfferRepository): GetOfferByPriceUseCase {

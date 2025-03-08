@@ -23,7 +23,6 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.AdvancedUssdUseCase
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
@@ -60,7 +59,6 @@ class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
-    private val advancedUssdUseCase: AdvancedUssdUseCase,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
