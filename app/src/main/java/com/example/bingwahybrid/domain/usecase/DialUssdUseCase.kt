@@ -10,11 +10,14 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
@@ -31,6 +34,8 @@ class DialUssdUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val settingsRepository: SettingsRepository,
+    private val accessibilityRepository: AccessibilityRepository
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
@@ -53,6 +58,20 @@ class DialUssdUseCase @Inject constructor(
             val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
 
             if (delay in 0..oneMinuteInMillis) {
+                transactionRepository.addLiveTransaction(transaction)
+
+                val isAdvancedMode = settingsRepository.processingMode.value == ProcessingMode.ADVANCED
+                val isAccessibilityServiceEnabled = accessibilityRepository.isAccessibilityServiceEnabled.value
+
+                if (isAdvancedMode && !isAccessibilityServiceEnabled){
+                    updateTransactionUseCase(
+                        transaction.copy(
+                            status = TransactionStatus.FAILED,
+                            responseMessage = "Failed. Advanced Mode requires Accessibility service to be enabled. Please enable it in phone's settings then retry"
+                        )
+                    )
+                }
+
                 if (!transactionRepository.ongoingTransactions.add(transaction.id)) {
                     Log.d(
                         TAG,
@@ -62,7 +81,6 @@ class DialUssdUseCase @Inject constructor(
                 }
 
                 transactionRepository.transactionQueue.add(transaction)
-                transactionRepository.addLiveTransaction(transaction)
                 if (!isServiceRunning()) {
                     val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)

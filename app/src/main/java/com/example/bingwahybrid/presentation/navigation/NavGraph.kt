@@ -13,6 +13,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.presentation.ui.screens.AccessibilityInfoScreen
 import com.example.bingwahybrid.presentation.ui.screens.AddAutoRenewTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
@@ -250,6 +251,9 @@ fun NavGraph(
         }
         composable(Route.CheckForUpdates.name) {
             CheckForUpdatesScreen(navController = navController)
+        }
+        composable(Route.AccessibilityInfo.name){
+            AccessibilityInfoScreen(navController = navController)
         }
     }
 }

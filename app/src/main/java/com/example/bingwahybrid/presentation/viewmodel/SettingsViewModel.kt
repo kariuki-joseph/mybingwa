@@ -4,8 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -14,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,6 +25,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val databaseInitializer: DatabaseInitializer,
+    private val accessibilityRepository: AccessibilityRepository
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -40,6 +44,11 @@ class SettingsViewModel @Inject constructor(
 
     private val _settings = MutableStateFlow<Map<AppSetting, Boolean>>(emptyMap())
     val settings: StateFlow<Map<AppSetting, Boolean>> = _settings
+
+    private val _processingMode = MutableStateFlow(settingsRepository.processingMode.value)
+    val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
+
+    val accessibilityStatusFlow = accessibilityRepository.accessibilityStatusFlow
 
     init {
         getAgent()
@@ -117,7 +126,7 @@ class SettingsViewModel @Inject constructor(
             if (isOnBoarded && isLoggedIn) {
                 _initialRoute.value = Route.Home
             }
-            
+
             if (isOnBoarded && !isLoggedIn) {
                 delay(1500)
                 _initialRoute.value = Route.Login
@@ -146,5 +155,22 @@ class SettingsViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
+    }
+
+    fun setProcessingMode(processingMode: ProcessingMode) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                settingsRepository.setProcessingMode(processingMode)
+                _processingMode.value = processingMode
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
+    fun checkAccessibilityActiveStatus() {
+        viewModelScope.launch {
+            accessibilityRepository.requestAccessibilityStatus()
+        }
     }
 }

@@ -13,7 +13,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,17 +24,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.data.local.database.AppDatabase
+import com.example.bingwahybrid.domain.enums.ProcessingMode
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.theme.BingwaHybridTheme
 import com.example.bingwahybrid.presentation.ui.components.GlobalSnackbarHost
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -49,10 +56,15 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var socketService: SocketService
 
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var accessibilityRepository: AccessibilityRepository
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        requestPermissions(this)
         socketService.connect()
         requestBatterOptimizationExemption()
         // workers
@@ -73,13 +85,14 @@ class MainActivity : ComponentActivity() {
                     ) {
                         val navController = rememberNavController()
                         NavGraph(navController = navController)
+                        requestAppPermissions(this@MainActivity, navController)
                     }
                 }
             }
         }
     }
 
-    private fun requestPermissions(activity: Activity) {
+    private fun requestAppPermissions(activity: Activity, navController: NavController) {
         val permissions = arrayListOf(
             android.Manifest.permission.CALL_PHONE,
             android.Manifest.permission.READ_PHONE_STATE,
@@ -101,8 +114,50 @@ class MainActivity : ComponentActivity() {
             ActivityCompat.requestPermissions(activity, permissions.toArray(arrayOf()), 0)
         }
 
-        if (!isAccessibilityServiceEnabled(activity, UssdAccessibilityService::class.java)) {
-            openSettingsAccessibility(activity)
+        lifecycleScope.launch {
+            val processingMode = settingsRepository.getProcessingMode()
+
+            if (processingMode == ProcessingMode.ADVANCED) {
+                if (!isAccessibilityServiceEnabled(
+                        activity,
+                        UssdAccessibilityService::class.java
+                    )
+                ) {
+                    navController.navigate(Route.AccessibilityInfo.name)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            accessibilityRepository.openAccessibilitySettingsFlow.collectLatest {
+                if (!isAccessibilityServiceEnabled(
+                        activity,
+                        UssdAccessibilityService::class.java
+                    )
+                ) {
+                    openSettingsAccessibility(activity)
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            accessibilityRepository.accessibilityServiceConnectedFlow.collectLatest {
+                settingsRepository.setProcessingMode(ProcessingMode.ADVANCED)
+                navController.navigate(Route.Home.name) {
+                    popUpTo(navController.graph.startDestinationId) {
+                        inclusive = true
+                    }
+                    launchSingleTop = true
+                }
+            }
+        }
+
+        lifecycleScope.launch {
+            accessibilityRepository.accessibilityStatusRequestFlow.collectLatest {
+                val isActive =
+                    isAccessibilityServiceEnabled(activity, UssdAccessibilityService::class.java)
+                accessibilityRepository.postAccessibilityServiceStatus(isActive)
+            }
         }
     }
 
@@ -121,7 +176,10 @@ class MainActivity : ComponentActivity() {
         activity.startActivityForResult(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1)
     }
 
-    private fun isAccessibilityServiceEnabled(context: Context, serviceClass: Class<out AccessibilityService>): Boolean {
+    private fun isAccessibilityServiceEnabled(
+        context: Context,
+        serviceClass: Class<out AccessibilityService>,
+    ): Boolean {
         val expectedComponentName = ComponentName(context, serviceClass)
         val enabledServicesSetting = Settings.Secure.getString(
             context.contentResolver,

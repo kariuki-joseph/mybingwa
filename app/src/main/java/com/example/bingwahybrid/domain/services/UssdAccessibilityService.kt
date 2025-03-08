@@ -9,7 +9,10 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.UssdSessionState
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.utils.UssdUtils
@@ -31,9 +34,20 @@ class UssdAccessibilityService : AccessibilityService() {
     @Inject
     lateinit var sessionManager: UssdSessionManager
 
+    @Inject
+    lateinit var accessibilityRepository: AccessibilityRepository
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    private val serviceJob = Job()
+    private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
+
     private var ussdTimeoutJob: Job? = null
 
+
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
         if (!sessionManager.isSessionActive()) return
         if (event == null || event.text.isEmpty()) return
 
@@ -140,6 +154,9 @@ class UssdAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d(TAG, "Accessibility service connected!")
+        serviceScope.launch {
+            accessibilityRepository.notifyAccessibilityServiceConnected()
+        }
     }
 
     private fun hideKeyboard() {
@@ -167,7 +184,16 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        serviceScope.launch {
+            Log.d(TAG, "Accessibility Service being killed...")
+            accessibilityRepository.postAccessibilityServiceStatus(false)
+            serviceJob.cancel()
+        }
+    }
+
     companion object {
-        private const val SESSION_TIMEOUT = 7000L
+        private const val SESSION_TIMEOUT = 15000L
     }
 }

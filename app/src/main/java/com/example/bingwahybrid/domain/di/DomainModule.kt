@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.di
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
@@ -264,13 +265,17 @@ object DomainModule {
         transactionRepository: TransactionRepository,
         subscriptionPlanRepository: SubscriptionPlanRepository,
         updateTransactionUseCase: UpdateTransactionUseCase,
+        settingsRepository: SettingsRepository,
+        accessibilityRepository: AccessibilityRepository
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
             permissionHandler,
             transactionRepository,
             subscriptionPlanRepository,
-            updateTransactionUseCase
+            updateTransactionUseCase,
+            settingsRepository,
+            accessibilityRepository
         )
     }
 

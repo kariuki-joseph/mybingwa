@@ -21,6 +21,7 @@ import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.Transaction
@@ -58,7 +59,6 @@ import java.util.concurrent.PriorityBlockingQueue
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
-private const val advancedMode = true
 
 class UssdDialerService : Service() {
 
@@ -190,8 +190,8 @@ class UssdDialerService : Service() {
                 transaction.copy(status = TransactionStatus.PROCESSING)
             )
 
-            when {
-                advancedMode -> {
+            when(settingsRepository.processingMode.value) {
+                ProcessingMode.ADVANCED -> {
                     val sessionState =
                         multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
 

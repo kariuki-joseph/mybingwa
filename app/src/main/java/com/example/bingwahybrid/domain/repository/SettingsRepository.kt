@@ -20,6 +20,8 @@ interface SettingsRepository {
     suspend fun setAppActive(isActive: Boolean)
     fun isAppActive(): Boolean
     fun getAccessToken(): String
+    suspend fun getProcessingMode(): ProcessingMode
+    suspend fun setProcessingMode(processingMode: ProcessingMode)
     suspend fun saveAccessToken(token: String)
     suspend fun getMaxUssdRetries(): Int
 }
