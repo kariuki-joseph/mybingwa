@@ -20,6 +20,7 @@ import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
 import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
@@ -34,6 +35,7 @@ import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImp
 import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
@@ -287,5 +289,13 @@ object AppModule {
     @Singleton
     fun provideUssdStepsRepository(): UssdStepsRepository {
         return UssdStepsRepositoryImpl()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAccessibilityRepository(
+        settingsRepository: SettingsRepository,
+    ): AccessibilityRepository {
+        return AccessibilityRepositoryImpl(settingsRepository)
     }
 }

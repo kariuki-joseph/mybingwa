@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.data.repository
 
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -11,7 +13,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AccessibilityRepositoryImpl @Inject constructor() : AccessibilityRepository {
+class AccessibilityRepositoryImpl @Inject constructor(
+    private val settingsRepository: SettingsRepository,
+) : AccessibilityRepository {
     private val _isAccessibilityServiceEnabled = MutableStateFlow(false)
     override val isAccessibilityServiceEnabled: StateFlow<Boolean> =
         _isAccessibilityServiceEnabled.asStateFlow()
@@ -47,5 +51,9 @@ class AccessibilityRepositoryImpl @Inject constructor() : AccessibilityRepositor
     override suspend fun postAccessibilityServiceStatus(isActive: Boolean) {
         _accessibilityStatusFlow.emit(isActive)
         _isAccessibilityServiceEnabled.value = isActive
+
+        if (!isActive) {
+            settingsRepository.setProcessingMode(ProcessingMode.EXPRESS)
+        }
     }
 }
