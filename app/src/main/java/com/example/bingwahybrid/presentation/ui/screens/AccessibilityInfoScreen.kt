@@ -86,7 +86,7 @@ private fun AccessibilityInfoScreenContent(
         Text(
             text = "1. Open your device's Settings app.\n" +
                     "2. Tap on 'Accessibility'.\n" +
-                    "3. Tap on 'Installed services'.\n" +
+                    "3. Tap on 'Installed apps (or services)'.\n" +
                     "4. Find and tap on the Bingwa Hybrid service.\n" +
                     "5. Toggle the switch to enable the service.",
             style = MaterialTheme.typography.bodyMedium,
