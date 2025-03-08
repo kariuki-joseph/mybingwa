@@ -26,7 +26,7 @@ class SettingsRepositoryImpl @Inject constructor(
     private val _isAppActive = MutableStateFlow(false)
     override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
 
-    private val _processingMode = MutableStateFlow<ProcessingMode>(ProcessingMode.BASIC)
+    private val _processingMode = MutableStateFlow<ProcessingMode>(ProcessingMode.EXPRESS)
     override val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
 
     override suspend fun saveSetting(setting: AppSetting, value: String) {

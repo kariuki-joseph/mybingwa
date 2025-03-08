@@ -1,8 +1,10 @@
 // MainActivity.kt
 package com.example.bingwahybrid
 
+import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,6 +29,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
@@ -98,8 +101,8 @@ class MainActivity : ComponentActivity() {
             ActivityCompat.requestPermissions(activity, permissions.toArray(arrayOf()), 0)
         }
 
-        isAccessibilityServicesEnable(activity).also {
-            if (!it) openSettingsAccessibility(activity)
+        if (!isAccessibilityServiceEnabled(activity, UssdAccessibilityService::class.java)) {
+            openSettingsAccessibility(activity)
         }
     }
 
@@ -118,32 +121,21 @@ class MainActivity : ComponentActivity() {
         activity.startActivityForResult(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), 1)
     }
 
-    private fun isAccessibilityServicesEnable(context: Context): Boolean {
-        (context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager)?.apply {
-            installedAccessibilityServiceList.forEach { service ->
-                if (service.id.contains(context.packageName) &&
-                    Settings.Secure.getInt(
-                        context.applicationContext.contentResolver,
-                        Settings.Secure.ACCESSIBILITY_ENABLED
-                    ) == 1
-                ) {
-                    Settings.Secure.getString(
-                        context.applicationContext.contentResolver,
-                        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-                    )?.let {
-                        if (it.split(':').contains(service.id)) return true
-                    }
-                } else if (service.id.contains(context.packageName) && Settings.Secure.getString(
-                        context.applicationContext.contentResolver,
-                        Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-                    )?.contains(service.id) == true
-                ) {
-                    return true;
-                }
+    private fun isAccessibilityServiceEnabled(context: Context, serviceClass: Class<out AccessibilityService>): Boolean {
+        val expectedComponentName = ComponentName(context, serviceClass)
+        val enabledServicesSetting = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
 
-
+        val colonSplitter = enabledServicesSetting.split(":")
+        for (enabledService in colonSplitter) {
+            val componentName = ComponentName.unflattenFromString(enabledService)
+            if (componentName != null && componentName == expectedComponentName) {
+                return true
             }
         }
         return false
     }
+
 }
