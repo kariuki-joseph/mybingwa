@@ -23,6 +23,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -192,19 +193,27 @@ class UssdDialerService : Service() {
 
             when (settingsRepository.processingMode.value) {
                 ProcessingMode.ADVANCED -> {
-                    val sessionState =
-                        multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
-
-                    when (sessionState) {
-                        is UssdSessionState.Success -> {
-                            onUssdSuccess(transaction, sessionState.response)
+                    when (transaction.type) {
+                        TransactionType.SUBSCRIPTION_RENEWAL -> {
+                            updatedUssdService(transaction, ussdCode, subscriptionId).await()
                         }
 
-                        is UssdSessionState.Failure -> {
-                            handleRetry(transaction, sessionState.reason)
-                        }
+                        else -> {
+                            val sessionState =
+                                multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
 
-                        is UssdSessionState.Processing -> {}
+                            when (sessionState) {
+                                is UssdSessionState.Success -> {
+                                    onUssdSuccess(transaction, sessionState.response)
+                                }
+
+                                is UssdSessionState.Failure -> {
+                                    handleRetry(transaction, sessionState.reason)
+                                }
+
+                                is UssdSessionState.Processing -> {}
+                            }
+                        }
                     }
                 }
 
