@@ -8,16 +8,16 @@ import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import java.util.UUID
 
 class DatabaseInitializer(
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
     private val offerRepository: OfferRepository,
     private val autoReplyRepository: AutoReplyRepository,
 ) {
     suspend fun initialize() {
-        val dbInitialized = prefsRepository.getSetting(AppSetting.DB_INITIALIZED).toBoolean()
+        val dbInitialized = settingsRepository.getSetting(AppSetting.DB_INITIALIZED).toBoolean()
         ensureAppPausedAutoReplyAdded()
         if (dbInitialized) return
 
@@ -25,17 +25,17 @@ class DatabaseInitializer(
         initializeDefaultOffers()
         initializeDefaultAutoReplies()
 
-        prefsRepository.saveSetting(AppSetting.DB_INITIALIZED, true.toString())
+        settingsRepository.saveSetting(AppSetting.DB_INITIALIZED, true.toString())
     }
 
     private suspend fun initializeDefaultSettings() {
-        prefsRepository.saveSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1, "true")
-        prefsRepository.saveSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2, "true")
-        prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, "true")
-        prefsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, "true")
-        prefsRepository.saveSetting(AppSetting.PROCESS_TILL_MESSAGES, "true")
-        prefsRepository.saveSetting(AppSetting.PROCESS_MPESA_MESSAGES, "true")
-        prefsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, "true")
+        settingsRepository.saveSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1, "true")
+        settingsRepository.saveSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2, "true")
+        settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, "true")
+        settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, "true")
+        settingsRepository.saveSetting(AppSetting.PROCESS_TILL_MESSAGES, "true")
+        settingsRepository.saveSetting(AppSetting.PROCESS_MPESA_MESSAGES, "true")
+        settingsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, "true")
     }
 
     private suspend fun initializeDefaultOffers() {

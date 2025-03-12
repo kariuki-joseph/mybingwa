@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.di
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
@@ -11,18 +12,20 @@ import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
+import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
@@ -132,7 +135,7 @@ object DomainModule {
         getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
         appControl: AppControl,
         updateTransactionUseCase: UpdateTransactionUseCase,
-        balanceRepository: BalanceRepository
+        balanceRepository: BalanceRepository,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -153,9 +156,9 @@ object DomainModule {
     @Singleton
     fun providePaymentRepository(
         apiService: ApiService,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): PaymentRepository {
-        return PaymentRepositoryImpl(apiService, prefsRepository)
+        return PaymentRepositoryImpl(apiService, settingsRepository)
     }
 
     @Provides
@@ -180,18 +183,18 @@ object DomainModule {
     @Singleton
     fun provideLoginUserUseCase(
         authRepository: AuthRepository,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): LoginUserUseCase {
-        return LoginUserUseCase(authRepository, prefsRepository)
+        return LoginUserUseCase(authRepository, settingsRepository)
     }
 
     @Provides
     @Singleton
     fun provideVerifyOtpUseCase(
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         authRepository: AuthRepository,
     ): VerifyOtpUseCase {
-        return VerifyOtpUseCase(prefsRepository, authRepository)
+        return VerifyOtpUseCase(settingsRepository, authRepository)
     }
 
     @Provides
@@ -203,12 +206,12 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideLogoutUserUseCase(
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         authRepository: AuthRepository,
         siteLinkRepository: SiteLinkRepository,
         appControl: AppControl,
     ): LogoutUserUseCase {
-        return LogoutUserUseCase(prefsRepository, authRepository, siteLinkRepository, appControl)
+        return LogoutUserUseCase(settingsRepository, authRepository, siteLinkRepository, appControl)
     }
 
     @Provides
@@ -221,8 +224,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideValidateMessageUseCase(prefsRepository: PrefsRepository): ValidateMessageUseCase {
-        return ValidateMessageUseCase(prefsRepository)
+    fun provideValidateMessageUseCase(settingsRepository: SettingsRepository): ValidateMessageUseCase {
+        return ValidateMessageUseCase(settingsRepository)
     }
 
     @Provides
@@ -262,14 +265,24 @@ object DomainModule {
         transactionRepository: TransactionRepository,
         subscriptionPlanRepository: SubscriptionPlanRepository,
         updateTransactionUseCase: UpdateTransactionUseCase,
+        settingsRepository: SettingsRepository,
+        accessibilityRepository: AccessibilityRepository
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
             permissionHandler,
             transactionRepository,
             subscriptionPlanRepository,
-            updateTransactionUseCase
+            updateTransactionUseCase,
+            settingsRepository,
+            accessibilityRepository
         )
+    }
+
+    @Provides
+    @Singleton
+    fun provideUssdAccessibilityService(): UssdAccessibilityService {
+        return UssdAccessibilityService()
     }
 
     @Provides
@@ -289,9 +302,9 @@ object DomainModule {
     @Singleton
     fun provideSubscriptionIdFetcherUseCase(
         @ApplicationContext context: Context,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): SubscriptionIdFetcherUseCase {
-        return SubscriptionIdFetcherUseCase(context, prefsRepository)
+        return SubscriptionIdFetcherUseCase(context, settingsRepository)
     }
 
     @Provides
@@ -380,20 +393,20 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideActivateAppUseCase(prefsRepository: PrefsRepository): ActivateAppUseCase {
-        return ActivateAppUseCase(prefsRepository)
+    fun provideActivateAppUseCase(settingsRepository: SettingsRepository): ActivateAppUseCase {
+        return ActivateAppUseCase(settingsRepository)
     }
 
     @Provides
     @Singleton
-    fun provideDeactivateAppUseCase(prefsRepository: PrefsRepository): DeactivateAppUseCase {
-        return DeactivateAppUseCase(prefsRepository)
+    fun provideDeactivateAppUseCase(settingsRepository: SettingsRepository): DeactivateAppUseCase {
+        return DeactivateAppUseCase(settingsRepository)
     }
 
     @Provides
     @Singleton
-    fun provideGetAppStatusUseCase(prefsRepository: PrefsRepository): GetAppStatusUseCase {
-        return GetAppStatusUseCase(prefsRepository)
+    fun provideGetAppStatusUseCase(settingsRepository: SettingsRepository): GetAppStatusUseCase {
+        return GetAppStatusUseCase(settingsRepository)
     }
 
     @Provides
@@ -421,7 +434,7 @@ object DomainModule {
     @Singleton
     fun provideUpdateTransactionUseCase(
         transactionRepository: TransactionRepository,
-        statisticsRepository: StatisticsRepository
+        statisticsRepository: StatisticsRepository,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(transactionRepository, statisticsRepository)
     }
@@ -570,7 +583,7 @@ object DomainModule {
         createTransactionUseCase: CreateTransactionUseCase,
         deleteTransactionUseCase: DeleteTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
-        transactionRepository: TransactionRepository
+        transactionRepository: TransactionRepository,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
@@ -620,9 +633,9 @@ object DomainModule {
     @Singleton
     fun provideAppControl(
         @ApplicationContext context: Context,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
     ): AppControl {
-        return DefaultAppControl(context, prefsRepository)
+        return DefaultAppControl(context, settingsRepository)
     }
 
     @Provides
@@ -632,5 +645,6 @@ object DomainModule {
     ): ObserveTransactionStatusUseCase {
         return ObserveTransactionStatusUseCase(transactionRepository)
     }
+
 
 }

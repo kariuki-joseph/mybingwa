@@ -1,12 +1,12 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 class ActivateAppUseCase @Inject constructor(
-    private val prefsRepository: PrefsRepository
+    private val settingsRepository: SettingsRepository
 ) {
     suspend operator fun invoke(){
-        prefsRepository.setAppActive(true)
+        settingsRepository.setAppActive(true)
     }
 }

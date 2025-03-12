@@ -20,6 +20,7 @@ import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
 import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
@@ -27,12 +28,14 @@ import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
-import com.example.bingwahybrid.data.repository.PrefsRepositoryImpl
+import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
@@ -40,12 +43,13 @@ import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
@@ -76,16 +80,22 @@ object AppModule {
     @Provides
     @Singleton
     fun provideDatabaseInitializer(
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         offerRepository: OfferRepository,
         autoReplyRepository: AutoReplyRepository,
     ): DatabaseInitializer {
-        return DatabaseInitializer(prefsRepository, offerRepository, autoReplyRepository)
+        return DatabaseInitializer(settingsRepository, offerRepository, autoReplyRepository)
     }
 
     @Provides
     @Singleton
     fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob())
+
+    @Provides
+    @Singleton
+    fun provideContext(@ApplicationContext context: Context): Context {
+        return context
+    }
 
     @Provides
     @Singleton
@@ -179,11 +189,11 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun providePrefsRepository(
+    fun provideSettingsRepository(
         sharedPrefsManager: SharedPrefsManager,
         prefsDao: PrefsDao,
-    ): PrefsRepository {
-        return PrefsRepositoryImpl(sharedPrefsManager, prefsDao)
+    ): SettingsRepository {
+        return SettingsRepositoryImpl(sharedPrefsManager, prefsDao)
     }
 
     @Provides
@@ -200,10 +210,10 @@ object AppModule {
     @Singleton
     fun provideAuthRepository(
         agentDao: AgentDao,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         apiService: ApiService,
     ): AuthRepository {
-        return AuthRepositoryImpl(agentDao, prefsRepository, apiService)
+        return AuthRepositoryImpl(agentDao, settingsRepository, apiService)
     }
 
     @Provides
@@ -251,7 +261,7 @@ object AppModule {
     @Singleton
     fun provideBalanceRepository(
         applicationScope: CoroutineScope,
-        prefsRepository: PrefsRepository,
+        settingsRepository: SettingsRepository,
         authRepository: AuthRepository,
         dialUssdUseCase: DialUssdUseCase,
         observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
@@ -259,7 +269,7 @@ object AppModule {
     ): BalanceRepository {
         return BalanceRepositoryImpl(
             applicationScope,
-            prefsRepository,
+            settingsRepository,
             authRepository,
             dialUssdUseCase,
             observeTransactionStatusUseCase,
@@ -274,5 +284,18 @@ object AppModule {
     ): StatisticsRepository {
         return StatisticsRepositoryImpl(db.statisticsDao())
     }
-    
+
+    @Provides
+    @Singleton
+    fun provideUssdStepsRepository(): UssdStepsRepository {
+        return UssdStepsRepositoryImpl()
+    }
+
+    @Provides
+    @Singleton
+    fun provideAccessibilityRepository(
+        settingsRepository: SettingsRepository,
+    ): AccessibilityRepository {
+        return AccessibilityRepositoryImpl(settingsRepository)
+    }
 }

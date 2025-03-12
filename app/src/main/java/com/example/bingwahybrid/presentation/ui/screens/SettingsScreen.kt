@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -25,7 +27,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -34,27 +39,38 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.ProfileScreenContent
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
     navController: NavHostController,
-    viewModel: SettingsViewModel = hiltViewModel()
+    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
     val agent by viewModel.agent.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val settings by viewModel.settings.collectAsState()
+    val processingMode by viewModel.processingMode.collectAsState()
+    var isAccessibilityServiceEnabled by remember { mutableStateOf(false) }
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.checkAccessibilityActiveStatus()
+        viewModel.accessibilityStatusFlow.collectLatest { isActive ->
+            isAccessibilityServiceEnabled = isActive
         }
     }
 
@@ -87,6 +103,14 @@ fun SettingsScreen(
                 settings = settings,
                 onSettingChange = { setting, isChecked ->
                     viewModel.updateSetting(setting, isChecked)
+                },
+                processingMode = processingMode,
+                onProcessingModeChanged = { processingMode ->
+                    if (processingMode == ProcessingMode.ADVANCED && !isAccessibilityServiceEnabled) {
+                        navController.navigate(Route.AccessibilityInfo.name)
+                    } else {
+                        viewModel.setProcessingMode(processingMode)
+                    }
                 }
             )
         }
@@ -97,6 +121,8 @@ fun SettingsScreen(
 fun SettingsScreenContent(
     settings: Map<AppSetting, Boolean>,
     onSettingChange: (AppSetting, Boolean) -> Unit,
+    processingMode: ProcessingMode,
+    onProcessingModeChanged: (ProcessingMode) -> Unit,
 ) {
     val scrollState = rememberScrollState()
 
@@ -227,6 +253,26 @@ fun SettingsScreenContent(
                 onCheckedChange = onSettingChange
             )
         }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        SectionTitle("Processing Mode")
+        Column(modifier = Modifier.fillMaxWidth()) {
+            ProcessingModeItem(
+                mode = ProcessingMode.EXPRESS,
+                title = "Express Mode",
+                description = "Processes USSDs that can be completed in one request",
+                isSelected = processingMode == ProcessingMode.EXPRESS,
+                onSelect = { onProcessingModeChanged(ProcessingMode.EXPRESS) }
+            )
+            ProcessingModeItem(
+                mode = ProcessingMode.ADVANCED,
+                title = "Advanced Mode",
+                description = "Allows processing of multi-step USSDs. Usually than Express",
+                isSelected = processingMode == ProcessingMode.ADVANCED,
+                onSelect = { onProcessingModeChanged(ProcessingMode.ADVANCED) }
+            )
+
+        }
     }
 }
 
@@ -252,6 +298,42 @@ fun SettingItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         content()
+    }
+}
+
+
+@Composable
+fun ProcessingModeItem(
+    mode: ProcessingMode,
+    title: String,
+    description: String,
+    isSelected: Boolean,
+    onSelect: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RadioButton(
+            selected = isSelected,
+            onClick = onSelect
+        )
+        Column(
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .clickable { onSelect() }
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 
@@ -282,7 +364,7 @@ fun SwitchSettingItem(
             checked = isChecked,
             onCheckedChange = { onCheckedChange(setting, it) },
             modifier = Modifier
-            .scale(.8f),
+                .scale(.8f),
         )
     }
 }
@@ -295,5 +377,7 @@ fun SettingsScreenPreview() {
     SettingsScreenContent(
         settings = settings,
         onSettingChange = { _, _ -> },
+        processingMode = ProcessingMode.EXPRESS,
+        onProcessingModeChanged = {}
     )
 }

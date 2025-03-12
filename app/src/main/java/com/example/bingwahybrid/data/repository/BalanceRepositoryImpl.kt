@@ -9,7 +9,7 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
@@ -28,7 +28,7 @@ private const val TAG = "BalanceRepositoryImpl"
 
 class BalanceRepositoryImpl @Inject constructor(
     private val applicationScope: CoroutineScope,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
@@ -49,14 +49,14 @@ class BalanceRepositoryImpl @Inject constructor(
         val balance = extractAirtimeBalance(balanceText)
 
         balance?.let { bal ->
-            prefsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
+            settingsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
             _airtimeBalance.value = bal
         }
     }
 
     init {
         applicationScope.launch {
-            val savedBalance = prefsRepository.getSetting(AppSetting.STATS_AIRTIME_BALANCE)
+            val savedBalance = settingsRepository.getSetting(AppSetting.STATS_AIRTIME_BALANCE)
             _airtimeBalance.value = savedBalance
         }
 
@@ -96,7 +96,7 @@ class BalanceRepositoryImpl @Inject constructor(
                         val balance = extractAirtimeBalance(message)
 
                         balance?.let { bal ->
-                            prefsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
+                            settingsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
                             _airtimeBalance.value = bal
                         }
 
@@ -117,10 +117,10 @@ class BalanceRepositoryImpl @Inject constructor(
     override suspend fun incrementTransactedToday(amount: Double) {
         applicationScope.launch {
             val currentTransacted =
-                prefsRepository.getSetting(AppSetting.STATS_TRANSACTED_AMOUNT).toDoubleOrNull()
+                settingsRepository.getSetting(AppSetting.STATS_TRANSACTED_AMOUNT).toDoubleOrNull()
                     ?: 0.0
             val newAmount = currentTransacted + amount
-            prefsRepository.saveSetting(AppSetting.STATS_TRANSACTED_AMOUNT, newAmount.toString())
+            settingsRepository.saveSetting(AppSetting.STATS_TRANSACTED_AMOUNT, newAmount.toString())
 
             _totalTransactedToday.value = newAmount.toString()
         }
@@ -136,7 +136,7 @@ class BalanceRepositoryImpl @Inject constructor(
     private fun refreshAmountTransactedToday() {
         applicationScope.launch {
             val savedAmount =
-                prefsRepository.getSetting(AppSetting.STATS_TRANSACTED_AMOUNT).toDoubleOrNull()
+                settingsRepository.getSetting(AppSetting.STATS_TRANSACTED_AMOUNT).toDoubleOrNull()
                     ?: 0.00
             _totalTransactedToday.value = savedAmount.toString()
         }

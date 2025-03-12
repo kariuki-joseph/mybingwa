@@ -4,24 +4,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val databaseInitializer: DatabaseInitializer,
+    private val accessibilityRepository: AccessibilityRepository
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -40,6 +44,11 @@ class SettingsViewModel @Inject constructor(
 
     private val _settings = MutableStateFlow<Map<AppSetting, Boolean>>(emptyMap())
     val settings: StateFlow<Map<AppSetting, Boolean>> = _settings
+
+    private val _processingMode = MutableStateFlow(settingsRepository.processingMode.value)
+    val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
+
+    val accessibilityStatusFlow = accessibilityRepository.accessibilityStatusFlow
 
     init {
         getAgent()
@@ -60,7 +69,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             val settingsMap = mutableMapOf<AppSetting, Boolean>()
             AppSetting.entries.forEach { setting ->
-                val settingValue = prefsRepository.getSetting(setting).toBoolean()
+                val settingValue = settingsRepository.getSetting(setting).toBoolean()
                 settingsMap[setting] = settingValue
             }
 
@@ -73,24 +82,24 @@ class SettingsViewModel @Inject constructor(
             val updatedSettings = _settings.value.toMutableMap()
             // toggle for USSD
             if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && isChecked) {
-                prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false.toString())
+                settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false.toString())
                 updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_2] = false
             } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && isChecked) {
-                prefsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false.toString())
+                settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false.toString())
                 updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_1] = false
             }
 
             // toggle for SMS
             if (setting == AppSetting.SEND_SMS_VIA_SIM_1 && isChecked) {
-                prefsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_2, false.toString())
+                settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_2, false.toString())
                 updatedSettings[AppSetting.SEND_SMS_VIA_SIM_2] = false
             } else if (setting == AppSetting.SEND_SMS_VIA_SIM_2 && isChecked) {
-                prefsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, false.toString())
+                settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, false.toString())
                 updatedSettings[AppSetting.SEND_SMS_VIA_SIM_1] = false
             }
 
             updatedSettings[setting] = isChecked
-            prefsRepository.saveSetting(setting, isChecked.toString())
+            settingsRepository.saveSetting(setting, isChecked.toString())
             _settings.value = updatedSettings
         }
     }
@@ -111,13 +120,13 @@ class SettingsViewModel @Inject constructor(
 
     fun initializeApp() {
         viewModelScope.launch(Dispatchers.IO) {
-            val isOnBoarded = prefsRepository.isOnBoardingCompleted()
-            val isLoggedIn = prefsRepository.getSetting(AppSetting.AGENT_ID).isNotEmpty()
+            val isOnBoarded = settingsRepository.isOnBoardingCompleted()
+            val isLoggedIn = settingsRepository.getSetting(AppSetting.AGENT_ID).isNotEmpty()
 
             if (isOnBoarded && isLoggedIn) {
                 _initialRoute.value = Route.Home
             }
-            
+
             if (isOnBoarded && !isLoggedIn) {
                 delay(1500)
                 _initialRoute.value = Route.Login
@@ -132,19 +141,36 @@ class SettingsViewModel @Inject constructor(
 
     fun setOnboardingCompleted() {
         viewModelScope.launch(Dispatchers.IO) {
-            prefsRepository.setOnBoardingCompleted()
+            settingsRepository.setOnBoardingCompleted()
         }
     }
 
     fun updateSimSettings() {
         viewModelScope.launch(Dispatchers.IO) {
-            prefsRepository.setUssdSimCard(_ussdSimCard.value)
-            prefsRepository.setPaymentSimCards(_paymentSimCards.value)
+            settingsRepository.setUssdSimCard(_ussdSimCard.value)
+            settingsRepository.setPaymentSimCards(_paymentSimCards.value)
             _snackbarMessage.value = "Sim settings updated"
         }
     }
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
+    }
+
+    fun setProcessingMode(processingMode: ProcessingMode) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                settingsRepository.setProcessingMode(processingMode)
+                _processingMode.value = processingMode
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
+    fun checkAccessibilityActiveStatus() {
+        viewModelScope.launch {
+            accessibilityRepository.requestAccessibilityStatus()
+        }
     }
 }

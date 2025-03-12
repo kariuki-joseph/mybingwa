@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.LoadingState
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
@@ -16,12 +17,15 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
@@ -59,8 +63,17 @@ class HomeViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
+    private val settingsRepository: SettingsRepository,
+    private val socketService: SocketService,
+    private val accessibilityRepository: AccessibilityRepository,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
+
+    val processingMode: StateFlow<ProcessingMode> = settingsRepository.processingMode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ProcessingMode.EXPRESS)
+
+    val isConnected: StateFlow<Boolean> = socketService.isConnected
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
@@ -137,6 +150,7 @@ class HomeViewModel @Inject constructor(
         getAgentCommissions()
         observeActivePlans()
         syncAppActiveStatus()
+        syncAccessibilityStatus()
     }
 
     private fun checkForUpdates() {
@@ -222,6 +236,7 @@ class HomeViewModel @Inject constructor(
                 AppState.STATE_STOPPED -> {
                     appControl.startApp()
                     _snackbarMessage.value = "Processing started successfully"
+
                 }
             }
         }
@@ -244,6 +259,22 @@ class HomeViewModel @Inject constructor(
                 appControl.syncAppStatus()
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
+            }
+        }
+    }
+
+    private fun syncAccessibilityStatus() {
+        viewModelScope.launch {
+            when (settingsRepository.processingMode.value) {
+                ProcessingMode.ADVANCED -> {
+                    accessibilityRepository.requestAccessibilityStatus()
+                }
+
+                ProcessingMode.HYBRID -> {
+                    accessibilityRepository.requestAccessibilityStatus()
+                }
+
+                ProcessingMode.EXPRESS -> {}
             }
         }
     }

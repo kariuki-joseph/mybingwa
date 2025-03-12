@@ -12,7 +12,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +28,7 @@ private const val TAG = "AppUpdateRepositoryImpl"
 class AppUpdateRepositoryImpl @Inject constructor(
     private val context: Context,
     private val apiService: ApiService,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : AppUpdateRepository {
     private val currentAppVersion = Constants.APP_VERSION
 
@@ -53,7 +53,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
                                     latestVersion.isMandatory,
                                     latestVersion.versionCode
                                 )
-                            prefsRepository.saveSetting(
+                            settingsRepository.saveSetting(
                                 AppSetting.APP_UPDATE_REQUIRED,
                                 true.toString()
                             )
@@ -61,7 +61,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
 
                         comparisonResult == 0 -> {
                             _updateState.value = UpdateState.UpToDate
-                            prefsRepository.saveSetting(
+                            settingsRepository.saveSetting(
                                 AppSetting.APP_UPDATE_REQUIRED,
                                 false.toString()
                             )
@@ -69,7 +69,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
 
                         else -> {
                             _updateState.value = UpdateState.UpToDate
-                            prefsRepository.saveSetting(
+                            settingsRepository.saveSetting(
                                 AppSetting.APP_UPDATE_REQUIRED,
                                 false.toString()
                             )
@@ -136,7 +136,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
             delay(time)
 
             val isUpdateRequired =
-                prefsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
+                settingsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
             if (isUpdateRequired) {
                 val latestVersion = apiService.getLatestAppVersion().body()?.data
                 if (latestVersion != null) {
@@ -171,7 +171,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
         context.startActivity(installIntent)
 
         CoroutineScope(Dispatchers.IO).launch {
-            prefsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, false.toString())
+            settingsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, false.toString())
         }
     }
 

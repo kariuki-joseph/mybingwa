@@ -2,6 +2,7 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +42,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppState
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.UpdateState
@@ -55,6 +58,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.BalanceStatisticsBox
+import com.example.bingwahybrid.presentation.ui.components.Dot
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
@@ -76,6 +80,8 @@ fun HomeScreen(
     val successCount by viewModel.successCount.collectAsState()
     val failedCount by viewModel.failedCount.collectAsState()
     val appState by viewModel.appState.collectAsState()
+    val processingMode by viewModel.processingMode.collectAsState()
+    val isConnected by viewModel.isConnected.collectAsState()
     val subscriptionLimit by viewModel.subscriptionLimit.collectAsState()
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
@@ -163,6 +169,33 @@ fun HomeScreen(
                     .fillMaxHeight()
             ) {
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = when (processingMode) {
+                            ProcessingMode.EXPRESS -> "Express Mode"
+                            ProcessingMode.HYBRID -> "Hybrid Mode"
+                            ProcessingMode.ADVANCED -> "Advanced Mode"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { navController.navigate(Route.Settings.name) }
+                            .padding(vertical = 4.dp, horizontal = 8.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Dot(
+                        color = when {
+                            isConnected -> Color.Green
+                            else -> MaterialTheme.colorScheme.error
+                        }
+                    )
+                }
+                Row(
                     modifier = modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp),
@@ -196,7 +229,7 @@ fun HomeScreen(
                     isTransactionsHidden = isTransactionsHidden,
                     isAirtimeHidden = isAirtimeHidden,
                     loadingState = balanceLoadingState,
-                    onToggleTransactionsVisibility = { viewModel.onToggleTransactionsVisibility()},
+                    onToggleTransactionsVisibility = { viewModel.onToggleTransactionsVisibility() },
                     onToggleAirtimeVisibility = {
                         viewModel.onToggleAirtimeVisibility()
                     },

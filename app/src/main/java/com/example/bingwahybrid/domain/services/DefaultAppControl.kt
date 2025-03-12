@@ -6,7 +6,7 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -18,7 +18,7 @@ import javax.inject.Inject
 
 class DefaultAppControl @Inject constructor(
     private val context: Context,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : AppControl {
 
     private var _appState: MutableStateFlow<AppState> = MutableStateFlow(AppState.STATE_STOPPED)
@@ -37,7 +37,7 @@ class DefaultAppControl @Inject constructor(
             }
 
             _appState.value = newState
-            prefsRepository.saveSetting(AppSetting.APP_STATE, newState.name)
+            settingsRepository.saveSetting(AppSetting.APP_STATE, newState.name)
         }
     }
 
@@ -46,24 +46,24 @@ class DefaultAppControl @Inject constructor(
     }
 
     override suspend fun startApp() {
-        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
+        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
         _appState.value = AppState.STATE_RUNNING
         startService()
     }
 
     override suspend fun pauseApp() {
-        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_PAUSED.name)
+        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_PAUSED.name)
         _appState.value = AppState.STATE_PAUSED
         stopUssdDialerService()
     }
 
     override suspend fun resumeApp() {
-        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
+        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
         _appState.value = AppState.STATE_RUNNING
     }
 
     override suspend fun stopApp() {
-        prefsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
+        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
         _appState.value = AppState.STATE_STOPPED
         stopService()
         stopUssdDialerService()
@@ -71,7 +71,7 @@ class DefaultAppControl @Inject constructor(
 
     private fun initializeAppState() {
         CoroutineScope(Dispatchers.IO).launch {
-            var savedAppState = prefsRepository.getSetting(AppSetting.APP_STATE)
+            var savedAppState = settingsRepository.getSetting(AppSetting.APP_STATE)
             if (savedAppState.isBlank()) savedAppState = AppState.STATE_STOPPED.name
             val appState = AppState.valueOf(savedAppState)
             _appState.value = appState

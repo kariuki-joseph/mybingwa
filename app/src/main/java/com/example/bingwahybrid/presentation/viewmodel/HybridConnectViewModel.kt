@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +20,7 @@ private const val TAG = "HybridConnectViewModel"
 @HiltViewModel
 class HybridConnectViewModel @Inject constructor(
     private val socketService: SocketService,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
     private val hybridConnectRepository: HybridConnectRepository,
 ) : ViewModel() {
     private val _isGenerating = MutableStateFlow(false)
@@ -69,7 +69,7 @@ class HybridConnectViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isLoading.value = true
-                val connectId = prefsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
                 if (connectId.isNotEmpty()) {
                     _connectId.value = connectId
                 }

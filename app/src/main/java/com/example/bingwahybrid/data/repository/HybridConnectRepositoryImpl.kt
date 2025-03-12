@@ -5,14 +5,14 @@ import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 private const val TAG = "HybridConnectRepositoryImpl"
 
 class HybridConnectRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
-    private val prefsRepository: PrefsRepository,
+    private val settingsRepository: SettingsRepository,
 ) : HybridConnectRepository {
     override suspend fun generateConnectId(): String {
         try {
@@ -25,7 +25,7 @@ class HybridConnectRepositoryImpl @Inject constructor(
                 )
             }
             val connectId = response.body()?.data?.connectId ?: throw Exception("Generated connect ID is too short or empty. Please try again")
-            prefsRepository.saveSetting(AppSetting.APP_CONNECT_ID, connectId)
+            settingsRepository.saveSetting(AppSetting.APP_CONNECT_ID, connectId)
             return connectId
         } catch (e: Exception) {
             Log.e(TAG, "generateConnectId", e)

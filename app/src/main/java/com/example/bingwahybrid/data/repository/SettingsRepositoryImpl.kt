@@ -1,12 +1,14 @@
 package com.example.bingwahybrid.data.repository
 
+import android.util.Log
 import com.example.bingwahybrid.data.enums.PrefKey
-import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.repository.PrefsRepository
+import com.example.bingwahybrid.domain.enums.ProcessingMode
+import com.example.bingwahybrid.domain.enums.SimCard
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,22 +16,27 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val TAG = "SettingsRepositoryImpl"
+
 @Singleton
-class PrefsRepositoryImpl @Inject constructor(
+class SettingsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
-) : PrefsRepository {
+) : SettingsRepository {
     private val _isAppActive = MutableStateFlow(false)
     override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
+
+    private val _processingMode = MutableStateFlow(ProcessingMode.EXPRESS)
+    override val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
 
     override suspend fun saveSetting(setting: AppSetting, value: String) {
         val pref = PrefEntity(setting.name, value)
         prefsDao.set(pref)
     }
+
     override suspend fun getSetting(setting: AppSetting): String {
         val pref = prefsDao.getSetting(setting.name)
         return pref?.value ?: ""
@@ -80,6 +87,32 @@ class PrefsRepositoryImpl @Inject constructor(
         val activeStatus = PrefEntity(Constants.IS_APP_ACTIVE, isActive.toString())
         prefsDao.set(activeStatus)
         _isAppActive.value = isActive
+    }
+
+    override suspend fun setProcessingMode(processingMode: ProcessingMode) {
+        try {
+            val setting = PrefEntity(
+                key = AppSetting.APP_PROCESSING_MODE.name,
+                value = processingMode.name
+            )
+            prefsDao.set(setting)
+            _processingMode.value = processingMode
+        } catch (e: Exception) {
+            Log.e(TAG, "setAppProcessingMode", e)
+            throw e
+        }
+    }
+
+    override suspend fun getProcessingMode(): ProcessingMode {
+        return try {
+            val processingModeStr = prefsDao.getSetting(AppSetting.APP_PROCESSING_MODE.name)
+                ?: return ProcessingMode.EXPRESS.also { _processingMode.value = it }
+
+            ProcessingMode.valueOf(processingModeStr.value).also { _processingMode.value = it }
+        } catch (e: Exception) {
+            Log.e(TAG, "getAppProcessingMode", e)
+            ProcessingMode.EXPRESS.also { _processingMode.value = it }
+        }
     }
 
     override fun isAppActive(): Boolean {

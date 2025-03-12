@@ -6,25 +6,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 
 @Composable
-private fun Dot(
-    transactionStatus: TransactionStatus = TransactionStatus.PROCESSING
-    ) {
-    val color = getColorForTransactionStatus(transactionStatus)
+fun Dot(
+    modifier: Modifier = Modifier,
+    color: Color
+) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(8.dp)
             .background(color, CircleShape)
     )
 }
 
-@Preview()
+@Preview
 @Composable
 fun DotPreview() {
-    Dot()
+    Dot(
+        color = getColorForTransactionStatus(TransactionStatus.SUCCESS)
+    )
 }
