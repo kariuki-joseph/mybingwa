@@ -190,7 +190,7 @@ class UssdDialerService : Service() {
                 transaction.copy(status = TransactionStatus.PROCESSING)
             )
 
-            when(settingsRepository.processingMode.value) {
+            when (settingsRepository.processingMode.value) {
                 ProcessingMode.ADVANCED -> {
                     val sessionState =
                         multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
@@ -366,7 +366,7 @@ class UssdDialerService : Service() {
         ussdCode: String,
         phoneAccountHandle: PhoneAccountHandle,
     ): Deferred<UssdSessionState> {
-        val steps = ussdCode.split("*", "#").filter { it.isNotEmpty() }
+        val steps = extractSteps(ussdCode)
         if (steps.isEmpty()) {
             throw IllegalArgumentException("Oops! Unable to get the current USSD to process")
         }
@@ -388,5 +388,33 @@ class UssdDialerService : Service() {
         }
         applicationContext.startActivity(ussdIntent)
         return ussdSessionManager.waitForCompletion()
+    }
+
+    private fun extractSteps(ussdCode: String): List<String> {
+        val steps = mutableListOf<String>()
+
+        val regex = """^\[\*?([^]]+)](.*)""".toRegex()  // Match first step inside [*...]
+        val match = regex.matchEntire(ussdCode)
+
+        if (match != null) {
+            val grouped = match.groups[1]?.value ?: ""   // First grouped part (without [ ])
+            val remaining = match.groups[2]?.value ?: "" // The rest of the USSD sequence
+
+            steps.add("*$grouped#") // First step retains `*#`
+
+            if (remaining.isNotEmpty()) {
+                val remainingSteps = remaining.trimEnd('#').split("*").filter { it.isNotEmpty() }
+                steps.addAll(remainingSteps) // Subsequent steps are plain values
+            }
+        } else {
+            // No grouping found, process normally
+            val parts = ussdCode.trimEnd('#').split("*").filter { it.isNotEmpty() }
+            if (parts.isNotEmpty()) {
+                steps.add("*${parts.first()}#") // First step retains `*#`
+                steps.addAll(parts.drop(1)) // Remaining steps as plain values
+            }
+        }
+
+        return steps
     }
 }
