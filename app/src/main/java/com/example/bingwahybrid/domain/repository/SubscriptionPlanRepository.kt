@@ -12,4 +12,5 @@ interface SubscriptionPlanRepository {
     suspend fun getActivePlans(): List<SubscriptionPlan>
     suspend fun decrementTokens(tokens: Int)
     suspend fun hasActivePlan(): Boolean
+    suspend fun cleanupExpiredSubscriptions()
 }

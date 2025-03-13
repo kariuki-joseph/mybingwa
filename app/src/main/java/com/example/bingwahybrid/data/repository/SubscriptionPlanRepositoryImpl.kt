@@ -63,6 +63,27 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun cleanupExpiredSubscriptions() {
+        try {
+            val allPlans = subscriptionPlanDao.getAllPlans().map { it.toDomain() }
+            val expiredPlans = allPlans.filter { it.isExpired() }
+
+            expiredPlans.forEach { expiredPlan ->
+                subscriptionPlanDao.getByType(expiredPlan.type.name)?.let {
+                    subscriptionPlanDao.deletePlan(it)
+                }
+            }
+
+            val updatedPlans = subscriptionPlanDao.getAllPlans().map { it.toDomain() }
+            _activePlansFlow.emit(updatedPlans)
+
+            Log.d(TAG, "Expired subscriptions cleaned up: ${expiredPlans.map { it.type }}")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error cleaning up expired subscriptions: ", e)
+        }
+    }
+
+
     override suspend fun addSubscription(subscriptionPackage: SubscriptionPackage) {
         try {
             val plan = subscriptionPlanDao.getByType(subscriptionPackage.type.name)
@@ -118,7 +139,7 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
                 TAG,
                 "Subscription payment posted successfully for: ${subscriptionPackage.name}"
             )
-        } catch (e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, "Error while posting subscription payment: ", e)
             throw e
         }
