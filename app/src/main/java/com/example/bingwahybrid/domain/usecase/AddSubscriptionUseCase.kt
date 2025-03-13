@@ -12,6 +12,7 @@ class AddSubscriptionUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(subscriptionPackage: SubscriptionPackage) {
         try {
+            subscriptionPlanRepository.cleanupExpiredSubscriptions()
             subscriptionPlanRepository.addSubscription(subscriptionPackage)
             subscriptionPlanRepository.postSubscriptionPayment(subscriptionPackage)
         } catch (e: Exception) {
