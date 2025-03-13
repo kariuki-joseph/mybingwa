@@ -23,6 +23,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -190,21 +191,29 @@ class UssdDialerService : Service() {
                 transaction.copy(status = TransactionStatus.PROCESSING)
             )
 
-            when(settingsRepository.processingMode.value) {
+            when (settingsRepository.processingMode.value) {
                 ProcessingMode.ADVANCED -> {
-                    val sessionState =
-                        multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
-
-                    when (sessionState) {
-                        is UssdSessionState.Success -> {
-                            onUssdSuccess(transaction, sessionState.response)
+                    when (transaction.type) {
+                        TransactionType.SUBSCRIPTION_RENEWAL -> {
+                            updatedUssdService(transaction, ussdCode, subscriptionId).await()
                         }
 
-                        is UssdSessionState.Failure -> {
-                            handleRetry(transaction, sessionState.reason)
-                        }
+                        else -> {
+                            val sessionState =
+                                multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
 
-                        is UssdSessionState.Processing -> {}
+                            when (sessionState) {
+                                is UssdSessionState.Success -> {
+                                    onUssdSuccess(transaction, sessionState.response)
+                                }
+
+                                is UssdSessionState.Failure -> {
+                                    handleRetry(transaction, sessionState.reason)
+                                }
+
+                                is UssdSessionState.Processing -> {}
+                            }
+                        }
                     }
                 }
 
@@ -366,7 +375,7 @@ class UssdDialerService : Service() {
         ussdCode: String,
         phoneAccountHandle: PhoneAccountHandle,
     ): Deferred<UssdSessionState> {
-        val steps = ussdCode.split("*", "#").filter { it.isNotEmpty() }
+        val steps = extractSteps(ussdCode)
         if (steps.isEmpty()) {
             throw IllegalArgumentException("Oops! Unable to get the current USSD to process")
         }
@@ -388,5 +397,33 @@ class UssdDialerService : Service() {
         }
         applicationContext.startActivity(ussdIntent)
         return ussdSessionManager.waitForCompletion()
+    }
+
+    private fun extractSteps(ussdCode: String): List<String> {
+        val steps = mutableListOf<String>()
+
+        val regex = """^\[\*?([^]]+)](.*)""".toRegex()  // Match first step inside [*...]
+        val match = regex.matchEntire(ussdCode)
+
+        if (match != null) {
+            val grouped = match.groups[1]?.value ?: ""   // First grouped part (without [ ])
+            val remaining = match.groups[2]?.value ?: "" // The rest of the USSD sequence
+
+            steps.add("*$grouped#") // First step retains `*#`
+
+            if (remaining.isNotEmpty()) {
+                val remainingSteps = remaining.trimEnd('#').split("*").filter { it.isNotEmpty() }
+                steps.addAll(remainingSteps) // Subsequent steps are plain values
+            }
+        } else {
+            // No grouping found, process normally
+            val parts = ussdCode.trimEnd('#').split("*").filter { it.isNotEmpty() }
+            if (parts.isNotEmpty()) {
+                steps.add("*${parts.first()}#") // First step retains `*#`
+                steps.addAll(parts.drop(1)) // Remaining steps as plain values
+            }
+        }
+
+        return steps
     }
 }
