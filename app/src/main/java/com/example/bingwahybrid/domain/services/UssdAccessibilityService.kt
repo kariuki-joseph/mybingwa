@@ -52,6 +52,7 @@ class UssdAccessibilityService : AccessibilityService() {
         if (event == null || event.text.isEmpty()) return
 
         if (isUSSDWidget(event)) {
+            Log.d(TAG, "isUssdWidget")
             hideKeyboard()
             Log.d(TAG, "The captured widget is  a ussd widget")
             Log.d(TAG, "Current ussd steps :${ussdStepsRepository.getSteps().size}")
@@ -60,16 +61,24 @@ class UssdAccessibilityService : AccessibilityService() {
             if (hasInputField && !ussdStepsRepository.isEmpty()) {
                 Log.d(TAG, "The widget has input and ussd steps is not empty")
                 enterText(event, ussdStepsRepository.pollStep()!!)
-                clickButton(event, 3) // Click "SEND"
+                CoroutineScope(Dispatchers.Main).launch {
+                    clickButton(event, 3) // Click "SEND"
+                }
+
                 startTimeoutWatcher()
+            }
+
+            if(hasInputField && ussdStepsRepository.isEmpty()){
+                clickButton(event, 2) // Click "CANCEL"
+                clickButton(event, 3) // Click "SEND"
+
+                completeSession("Unprocessed entity")
             }
 
             if (!hasInputField && !ussdStepsRepository.isEmpty()) {
                 val response = getFinalResponse(event)
                 clickButton(event, 1) // Dismiss dialog if no more steps
-                if (UssdUtils.isConnectionProblemResponse(response)) {
-                    completeSession(response)
-                }
+                completeSession(response)
             }
 
             if (!hasInputField && ussdStepsRepository.isEmpty()) {

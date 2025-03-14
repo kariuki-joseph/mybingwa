@@ -213,10 +213,12 @@ class UssdDialerService : Service() {
 
                             when (sessionState) {
                                 is UssdSessionState.Success -> {
+                                    ussdStepsRepository.clearSteps()
                                     onUssdSuccess(transaction, sessionState.response)
                                 }
 
                                 is UssdSessionState.Failure -> {
+                                    ussdStepsRepository.clearSteps()
                                     handleRetry(transaction, sessionState.reason)
                                 }
 
