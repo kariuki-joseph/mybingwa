@@ -159,7 +159,7 @@ class UssdDialerService : Service() {
             ProcessingMode.ADVANCED -> 2
             ProcessingMode.HYBRID -> 5
         }
-        
+
         val maxRetryCountSms = 2
 
         if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
@@ -200,6 +200,10 @@ class UssdDialerService : Service() {
                 ProcessingMode.ADVANCED -> {
                     when (transaction.type) {
                         TransactionType.SUBSCRIPTION_RENEWAL -> {
+                            updatedUssdService(transaction, ussdCode, subscriptionId).await()
+                        }
+
+                        TransactionType.AIRTIME_BALANCE_CHECK -> {
                             updatedUssdService(transaction, ussdCode, subscriptionId).await()
                         }
 
