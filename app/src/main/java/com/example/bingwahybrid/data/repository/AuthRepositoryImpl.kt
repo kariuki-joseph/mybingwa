@@ -95,7 +95,7 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun fetchAgent(): Agent {
+    override suspend fun getLoggedInAgent(): Agent {
         try {
             val agentId = settingsRepository.getSetting(AppSetting.AGENT_ID)
             if (agentId.isEmpty()) throw Exception("Seems you have been logged out")

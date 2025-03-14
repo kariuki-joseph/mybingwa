@@ -18,10 +18,11 @@ class LogoutUserUseCase @Inject constructor(
 ) {
     suspend operator fun invoke() {
         try {
-            val agent = authRepository.fetchAgent()
+            val agent = authRepository.getLoggedInAgent()
             authRepository.logoutUser(agent)
             siteLinkRepository.getSavedSiteLink()?.let { siteLinkRepository.deleteSiteLinkLocal(it) }
             settingsRepository.saveSetting(AppSetting.AGENT_ID, "")
+            settingsRepository.saveAccessToken("")
             appControl.stopApp()
         } catch (e: Exception) {
             Log.e(TAG, "logoutUser", e)
