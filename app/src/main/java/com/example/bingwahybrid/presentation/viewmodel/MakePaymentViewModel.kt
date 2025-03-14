@@ -134,7 +134,7 @@ class MakePaymentViewModel @Inject constructor(
     private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                authRepository.fetchAgent()
+                authRepository.getLoggedInAgent()
             } catch (e: Exception) {
                 _errorMessage.value = e.message.toString()
             }
@@ -234,7 +234,7 @@ class MakePaymentViewModel @Inject constructor(
                                     try {
                                         addSubscriptionUseCase(subscription)
                                         val updatedPlan =
-                                            subscriptionPlanRepository.getActivePlans()
+                                            subscriptionPlanRepository.getAllPlans()
                                                 .find { it.type == subscription.type }
 
                                         if (updatedPlan != null) {

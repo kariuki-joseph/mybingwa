@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.remote.api
 
+import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
@@ -12,6 +13,7 @@ import com.example.bingwahybrid.data.remote.api.request.PostSubscriptionPaymentR
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.data.remote.api.response.AccountHealthResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
@@ -143,4 +145,9 @@ interface ApiService {
 
     @GET("app-versions/latest")
     suspend fun getLatestAppVersion():retrofit2.Response<ApiResponse<LatestAppVersionResponse>>
+
+    @POST("health")
+    suspend fun checkAccountHealth(
+        @Body request: AccountHealthRequest
+    ): retrofit2.Response<ApiResponse<AccountHealthResponse>>
 }

@@ -19,9 +19,9 @@ interface SettingsRepository {
     suspend fun getPaymentsSimCards(): List<SimCard>
     suspend fun setAppActive(isActive: Boolean)
     fun isAppActive(): Boolean
+    suspend fun saveAccessToken(token: String)
     fun getAccessToken(): String
     suspend fun getProcessingMode(): ProcessingMode
     suspend fun setProcessingMode(processingMode: ProcessingMode)
-    suspend fun saveAccessToken(token: String)
     suspend fun getMaxUssdRetries(): Int
 }

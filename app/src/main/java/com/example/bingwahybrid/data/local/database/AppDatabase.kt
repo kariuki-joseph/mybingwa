@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import com.example.bingwahybrid.data.local.converter.Converters
+import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
@@ -19,6 +20,7 @@ import com.example.bingwahybrid.data.local.dao.StatisticsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.entity.AccountHealthEntity
 import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
 import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
@@ -45,12 +47,14 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         SiteLinkEntity::class,
         AutoReplyEntity::class,
         SubscriptionPlanEntity::class,
-        StatisticsEntity::class
+        StatisticsEntity::class,
+        AccountHealthEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
-        AutoMigration(from =1 , to = 2) // StatisticsEntity
+        AutoMigration(from = 1, to = 2), // StatisticsEntity
+        AutoMigration(from = 2, to = 3) // Account Health
     ]
 )
 
@@ -68,6 +72,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun autoReplyDao(): AutoReplyDao
     abstract fun subscriptionPlanDao(): SubscriptionPlanDao
     abstract fun statisticsDao(): StatisticsDao
+    abstract fun accountHealthDao(): AccountHealthDao
 
     companion object {
         @Volatile

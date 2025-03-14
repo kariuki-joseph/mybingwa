@@ -34,6 +34,7 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
+import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
@@ -70,6 +71,7 @@ class MainActivity : ComponentActivity() {
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
         SubscriptionUpdateWorkerManager.scheduleSubscriptionUpdateWorker(this)
+        AccountHealthCheckWorkManager.scheduleAccountHealthCheckWorker(this)
 
         enableEdgeToEdge()
         setContent {
