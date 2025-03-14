@@ -161,7 +161,7 @@ class HomeViewModel @Inject constructor(
 
     private fun observeActivePlans() {
         viewModelScope.launch {
-            subscriptionPlanRepository.getActivePlans()
+            subscriptionPlanRepository.getAllPlans()
             activePlans.collect { plans ->
                 // Prioritize UNLIMITED subscriptions if available
                 val unlimitedPlan =
@@ -211,7 +211,7 @@ class HomeViewModel @Inject constructor(
     private fun loadAgent() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                authRepository.fetchAgent()
+                authRepository.getLoggedInAgent()
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message.toString()
             }

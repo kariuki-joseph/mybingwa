@@ -10,7 +10,7 @@ class GetSubscriptionPlansUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(): List<SubscriptionPlan> {
         try {
-            return subscriptionPlanRepository.getActivePlans()
+            return subscriptionPlanRepository.getAllPlans()
         } catch (e: Exception){
             Log.e(TAG, e.message.toString())
             throw e

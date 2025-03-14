@@ -1,7 +1,9 @@
 package com.example.bingwahybrid.data.di
 
-import android.content.Context
+import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
@@ -12,6 +14,7 @@ import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
+import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
@@ -23,7 +26,7 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 interface WorkerEntryPoint {
     fun transactionRepository(): TransactionRepository
-    fun prefsRepository(): SettingsRepository
+    fun settingsRepository(): SettingsRepository
     fun getTransactionUseCase(): GetTransactionUseCase
     fun getUpdateTransactionUseCase(): UpdateTransactionUseCase
     fun incrementAgentCommissionUseCase(): IncrementAgentCommissionUseCase
@@ -34,7 +37,10 @@ interface WorkerEntryPoint {
     fun formatUssdUseCase(): FormatUssdUseCase
     fun dialUssdUseCase(): DialUssdUseCase
     fun appUpdateRepository(): AppUpdateRepository
-    fun applicationContext(): Context
     fun ussdSessionManager(): UssdSessionManager
     fun ussdStepsRepository(): UssdStepsRepository
+    fun apiService(): ApiService
+    fun authRepository(): AuthRepository
+    fun logoutUserUseCase(): LogoutUserUseCase
+    fun accountHealthRepository(): AccountHealthRepository
 }

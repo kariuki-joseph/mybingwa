@@ -58,7 +58,7 @@ class SettingsViewModel @Inject constructor(
     private fun getAgent() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                authRepository.fetchAgent()
+                authRepository.getLoggedInAgent()
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message.toString()
             }

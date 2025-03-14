@@ -13,6 +13,6 @@ interface AuthRepository {
     suspend fun updateAgentPin(pin: String)
     suspend fun sendOtp(email: String)
     suspend fun verifyOtp(otp: String): Agent
-    suspend fun fetchAgent(): Agent
+    suspend fun getLoggedInAgent(): Agent
     suspend fun logoutUser(agent: Agent)
 }

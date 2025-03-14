@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
@@ -21,6 +22,7 @@ import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
+import com.example.bingwahybrid.data.repository.AccountHealthRepositoryImpl
 import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
@@ -36,6 +38,7 @@ import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
@@ -157,6 +160,11 @@ object AppModule {
     @Provides
     fun provideSubscriptionPlanDao(db: AppDatabase): SubscriptionPlanDao {
         return db.subscriptionPlanDao()
+    }
+
+    @Provides
+    fun provideAccountHealthDao(db: AppDatabase): AccountHealthDao {
+        return db.accountHealthDao()
     }
 
 
@@ -297,5 +305,14 @@ object AppModule {
         settingsRepository: SettingsRepository,
     ): AccessibilityRepository {
         return AccessibilityRepositoryImpl(settingsRepository)
+    }
+
+
+    @Provides
+    fun provideAccountHealthRepository(
+        accountHealthDao: AccountHealthDao,
+        settingsRepository: SettingsRepository,
+    ): AccountHealthRepository {
+        return AccountHealthRepositoryImpl(accountHealthDao, settingsRepository)
     }
 }

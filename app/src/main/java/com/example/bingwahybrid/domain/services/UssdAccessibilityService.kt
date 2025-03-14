@@ -53,39 +53,38 @@ class UssdAccessibilityService : AccessibilityService() {
 
         if (isUSSDWidget(event)) {
             hideKeyboard()
-            Log.d(TAG, "The captured widget is  a ussd widget")
-            Log.d(TAG, "Current ussd steps :${ussdStepsRepository.getSteps().size}")
+            val ussdStep = ussdStepsRepository.getSteps().size
             val hasInputField = hasInputField(event)
-            Log.d(TAG, "hasInputField: $hasInputField")
+
             if (hasInputField && !ussdStepsRepository.isEmpty()) {
-                Log.d(TAG, "The widget has input and ussd steps is not empty")
-                enterText(event, ussdStepsRepository.pollStep()!!)
-                clickButton(event, 3) // Click "SEND"
+                val currentStep = ussdStepsRepository.pollStep()!!
+                Log.d(TAG, "$ussdStep -----> $currentStep")
+                enterText(event, currentStep)
+                clickButton(event, "SEND") // "Send" for session proceeding smoothly
                 startTimeoutWatcher()
+                return
             }
 
-            if (!hasInputField && !ussdStepsRepository.isEmpty()) {
+            if (hasInputField && ussdStepsRepository.isEmpty()) {
                 val response = getFinalResponse(event)
-                clickButton(event, 1) // Dismiss dialog if no more steps
-                if (UssdUtils.isConnectionProblemResponse(response)) {
-                    completeSession(response)
-                }
+                Log.d(TAG, "Terminating since ussd steps is empty")
+                Log.d(TAG, response)
+                dismissDialog(event)
+                completeSession(response)
+                return
             }
 
-            if (!hasInputField && ussdStepsRepository.isEmpty()) {
+            if (isFinalDialog(event)) {
                 val finalResponse = getFinalResponse(event)
-                clickButton(event, 1) // Dismiss dialog if no more steps
+                Log.d(TAG, "Final dialog detected. Clicking OK and terminating session.")
+                clickFinalDialogButton(event)
                 completeSession(finalResponse)
+                return
             }
-        } else {
-            Log.d(TAG, "The captured widget is not a ussd widget")
         }
-
     }
 
-    override fun onInterrupt() {
-
-    }
+    override fun onInterrupt() {}
 
     private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
         return event.className in listOf(
@@ -94,6 +93,14 @@ class UssdAccessibilityService : AccessibilityService() {
             "com.zte.mifavor.widget.AlertDialog",
             "color.support.v7.app.AlertDialog"
         )
+    }
+
+    private fun isFinalDialog(event: AccessibilityEvent): Boolean {
+        val nodes = getNodes(event)
+        val textCount = nodes.count { it.className == "android.widget.TextView" }
+        val buttonCount = nodes.count { it.className == "android.widget.Button" }
+
+        return textCount == 1 && buttonCount == 1
     }
 
     private fun hasInputField(event: AccessibilityEvent): Boolean {
@@ -117,10 +124,29 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun clickButton(event: AccessibilityEvent, index: Int) {
+    private fun clickButton(event: AccessibilityEvent, action: String) {
         val nodes = getNodes(event)
-        if (nodes.isNotEmpty()) {
-            nodes.getOrNull(index)?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        val buttons = nodes.filter { it.className == "android.widget.Button" }
+
+        if (buttons.isEmpty()) return
+
+        when (action) {
+            "SEND" -> buttons.lastOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            "CANCEL" -> if (buttons.size > 1) buttons[buttons.size - 2].performAction(
+                AccessibilityNodeInfo.ACTION_CLICK
+            )
+        }
+    }
+
+    private fun clickFinalDialogButton(event: AccessibilityEvent) {
+        val buttons = getNodes(event).filter { it.className == "android.widget.Button" }
+        buttons.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    private fun dismissDialog(event: AccessibilityEvent) {
+        val nodes = getNodes(event)
+        nodes.filter { it.className == "android.widget.Button" }.forEach {
+            it.performAction(AccessibilityNodeInfo.ACTION_CLICK)
         }
     }
 

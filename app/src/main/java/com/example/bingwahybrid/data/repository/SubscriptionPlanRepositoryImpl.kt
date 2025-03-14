@@ -26,13 +26,13 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
     private val _activePlansFlow = MutableStateFlow<List<SubscriptionPlan>>(emptyList())
     override val activePlansFlow: StateFlow<List<SubscriptionPlan>> = _activePlansFlow
 
-    override suspend fun getActivePlans(): List<SubscriptionPlan> {
+    override suspend fun getAllPlans(): List<SubscriptionPlan> {
         try {
             val plans = subscriptionPlanDao.getAllPlans().map { it.toDomain() }
             _activePlansFlow.emit(plans)
             return plans
         } catch (e: Exception) {
-            Log.e(TAG, "getActivePlans: ", e)
+            Log.e(TAG, "getAllPlans: ", e)
             throw e
         }
     }

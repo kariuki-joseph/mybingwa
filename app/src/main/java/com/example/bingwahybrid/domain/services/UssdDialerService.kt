@@ -88,7 +88,7 @@ class UssdDialerService : Service() {
         val entryPoint =
             EntryPointAccessors.fromApplication(applicationContext, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
-        settingsRepository = entryPoint.prefsRepository()
+        settingsRepository = entryPoint.settingsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
         updateTransactionUseCase = entryPoint.getUpdateTransactionUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
@@ -154,7 +154,12 @@ class UssdDialerService : Service() {
     private suspend fun processTransaction(transaction: Transaction) {
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
         val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle()
-        val maxRetryCount = 10
+        val maxRetryCount = when (settingsRepository.processingMode.value) {
+            ProcessingMode.EXPRESS -> 10
+            ProcessingMode.ADVANCED -> 2
+            ProcessingMode.HYBRID -> 5
+        }
+
         val maxRetryCountSms = 2
 
         if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
@@ -198,16 +203,22 @@ class UssdDialerService : Service() {
                             updatedUssdService(transaction, ussdCode, subscriptionId).await()
                         }
 
+                        TransactionType.AIRTIME_BALANCE_CHECK -> {
+                            updatedUssdService(transaction, ussdCode, subscriptionId).await()
+                        }
+
                         else -> {
                             val sessionState =
                                 multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
 
                             when (sessionState) {
                                 is UssdSessionState.Success -> {
+                                    ussdStepsRepository.clearSteps()
                                     onUssdSuccess(transaction, sessionState.response)
                                 }
 
                                 is UssdSessionState.Failure -> {
+                                    ussdStepsRepository.clearSteps()
                                     handleRetry(transaction, sessionState.reason)
                                 }
 

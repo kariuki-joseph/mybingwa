@@ -61,7 +61,7 @@ class UssdDialerWorker(
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
-        settingsRepository = entryPoint.prefsRepository()
+        settingsRepository = entryPoint.settingsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
         updateTransactionUseCase = entryPoint.getUpdateTransactionUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()

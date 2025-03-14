@@ -80,7 +80,7 @@ class SubscriptionsViewModel @Inject constructor(
 
     private fun getSubscriptionPlans() {
         viewModelScope.launch {
-            subscriptionPlanRepository.getActivePlans()
+            subscriptionPlanRepository.getAllPlans()
             activePlans.collect { plans ->
                 // Handle UNLIMITED plan
                 val unlimitedPlan = plans.firstOrNull {

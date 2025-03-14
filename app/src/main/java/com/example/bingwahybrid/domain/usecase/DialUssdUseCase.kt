@@ -120,7 +120,7 @@ class DialUssdUseCase @Inject constructor(
     }
 
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {
-        val activePlans = subscriptionPlanRepository.getActivePlans()
+        val activePlans = subscriptionPlanRepository.getAllPlans()
         val isSubscriptionRenewal = transaction.type == TransactionType.SUBSCRIPTION_RENEWAL
 
         val hasActiveUnlimitedPlan = activePlans.any { plan ->

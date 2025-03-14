@@ -66,7 +66,7 @@ class BalanceRepositoryImpl @Inject constructor(
     override suspend fun refreshAirtimeBalance() {
         try {
             this.refreshAmountTransactedToday()
-            val agent = authRepository.fetchAgent()
+            val agent = authRepository.getLoggedInAgent()
             val customer = getOrCreateCustomerUseCase(
                 agent.phoneNumber,
                 "${agent.firstName} ${agent.lastName}"
