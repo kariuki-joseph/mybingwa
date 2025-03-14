@@ -21,6 +21,8 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
+import kotlin.math.sign
+import kotlin.math.sin
 
 private const val TAG = "AuthRepositoryImpl"
 
@@ -81,6 +83,10 @@ class AuthRepositoryImpl(
             signInResponse?.agent?.toDomain()
                 ?: throw Exception("Couldn't get complete agent info. Please log in again")
 
+            val apiAgent = signInResponse.agent
+            if (apiAgent.isSuspended){
+                throw Exception("Your account seems not to be active. Please contact admin for assistance")
+            }
 
             return signInResponse.toAuthDetails()
         } catch (e: Exception) {

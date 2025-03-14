@@ -18,6 +18,8 @@ data class ApiAgent(
     val pin: String,
     val isActive: Boolean,
     val isVerified: Boolean,
+    val isSuspended: Boolean,
+    val isSuperuser: Boolean
 )
 
 data class ApiSiteLink (
