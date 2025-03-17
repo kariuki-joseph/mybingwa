@@ -68,6 +68,7 @@ import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
+import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
@@ -646,5 +647,11 @@ object DomainModule {
         return ObserveTransactionStatusUseCase(transactionRepository)
     }
 
-
+    @Provides
+    fun provideReadMpesaMessagesUseCase(
+        @ApplicationContext context: Context,
+        subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
+    ): ReadMpesaMessagesUseCase {
+        return ReadMpesaMessagesUseCase(context, subscriptionIdFetcherUseCase)
+    }
 }
