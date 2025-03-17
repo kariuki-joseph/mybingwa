@@ -140,18 +140,20 @@ fun InfoCard(
                 }
 
                 else -> {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Response",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = transaction.responseMessage,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = getColorForTransactionStatus(transaction.status)
+                    if (!transaction.isAutoRenewalParentTransaction()) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Response",
+                            style = MaterialTheme.typography.titleMedium
                         )
-                    )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = transaction.responseMessage,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                color = getColorForTransactionStatus(transaction.status)
+                            )
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
