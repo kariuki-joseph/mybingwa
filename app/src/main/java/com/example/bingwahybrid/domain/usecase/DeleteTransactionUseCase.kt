@@ -2,7 +2,9 @@ package com.example.bingwahybrid.domain.usecase
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.flow.first
 import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import java.util.UUID
@@ -21,22 +23,18 @@ class DeleteTransactionUseCase @Inject constructor(
 
             when {
                 transaction.isAutoRenewalParentTransaction() -> {
-                    transactionRepository.getScheduledTransactionsForTransactionId(transactionId)
-                        .collect { childTransactions ->
-                            childTransactions.forEach { trans ->
-                                transactionRepository.deleteTransaction(trans.id)
-                                cancelScheduledTransactionWork(trans.id)
-                            }
-                        }
+                    val childTransactions:List<Transaction> =
+                        transactionRepository.getScheduledTransactionsForTransactionId(transactionId)
+                            .first()
 
-                    transactionRepository.deleteTransaction(transactionId)
-                }
-
-                else -> {
-                    transactionRepository.deleteTransaction(transactionId)
+                    childTransactions.forEach { trans ->
+                        transactionRepository.deleteTransaction(trans.id)
+                        cancelScheduledTransactionWork(trans.id)
+                    }
                 }
             }
 
+            transactionRepository.deleteTransaction(transactionId)
             transactionRepository.transactionQueue.removeIf { it.id == transactionId }
             cancelScheduledTransactionWork(transactionId)
 
