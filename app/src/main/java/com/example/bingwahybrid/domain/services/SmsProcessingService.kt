@@ -12,6 +12,7 @@ import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.SmsSender
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,6 +37,9 @@ class SmsProcessingService : Service() {
     @Inject
     lateinit var extractMessageDetailsUseCase: ExtractMessageDetailsUseCase
 
+    @Inject
+    lateinit var readMpesaMessagesUseCase: ReadMpesaMessagesUseCase
+
     private val serviceScope = CoroutineScope(Dispatchers.IO)
 
     override fun onCreate() {
@@ -54,6 +58,11 @@ class SmsProcessingService : Service() {
             serviceScope.launch {
                 smsProcessor.processMessage(message, sender, simSlot)
                 showNotification("Waiting", "Waiting for new sms")
+
+                // re-scan missed M-Pesa messages
+                readMpesaMessagesUseCase(10).forEach { msg ->
+                    smsProcessor.processMessage(msg.message, msg.sender, msg.simSlot)
+                }
             }
         }
 

@@ -118,7 +118,6 @@ fun SimSetup(onSimSetup: () -> Unit, viewModel: SettingsViewModel = hiltViewMode
         Spacer(modifier = Modifier.height(32.dp))
         CustomButton(
             onClick = {
-                viewModel.updateSimSettings()
                 onSimSetup()
             },
             modifier = Modifier

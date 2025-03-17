@@ -28,14 +28,12 @@ import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
-import com.example.bingwahybrid.domain.usecase.ActivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.DeactivateAppUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
@@ -45,7 +43,6 @@ import com.example.bingwahybrid.domain.usecase.DialPendingScheduledTransactionsU
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
-import com.example.bingwahybrid.domain.usecase.GetAppStatusUseCase
 import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
@@ -68,6 +65,7 @@ import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
+import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
@@ -393,24 +391,6 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideActivateAppUseCase(settingsRepository: SettingsRepository): ActivateAppUseCase {
-        return ActivateAppUseCase(settingsRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideDeactivateAppUseCase(settingsRepository: SettingsRepository): DeactivateAppUseCase {
-        return DeactivateAppUseCase(settingsRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideGetAppStatusUseCase(settingsRepository: SettingsRepository): GetAppStatusUseCase {
-        return GetAppStatusUseCase(settingsRepository)
-    }
-
-    @Provides
-    @Singleton
     fun provideGetCustomersUseCase(customerRepository: CustomerRepository): GetCustomersUseCase {
         return GetCustomersUseCase(customerRepository)
     }
@@ -646,5 +626,11 @@ object DomainModule {
         return ObserveTransactionStatusUseCase(transactionRepository)
     }
 
-
+    @Provides
+    fun provideReadMpesaMessagesUseCase(
+        @ApplicationContext context: Context,
+        subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
+    ): ReadMpesaMessagesUseCase {
+        return ReadMpesaMessagesUseCase(context, subscriptionIdFetcherUseCase)
+    }
 }

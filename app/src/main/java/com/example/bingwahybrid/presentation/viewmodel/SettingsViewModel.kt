@@ -145,14 +145,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun updateSimSettings() {
-        viewModelScope.launch(Dispatchers.IO) {
-            settingsRepository.setUssdSimCard(_ussdSimCard.value)
-            settingsRepository.setPaymentSimCards(_paymentSimCards.value)
-            _snackbarMessage.value = "Sim settings updated"
-        }
-    }
-
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }

@@ -29,6 +29,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.utils.SnackbarManager
@@ -50,7 +51,7 @@ fun PayWithAirtimeScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val subscriptionSuccess by viewModel.subscriptionSuccess.collectAsState()
     val subscriptionMessage by viewModel.subscriptionMessage.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val loadingState by viewModel.loadingState.collectAsState()
     var showSubscriptionSuccessDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(errorMessage) {
@@ -60,7 +61,7 @@ fun PayWithAirtimeScreen(
         }
     }
 
-    LaunchedEffect(subscriptionSuccess){
+    LaunchedEffect(subscriptionSuccess) {
         showSubscriptionSuccessDialog = subscriptionSuccess
     }
 
@@ -84,7 +85,7 @@ fun PayWithAirtimeScreen(
             PayWithAirtimeScreenContent(
                 subscriptionPackage = subscription,
                 onPay = { viewModel.payWithAirtime() },
-                isLoading = isLoading
+                loadingState = loadingState
             )
         }
     }
@@ -95,8 +96,8 @@ fun PayWithAirtimeScreen(
             onDismiss = {},
             onFinishClick = {
                 showSubscriptionSuccessDialog = false
-            navController?.popBackStack(Route.Home.name, false)
-        })
+                navController?.popBackStack(Route.Home.name, false)
+            })
     }
 }
 
@@ -104,7 +105,7 @@ fun PayWithAirtimeScreen(
 fun PayWithAirtimeScreenContent(
     subscriptionPackage: SubscriptionPackage?,
     onPay: () -> Unit,
-    isLoading: Boolean = false,
+    loadingState: LoadingState = LoadingState.Idle,
 ) {
 
     Column {
@@ -123,7 +124,10 @@ fun PayWithAirtimeScreenContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = if (isLoading) "Paying..." else "Pay KES ${subscriptionPackage?.price ?: 0}",
+                text = when (loadingState) {
+                    is LoadingState.Loading -> "Paying..."
+                    else -> "Pay KES ${subscriptionPackage?.price ?: 0}"
+                },
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -147,6 +151,6 @@ private fun PayWithAirtimeScreenPreview() {
     PayWithAirtimeScreenContent(
         subscriptionPackage = subscriptionPackage,
         onPay = {},
-        isLoading = true
+        loadingState = LoadingState.Idle
     )
 }
