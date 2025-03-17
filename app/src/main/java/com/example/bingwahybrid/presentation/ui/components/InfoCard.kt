@@ -134,19 +134,25 @@ fun InfoCard(
                 )
             }
 
-            if (transaction.status != TransactionStatus.UNMATCHED) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Response",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = transaction.responseMessage,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = getColorForTransactionStatus(transaction.status)
+            when (transaction.status) {
+                TransactionStatus.UNMATCHED, TransactionStatus.SCHEDULED, TransactionStatus.PROCESSING -> {
+                    // Hide response
+                }
+
+                else -> {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Response",
+                        style = MaterialTheme.typography.titleMedium
                     )
-                )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = transaction.responseMessage,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            color = getColorForTransactionStatus(transaction.status)
+                        )
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(

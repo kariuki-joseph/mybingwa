@@ -31,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -260,12 +261,8 @@ private fun AddAutoRenewTransactionScreenContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = SimpleDateFormat("EEE dd/MM/yyyy", Locale.getDefault()).format(
-                Date(
-                    selectedDateMillis
-                )
-            ), modifier = Modifier
-                .clickable {
+            TextButton(
+                onClick = {
                     val dateCalendar = Calendar.getInstance()
                     dateCalendar.timeInMillis = selectedDateMillis
                     DatePickerDialog(
@@ -287,13 +284,18 @@ private fun AddAutoRenewTransactionScreenContent(
                         dateCalendar.get(Calendar.DAY_OF_MONTH)
                     ).show()
                 }
-                .padding(vertical = 8.dp))
+            ) {
+                Text(
+                    text = SimpleDateFormat("EEE dd/MM/yyyy", Locale.getDefault()).format(
+                        Date(
+                            selectedDateMillis
+                        )
+                    )
+                )
+            }
             Text(" at ")
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(text = SimpleDateFormat(
-                "h:mm a", Locale.getDefault()
-            ).format(Date(selectedTimeMillis)), modifier = Modifier
-                .clickable {
+            TextButton(
+                onClick = {
                     val timeCalendar = Calendar.getInstance()
                     timeCalendar.timeInMillis = selectedTimeMillis
 
@@ -318,7 +320,13 @@ private fun AddAutoRenewTransactionScreenContent(
                         true
                     ).show()
                 }
-                .padding(8.dp))
+            ) {
+                Text(
+                    text = SimpleDateFormat(
+                        "HH:mm 'Hrs'", Locale.getDefault()
+                    ).format(Date(selectedTimeMillis))
+                )
+            }
         }
 
         Row(

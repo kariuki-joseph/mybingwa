@@ -29,6 +29,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -179,10 +180,15 @@ fun RescheduleOfferScreenContent(
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
             .clickable { offerExpanded = true }
-            .background(MaterialTheme.colorScheme.surface)) {
+            .background(MaterialTheme.colorScheme.surfaceContainer)) {
+
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(45.dp)
+                    .padding(start = 8.dp, end = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = selectedOffer?.name ?: "Select Offer",
@@ -244,12 +250,8 @@ fun RescheduleOfferScreenContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(text = SimpleDateFormat("EEE dd/MM/yyyy", Locale.getDefault()).format(
-                Date(
-                    selectedDateMillis
-                )
-            ), modifier = Modifier
-                .clickable {
+            TextButton(
+                onClick = {
                     val dateCalendar = Calendar.getInstance()
                     dateCalendar.timeInMillis = selectedDateMillis
                     DatePickerDialog(
@@ -271,14 +273,18 @@ fun RescheduleOfferScreenContent(
                         dateCalendar.get(Calendar.DAY_OF_MONTH)
                     ).show()
                 }
-                .padding(vertical = 16.dp))
-            Spacer(modifier = Modifier.width(4.dp))
+            ) {
+                Text(
+                    text = SimpleDateFormat("EEE dd/MM/yyyy", Locale.getDefault()).format(
+                        Date(
+                            selectedDateMillis
+                        )
+                    )
+                )
+            }
             Text(" at ")
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(text = SimpleDateFormat(
-                "h:mm a", Locale.getDefault()
-            ).format(Date(selectedTimeMillis)), modifier = Modifier
-                .clickable {
+            TextButton(
+                onClick = {
                     val timeCalendar = Calendar.getInstance()
                     timeCalendar.timeInMillis = selectedTimeMillis
 
@@ -303,7 +309,13 @@ fun RescheduleOfferScreenContent(
                         true
                     ).show()
                 }
-                .padding(16.dp))
+            ) {
+                Text(
+                    text = SimpleDateFormat(
+                        "HH:mm 'Hrs'", Locale.getDefault()
+                    ).format(Date(selectedTimeMillis))
+                )
+            }
         }
         Spacer(modifier = Modifier.height(16.dp))
         Row(
@@ -384,7 +396,6 @@ fun RescheduleOfferScreenContent(
     }
 }
 
-
 @Preview(showBackground = true)
 @Composable
 private fun RescheduleOfferScreenPreview() {
@@ -397,6 +408,7 @@ private fun RescheduleOfferScreenPreview() {
             type = OfferType.DATA
         )
     )
+
     RescheduleOfferScreenContent(
         onReschedule = { _, _ -> },
         onAutoRenew = { _, _ -> },
