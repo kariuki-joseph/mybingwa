@@ -1,10 +1,14 @@
 package com.example.bingwahybrid.domain.usecase
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.pm.PackageManager
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import android.telephony.SubscriptionManager
+import android.util.Log
+import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import javax.inject.Inject
@@ -62,5 +66,20 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
 
         val phoneAccountHandles = telecomManager.callCapablePhoneAccounts
         return phoneAccountHandles.firstOrNull { it.id.contains(subscriptionInfo.iccId) }
+    }
+
+    fun getSlotFromSubId(subId: Int): Int {
+        try {
+            val sm =
+                context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
+            for (s in sm.activeSubscriptionInfoList) {
+                if (s.subscriptionId == subId) {
+                    return s.simSlotIndex
+                }
+            }
+        } catch (e: SecurityException) {
+            e.printStackTrace()
+        }
+        return -1
     }
 }
