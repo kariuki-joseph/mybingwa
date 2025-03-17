@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Agent
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import java.net.UnknownHostException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -47,7 +49,7 @@ class MakePaymentViewModel @Inject constructor(
     private val addSubscriptionUseCase: AddSubscriptionUseCase,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val offerRepository: OfferRepository,
-    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase
+    private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
 
@@ -64,6 +66,9 @@ class MakePaymentViewModel @Inject constructor(
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
+    val loadingState: StateFlow<LoadingState> = _loadingState.asStateFlow()
 
     private val _payViaStkPush = MutableStateFlow(true)
     val payViaStkPush: StateFlow<Boolean> = _payViaStkPush.asStateFlow()
@@ -201,6 +206,7 @@ class MakePaymentViewModel @Inject constructor(
             _errorMessage.value = "Please select a subscription plan first"
             return
         }
+
         if (agent == null) {
             _errorMessage.value = "You need to be logged in to renew subscription"
             return
@@ -208,7 +214,7 @@ class MakePaymentViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                _isLoading.value = true
+                _loadingState.value = LoadingState.Loading
                 _subscriptionSuccess.value = false
                 val adminPhone = paymentRepository.getAdminSubscriptionNumber()
                 val customer = getOrCreateCustomerUseCase(adminPhone, "Admin")
@@ -227,9 +233,10 @@ class MakePaymentViewModel @Inject constructor(
                     observeTransactionStatusUseCase(subscriptionTransaction.id)
                         .onEach { (success, message) ->
                             Log.d(TAG, "Subscription Success: $success, $message")
-                            _isLoading.value = false
                             _subscriptionSuccess.value = success
                             if (success) {
+                                _loadingState.value = LoadingState.Success(message)
+
                                 viewModelScope.launch(Dispatchers.IO) {
                                     try {
                                         addSubscriptionUseCase(subscription)
@@ -254,19 +261,22 @@ class MakePaymentViewModel @Inject constructor(
                                 val errorMsg =
                                     if (isInsufficientBalanceResponse(message)) "Insufficient airtime balance to complete your subscription" else message
                                 _errorMessage.value = errorMsg
+                                _loadingState.value = LoadingState.Failure(errorMsg)
                             }
 
                             observeTransactionJob?.cancel()
                         }
                         .launchIn(viewModelScope)
+            } catch (e: UnknownHostException) {
+                val errorMessage = "Unable to complete your subscription. Ensure your phone has an active internet connection."
+                _loadingState.value = LoadingState.Failure(errorMessage)
+                _errorMessage.value = errorMessage
             } catch (e: Exception) {
                 Log.e(TAG, e.toString())
-                e.printStackTrace()
+                _loadingState.value = LoadingState.Failure(e.message.toString())
                 _errorMessage.value = e.message
             }
         }
-
-
     }
 
     fun resetSnackbarMessage() {
