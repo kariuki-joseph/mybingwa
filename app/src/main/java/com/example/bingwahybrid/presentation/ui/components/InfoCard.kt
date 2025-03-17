@@ -100,7 +100,7 @@ fun InfoCard(
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Text(
-                    text = formatDateTime(transaction.time),
+                    text = formatDateTime(transaction.rescheduleInfo?.time ?: transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.secondary,
