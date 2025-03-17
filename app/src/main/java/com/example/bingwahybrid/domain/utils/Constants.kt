@@ -13,13 +13,7 @@ object Constants {
         AppMode.DEVELOPMENT -> "https://test.api.bingwahybrid.com"
     }
 
-    const val KEY_MAX_USSD_RETRIES = "max_ussd_retries"
-
     const val KEY_PREFS_NAME = "bingwa_prefs"
-
     const val KEY_ACCESS_TOKEN = "access_token"
-
-    const val IS_APP_ACTIVE = "is_app_active"
-
     const val AIRTIME_SUBSCRIPTION_USSD_CODE = "*140*AMT*BH#"
 }

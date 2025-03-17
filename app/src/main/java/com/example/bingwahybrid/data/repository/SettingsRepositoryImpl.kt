@@ -26,9 +26,6 @@ class SettingsRepositoryImpl @Inject constructor(
     private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
 ) : SettingsRepository {
-    private val _isAppActive = MutableStateFlow(false)
-    override val isAppActive: StateFlow<Boolean> = _isAppActive.asStateFlow()
-
     private val _processingMode = MutableStateFlow(ProcessingMode.EXPRESS)
     override val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
 
@@ -42,51 +39,12 @@ class SettingsRepositoryImpl @Inject constructor(
         return pref?.value ?: ""
     }
 
-    override suspend fun deleteSetting(setting: AppSetting) {
-        val pref = prefsDao.getSetting(setting.name)
-        pref?.let { prefsDao.deleteSetting(it) }
-    }
-
-    init {
-        getAppActiveStatus()
-    }
-
     override suspend fun setOnBoardingCompleted() {
         sharedPrefsManager.set<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, true)
     }
 
     override suspend fun isOnBoardingCompleted(): Boolean {
         return sharedPrefsManager.get<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, false)
-    }
-
-    override suspend fun setUssdSimCard(simCard: SimCard) {
-        sharedPrefsManager.set<String>(PrefKey.USSD_SIM_SLOT.name, simCard.name)
-    }
-
-    override suspend fun getUssdSimCard(): SimCard {
-        val simCard =
-            sharedPrefsManager.get<String>(PrefKey.USSD_SIM_SLOT.name, SimCard.SIM_ONE.name)
-        return SimCard.valueOf(simCard)
-    }
-
-    override suspend fun setPaymentSimCards(simCards: List<SimCard>) {
-        sharedPrefsManager.set<String>(PrefKey.PAYMENTS_SIM_CARDS.name, simCards.joinToString(","))
-    }
-
-
-    override suspend fun getPaymentsSimCards(): List<SimCard> {
-        val simCards = sharedPrefsManager.get<String>(PrefKey.PAYMENTS_SIM_CARDS.name, "")
-        return if (simCards.isEmpty()) {
-            emptyList()
-        } else {
-            simCards.split(",").map { SimCard.valueOf(it) }
-        }
-    }
-
-    override suspend fun setAppActive(isActive: Boolean) {
-        val activeStatus = PrefEntity(Constants.IS_APP_ACTIVE, isActive.toString())
-        prefsDao.set(activeStatus)
-        _isAppActive.value = isActive
     }
 
     override suspend fun setProcessingMode(processingMode: ProcessingMode) {
@@ -115,10 +73,6 @@ class SettingsRepositoryImpl @Inject constructor(
         }
     }
 
-    override fun isAppActive(): Boolean {
-        return isAppActive.value
-    }
-
     override fun getAccessToken(): String {
         return sharedPrefsManager.get(Constants.KEY_ACCESS_TOKEN, "")
     }
@@ -126,18 +80,6 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun saveAccessToken(token: String) {
         CoroutineScope(Dispatchers.IO).launch {
             sharedPrefsManager.set(Constants.KEY_ACCESS_TOKEN, token)
-        }
-    }
-
-    override suspend fun getMaxUssdRetries(): Int {
-        val pref = prefsDao.getSetting(Constants.KEY_MAX_USSD_RETRIES)
-        return pref?.value?.toInt() ?: 3
-    }
-
-    private fun getAppActiveStatus() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val result = prefsDao.getSetting(Constants.IS_APP_ACTIVE)
-            _isAppActive.value = result?.value?.toBoolean() ?: false
         }
     }
 }
