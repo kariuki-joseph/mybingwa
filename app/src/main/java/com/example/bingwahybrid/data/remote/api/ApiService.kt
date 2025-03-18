@@ -33,6 +33,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiService {
     @POST("signup")
@@ -135,7 +136,9 @@ interface ApiService {
     ): retrofit2.Response<ApiResponse<SiteLinkDetailsResponse>>
 
     @GET("subscriptionNumbers")
-    suspend fun getSubscriptionNumbers(): retrofit2.Response<ApiResponse<List<AdminPhoneResponse>>>
+    suspend fun getSubscriptionNumbers(
+        @Query("isNew") isNew: Boolean = true
+    ): retrofit2.Response<ApiResponse<List<AdminPhoneResponse>>>
 
     @GET("sitelinkNumbers")
     suspend fun getSiteLinkNumbers(): retrofit2.Response<ApiResponse<List<AdminPhoneResponse>>>
