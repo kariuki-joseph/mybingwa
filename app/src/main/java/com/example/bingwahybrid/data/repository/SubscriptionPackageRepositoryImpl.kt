@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
-import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.mappers.toApiError
@@ -17,7 +16,6 @@ private const val TAG = "SubscriptionRepositoryImpl"
 class SubscriptionPackageRepositoryImpl(
     private val subscriptionPackageDao: SubscriptionPackageDao,
     private val apiService: ApiService,
-    private val prefsDao: PrefsDao,
 ) : SubscriptionPackageRepository {
     override suspend fun getSubscriptions(): List<SubscriptionPackage> {
         try {

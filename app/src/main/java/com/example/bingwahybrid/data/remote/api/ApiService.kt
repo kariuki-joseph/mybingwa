@@ -7,11 +7,11 @@ import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
-import com.example.bingwahybrid.data.remote.api.request.PostSubscriptionPaymentRequest
+import com.example.bingwahybrid.data.remote.api.request.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkOfferRequest
+import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.response.AccountHealthResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
@@ -26,6 +26,7 @@ import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkDetailsResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
+import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -105,9 +106,9 @@ interface ApiService {
     suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>
 
     @POST("subscriptions/new")
-    suspend fun postSubscriptionPayment(
-        @Body request: PostSubscriptionPaymentRequest
-    ): retrofit2.Response<ApiResponse<Unit>>
+    suspend fun requestNewSubscription(
+        @Body request: SubscriptionRequest
+    ): retrofit2.Response<ApiResponse<SubscriptionResponse>>
 
     @POST("subscriptions/sync")
     suspend fun syncSubscriptionPlan(

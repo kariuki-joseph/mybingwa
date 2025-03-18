@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 interface SubscriptionPlanRepository {
     val activePlansFlow: StateFlow<List<SubscriptionPlan>>
     suspend fun addSubscription(subscriptionPackage: SubscriptionPackage)
-    suspend fun postSubscriptionPayment(subscriptionPackage: SubscriptionPackage)
     suspend fun syncActiveSubscriptions()
     suspend fun getAllPlans(): List<SubscriptionPlan>
     suspend fun decrementTokens(tokens: Int)

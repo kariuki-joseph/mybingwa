@@ -1,18 +1,22 @@
 package com.example.bingwahybrid.data.repository
 
+import android.os.Build
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.remote.api.request.PostSubscriptionPaymentRequest
+import com.example.bingwahybrid.data.remote.api.request.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.isExpired
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
@@ -22,6 +26,7 @@ private const val TAG = "SubscriptionPlanRepositoryImpl"
 class SubscriptionPlanRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
     private val subscriptionPlanDao: SubscriptionPlanDao,
+    private val settingsRepository: SettingsRepository,
 ) : SubscriptionPlanRepository {
     private val _activePlansFlow = MutableStateFlow<List<SubscriptionPlan>>(emptyList())
     override val activePlansFlow: StateFlow<List<SubscriptionPlan>> = _activePlansFlow
@@ -87,60 +92,42 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
     override suspend fun addSubscription(subscriptionPackage: SubscriptionPackage) {
         try {
             val plan = subscriptionPlanDao.getByType(subscriptionPackage.type.name)
+            val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+            val appVersion = Constants.APP_VERSION
+            val osVersion = Build.VERSION.RELEASE
+            val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
 
-            val convertedLimit = when (subscriptionPackage.type) {
-                SubscriptionType.UNLIMITED -> {
-                    subscriptionPackage.limit * 60 * 60 * 1000
-                }
+            val subscriptionRequest = SubscriptionRequest(
+                packageId = subscriptionPackage.id.toString(),
+                currentLimit = plan?.limit ?: 0,
+                connectId = connectId,
+                appVersion = appVersion,
+                osVersion = osVersion,
+                deviceModel = deviceModel
+            )
 
-                else -> {
-                    subscriptionPackage.limit
-                }
+            val response = apiService.requestNewSubscription(subscriptionRequest)
+
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody()?.toApiError()?.message
+                throw Exception(errorMessage ?: "Error renewing your subscription")
             }
 
-            if (plan == null) {
-                val offSet =
-                    if (subscriptionPackage.type == SubscriptionType.UNLIMITED) System.currentTimeMillis() else 0
+            val subscriptionResponse = response.body()?.data
+                ?: throw Exception("Received empty response while renewing your subscription")
 
-                val subscriptionPlan = SubscriptionPlanEntity(
-                    type = subscriptionPackage.type.name,
-                    subscriptionPackageId = subscriptionPackage.id,
-                    limit = offSet + convertedLimit.toLong()
-                )
+            val subscriptionPlan = SubscriptionPlanEntity(
+                type = subscriptionPackage.type.name,
+                subscriptionPackageId = subscriptionPackage.id,
+                limit = subscriptionResponse.newLimit
+            )
 
-                subscriptionPlanDao.createPlan(subscriptionPlan)
-            } else {
-                val updatedPlan = plan.copy(
-                    subscriptionPackageId = subscriptionPackage.id,
-                    limit = plan.limit + convertedLimit.toLong()
-                )
-                subscriptionPlanDao.updatePlan(updatedPlan)
-            }
+            subscriptionPlanDao.upsert(subscriptionPlan)
 
             val updatedPlans = subscriptionPlanDao.getAllPlans().map { it.toDomain() }
             _activePlansFlow.emit(updatedPlans)
         } catch (e: Exception) {
             Log.e(TAG, "subscribeToPackage: ", e)
-            throw e
-        }
-    }
-
-    override suspend fun postSubscriptionPayment(subscriptionPackage: SubscriptionPackage) {
-        try {
-            val request =
-                PostSubscriptionPaymentRequest(packageId = subscriptionPackage.id.toString())
-            val response = apiService.postSubscriptionPayment(request)
-            if (!response.isSuccessful) {
-                val errorMessage = response.errorBody()?.toApiError()?.message
-                    ?: "Unknown error updating package subscription"
-                throw Exception(errorMessage)
-            }
-            Log.d(
-                TAG,
-                "Subscription payment posted successfully for: ${subscriptionPackage.name}"
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Error while posting subscription payment: ", e)
             throw e
         }
     }

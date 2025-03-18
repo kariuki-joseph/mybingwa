@@ -1,9 +1,10 @@
 package com.example.bingwahybrid.data.remote.api.request
 
-import com.google.gson.annotations.SerializedName
-
 data class SubscriptionRequest(
-    val phone: String,
-    @SerializedName("package")
-    val packageId: String
+    val packageId: String,
+    val currentLimit: Long,
+    val connectId: String,
+    val appVersion: String,
+    val osVersion: String,
+    val deviceModel: String,
 )
