@@ -1,13 +1,13 @@
 package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
-import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
+import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 
-fun SubscriptionResponse.toEntity(): SubscriptionPackageEntity {
+fun SubscriptionPackageResponse.toEntity(): SubscriptionPackageEntity {
     return SubscriptionPackageEntity(
         id = UUID.fromString(this.id),
         name = this.name,

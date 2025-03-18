@@ -211,7 +211,7 @@ object AppModule {
         apiService: ApiService,
         prefsDao: PrefsDao,
     ): SubscriptionPackageRepository {
-        return SubscriptionPackageRepositoryImpl(subscriptionPackageDao, apiService, prefsDao)
+        return SubscriptionPackageRepositoryImpl(subscriptionPackageDao, apiService)
     }
 
     @Provides
@@ -261,8 +261,9 @@ object AppModule {
     fun provideSubscriptionPlanRepository(
         apiService: ApiService,
         subscriptionPlanDao: SubscriptionPlanDao,
+        settingsRepository: SettingsRepository,
     ): SubscriptionPlanRepository {
-        return SubscriptionPlanRepositoryImpl(apiService, subscriptionPlanDao)
+        return SubscriptionPlanRepositoryImpl(apiService, subscriptionPlanDao, settingsRepository)
     }
 
     @Provides

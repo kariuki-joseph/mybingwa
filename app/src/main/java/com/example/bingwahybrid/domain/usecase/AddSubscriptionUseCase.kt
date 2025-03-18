@@ -14,7 +14,6 @@ class AddSubscriptionUseCase @Inject constructor(
         try {
             subscriptionPlanRepository.cleanupExpiredSubscriptions()
             subscriptionPlanRepository.addSubscription(subscriptionPackage)
-            subscriptionPlanRepository.postSubscriptionPayment(subscriptionPackage)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

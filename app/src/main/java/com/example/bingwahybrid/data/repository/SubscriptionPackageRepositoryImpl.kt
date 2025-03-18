@@ -1,9 +1,7 @@
 package com.example.bingwahybrid.data.repository
 
 import android.util.Log
-import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
-import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
@@ -11,7 +9,6 @@ import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.utils.Constants
 import java.util.UUID
 
 private const val TAG = "SubscriptionRepositoryImpl"
@@ -19,11 +16,10 @@ private const val TAG = "SubscriptionRepositoryImpl"
 class SubscriptionPackageRepositoryImpl(
     private val subscriptionPackageDao: SubscriptionPackageDao,
     private val apiService: ApiService,
-    private val prefsDao: PrefsDao,
 ) : SubscriptionPackageRepository {
     override suspend fun getSubscriptions(): List<SubscriptionPackage> {
         try {
-            val response = apiService.getSubscriptions()
+            val response = apiService.getSubscriptionPackages()
             if (!response.isSuccessful) {
                 val errorMessage = response.errorBody().toApiError()?.message
                 throw Exception(errorMessage ?: "Error fetching subscription packages")
