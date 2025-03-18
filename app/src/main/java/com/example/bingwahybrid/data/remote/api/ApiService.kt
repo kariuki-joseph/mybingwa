@@ -25,7 +25,7 @@ import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkDetailsResponse
 import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
-import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
+import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -102,7 +102,7 @@ interface ApiService {
     ): retrofit2.Response<ApiResponse<Unit>>
 
     @GET("packages")
-    suspend fun getSubscriptions(): retrofit2.Response<ApiResponse<List<SubscriptionResponse>>>
+    suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>
 
     @POST("subscriptions/new")
     suspend fun postSubscriptionPayment(

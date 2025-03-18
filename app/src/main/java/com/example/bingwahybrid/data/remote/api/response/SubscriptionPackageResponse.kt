@@ -3,7 +3,7 @@ package com.example.bingwahybrid.data.remote.api.response
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.google.gson.annotations.SerializedName
 
-data class SubscriptionResponse(
+data class SubscriptionPackageResponse(
     @SerializedName("_id")
     val id: String,
     val name: String,
