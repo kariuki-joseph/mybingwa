@@ -18,6 +18,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
@@ -66,6 +67,7 @@ class HomeViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val socketService: SocketService,
     private val accessibilityRepository: AccessibilityRepository,
+    private val accountHealthRepository: AccountHealthRepository
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -189,8 +191,10 @@ class HomeViewModel @Inject constructor(
     private fun startCountdownTimer(limit: Long) {
         stopCountdownTimer()
         countdownJob = viewModelScope.launch {
+            val serverTime = accountHealthRepository.getLastKnownServerTime()?: System.currentTimeMillis()
             while (true) {
-                val remainingTime = limit - System.currentTimeMillis()
+                val referenceTime = maxOf(System.currentTimeMillis(), serverTime)
+                val remainingTime = limit - referenceTime
                 if (remainingTime <= 0) {
                     _subscriptionLimit.value = 0L
                     stopCountdownTimer()
