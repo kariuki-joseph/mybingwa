@@ -3,9 +3,13 @@ package com.example.bingwahybrid.data.repository
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.model.AccountHealth
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 class AccountHealthRepositoryImpl @Inject constructor(
@@ -17,8 +21,12 @@ class AccountHealthRepositoryImpl @Inject constructor(
         const val ALLOWED_TIME_DIFFERENCE = 5 * 60 * 1000L // 5 minutes
     }
 
+    private val _accountHealthStatus = MutableStateFlow(AccountHealthStatus.HEALTHY)
+    override val accountHealthStatus: StateFlow<AccountHealthStatus> = _accountHealthStatus.asStateFlow()
+
     override suspend fun saveAccountHealth(health: AccountHealth) {
         accountHealthDao.insertOrUpdate(health.toEntity())
+        _accountHealthStatus.value = health.healthStatus
     }
 
     override suspend fun getLastKnownHealth(): AccountHealth? {
