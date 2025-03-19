@@ -125,7 +125,7 @@ fun TransactionDetailsScreen(
                     onDelete = { showDeleteDialog = true },
                     onReschedule = {
                         navController.navigate(
-                            Route.RescheduleOffer.name.replace(
+                            Route.RescheduleTransaction.name.replace(
                                 "{transactionId}",
                                 transactionId.toString()
                             )

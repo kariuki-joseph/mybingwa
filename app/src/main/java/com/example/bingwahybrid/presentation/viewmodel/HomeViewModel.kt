@@ -2,6 +2,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
@@ -18,6 +19,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
@@ -31,6 +33,8 @@ import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.utils.NavigationManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,6 +70,7 @@ class HomeViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val socketService: SocketService,
     private val accessibilityRepository: AccessibilityRepository,
+    private val accountHealthRepository: AccountHealthRepository,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -142,6 +147,9 @@ class HomeViewModel @Inject constructor(
 
     val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
 
+    val accountHealthStatus: StateFlow<AccountHealthStatus> = accountHealthRepository.accountHealthStatus
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountHealthStatus.HEALTHY)
+
     init {
         checkForUpdates()
         loadAgent()
@@ -189,8 +197,11 @@ class HomeViewModel @Inject constructor(
     private fun startCountdownTimer(limit: Long) {
         stopCountdownTimer()
         countdownJob = viewModelScope.launch {
+            val serverTime =
+                accountHealthRepository.getLastKnownServerTime() ?: System.currentTimeMillis()
             while (true) {
-                val remainingTime = limit - System.currentTimeMillis()
+                val referenceTime = maxOf(System.currentTimeMillis(), serverTime)
+                val remainingTime = limit - referenceTime
                 if (remainingTime <= 0) {
                     _subscriptionLimit.value = 0L
                     stopCountdownTimer()
@@ -370,4 +381,5 @@ class HomeViewModel @Inject constructor(
             balanceRepository.refreshAirtimeBalance()
         }
     }
+
 }

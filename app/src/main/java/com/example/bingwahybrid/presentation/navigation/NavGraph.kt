@@ -41,7 +41,7 @@ import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
-import com.example.bingwahybrid.presentation.ui.screens.RescheduleOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.RescheduleTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.ResetPasswordScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
@@ -200,10 +200,10 @@ fun NavGraph(
         composable(Route.AutoReply.name) {
             AutoReplyScreen(navController = navController)
         }
-        composable(Route.RescheduleOffer.name) {
+        composable(Route.RescheduleTransaction.name) {
             val transactionId = it.arguments?.getString("transactionId")
             transactionId?.let { id ->
-                RescheduleOfferScreen(
+                RescheduleTransactionScreen(
                     navController = navController,
                     transactionId = id
                 )

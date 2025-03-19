@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
+import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
@@ -24,6 +25,7 @@ class SubscriptionsViewModel @Inject constructor(
     private val getSubscriptionPackagesUseCase: GetSubscriptionPackagesUseCase,
     private val paymentRepository: PaymentRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val accountHealthRepository: AccountHealthRepository
 ) : ViewModel() {
     val packages: StateFlow<List<SubscriptionPackage>> =
         getSubscriptionPackagesUseCase.subscriptions
@@ -104,8 +106,10 @@ class SubscriptionsViewModel @Inject constructor(
     private fun startCountdownTimer(limit: Long) {
         stopCountdownTimer()
         countdownJob = viewModelScope.launch {
+            val serverTime = accountHealthRepository.getLastKnownServerTime()?: System.currentTimeMillis()
             while (true) {
-                val remainingTime = limit - System.currentTimeMillis()
+                val referenceTime = maxOf(System.currentTimeMillis(), serverTime)
+                val remainingTime = limit - referenceTime
                 if (remainingTime <= 0) {
                     _unlimitedPlanLimit.value = 0L
                     stopCountdownTimer()

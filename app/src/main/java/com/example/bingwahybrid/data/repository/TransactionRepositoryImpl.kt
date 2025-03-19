@@ -291,9 +291,7 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransaction(id: UUID) {
         try {
             transactionDao.deleteTransaction(id)
-
             removeLiveTransaction(id)
-
             _transactions.update { oldState ->
                 TreeMap(oldState).apply { entries.removeIf { it.value.id == id } }
             }
@@ -346,12 +344,8 @@ class TransactionRepositoryImpl(
 
     private fun removeLiveTransaction(transactionId: UUID) {
         _liveTransactions.update { oldState ->
-            LinkedHashMap<Long, Transaction>().apply {
-                oldState.entries.forEach { (key, transaction) ->
-                    if (transaction.id != transactionId) {
-                        put(key, transaction)
-                    }
-                }
+            LinkedHashMap<Long, Transaction>(oldState).apply {
+                entries.removeIf { it.value.id == transactionId}
             }
         }
     }

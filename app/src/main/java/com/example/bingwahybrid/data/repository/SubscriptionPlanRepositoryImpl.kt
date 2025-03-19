@@ -9,11 +9,14 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
+import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.AccountHealth
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.isExpired
+import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.utils.Constants
@@ -27,6 +30,7 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
     private val subscriptionPlanDao: SubscriptionPlanDao,
     private val settingsRepository: SettingsRepository,
+    private val accountHealthRepository: AccountHealthRepository,
 ) : SubscriptionPlanRepository {
     private val _activePlansFlow = MutableStateFlow<List<SubscriptionPlan>>(emptyList())
     override val activePlansFlow: StateFlow<List<SubscriptionPlan>> = _activePlansFlow
@@ -123,6 +127,14 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             )
 
             subscriptionPlanDao.upsert(subscriptionPlan)
+
+            val accountHealth = AccountHealth(
+                healthStatus = AccountHealthStatus.HEALTHY,
+                serverTime = subscriptionResponse.serverTime,
+                localTime = System.currentTimeMillis(),
+                lastCheckedAt = System.currentTimeMillis(),
+            )
+            accountHealthRepository.saveAccountHealth(accountHealth)
 
             val updatedPlans = subscriptionPlanDao.getAllPlans().map { it.toDomain() }
             _activePlansFlow.emit(updatedPlans)

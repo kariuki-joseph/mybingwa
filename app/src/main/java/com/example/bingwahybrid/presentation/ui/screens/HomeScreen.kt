@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
@@ -85,6 +86,7 @@ fun HomeScreen(
     val subscriptionLimit by viewModel.subscriptionLimit.collectAsState()
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
+    val accountHealthStatus by viewModel.accountHealthStatus.collectAsState()
 
     val transactionsAmount by viewModel.airtimeUsedToday.collectAsState()
     val airtimeBalance by viewModel.airtimeBalance.collectAsState()
@@ -136,6 +138,18 @@ fun HomeScreen(
         else -> {}
     }
 
+    LaunchedEffect(accountHealthStatus) {
+        when (accountHealthStatus) {
+            AccountHealthStatus.HEALTHY -> {}
+            else -> {
+                navController.navigate(Route.Login.name) {
+                    popUpTo(Route.Login.name) {
+                        inclusive = true
+                    }
+                }
+            }
+        }
+    }
     LaunchedEffect(logoutSuccess) {
         if (logoutSuccess) {
             SnackbarManager.showMessage(scope, "Logout Success")

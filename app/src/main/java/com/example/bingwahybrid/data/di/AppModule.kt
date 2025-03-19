@@ -262,8 +262,14 @@ object AppModule {
         apiService: ApiService,
         subscriptionPlanDao: SubscriptionPlanDao,
         settingsRepository: SettingsRepository,
+        accountHealthRepository: AccountHealthRepository,
     ): SubscriptionPlanRepository {
-        return SubscriptionPlanRepositoryImpl(apiService, subscriptionPlanDao, settingsRepository)
+        return SubscriptionPlanRepositoryImpl(
+            apiService,
+            subscriptionPlanDao,
+            settingsRepository,
+            accountHealthRepository
+        )
     }
 
     @Provides
