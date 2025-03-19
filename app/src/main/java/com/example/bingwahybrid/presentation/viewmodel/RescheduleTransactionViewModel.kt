@@ -74,7 +74,7 @@ class RescheduleTransactionViewModel @Inject constructor(
         }
     }
 
-    fun rescheduleTransaction(originalTransaction: Transaction?, offer: Offer?, time: Long) {
+    fun rescheduleTransaction(originalTransaction: Transaction?, newOffer: Offer?, time: Long) {
         val currentTime = System.currentTimeMillis()
         val diff = time - currentTime
 
@@ -83,7 +83,7 @@ class RescheduleTransactionViewModel @Inject constructor(
             return
         }
 
-        if (offer == null) {
+        if (newOffer == null) {
             _snackbarMessage.value = "Please select an offer first"
             return
         }
@@ -94,12 +94,12 @@ class RescheduleTransactionViewModel @Inject constructor(
         }
 
         val customer = originalTransaction.customer
-        val autoRenew = renewCount != 0
+        val isAutoRenew = renewCount != 0
 
-        if (!autoRenew) {
+        if (!isAutoRenew) {
             viewModelScope.launch {
                 try {
-                    rescheduleTransactionUseCase(originalTransaction, offer, time)
+                    rescheduleTransactionUseCase(originalTransaction, newOffer, time)
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {
@@ -117,13 +117,13 @@ class RescheduleTransactionViewModel @Inject constructor(
                 for (i in 0 until renewCount) {
                     val scheduledTransaction = Transaction(
                         id = UUID.randomUUID(),
-                        amount = offer.price,
+                        amount = newOffer.price,
                         time = originalTransaction.time,
                         mpesaMessage = originalTransaction.mpesaMessage,
                         responseMessage = "",
                         status = TransactionStatus.SCHEDULED,
                         customer = customer,
-                        offer = offer,
+                        offer = newOffer,
                         rescheduleInfo = RescheduleInfo(
                             parentTransactionId = originalTransaction.id,
                             time = calendar.timeInMillis,
