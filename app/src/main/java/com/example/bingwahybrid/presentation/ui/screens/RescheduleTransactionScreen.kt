@@ -58,7 +58,7 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SingleLineTextField
-import com.example.bingwahybrid.presentation.viewmodel.RescheduleViewModel
+import com.example.bingwahybrid.presentation.viewmodel.RescheduleTransactionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,10 +70,10 @@ import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RescheduleOfferScreen(
+fun RescheduleTransactionScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
-    viewModel: RescheduleViewModel = hiltViewModel(),
+    viewModel: RescheduleTransactionViewModel = hiltViewModel(),
     transactionId: String,
 ) {
     val scope = rememberCoroutineScope()
@@ -104,7 +104,7 @@ fun RescheduleOfferScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reschedule Offer") },
+                title = { Text("Reschedule Transaction") },
                 navigationIcon = {
                     IconButton(onClick = {
                         scope.launch {

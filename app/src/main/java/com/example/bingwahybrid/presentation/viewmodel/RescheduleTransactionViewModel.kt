@@ -24,7 +24,7 @@ import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
-class RescheduleViewModel @Inject constructor(
+class RescheduleTransactionViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val observeOffersUseCase: ObserveOffersUseCase,
     private val getTransactionUseCase: GetTransactionUseCase,
