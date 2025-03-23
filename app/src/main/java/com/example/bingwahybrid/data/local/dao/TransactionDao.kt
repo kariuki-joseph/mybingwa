@@ -134,8 +134,10 @@ interface TransactionDao {
         """
         SELECT * FROM transactions
         WHERE status = :status
+        AND reschedule_rescheduleMode IS NULL
         AND reschedule_parentTransactionId IS NULL
         AND deletedAt IS NULL
+        ORDER BY createdAt DESC
     """
     )
     fun getAutoRenewalParentTransactions(

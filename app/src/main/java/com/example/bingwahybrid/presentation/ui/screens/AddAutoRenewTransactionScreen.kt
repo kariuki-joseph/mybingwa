@@ -158,7 +158,7 @@ private fun AddAutoRenewTransactionScreenContent(
     var selectedDateTime by remember {
         mutableLongStateOf(Calendar.getInstance().apply { add(Calendar.MINUTE, 1) }.timeInMillis)
     }
-    var autoRenew by remember { mutableStateOf(false) }
+    var autoRenew by remember { mutableStateOf(true) }
     var renewCount by remember { mutableStateOf("") }
 
     val renewIntervals = listOf(

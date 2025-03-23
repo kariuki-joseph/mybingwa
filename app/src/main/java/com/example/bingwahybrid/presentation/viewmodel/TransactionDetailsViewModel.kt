@@ -34,6 +34,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     private val transactionRepository: TransactionRepository,
+    private val sharedTransactionViewModel: SharedTransactionViewModel,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
 
@@ -129,6 +130,7 @@ class TransactionDetailsViewModel @Inject constructor(
                 _transaction.value?.let { transaction ->
                     _deleteState.value = DeleteState.Deleting
                     deleteTransactionUseCase(transaction.id)
+                    sharedTransactionViewModel.setDeletedTransactionId(transaction.id)
                     _deleteState.value = DeleteState.Deleted
                 }
             } catch (e: Exception) {
