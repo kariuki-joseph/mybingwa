@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -25,6 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
@@ -43,6 +45,7 @@ fun AutoRenewScreen(
     navController: NavHostController,
     viewModel: AutoRenewViewModel = hiltViewModel(),
 ) {
+    val loadingState by viewModel.loadingState.collectAsState()
     val transactions by viewModel.transactions.collectAsState()
 
     Column(
@@ -61,6 +64,7 @@ fun AutoRenewScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
         AutoRenewScreenContent(
+            loadingState = loadingState,
             transactions = transactions,
             onTransactionClick = {
                 navController.navigate(
@@ -84,6 +88,7 @@ fun AutoRenewScreen(
 
 @Composable
 private fun AutoRenewScreenContent(
+    loadingState: LoadingState = LoadingState.Idle,
     transactions: List<Transaction>,
     onTransactionClick: (Transaction) -> Unit,
     onAddAutoRenew: () -> Unit,
@@ -91,6 +96,15 @@ private fun AutoRenewScreenContent(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
+        if(loadingState == LoadingState.Loading){
+            Spacer(modifier = Modifier.height(16.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center)
+            )
+            
+            return
+        }
+        
         if (transactions.isEmpty()) {
             Text(
                 text = "Looks like you don’t have any auto-renewals yet. Tap the + button to set one up",
@@ -177,6 +191,7 @@ private fun AutoRenewScreenPreview() {
     )
 
     AutoRenewScreenContent(
+        loadingState = LoadingState.Loading,
         transactions = mockTransactions,
         onTransactionClick = {},
         onAddAutoRenew = {}
