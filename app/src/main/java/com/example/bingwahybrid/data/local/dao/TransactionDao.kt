@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
+import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import kotlinx.coroutines.flow.Flow
@@ -127,4 +128,17 @@ interface TransactionDao {
         startOfDay: Long,
         endOfDay: Long,
     ): Flow<Int>
+
+
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE status = :status
+        AND reschedule_parentTransactionId IS NULL
+        AND deletedAt IS NULL
+    """
+    )
+    fun getAutoRenewalParentTransactions(
+        status: TransactionStatus = TransactionStatus.RESCHEDULED,
+    ): Flow<List<TransactionEntity>>
 }

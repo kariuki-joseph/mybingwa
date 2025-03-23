@@ -2,27 +2,38 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
 class AutoRenewViewModel @Inject constructor(
-    observeTransactionsUseCase: ObserveTransactionsUseCase,
+    private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
-    val transactions: StateFlow<List<Transaction>> = observeTransactionsUseCase()
-        .map { sortedMap ->
-            sortedMap.values.filter { it.isAutoRenewalParentTransaction() }
+
+    private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
+    val loadingState: StateFlow<LoadingState> = _loadingState
+
+    private val _transactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val transactions: StateFlow<List<Transaction>> = _transactions
+
+    init {
+        viewModelScope.launch {
+            _loadingState.value = LoadingState.Loading
+            try {
+                transactionRepository.getAutoRenewalParentTransactions()
+                    .collect { transactionList ->
+                        _transactions.value = transactionList
+                        _loadingState.value = LoadingState.Success("Transactions loaded successfully")
+                    }
+            } catch (e: Exception) {
+                _loadingState.value = LoadingState.Failure(e.message.toString())
+            }
         }
-        .stateIn(
-            viewModelScope,
-            started = SharingStarted.Lazily,
-            initialValue = emptyList()
-        )
+    }
 }

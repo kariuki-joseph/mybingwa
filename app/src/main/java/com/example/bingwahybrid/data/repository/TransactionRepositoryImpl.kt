@@ -377,4 +377,24 @@ class TransactionRepositoryImpl(
             }
         }
     }
+
+    override fun getAutoRenewalParentTransactions(): Flow<List<Transaction>> {
+        try {
+            return transactionDao.getAutoRenewalParentTransactions().map { entities ->
+                entities.map { entity ->
+                    coroutineScope {
+                        val customerDeferred =
+                            async { customerRepository.getCustomerById(entity.customerId) }
+                        val offerDeferred =
+                            async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+
+                        entity.toDomain(customerDeferred.await(), offerDeferred.await())
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, e.message, e)
+            throw e
+        }
+    }
 }

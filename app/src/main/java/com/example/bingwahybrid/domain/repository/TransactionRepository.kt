@@ -69,4 +69,6 @@ interface TransactionRepository {
     suspend fun resetRetriesForTransactionId(transactionId: UUID)
 
     suspend fun searchTransaction(searchQuery: String): List<Transaction>
+
+    fun getAutoRenewalParentTransactions(): Flow<List<Transaction>>
 }
