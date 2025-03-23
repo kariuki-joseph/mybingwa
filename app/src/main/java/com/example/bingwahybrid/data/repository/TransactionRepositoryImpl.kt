@@ -330,12 +330,16 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun searchTransaction(searchQuery: String): List<Transaction> {
+    override fun searchTransaction(searchQuery: String): Flow<List<Transaction>> {
         try {
-            return transactionDao.searchTransaction(searchQuery).map {
-                val customer = customerRepository.getCustomerById(it.customerId)
-                val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
-                it.toDomain(customer, offer)
+            return transactionDao.searchTransaction(searchQuery).map { entity ->
+                entity.map {
+                    coroutineScope {
+                        val customer = async { customerRepository.getCustomerById(it.customerId) }
+                        val offer = async { it.offerId?.let { offerRepository.getOfferById(it) } }
+                        it.toDomain(customer.await(), offer.await())
+                    }
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "searchTransaction", e)

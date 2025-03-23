@@ -112,7 +112,7 @@ interface TransactionDao {
         LIMIT 50
     """
     )
-    suspend fun searchTransaction(searchQuery: String): List<TransactionEntity>
+    fun searchTransaction(searchQuery: String): Flow<List<TransactionEntity>>
 
     @Query(
         """
