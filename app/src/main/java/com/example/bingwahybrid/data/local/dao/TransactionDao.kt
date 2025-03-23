@@ -136,6 +136,7 @@ interface TransactionDao {
         WHERE status = :status
         AND reschedule_parentTransactionId IS NULL
         AND deletedAt IS NULL
+        ORDER BY createdAt DESC
     """
     )
     fun getAutoRenewalParentTransactions(
