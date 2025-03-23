@@ -105,17 +105,13 @@ class SmsProcessingService : Service() {
                             val sender = SmsSender.HYBRID_CONNECT
                             val simSlot = 1
 
-                            Log.d(
-                                TAG,
-                                "New HybridConnect Message: $sender, Message: ${message.take(30)}..."
-                            )
-                            smsProcessor.processMessage(message, sender, simSlot)
-
                             val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
                             val response = JSONObject().apply {
                                 put("mpesaCode", mpesaCode)
                             }
+
                             socketService.sendMessage(SocketEvent.EVENT_ACK_MESSAGE.name, response)
+                            smsProcessor.processMessage(message, sender, simSlot)
                         } else {
                             Log.e(
                                 TAG,
