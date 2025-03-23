@@ -157,18 +157,11 @@ class UssdDialerService : Service() {
 
         val maxRetryCountSms = 2
 
-        if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
-            updateTransactionUseCase(
-                transaction.copy(
-                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
-                    status = TransactionStatus.FAILED
-                )
-            )
-            transactionRepository.resetRetriesForTransactionId(transaction.id)
-            return
-        }
+        val maxRetriesReached =
+            (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) ||
+                    (transaction.retries >= maxRetryCount)
 
-        if (transaction.retries >= maxRetryCount) {
+        if (maxRetriesReached) {
             updateTransactionUseCase(
                 transaction.copy(
                     responseMessage = "Failed: Max retries of ${transaction.retries} reached",
@@ -186,7 +179,6 @@ class UssdDialerService : Service() {
                 transaction.customer.phone,
                 transaction.amount
             )
-            Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
 
             updateTransactionUseCase(transaction.copy(status = TransactionStatus.PROCESSING))
 
@@ -318,7 +310,6 @@ class UssdDialerService : Service() {
 
             when {
                 shouldRetryData -> {
-                    Log.d(TAG, "Data Offer failed, adding back to queue...")
                     retryTransaction(transaction)
                     true
                 }
