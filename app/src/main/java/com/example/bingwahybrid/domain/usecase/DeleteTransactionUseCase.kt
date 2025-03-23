@@ -2,11 +2,11 @@ package com.example.bingwahybrid.domain.usecase
 
 import android.content.Context
 import android.util.Log
-import kotlinx.coroutines.flow.first
 import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
 
@@ -16,25 +16,25 @@ class DeleteTransactionUseCase @Inject constructor(
     private val context: Context,
     private val transactionRepository: TransactionRepository,
 ) {
-    suspend operator fun invoke(transactionId: UUID) {
+    suspend operator fun invoke(transactionId: UUID, softDelete: Boolean = true) {
         try {
             val transaction = transactionRepository.getTransactionById(transactionId)
                 ?: throw Exception("Transaction seems to have already been deleted")
 
             when {
                 transaction.isAutoRenewalParentTransaction() -> {
-                    val childTransactions:List<Transaction> =
+                    val childTransactions: List<Transaction> =
                         transactionRepository.getScheduledTransactionsForTransactionId(transactionId)
                             .first()
 
                     childTransactions.forEach { trans ->
-                        transactionRepository.deleteTransaction(trans.id)
+                        transactionRepository.deleteTransaction(trans.id, softDelete = false)
                         cancelScheduledTransactionWork(trans.id)
                     }
                 }
             }
 
-            transactionRepository.deleteTransaction(transactionId)
+            transactionRepository.deleteTransaction(transactionId, softDelete)
             transactionRepository.transactionQueue.removeIf { it.id == transactionId }
             cancelScheduledTransactionWork(transactionId)
 

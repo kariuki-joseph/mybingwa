@@ -44,5 +44,6 @@ data class TransactionEntity(
     val type: TransactionType = TransactionType.TILL,
     val retries: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
+    val deletedAt: Long? = null,
     @Embedded(prefix = "reschedule_") val rescheduleInfo: RescheduleInfoEntity?,
 )
