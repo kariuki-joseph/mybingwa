@@ -138,7 +138,6 @@ class UssdDialerService : Service() {
                         lastProcessedTransactionTime = System.currentTimeMillis()
                     }
                 } else {
-
                     showNotification(
                         "StandBy Mode",
                         "All transactions have been processed",
@@ -327,16 +326,9 @@ class UssdDialerService : Service() {
 
     private suspend fun handleRetry(transaction: Transaction, response: String): Boolean {
         return withContext(Dispatchers.IO) {
-            val shouldRetryOutOfService = shouldRetryServiceUnavailable(response)
             val shouldRetryData = shouldRetryDataOffer(transaction, response)
 
             when {
-                shouldRetryOutOfService -> {
-                    Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
-                    retryTransaction(transaction)
-                    true
-                }
-
                 shouldRetryData -> {
                     Log.d(TAG, "Data Offer failed, adding back to queue...")
                     retryTransaction(transaction)
@@ -363,12 +355,6 @@ class UssdDialerService : Service() {
         showNotification("Processing", "Processing transaction")
         processQueue()
         return START_STICKY
-    }
-
-    private suspend fun shouldRetryServiceUnavailable(response: String): Boolean {
-        return isOutOfServiceResponse(response) &&
-                settingsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
-                    .toBoolean()
     }
 
     private fun shouldRetryDataOffer(trans: Transaction, response: String): Boolean {
