@@ -33,7 +33,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.Calendar
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "TransactionsViewModel"
@@ -42,6 +42,7 @@ private const val TAG = "TransactionsViewModel"
 class TransactionsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val transactionRepository: TransactionRepository,
+    private val sharedTransactionViewModel: SharedTransactionViewModel,
 ) : ViewModel() {
 
     private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.Live)
@@ -49,6 +50,14 @@ class TransactionsViewModel @Inject constructor(
 
     private val _selectedDurationFilterChip = MutableStateFlow<DurationFilter?>(null)
     val selectedDurationFilterChip: StateFlow<DurationFilter?> = _selectedDurationFilterChip
+
+    init {
+        viewModelScope.launch {
+            sharedTransactionViewModel.deletedTransactionId.collect { transactionId ->
+                transactionId?.let { removeTransactionFromSearchResults(it) }
+            }
+        }
+    }
 
     private val _liveTransactions = transactionRepository.liveTransactions
         .map { it.values.toSet().toList() }
@@ -90,7 +99,7 @@ class TransactionsViewModel @Inject constructor(
                 else -> null
             }
 
-            val type = when(chip){
+            val type = when (chip) {
                 is FilterChipState.SiteLink -> TransactionType.SITE_LINK
                 else -> null
             }
@@ -100,7 +109,7 @@ class TransactionsViewModel @Inject constructor(
 
 
     private val _searchedTransactions = MutableStateFlow<List<Transaction>>(emptyList())
-    val searchedTransactions: StateFlow<List<Transaction>> = _searchedTransactions
+    val searchedTransactions: StateFlow<List<Transaction>> = _searchedTransactions.asStateFlow()
 
     private val _isSearching = MutableStateFlow(false)
     val isSearching = _isSearching.asStateFlow()
@@ -172,4 +181,8 @@ class TransactionsViewModel @Inject constructor(
         _searchedTransactions.value = emptyList()
     }
 
+    private fun removeTransactionFromSearchResults(transactionId: UUID) {
+        _searchedTransactions.value =
+            _searchedTransactions.value.filterNot { it.id == transactionId }
+    }
 }
