@@ -24,7 +24,7 @@ class RescheduleTransactionUseCase @Inject constructor(
                 rescheduleInfo = RescheduleInfo(time = time)
             )
 
-            deleteTransactionUseCase(originalTransaction.id)
+            deleteTransactionUseCase(originalTransaction.id, softDelete = false)
             createTransactionUseCase(scheduledTransaction)
             transactionRepository.ongoingTransactions.remove(scheduledTransaction.id)
             dialUssdUseCase(scheduledTransaction, time)
