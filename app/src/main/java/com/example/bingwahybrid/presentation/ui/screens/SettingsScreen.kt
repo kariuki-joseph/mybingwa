@@ -236,38 +236,18 @@ fun SettingsScreenContent(
             )
         }
 
-        SettingItem {
-            SwitchSettingItem(
-                setting = AppSetting.AUTO_RETRY_PENDING_REQUESTS,
-                title = "Auto-Retry Pending Requests",
-                isChecked = settings[AppSetting.AUTO_RETRY_PENDING_REQUESTS] ?: false,
-                onCheckedChange = onSettingChange
-            )
-        }
-
-        SettingItem {
-            SwitchSettingItem(
-                setting = AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE,
-                title = "Smart Auto-Retry - SMS Only",
-                isChecked = settings[AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE] ?: false,
-                onCheckedChange = onSettingChange
-            )
-        }
-
         Spacer(modifier = Modifier.height(16.dp))
         SectionTitle("Processing Mode")
         Column(modifier = Modifier.fillMaxWidth()) {
             ProcessingModeItem(
-                mode = ProcessingMode.EXPRESS,
                 title = "Express Mode",
                 description = "Processes USSDs that can be completed in one request",
                 isSelected = processingMode == ProcessingMode.EXPRESS,
                 onSelect = { onProcessingModeChanged(ProcessingMode.EXPRESS) }
             )
             ProcessingModeItem(
-                mode = ProcessingMode.ADVANCED,
                 title = "Advanced Mode",
-                description = "Allows processing of multi-step USSDs. Usually than Express",
+                description = "Processes USSDs that require multiple steps to complete",
                 isSelected = processingMode == ProcessingMode.ADVANCED,
                 onSelect = { onProcessingModeChanged(ProcessingMode.ADVANCED) }
             )
@@ -304,7 +284,6 @@ fun SettingItem(
 
 @Composable
 fun ProcessingModeItem(
-    mode: ProcessingMode,
     title: String,
     description: String,
     isSelected: Boolean,

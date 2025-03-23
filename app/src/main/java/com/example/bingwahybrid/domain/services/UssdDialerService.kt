@@ -18,7 +18,6 @@ import androidx.core.app.NotificationCompat
 import androidx.work.ListenableWorker.Result
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
-import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
@@ -39,7 +38,6 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.UssdUtils
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
-import com.example.bingwahybrid.domain.utils.isOutOfServiceResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -52,8 +50,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
 
@@ -138,7 +134,6 @@ class UssdDialerService : Service() {
                         lastProcessedTransactionTime = System.currentTimeMillis()
                     }
                 } else {
-
                     showNotification(
                         "StandBy Mode",
                         "All transactions have been processed",
@@ -162,18 +157,11 @@ class UssdDialerService : Service() {
 
         val maxRetryCountSms = 2
 
-        if (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) {
-            updateTransactionUseCase(
-                transaction.copy(
-                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
-                    status = TransactionStatus.FAILED
-                )
-            )
-            transactionRepository.resetRetriesForTransactionId(transaction.id)
-            return
-        }
+        val maxRetriesReached =
+            (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) ||
+                    (transaction.retries >= maxRetryCount)
 
-        if (transaction.retries >= maxRetryCount) {
+        if (maxRetriesReached) {
             updateTransactionUseCase(
                 transaction.copy(
                     responseMessage = "Failed: Max retries of ${transaction.retries} reached",
@@ -191,10 +179,8 @@ class UssdDialerService : Service() {
                 transaction.customer.phone,
                 transaction.amount
             )
-            Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
-            updateTransactionUseCase(
-                transaction.copy(status = TransactionStatus.PROCESSING)
-            )
+
+            updateTransactionUseCase(transaction.copy(status = TransactionStatus.PROCESSING))
 
             when (settingsRepository.processingMode.value) {
                 ProcessingMode.ADVANCED -> {
@@ -209,7 +195,7 @@ class UssdDialerService : Service() {
 
                         else -> {
                             val sessionState =
-                                multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
+                                multiStepUssd(ussdCode, phoneAccountHandle).await()
 
                             when (sessionState) {
                                 is UssdSessionState.Success -> {
@@ -287,14 +273,7 @@ class UssdDialerService : Service() {
                 )
 
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
-                transaction.offer?.let { offer ->
-                    if (offer.type == OfferType.DATA) {
-                        val currentDate = LocalDate
-                            .now()
-                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-                        incrementAgentCommissionUseCase(offer, currentDate)
-                    }
-                }
+                incrementAgentCommissionUseCase(transaction.offer)
             } catch (e: Exception) {
                 Log.e(TAG, e.message, e)
             }
@@ -327,18 +306,10 @@ class UssdDialerService : Service() {
 
     private suspend fun handleRetry(transaction: Transaction, response: String): Boolean {
         return withContext(Dispatchers.IO) {
-            val shouldRetryOutOfService = shouldRetryServiceUnavailable(response)
             val shouldRetryData = shouldRetryDataOffer(transaction, response)
 
             when {
-                shouldRetryOutOfService -> {
-                    Log.d(TAG, "Offer Failed Out Of Service. Adding back to queue...")
-                    retryTransaction(transaction)
-                    true
-                }
-
                 shouldRetryData -> {
-                    Log.d(TAG, "Data Offer failed, adding back to queue...")
                     retryTransaction(transaction)
                     true
                 }
@@ -365,12 +336,6 @@ class UssdDialerService : Service() {
         return START_STICKY
     }
 
-    private suspend fun shouldRetryServiceUnavailable(response: String): Boolean {
-        return isOutOfServiceResponse(response) &&
-                settingsRepository.getSetting(AppSetting.AUTO_RETRY_SERVICE_UNAVAILABLE_RESPONSE)
-                    .toBoolean()
-    }
-
     private fun shouldRetryDataOffer(trans: Transaction, response: String): Boolean {
         return !isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA
     }
@@ -382,7 +347,6 @@ class UssdDialerService : Service() {
 
 
     private fun multiStepUssd(
-        transaction: Transaction,
         ussdCode: String,
         phoneAccountHandle: PhoneAccountHandle,
     ): Deferred<UssdSessionState> {
@@ -392,12 +356,9 @@ class UssdDialerService : Service() {
         }
 
         ussdStepsRepository.addSteps(steps.drop(1))
-        Log.d(TAG, "All Steps: ${ussdStepsRepository.getSteps()}")
 
         val firstStep = "*${steps[0]}#"
         val encodedFirstStep = Uri.encode(firstStep)
-
-        Log.d(TAG, "Dialing USSD code: $firstStep")
 
         ussdSessionManager.resetSession()
 
