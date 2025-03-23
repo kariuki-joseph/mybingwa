@@ -42,7 +42,6 @@ private const val TAG = "TransactionsViewModel"
 class TransactionsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val transactionRepository: TransactionRepository,
-    private val sharedTransactionViewModel: SharedTransactionViewModel,
 ) : ViewModel() {
 
     private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.Live)
@@ -50,14 +49,6 @@ class TransactionsViewModel @Inject constructor(
 
     private val _selectedDurationFilterChip = MutableStateFlow<DurationFilter?>(null)
     val selectedDurationFilterChip: StateFlow<DurationFilter?> = _selectedDurationFilterChip
-
-    init {
-        viewModelScope.launch {
-            sharedTransactionViewModel.deletedTransactionId.collect { transactionId ->
-                transactionId?.let { removeTransactionFromSearchResults(it) }
-            }
-        }
-    }
 
     private val _liveTransactions = transactionRepository.liveTransactions
         .map { it.values.toSet().toList() }
@@ -172,7 +163,9 @@ class TransactionsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            _searchedTransactions.value = transactionRepository.searchTransaction(trimmedQuery)
+            transactionRepository.searchTransaction(trimmedQuery).collect { transactions ->
+                _searchedTransactions.value = transactions
+            }
         }
     }
 
