@@ -187,9 +187,8 @@ class UssdDialerService : Service() {
                 transaction.amount
             )
             Log.d(TAG, "Dialing USSD: $ussdCode via SIM $subscriptionId")
-            updateTransactionUseCase(
-                transaction.copy(status = TransactionStatus.PROCESSING)
-            )
+
+            updateTransactionUseCase(transaction.copy(status = TransactionStatus.PROCESSING))
 
             when (settingsRepository.processingMode.value) {
                 ProcessingMode.ADVANCED -> {
@@ -366,12 +365,9 @@ class UssdDialerService : Service() {
         }
 
         ussdStepsRepository.addSteps(steps.drop(1))
-        Log.d(TAG, "All Steps: ${ussdStepsRepository.getSteps()}")
 
         val firstStep = "*${steps[0]}#"
         val encodedFirstStep = Uri.encode(firstStep)
-
-        Log.d(TAG, "Dialing USSD code: $firstStep")
 
         ussdSessionManager.resetSession()
 
