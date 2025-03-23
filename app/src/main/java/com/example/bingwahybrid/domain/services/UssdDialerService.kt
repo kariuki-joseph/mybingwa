@@ -18,7 +18,6 @@ import androidx.core.app.NotificationCompat
 import androidx.work.ListenableWorker.Result
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
-import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
@@ -39,7 +38,6 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.UssdUtils
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
-import com.example.bingwahybrid.domain.utils.isOutOfServiceResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -52,8 +50,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
 
@@ -208,7 +204,7 @@ class UssdDialerService : Service() {
 
                         else -> {
                             val sessionState =
-                                multiStepUssd(transaction, ussdCode, phoneAccountHandle).await()
+                                multiStepUssd(ussdCode, phoneAccountHandle).await()
 
                             when (sessionState) {
                                 is UssdSessionState.Success -> {
@@ -361,7 +357,6 @@ class UssdDialerService : Service() {
 
 
     private fun multiStepUssd(
-        transaction: Transaction,
         ussdCode: String,
         phoneAccountHandle: PhoneAccountHandle,
     ): Deferred<UssdSessionState> {
