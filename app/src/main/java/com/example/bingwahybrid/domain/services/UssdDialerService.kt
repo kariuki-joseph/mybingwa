@@ -286,14 +286,7 @@ class UssdDialerService : Service() {
                 )
 
                 sendAutoReplyMessageUseCase(transaction, AutoReplyType.SUCCESS)
-                transaction.offer?.let { offer ->
-                    if (offer.type == OfferType.DATA) {
-                        val currentDate = LocalDate
-                            .now()
-                            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-                        incrementAgentCommissionUseCase(offer, currentDate)
-                    }
-                }
+                incrementAgentCommissionUseCase(transaction.offer)
             } catch (e: Exception) {
                 Log.e(TAG, e.message, e)
             }
