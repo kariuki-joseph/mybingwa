@@ -50,11 +50,12 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         StatisticsEntity::class,
         AccountHealthEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
-        AutoMigration(from = 2, to = 3) // Account Health
+        AutoMigration(from = 2, to = 3), // Account Health
+        AutoMigration(from = 3, to = 4), // Soft delete transactions
     ]
 )
 

@@ -60,7 +60,7 @@ interface TransactionRepository {
         responseMessage: String? = null,
     )
 
-    suspend fun deleteTransaction(id: UUID)
+    suspend fun deleteTransaction(id: UUID, softDelete: Boolean = true)
 
     suspend fun getLastTransactionForCustomer(customer: Customer): Transaction?
 
