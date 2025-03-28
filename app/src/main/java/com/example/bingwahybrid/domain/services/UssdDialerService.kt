@@ -75,6 +75,7 @@ class UssdDialerService : Service() {
 
     private val mutex = Mutex()
     private var isProcessingQueue = false
+    private var hasShownStandByMode = false
     private var lastProcessedTransactionTime: Long? = null
 
     override fun onCreate() {
@@ -128,17 +129,23 @@ class UssdDialerService : Service() {
             while (true) {
                 val transaction = transactionQueue.poll()
                 if (transaction != null) {
+                    hasShownStandByMode = false;
                     mutex.withLock {
                         showNotification("Processing", "Processing transaction")
                         processTransaction(transaction)
                         lastProcessedTransactionTime = System.currentTimeMillis()
                     }
                 } else {
-                    showNotification(
-                        "StandBy Mode",
-                        "All transactions have been processed",
-                        time = lastProcessedTransactionTime
-                    )
+                    if(!hasShownStandByMode){
+                        showNotification(
+                            "StandBy Mode",
+                            "All transactions have been processed",
+                            time = lastProcessedTransactionTime
+                        )
+
+                        hasShownStandByMode = true
+                    }
+
                     delay(900) // Prevents busy looping
                 }
             }

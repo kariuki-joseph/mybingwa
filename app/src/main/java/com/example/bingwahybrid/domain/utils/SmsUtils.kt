@@ -42,7 +42,3 @@ fun isAlreadyRecommendedResponse(responseMessage: String): Boolean {
 fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
     return responseMessage.contains("insufficient account balance", ignoreCase = true)
 }
-
-fun isOutOfServiceResponse(responseMessage: String): Boolean {
-    return responseMessage.contains("Service is currently unavailable", ignoreCase = true)
-}

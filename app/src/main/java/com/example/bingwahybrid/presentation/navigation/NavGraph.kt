@@ -35,8 +35,6 @@ import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
 import com.example.bingwahybrid.presentation.ui.screens.PayWithAirtimeScreen
-import com.example.bingwahybrid.presentation.ui.screens.PayWithMpesaScreen
-import com.example.bingwahybrid.presentation.ui.screens.PayWithScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
@@ -168,11 +166,6 @@ fun NavGraph(
         composable(Route.MySubscription.name) {
             MySubscriptionScreen(navController = navController)
         }
-        composable(Route.PayWithMpesa.name) {
-            PayWithMpesaScreen(
-                navController = navController,
-            )
-        }
         composable(Route.EditProfile.name) {
             EditProfileScreen(navController = navController)
         }
@@ -188,9 +181,7 @@ fun NavGraph(
         composable(Route.Login.name) {
             LoginScreen(navController = navController)
         }
-        composable(Route.PayWith.name) {
-            PayWithScreen(navController = navController)
-        }
+
         composable(Route.PayWithAirtime.name) {
             PayWithAirtimeScreen(navController = navController)
         }

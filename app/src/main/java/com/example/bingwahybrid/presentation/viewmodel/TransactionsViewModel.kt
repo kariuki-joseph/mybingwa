@@ -23,17 +23,22 @@ import com.example.bingwahybrid.presentation.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "TransactionsViewModel"
@@ -108,6 +113,11 @@ class TransactionsViewModel @Inject constructor(
     private val _searchText = MutableStateFlow("")
     val searchText = _searchText.asStateFlow()
 
+    init {
+        listenForLiveSearch()
+    }
+
+
     fun updateSearchQuery(query: String) {
         _searchText.value = query
     }
@@ -155,27 +165,29 @@ class TransactionsViewModel @Inject constructor(
         }
     }
 
-    fun searchTransactions(query: String) {
-        val trimmedQuery = query.trim()
-        if (trimmedQuery.isBlank()) {
-            clearSearch()
-            return
-        }
-
+    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    private fun listenForLiveSearch() {
         viewModelScope.launch {
-            transactionRepository.searchTransaction(trimmedQuery).collect { transactions ->
-                _searchedTransactions.value = transactions
-            }
+            _searchText
+                .debounce(500)
+                .distinctUntilChanged()
+                .flatMapLatest { query ->
+                    if (query.isBlank()) {
+                        flowOf(emptyList<Transaction>())
+                    } else {
+                        _isSearching.value = true
+                        transactionRepository.searchTransaction(query)
+                    }
+                }
+                .onEach { transactions ->
+                    _searchedTransactions.value = transactions
+                }
+                .launchIn(viewModelScope)
         }
     }
 
     fun clearSearch() {
         _searchText.value = ""
         _searchedTransactions.value = emptyList()
-    }
-
-    private fun removeTransactionFromSearchResults(transactionId: UUID) {
-        _searchedTransactions.value =
-            _searchedTransactions.value.filterNot { it.id == transactionId }
     }
 }
