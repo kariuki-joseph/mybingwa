@@ -49,7 +49,6 @@ fun PayWithAirtimeScreen(
     val scope = rememberCoroutineScope()
     val subscription by viewModel.subscriptionPackage.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
-    val subscriptionSuccess by viewModel.subscriptionSuccess.collectAsState()
     val subscriptionMessage by viewModel.subscriptionMessage.collectAsState()
     val loadingState by viewModel.loadingState.collectAsState()
     var showSubscriptionSuccessDialog by remember { mutableStateOf(false) }
@@ -61,8 +60,14 @@ fun PayWithAirtimeScreen(
         }
     }
 
-    LaunchedEffect(subscriptionSuccess) {
-        showSubscriptionSuccessDialog = subscriptionSuccess
+    LaunchedEffect(loadingState) {
+        when (loadingState) {
+            is LoadingState.Success -> {
+                showSubscriptionSuccessDialog = true
+            }
+
+            else -> {}
+        }
     }
 
     Scaffold(

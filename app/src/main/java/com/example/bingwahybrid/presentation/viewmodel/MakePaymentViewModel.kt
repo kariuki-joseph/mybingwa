@@ -17,11 +17,8 @@ import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
-import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,8 +38,6 @@ private const val TAG = "MakePaymentViewModel"
 @HiltViewModel
 class MakePaymentViewModel @Inject constructor(
     private val authRepository: AuthRepository,
-    private val getSubscriptionPackageUseCase: GetSubscriptionPackageUseCase,
-    private val observeWebsocketMessages: ObserveWebsocketMessages,
     private val paymentRepository: PaymentRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
@@ -55,32 +50,11 @@ class MakePaymentViewModel @Inject constructor(
 
     private val agent: StateFlow<Agent?> = authRepository.agent
 
-    private val _mpesaNumber = MutableStateFlow("")
-    val mpesaNumber: StateFlow<String> = _mpesaNumber.asStateFlow()
-
-    private val _showConfirmationDialog = MutableStateFlow(false)
-    val showConfirmationDialog: StateFlow<Boolean> = _showConfirmationDialog
-
-    private val _showStkSuccessDialog = MutableStateFlow(false)
-    val showStkSuccessDialog: StateFlow<Boolean> = _showStkSuccessDialog.asStateFlow()
-
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     val loadingState: StateFlow<LoadingState> = _loadingState.asStateFlow()
-
-    private val _payViaStkPush = MutableStateFlow(true)
-    val payViaStkPush: StateFlow<Boolean> = _payViaStkPush.asStateFlow()
-
-    private val _mpesaTextFieldError = MutableStateFlow(false)
-    val mpesaTextFieldError: StateFlow<Boolean> = _mpesaTextFieldError.asStateFlow()
-
-    private val _mpesaTextFieldErrorMessage = MutableStateFlow("")
-    val mpesaTextFieldErrorMessage: StateFlow<String> = _mpesaTextFieldErrorMessage.asStateFlow()
-
-    private val _isAwaitingPayment = MutableStateFlow(false)
-    val isAwaitingPayment: StateFlow<Boolean> = _isAwaitingPayment
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
@@ -88,115 +62,8 @@ class MakePaymentViewModel @Inject constructor(
     private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
     val subscriptionPackage: StateFlow<SubscriptionPackage?> = _subscription
 
-    private val _subscriptionSuccess = MutableStateFlow(false)
-    val subscriptionSuccess: StateFlow<Boolean> = _subscriptionSuccess
-
     private val _subscriptionMessage = MutableStateFlow("")
     val subscriptionMessage: StateFlow<String> = _subscriptionMessage
-
-    init {
-        getAgent()
-    }
-
-    fun onMpesaNumberChanged(number: String) {
-        if (_mpesaTextFieldError.value) {
-            _mpesaTextFieldError.value = false
-            _mpesaTextFieldErrorMessage.value = ""
-        }
-
-        _mpesaNumber.value = number
-    }
-
-    fun onShowConfirmationDialogChanged(show: Boolean) {
-        _showConfirmationDialog.value = show
-        _isAwaitingPayment.value = false
-    }
-
-    fun onPayViaStkPushChanged(payViaStkPush: Boolean) {
-        _payViaStkPush.value = payViaStkPush
-    }
-
-    fun onShowStkStatusDialogChanged(show: Boolean) {
-        _showStkSuccessDialog.value = show
-    }
-
-    fun verifyInputs(): Boolean {
-        if (mpesaNumber.value.isEmpty()) {
-            _mpesaTextFieldError.value = true
-            _mpesaTextFieldErrorMessage.value = "Mpesa number is required"
-            return false
-        }
-        if (mpesaNumber.value.length <= 9 || mpesaNumber.value.length > 13) {
-            _mpesaTextFieldError.value = true
-            _mpesaTextFieldErrorMessage.value = "Mpesa number is invalid"
-            return false
-        }
-
-        return true
-    }
-
-
-    private fun getAgent() {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                authRepository.getLoggedInAgent()
-            } catch (e: Exception) {
-                _errorMessage.value = e.message.toString()
-            }
-        }
-
-        agent.onEach { agent ->
-            if (agent != null) {
-                _mpesaNumber.value = agent.phoneNumber
-            }
-        }.launchIn(viewModelScope)
-    }
-
-    fun initiatePayment() {
-        if (mpesaNumber.value.isEmpty()) {
-            _mpesaTextFieldError.value = true
-            _mpesaTextFieldErrorMessage.value = "Mpesa number is required"
-            return
-        }
-
-        viewModelScope.launch(Dispatchers.IO) {
-            val subscription = _subscription.value?.id?.let { getSubscriptionPackageUseCase(it) }
-                ?: throw Exception("Please select subscription package first")
-            try {
-                _isLoading.value = true
-//                subscribeToPackageUseCase(subscription, mpesaNumber.value)D
-                _isLoading.value = false
-                _showConfirmationDialog.value = false
-                _showStkSuccessDialog.value = true
-
-                observePaymentStatus { status ->
-                    CoroutineScope(Dispatchers.IO).launch {
-                        if (status == 1) {
-                            Log.d(TAG, "Payment successful, adding subscription")
-                            addSubscriptionUseCase(subscription)
-                        } else {
-                            Log.d(TAG, "Payment not successful. Cannot add to subscription")
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                _isLoading.value = false
-                _isAwaitingPayment.value = false
-                _showConfirmationDialog.value = false
-                _mpesaTextFieldError.value = true
-                _mpesaTextFieldErrorMessage.value =
-                    e.message ?: "Error subscribing to package. Please try again"
-                e.printStackTrace()
-            }
-        }
-    }
-
-    private fun observePaymentStatus(callback: (status: Int) -> Unit) {
-        observeWebsocketMessages("PAYMENT_STATUS") { status ->
-            Log.d(TAG, "Payment Status changed to $status")
-            callback(status.toInt())
-        }
-    }
 
     fun payWithAirtime() {
         val subscription = subscriptionPackage.value
@@ -215,7 +82,6 @@ class MakePaymentViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _loadingState.value = LoadingState.Loading
-                _subscriptionSuccess.value = false
                 val adminPhone = paymentRepository.getAdminSubscriptionNumber()
                 val customer = getOrCreateCustomerUseCase(adminPhone, "Admin")
                 val subscriptionOffer = offerRepository.createSubscriptionOffer(subscription.price)
@@ -232,11 +98,7 @@ class MakePaymentViewModel @Inject constructor(
                 observeTransactionJob =
                     observeTransactionStatusUseCase(subscriptionTransaction.id)
                         .onEach { (success, message) ->
-                            Log.d(TAG, "Subscription Success: $success, $message")
-                            _subscriptionSuccess.value = success
                             if (success) {
-                                _loadingState.value = LoadingState.Success(message)
-
                                 viewModelScope.launch(Dispatchers.IO) {
                                     try {
                                         addSubscriptionUseCase(subscription)
@@ -251,9 +113,13 @@ class MakePaymentViewModel @Inject constructor(
                                                     updatedPlan.limit
                                                 )
                                         }
+
+                                        _loadingState.value = LoadingState.Success(message)
                                     } catch (e: Exception) {
                                         Log.e(TAG, e.message.toString())
                                         _errorMessage.value = e.message
+                                        _loadingState.value =
+                                            LoadingState.Failure(e.message.toString())
                                     }
                                 }
 
@@ -268,7 +134,8 @@ class MakePaymentViewModel @Inject constructor(
                         }
                         .launchIn(viewModelScope)
             } catch (e: UnknownHostException) {
-                val errorMessage = "Unable to complete your subscription. Ensure your phone has an active internet connection."
+                val errorMessage =
+                    "Unable to complete your subscription. Ensure your phone has an active internet connection."
                 _loadingState.value = LoadingState.Failure(errorMessage)
                 _errorMessage.value = errorMessage
             } catch (e: Exception) {

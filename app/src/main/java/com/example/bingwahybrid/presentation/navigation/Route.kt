@@ -23,8 +23,6 @@ sealed class Route(val name: String, val title: String) {
     data object AddAutoRenew: Route("auto-renew/add", "Add Auto Renewal")
     data object SiteLink: Route("site-link", "Site Link")
     data object Login: Route("login", "Login")
-    data object PayWithMpesa : Route("payment/mpesa", "Payment")
-    data object PayWith: Route("payment", "Pay With")
     data object PayWithAirtime: Route("payment/airtime", "Pay with Airtime")
     data object Transactions: Route("transactions", "Transactions")
     data object AutoReply: Route("auto-reply", "Auto Reply")
