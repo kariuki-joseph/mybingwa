@@ -27,7 +27,7 @@ class DialPendingScheduledTransactionsUseCase @Inject constructor(
             }
 
         } catch (e: Exception) {
-            Log.e(TAG, "dialPausedTransactionUseCase", e)
+            Log.e(TAG, "DialPendingScheduledTransactionsUseCase", e)
         }
     }
 }

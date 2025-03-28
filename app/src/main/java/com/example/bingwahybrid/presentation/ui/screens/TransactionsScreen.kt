@@ -126,7 +126,6 @@ private fun TransactionsTopBar(
                     searchText = searchText,
                     onSearchTextChange = {
                         viewModel.updateSearchQuery(it)
-                        viewModel.searchTransactions(it)
                     },
                     onCloseSearch = { viewModel.clearSearch() },
                     onBackPress = { viewModel.stopSearch() },
