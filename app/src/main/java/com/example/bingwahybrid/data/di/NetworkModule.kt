@@ -40,6 +40,9 @@ object NetworkModule {
             if (token.isNotEmpty()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")
             }
+            val appVersion = Constants.APP_VERSION
+            requestBuilder.addHeader("App-Version", appVersion)
+            
             chain.proceed(requestBuilder.build())
         }
 
