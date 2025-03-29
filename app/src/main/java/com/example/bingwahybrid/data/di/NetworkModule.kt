@@ -42,6 +42,7 @@ object NetworkModule {
             }
             val appVersion = Constants.APP_VERSION
             requestBuilder.addHeader("App-Version", appVersion)
+            requestBuilder.addHeader("App-Name", "BingwaHybrid")
             
             chain.proceed(requestBuilder.build())
         }
