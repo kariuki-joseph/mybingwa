@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.utils
 class UssdUtils {
     companion object {
         private val SUCCESS_REGEX = Regex(
-            "(?i)\\b(Kindly wait as we process your request|Kindly wait while we process your request|You have successfully purchased|You have transferred \\d+\\.\\d{2} KSH from your account to|You have transferred \\d+ Bonga Points to|Airtime Bal).*"
+            "(?i)\\b(Kindly wait as we process your request|Kindly wait while we process your request|You have successfully purchased|You have transferred \\d+\\.\\d{2} KSH from your account to|You have transferred \\d+ Bonga Points to|Airtime Bal|Tafadhali subiri tunaposhughulikia ombi lako).*"
         )
 
         fun isSuccessfulResponse(response: String): Boolean {
