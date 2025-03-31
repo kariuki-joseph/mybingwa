@@ -74,21 +74,22 @@ class QuickDialViewModel @Inject constructor(
     }
 
     fun dial() {
-        try {
-            val customerPhone = "0" + _customerPhone.value.takeLast(9)
-            val selectedOffer = _selectedOffer.value
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val customerPhone = "0" + _customerPhone.value.takeLast(9)
+                val selectedOffer = _selectedOffer.value
 
-            if (customerPhone.isEmpty()) {
-                throw Exception("Customer phone cannot be empty")
-            }
-            if (customerPhone.length < 10) {
-                throw Exception("Phone number too short")
-            }
-            if (selectedOffer == null) {
-                throw Exception("You have not selected any offer")
-            }
+                if (customerPhone.isEmpty()) {
+                    throw Exception("Customer phone cannot be empty")
+                }
+                if (customerPhone.length < 10) {
+                    throw Exception("Phone number too short")
+                }
+                if (selectedOffer == null) {
+                    throw Exception("You have not selected any offer")
+                }
 
-            viewModelScope.launch(Dispatchers.IO) {
+
                 val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
                 val transaction = Transaction(
                     id = UUID.randomUUID(),
@@ -121,12 +122,13 @@ class QuickDialViewModel @Inject constructor(
                         observeTransactionJob?.cancel()
                     }
                     .launchIn(viewModelScope)
-            }
 
-        } catch (e: Exception) {
-            _ussdDialSuccess.value = false
-            _isDialing.value = false
-            _errorMessage.value = e.message
+            } catch (e: Exception) {
+                observeTransactionJob?.cancel()
+                _ussdDialSuccess.value = false
+                _isDialing.value = false
+                _errorMessage.value = e.message
+            }
         }
     }
 

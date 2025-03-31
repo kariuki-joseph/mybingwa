@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
+import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.AgentCommission
@@ -33,8 +34,7 @@ import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.utils.NavigationManager
-import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +71,7 @@ class HomeViewModel @Inject constructor(
     private val socketService: SocketService,
     private val accessibilityRepository: AccessibilityRepository,
     private val accountHealthRepository: AccountHealthRepository,
+    private val validateStartupUseCase: ValidateStartupUseCase,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -147,8 +148,16 @@ class HomeViewModel @Inject constructor(
 
     val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
 
-    val accountHealthStatus: StateFlow<AccountHealthStatus> = accountHealthRepository.accountHealthStatus
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountHealthStatus.HEALTHY)
+    val accountHealthStatus: StateFlow<AccountHealthStatus> =
+        accountHealthRepository.accountHealthStatus
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5000),
+                AccountHealthStatus.HEALTHY
+            )
+
+    private val _startupState = MutableStateFlow<StartupState>(StartupState.Idle)
+    val startupState: StateFlow<StartupState> = _startupState.asStateFlow()
 
     init {
         checkForUpdates()
@@ -232,23 +241,34 @@ class HomeViewModel @Inject constructor(
 
     fun toggleAppState() {
         viewModelScope.launch {
-            when (appState.value) {
-                AppState.STATE_RUNNING -> {
-                    appControl.pauseApp()
-                    _snackbarMessage.value = "Processing paused"
+            try {
+                when (appState.value) {
+                    AppState.STATE_RUNNING -> {
+                        appControl.pauseApp()
+                        _snackbarMessage.value = "Processing paused"
+                    }
+
+                    AppState.STATE_PAUSED -> {
+                        _startupState.value = StartupState.Loading
+                        validateStartupUseCase()
+                        appControl.resumeApp()
+                        _startupState.value = StartupState.Success
+                        _snackbarMessage.value = "Processing resumed"
+                        dialPausedTransactionsUseCase()
+                    }
+
+                    AppState.STATE_STOPPED -> {
+                        _startupState.value = StartupState.Loading
+                        validateStartupUseCase()
+                        appControl.startApp()
+                        _startupState.value = StartupState.Success
+                        _snackbarMessage.value = "Processing started successfully"
+                    }
                 }
 
-                AppState.STATE_PAUSED -> {
-                    appControl.resumeApp()
-                    _snackbarMessage.value = "Processing resumed"
-                    dialPausedTransactionsUseCase()
-                }
-
-                AppState.STATE_STOPPED -> {
-                    appControl.startApp()
-                    _snackbarMessage.value = "Processing started successfully"
-
-                }
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+                _startupState.value = StartupState.Error(e.message.toString())
             }
         }
     }

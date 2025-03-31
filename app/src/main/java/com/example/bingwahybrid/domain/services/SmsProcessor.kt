@@ -93,19 +93,24 @@ class SmsProcessor @Inject constructor(
 
     private fun processRecommendationTimeoutMessage(phoneNumber: String) {
         CoroutineScope(Dispatchers.IO).launch {
-            val customer = getOrCreateCustomerUseCase(phoneNumber, "AlreadyRecommendedCustomer")
-            val transaction = getLastTransactionForCustomerUseCase(customer)
-            if (transaction == null) {
-                Log.d(TAG, "Last transaction for customer ${customer.name} not found")
-                return@launch
-            }
+            try {
+                val customer = getOrCreateCustomerUseCase(phoneNumber, "AlreadyRecommendedCustomer")
+                val transaction = getLastTransactionForCustomerUseCase(customer)
+                if (transaction == null) {
+                    Log.d(TAG, "Last transaction for customer ${customer.name} not found")
+                    return@launch
+                }
 
-            if (transaction.status != TransactionStatus.FAILED) {
-                return@launch
-            }
+                if (transaction.status != TransactionStatus.FAILED) {
+                    return@launch
+                }
 
-            transaction.offer?.let {
-                dialUssdUseCase(transaction)
+                transaction.offer?.let {
+                    dialUssdUseCase(transaction)
+                }
+
+            } catch (e: Exception) {
+                Log.e(TAG, e.message.toString())
             }
         }
     }

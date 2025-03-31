@@ -134,6 +134,7 @@ class MakePaymentViewModel @Inject constructor(
                         }
                         .launchIn(viewModelScope)
             } catch (e: UnknownHostException) {
+                observeTransactionJob?.cancel()
                 val errorMessage =
                     "Unable to complete your subscription. Ensure your phone has an active internet connection."
                 _loadingState.value = LoadingState.Failure(errorMessage)

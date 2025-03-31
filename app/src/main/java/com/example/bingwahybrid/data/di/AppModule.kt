@@ -29,6 +29,7 @@ import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
 import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
+import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
@@ -45,6 +46,7 @@ import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
@@ -321,5 +323,10 @@ object AppModule {
         settingsRepository: SettingsRepository,
     ): AccountHealthRepository {
         return AccountHealthRepositoryImpl(accountHealthDao, settingsRepository)
+    }
+
+    @Provides
+    fun provideDeviceSettingsRepository(@ApplicationContext context: Context): DeviceSettingsRepository {
+        return DeviceSettingsRepositoryImpl(context.contentResolver)
     }
 }

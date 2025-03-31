@@ -10,6 +10,7 @@ import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -18,7 +19,6 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
@@ -86,6 +86,7 @@ import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCas
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
+import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -264,7 +265,9 @@ object DomainModule {
         subscriptionPlanRepository: SubscriptionPlanRepository,
         updateTransactionUseCase: UpdateTransactionUseCase,
         settingsRepository: SettingsRepository,
-        accessibilityRepository: AccessibilityRepository
+        accessibilityRepository: AccessibilityRepository,
+        deviceSettingsRepository: DeviceSettingsRepository,
+        appControl: AppControl,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
@@ -273,7 +276,9 @@ object DomainModule {
             subscriptionPlanRepository,
             updateTransactionUseCase,
             settingsRepository,
-            accessibilityRepository
+            accessibilityRepository,
+            deviceSettingsRepository,
+            appControl
         )
     }
 
@@ -632,5 +637,12 @@ object DomainModule {
         subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
     ): ReadMpesaMessagesUseCase {
         return ReadMpesaMessagesUseCase(context, subscriptionIdFetcherUseCase)
+    }
+
+    @Provides
+    fun provideValidateStartupUseCase(
+        deviceSettingsRepository: DeviceSettingsRepository,
+    ): ValidateStartupUseCase {
+        return ValidateStartupUseCase(deviceSettingsRepository)
     }
 }

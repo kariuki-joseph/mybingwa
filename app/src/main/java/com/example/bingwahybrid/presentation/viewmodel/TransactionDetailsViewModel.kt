@@ -117,6 +117,7 @@ class TransactionDetailsViewModel @Inject constructor(
                     }.launchIn(viewModelScope)
 
             } catch (e: Exception) {
+                observeTransactionJob?.cancel()
                 _snackbarMessage.value = e.message
                 _isRetrying.value = false
             }
