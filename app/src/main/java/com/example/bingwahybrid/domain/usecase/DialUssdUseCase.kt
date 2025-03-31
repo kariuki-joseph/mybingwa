@@ -17,10 +17,13 @@ import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
@@ -35,7 +38,9 @@ class DialUssdUseCase @Inject constructor(
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val settingsRepository: SettingsRepository,
-    private val accessibilityRepository: AccessibilityRepository
+    private val accessibilityRepository: AccessibilityRepository,
+    private val deviceSettingsRepository: DeviceSettingsRepository,
+    private val appControl: AppControl,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
@@ -60,10 +65,12 @@ class DialUssdUseCase @Inject constructor(
             if (delay in 0..oneMinuteInMillis) {
                 transactionRepository.addLiveTransaction(transaction)
 
-                val isAdvancedMode = settingsRepository.processingMode.value == ProcessingMode.ADVANCED
-                val isAccessibilityServiceEnabled = accessibilityRepository.isAccessibilityServiceEnabled.value
+                val isAdvancedMode =
+                    settingsRepository.processingMode.value == ProcessingMode.ADVANCED
+                val isAccessibilityServiceEnabled =
+                    accessibilityRepository.isAccessibilityServiceEnabled.value
 
-                if (isAdvancedMode && !isAccessibilityServiceEnabled){
+                if (isAdvancedMode && !isAccessibilityServiceEnabled) {
                     updateTransactionUseCase(
                         transaction.copy(
                             status = TransactionStatus.FAILED,
@@ -73,14 +80,12 @@ class DialUssdUseCase @Inject constructor(
                 }
 
                 if (!transactionRepository.ongoingTransactions.add(transaction.id)) {
-                    Log.d(
-                        TAG,
-                        "Transaction already being processed. Skipping duplicate."
-                    )
                     return
                 }
-
                 transactionRepository.transactionQueue.add(transaction)
+
+                verifyAutomaticDateAndTimeEnabled()
+
                 if (!isServiceRunning()) {
                     val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
@@ -106,7 +111,8 @@ class DialUssdUseCase @Inject constructor(
             }
 
         } catch (e: Exception) {
-            Log.d(TAG, e.message, e)
+            Log.e(TAG, e.message, e)
+            throw e
         }
     }
 
@@ -153,6 +159,23 @@ class DialUssdUseCase @Inject constructor(
         val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         return activityManager.getRunningServices(Integer.MAX_VALUE).any {
             it.service.className == UssdDialerService::class.java.name
+        }
+    }
+
+    private suspend fun verifyAutomaticDateAndTimeEnabled(){
+        if (!deviceSettingsRepository.isAutoTimeEnabled()) {
+            transactionRepository.transactionQueue.forEach { queuedTransaction ->
+                updateTransactionUseCase(
+                    queuedTransaction.copy(
+                        status = TransactionStatus.FAILED,
+                        responseMessage = Responses.AUTOMATIC_TIME_DISABLED
+                    )
+                )
+            }
+
+            transactionRepository.transactionQueue.clear()
+            appControl.pauseApp()
+            throw Exception(Responses.AUTOMATIC_TIME_DISABLED)
         }
     }
 }

@@ -24,4 +24,7 @@ interface SubscriptionPlanDao {
 
     @Delete
     suspend fun deletePlan(subscriptionPlan: SubscriptionPlanEntity)
+
+    @Query("DELETE FROM subscription_plans WHERE 1")
+    suspend fun deleteAllPlans()
 }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -52,6 +53,7 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
+import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.UpdateState
@@ -87,6 +89,7 @@ fun HomeScreen(
     val activeSubscriptionType by viewModel.activeSubscriptionType.collectAsState()
     val agentCommissions by viewModel.agentCommissions.collectAsState()
     val accountHealthStatus by viewModel.accountHealthStatus.collectAsState()
+    val startupState by viewModel.startupState.collectAsState()
 
     val transactionsAmount by viewModel.airtimeUsedToday.collectAsState()
     val airtimeBalance by viewModel.airtimeBalance.collectAsState()
@@ -371,12 +374,20 @@ fun HomeScreen(
                 containerColor = Color.Transparent,
                 elevation = FloatingActionButtonDefaults.elevation(50.dp)
             ) {
-                Icon(
-                    modifier = Modifier.size(28.dp),
-                    imageVector = if (appState == AppState.STATE_RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
-                    contentDescription = if (appState == AppState.STATE_RUNNING) "Pause App" else "Resume App",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
+                when(startupState){
+                    StartupState.Loading -> {
+                        CircularProgressIndicator()
+                    }
+
+                    else -> {
+                        Icon(
+                            modifier = Modifier.size(28.dp),
+                            imageVector = if (appState == AppState.STATE_RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
+                            contentDescription = if (appState == AppState.STATE_RUNNING) "Pause App" else "Resume App",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
 
         }

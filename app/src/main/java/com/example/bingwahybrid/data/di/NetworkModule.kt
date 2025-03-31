@@ -41,8 +41,8 @@ object NetworkModule {
                 requestBuilder.addHeader("Authorization", "Bearer $token")
             }
             val appVersion = Constants.APP_VERSION
-            requestBuilder.addHeader("App-Version", appVersion)
-            requestBuilder.addHeader("App-Name", "BingwaHybrid")
+            requestBuilder.addHeader("X-Client-Type", "BingwaHybrid")
+            requestBuilder.addHeader("X-Client-Version", appVersion)
             
             chain.proceed(requestBuilder.build())
         }

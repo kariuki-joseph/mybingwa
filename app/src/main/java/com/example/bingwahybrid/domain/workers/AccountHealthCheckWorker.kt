@@ -73,6 +73,10 @@ class AccountHealthCheckWorker @Inject constructor(
                         logoutUserUseCase()
                     }
 
+                    AccountHealthStatus.PAYMENT_PENDING -> {
+                        subscriptionPlanRepository.clearSubscriptions()
+                    }
+
                     AccountHealthStatus.RESTRICTED -> {
                         Log.d(TAG, "User access is restricted.")
                     }

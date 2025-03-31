@@ -14,7 +14,7 @@ object AccountHealthCheckWorkManager {
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        val updateRequest = PeriodicWorkRequestBuilder<AccountHealthCheckWorker>(45, TimeUnit.MINUTES)
+        val updateRequest = PeriodicWorkRequestBuilder<AccountHealthCheckWorker>(20, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .build()
 
