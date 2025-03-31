@@ -14,7 +14,7 @@ object AppUpdateWorkerManager {
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        val updateRequest = PeriodicWorkRequestBuilder<AppUpdateWorker>(20, TimeUnit.MINUTES)
+        val updateRequest = PeriodicWorkRequestBuilder<AppUpdateWorker>(30, TimeUnit.MINUTES)
             .setConstraints(constraints)
             .build()
 

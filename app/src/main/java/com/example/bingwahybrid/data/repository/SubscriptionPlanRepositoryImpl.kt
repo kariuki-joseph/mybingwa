@@ -92,6 +92,15 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun clearSubscriptions() {
+        try {
+            subscriptionPlanDao.deleteAllPlans()
+            getAllPlans()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error clearing subscriptions: ", e)
+        }
+    }
+
 
     override suspend fun addSubscription(subscriptionPackage: SubscriptionPackage) {
         try {
@@ -165,6 +174,5 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             throw e
         }
     }
-
 
 }
