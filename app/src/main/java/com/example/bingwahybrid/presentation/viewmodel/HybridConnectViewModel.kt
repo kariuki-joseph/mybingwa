@@ -4,10 +4,12 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,6 +24,7 @@ class HybridConnectViewModel @Inject constructor(
     private val socketService: SocketService,
     private val settingsRepository: SettingsRepository,
     private val hybridConnectRepository: HybridConnectRepository,
+    private val appControl: AppControl
 ) : ViewModel() {
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
@@ -34,8 +37,7 @@ class HybridConnectViewModel @Inject constructor(
 
     val isOnline: StateFlow<Boolean> = socketService.isConnected
 
-    private val _connectedCount = MutableStateFlow(0)
-    val connectedCount: StateFlow<Int> = _connectedCount.asStateFlow()
+    val appState: StateFlow<AppState> = appControl.appState
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()

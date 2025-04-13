@@ -2,11 +2,13 @@ package com.example.bingwahybrid.data.remote.socket
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -24,7 +26,8 @@ class SocketServiceImpl(
     private val serverUrl: String,
     private val settingsRepository: SettingsRepository,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val appControl: AppControl,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -34,10 +37,17 @@ class SocketServiceImpl(
     private var newMessageCallback: ((message: String) -> Unit)? = null
     private var agent: Agent? = null
 
+    init {
+        observeAppState()
+    }
+
     override fun connect() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                Log.d(TAG, "Trying to connect to socket...")
+                if (appControl.appState.value == AppState.STATE_STOPPED) {
+                    throw Exception("App is stopped. Cannot connect")
+                }
+
                 agent = authRepository.getLoggedInAgent()
                 val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
@@ -80,6 +90,24 @@ class SocketServiceImpl(
                 socket.connect()
             } catch (e: Exception) {
                 Log.e(TAG, "Socket connection error: ${e.message}", e)
+            }
+        }
+    }
+
+
+    private fun observeAppState() {
+        CoroutineScope(Dispatchers.IO).launch {
+            appControl.appState.collect { state ->
+                when (state) {
+                    AppState.STATE_STOPPED -> disconnect()
+                    AppState.STATE_RUNNING -> {
+                        if (!isConnected.value) {
+                            connect()
+                        }
+                    }
+
+                    else -> {}
+                }
             }
         }
     }

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.HybridConnectViewModel
@@ -71,7 +72,7 @@ fun HybridConnectScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val connectionStatusProgress by viewModel.connectionStatusProgress.collectAsState()
-
+    val appState by viewModel.appState.collectAsState()
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -104,6 +105,7 @@ fun HybridConnectScreen(
                 .padding(horizontal = 16.dp)
         ) {
             HybridConnectScreenContent(
+                appState = appState,
                 connectId = connectId,
                 isLoading = isLoading,
                 isGenerating = isGenerating,
@@ -119,6 +121,7 @@ fun HybridConnectScreen(
 @Composable
 fun HybridConnectScreenContent(
     modifier: Modifier = Modifier.fillMaxSize(),
+    appState: AppState,
     connectId: String? = null,
     isLoading: Boolean = false,
     isGenerating: Boolean = false,
@@ -161,6 +164,7 @@ fun HybridConnectScreenContent(
                     )
                 } else {
                     Switch(
+                        enabled = appState != AppState.STATE_STOPPED,
                         checked = isOnline,
                         onCheckedChange = { onOnlineStatusToggle(isOnline) },
                         modifier = Modifier
@@ -298,6 +302,7 @@ private fun Dot(
 @Composable
 private fun HybridConnectScreenPreview() {
     HybridConnectScreenContent(
+        appState = AppState.STATE_STOPPED,
         connectId = "BHC-ZX5Y2",
         isLoading = false,
         connectionStatusProgress = true,

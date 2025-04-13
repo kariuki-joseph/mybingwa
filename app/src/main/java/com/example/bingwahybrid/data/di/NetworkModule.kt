@@ -9,7 +9,9 @@ import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
@@ -78,13 +80,15 @@ object NetworkModule {
     fun provideSocketService(
         settingsRepository: SettingsRepository,
         extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-        authRepository: AuthRepository
+        authRepository: AuthRepository,
+        appControl: AppControl
     ): SocketService {
         return SocketServiceImpl(
             BASE_URL,
             settingsRepository,
             extractMessageDetailsUseCase,
-            authRepository
+            authRepository,
+            appControl
         )
     }
 
