@@ -95,6 +95,7 @@ class SmsProcessingService : Service() {
 
     private fun listenForWebsocketMessages() {
         socketService.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
+            Log.d(TAG, "newMessage: ${args[0]}")
             if (args.isNotEmpty()) {
                 serviceScope.launch {
                     try {

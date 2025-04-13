@@ -18,8 +18,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 private const val TAG = "SocketServiceImpl"
-private const val HEARTBEAT_INTERVAL = 10000L // Send heartbeat every 10 seconds
-private const val HEARTBEAT_TIMEOUT = 30000L // Timeout if no response in 30 sec
 
 class SocketServiceImpl(
     private val serverUrl: String,
@@ -28,11 +26,7 @@ class SocketServiceImpl(
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
     private val _isConnected = MutableStateFlow(false)
-    override val isConnected: StateFlow<Boolean>
-        get() = _isConnected.asStateFlow()
-
-    private var lastHeartbeatAckTime = System.currentTimeMillis()
-    private var heartbeatJob: Job? = null
+    override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
     override fun connect() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -40,16 +34,15 @@ class SocketServiceImpl(
                 Log.d(TAG, "Trying to connect to socket...")
                 val agentId = settingsRepository.getSetting(AppSetting.AGENT_ID)
                 val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-                if (agentId.isEmpty()) {
-                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("You need to be logged in to use this feature"))
-                    Log.d(TAG, "Agent not logged in. Could not connect")
-                    throw Exception("Agent not logged in. Could not connect")
-                }
 
-                if (connectId.isEmpty()) {
-                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("App cannot connect without a valid Connect ID"))
-                    Log.d(TAG, "App Connect ID missing")
-                    throw Exception("App cannot connect without a valid Connect ID")
+                if (agentId.isEmpty() || connectId.isEmpty()) {
+                    val error = if (agentId.isEmpty())
+                        "You need to be logged in to use this feature"
+                    else
+                        "App cannot connect without a valid Connect ID"
+
+                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf(error))
+                    throw Exception(error)
                 }
 
                 val options = IO.Options().apply {
@@ -57,31 +50,29 @@ class SocketServiceImpl(
                         "userId" to agentId,
                         "connectId" to connectId
                     )
-                }
 
-                Log.d(TAG, "Connecting to socket using params ${options.auth}")
+                    reconnection = true
+                    reconnectionAttempts = Int.MAX_VALUE
+                    reconnectionDelay = 1000
+                    reconnectionDelayMax = 10000
+                    timeout = 20000
+                }
 
                 socket = IO.socket(serverUrl, options)
 
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
                     _isConnected.value = true
-                    startHeartbeat()
                 }
+
                 socket.on(Socket.EVENT_DISCONNECT) {
-                    println("Socket disconnected")
+                    Log.d(TAG, "Socket disconnected")
                     _isConnected.value = false
-                    stopHeartbeat()
                 }
 
-                socket.on("heartbeat_ack") {
-                    lastHeartbeatAckTime = System.currentTimeMillis()
-                }
-
-                registerDynamicEventListeners()
                 socket.connect()
             } catch (e: Exception) {
-                Log.e(TAG, e.message, e)
+                Log.e(TAG, "Socket connection error: ${e.message}", e)
             }
         }
     }
@@ -90,7 +81,6 @@ class SocketServiceImpl(
         if (::socket.isInitialized) {
             socket.disconnect()
         }
-        stopHeartbeat()
     }
 
     override fun sendMessage(event: String, data: Any) {
@@ -99,24 +89,13 @@ class SocketServiceImpl(
         }
     }
 
-    private fun registerDynamicEventListeners() {
-        eventListeners.forEach { (event, listener) ->
-            socket.on(event) { args ->
-                listener(args.toList())
-            }
-        }
-    }
-
     override fun on(event: String, listener: (List<Any>) -> Unit) {
         if (!eventListeners.containsKey(event)) {
-            Log.d(TAG,"Adding new socket event listener $event")
             eventListeners[event] = listener
             if (::socket.isInitialized && socket.connected()) {
                 socket.on(event) { args ->
                     listener(args.toList())
                 }
-            } else {
-                println("Socket is not connected yet. Event $event will be registered once connected.")
             }
         }
     }
@@ -126,35 +105,6 @@ class SocketServiceImpl(
     }
 
     private fun invokeListener(event: String, data: List<Any>) {
-        val listener = eventListeners[event]
-        listener?.invoke(data)
-    }
-
-    private fun startHeartbeat() {
-        heartbeatJob?.cancel() // Ensure only one job is running
-        heartbeatJob = CoroutineScope(Dispatchers.IO).launch {
-            while (isActive) {
-                delay(HEARTBEAT_INTERVAL)
-                if (::socket.isInitialized && socket.connected()) {
-                    Log.d(TAG, "Sending heartbeat...")
-                    socket.emit("heartbeat")
-
-                    // Check if last heartbeat was acknowledged
-                    if (System.currentTimeMillis() - lastHeartbeatAckTime > HEARTBEAT_TIMEOUT) {
-                        Log.w(TAG, "Heartbeat timeout! Reconnecting...")
-                        reconnect()
-                    }
-                }
-            }
-        }
-    }
-
-    private fun stopHeartbeat() {
-        heartbeatJob?.cancel()
-    }
-
-    private fun reconnect() {
-        disconnect()
-        connect()
+        eventListeners[event]?.invoke(data)
     }
 }
