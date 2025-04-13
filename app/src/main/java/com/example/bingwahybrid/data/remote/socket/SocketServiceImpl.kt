@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -78,6 +79,11 @@ class SocketServiceImpl(
 
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
+                    if (appControl.appState.value == AppState.STATE_STOPPED) {
+                        disconnect()
+                        return@on
+                    }
+
                     _isConnected.value = true
                     setupMessageHandlers()
                 }
@@ -97,14 +103,17 @@ class SocketServiceImpl(
 
     private fun observeAppState() {
         CoroutineScope(Dispatchers.IO).launch {
-            appControl.appState.collect { state ->
+            combine(appControl.appState, _isConnected) { state, isConnected ->
+                state to isConnected
+            }.collect { (state, isConnected) ->
                 when (state) {
-                    AppState.STATE_STOPPED -> disconnect()
-                    AppState.STATE_RUNNING -> {
-                        if (!isConnected.value) {
-                            connect()
+                    AppState.STATE_STOPPED -> {
+                        if (isConnected) {
+                            disconnect()
                         }
                     }
+
+                    AppState.STATE_RUNNING -> {}
 
                     else -> {}
                 }
