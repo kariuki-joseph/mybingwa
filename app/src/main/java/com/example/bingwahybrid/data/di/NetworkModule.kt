@@ -3,12 +3,16 @@ package com.example.bingwahybrid.data.di
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
-import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
 import com.example.bingwahybrid.data.repository.AppUpdateRepositoryImpl
+import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
+import com.example.bingwahybrid.domain.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
 import dagger.Provides
@@ -43,7 +47,7 @@ object NetworkModule {
             val appVersion = Constants.APP_VERSION
             requestBuilder.addHeader("X-Client-Type", "BingwaHybrid")
             requestBuilder.addHeader("X-Client-Version", appVersion)
-            
+
             chain.proceed(requestBuilder.build())
         }
 
@@ -75,8 +79,17 @@ object NetworkModule {
     @Singleton
     fun provideSocketService(
         settingsRepository: SettingsRepository,
+        extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
+        authRepository: AuthRepository,
+        appControl: AppControl
     ): SocketService {
-        return SocketServiceImpl(BASE_URL, settingsRepository)
+        return SocketServiceImpl(
+            BASE_URL,
+            settingsRepository,
+            extractMessageDetailsUseCase,
+            authRepository,
+            appControl
+        )
     }
 
     @Provides
@@ -94,7 +107,7 @@ object NetworkModule {
     fun provideAppUpdateRepository(
         @ApplicationContext context: Context,
         apiService: ApiService,
-        settingsRepository: SettingsRepository
+        settingsRepository: SettingsRepository,
     ): AppUpdateRepository {
         return AppUpdateRepositoryImpl(context, apiService, settingsRepository)
     }

@@ -2,86 +2,121 @@ package com.example.bingwahybrid.data.remote.socket
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
+import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import org.json.JSONObject
 
 private const val TAG = "SocketServiceImpl"
-private const val HEARTBEAT_INTERVAL = 10000L // Send heartbeat every 10 seconds
-private const val HEARTBEAT_TIMEOUT = 30000L // Timeout if no response in 30 sec
 
 class SocketServiceImpl(
     private val serverUrl: String,
     private val settingsRepository: SettingsRepository,
+    private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
+    private val authRepository: AuthRepository,
+    private val appControl: AppControl,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
     private val _isConnected = MutableStateFlow(false)
-    override val isConnected: StateFlow<Boolean>
-        get() = _isConnected.asStateFlow()
+    override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
 
-    private var lastHeartbeatAckTime = System.currentTimeMillis()
-    private var heartbeatJob: Job? = null
+    private var newMessageCallback: ((message: String) -> Unit)? = null
+    private var agent: Agent? = null
+
+    init {
+        observeAppState()
+    }
 
     override fun connect() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                Log.d(TAG, "Trying to connect to socket...")
-                val agentId = settingsRepository.getSetting(AppSetting.AGENT_ID)
-                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-                if (agentId.isEmpty()) {
-                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("You need to be logged in to use this feature"))
-                    Log.d(TAG, "Agent not logged in. Could not connect")
-                    throw Exception("Agent not logged in. Could not connect")
+                if (appControl.appState.value == AppState.STATE_STOPPED) {
+                    throw Exception("App is stopped. Cannot connect")
                 }
 
-                if (connectId.isEmpty()) {
-                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf("App cannot connect without a valid Connect ID"))
-                    Log.d(TAG, "App Connect ID missing")
-                    throw Exception("App cannot connect without a valid Connect ID")
+                agent = authRepository.getLoggedInAgent()
+                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
+                if (agent == null || connectId.isEmpty()) {
+                    val error = if (agent == null)
+                        "You need to be logged in to use this feature"
+                    else
+                        "App cannot connect without a valid Connect ID"
+
+                    invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf(error))
+                    throw Exception(error)
                 }
 
                 val options = IO.Options().apply {
                     auth = mapOf(
-                        "userId" to agentId,
+                        "userId" to agent?.id.toString(),
                         "connectId" to connectId
                     )
-                }
 
-                Log.d(TAG, "Connecting to socket using params ${options.auth}")
+                    reconnection = true
+                    reconnectionAttempts = Int.MAX_VALUE
+                    reconnectionDelay = 1000
+                    reconnectionDelayMax = 10000
+                    timeout = 20000
+                }
 
                 socket = IO.socket(serverUrl, options)
 
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
+                    if (appControl.appState.value == AppState.STATE_STOPPED) {
+                        disconnect()
+                        return@on
+                    }
+
                     _isConnected.value = true
-                    startHeartbeat()
+                    setupMessageHandlers()
                 }
+
                 socket.on(Socket.EVENT_DISCONNECT) {
-                    println("Socket disconnected")
+                    Log.d(TAG, "Socket disconnected")
                     _isConnected.value = false
-                    stopHeartbeat()
                 }
 
-                socket.on("heartbeat_ack") {
-                    lastHeartbeatAckTime = System.currentTimeMillis()
-                }
-
-                registerDynamicEventListeners()
                 socket.connect()
             } catch (e: Exception) {
-                Log.e(TAG, e.message, e)
+                Log.e(TAG, "Socket connection error: ${e.message}", e)
+            }
+        }
+    }
+
+
+    private fun observeAppState() {
+        CoroutineScope(Dispatchers.IO).launch {
+            combine(appControl.appState, _isConnected) { state, isConnected ->
+                state to isConnected
+            }.collect { (state, isConnected) ->
+                when (state) {
+                    AppState.STATE_STOPPED -> {
+                        if (isConnected) {
+                            disconnect()
+                        }
+                    }
+
+                    AppState.STATE_RUNNING -> {}
+
+                    else -> {}
+                }
             }
         }
     }
@@ -90,7 +125,6 @@ class SocketServiceImpl(
         if (::socket.isInitialized) {
             socket.disconnect()
         }
-        stopHeartbeat()
     }
 
     override fun sendMessage(event: String, data: Any) {
@@ -99,24 +133,13 @@ class SocketServiceImpl(
         }
     }
 
-    private fun registerDynamicEventListeners() {
-        eventListeners.forEach { (event, listener) ->
-            socket.on(event) { args ->
-                listener(args.toList())
-            }
-        }
-    }
-
     override fun on(event: String, listener: (List<Any>) -> Unit) {
         if (!eventListeners.containsKey(event)) {
-            Log.d(TAG,"Adding new socket event listener $event")
             eventListeners[event] = listener
             if (::socket.isInitialized && socket.connected()) {
                 socket.on(event) { args ->
                     listener(args.toList())
                 }
-            } else {
-                println("Socket is not connected yet. Event $event will be registered once connected.")
             }
         }
     }
@@ -125,36 +148,34 @@ class SocketServiceImpl(
         eventListeners.remove(event)
     }
 
-    private fun invokeListener(event: String, data: List<Any>) {
-        val listener = eventListeners[event]
-        listener?.invoke(data)
-    }
+    private fun setupMessageHandlers() {
+        socket.off(SocketEvent.EVENT_NEW_MESSAGE.name)
 
-    private fun startHeartbeat() {
-        heartbeatJob?.cancel() // Ensure only one job is running
-        heartbeatJob = CoroutineScope(Dispatchers.IO).launch {
-            while (isActive) {
-                delay(HEARTBEAT_INTERVAL)
-                if (::socket.isInitialized && socket.connected()) {
-                    Log.d(TAG, "Sending heartbeat...")
-                    socket.emit("heartbeat")
+        socket.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                val json = args[0] as JSONObject
+                val message = json.optString("message", "")
+                val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
 
-                    // Check if last heartbeat was acknowledged
-                    if (System.currentTimeMillis() - lastHeartbeatAckTime > HEARTBEAT_TIMEOUT) {
-                        Log.w(TAG, "Heartbeat timeout! Reconnecting...")
-                        reconnect()
-                    }
+                // Send ACK immediately
+                val response = JSONObject().apply {
+                    put("mpesaCode", mpesaCode)
+                    put("agentId", agent?.id.toString())
+                    put("agentName", agent?.firstName)
                 }
+
+                socket.emit(SocketEvent.EVENT_ACK_MESSAGE.name, response)
+
+                newMessageCallback?.invoke(message)
             }
         }
     }
 
-    private fun stopHeartbeat() {
-        heartbeatJob?.cancel()
+    override fun setOnNewMessageListener(listener: (message: String) -> Unit) {
+        newMessageCallback = listener
     }
 
-    private fun reconnect() {
-        disconnect()
-        connect()
+    private fun invokeListener(event: String, data: List<Any>) {
+        eventListeners[event]?.invoke(data)
     }
 }

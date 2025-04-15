@@ -9,7 +9,6 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.R
-import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.SmsSender
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
@@ -17,7 +16,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessingService"
@@ -45,7 +43,7 @@ class SmsProcessingService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        listenForWebsocketMessages()
+        processWebsocketMessages()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,35 +91,16 @@ class SmsProcessingService : Service() {
         manager?.createNotificationChannel(channel)
     }
 
-    private fun listenForWebsocketMessages() {
-        socketService.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
-            if (args.isNotEmpty()) {
-                serviceScope.launch {
-                    try {
-                        val jsonData = args[0]
-
-                        if (jsonData is JSONObject) {
-                            val message = jsonData.optString("message", "")
-                            val sender = SmsSender.HYBRID_CONNECT
-                            val simSlot = 1
-
-                            val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
-                            val response = JSONObject().apply {
-                                put("mpesaCode", mpesaCode)
-                            }
-
-                            socketService.sendMessage(SocketEvent.EVENT_ACK_MESSAGE.name, response)
-                            smsProcessor.processMessage(message, sender, simSlot)
-                        } else {
-                            Log.e(
-                                TAG,
-                                "Received unexpected WebSocket data type: ${jsonData.javaClass}"
-                            )
-                        }
-                    } catch (e: Exception) {
-                        Log.e(TAG, e.message, e)
+    private fun processWebsocketMessages() {
+        serviceScope.launch {
+            try {
+                socketService.setOnNewMessageListener { message: String ->
+                    serviceScope.launch {
+                        smsProcessor.processMessage(message, SmsSender.HYBRID_CONNECT, 1)
                     }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, "processWebsocketMessages", e)
             }
         }
     }

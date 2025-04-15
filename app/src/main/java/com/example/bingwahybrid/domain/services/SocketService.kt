@@ -9,4 +9,5 @@ interface SocketService {
     fun sendMessage(event: String, data: Any)
     fun on(event: String, listener: (List<Any>) -> Unit)
     fun off(event: String)
+    fun setOnNewMessageListener(listener: (message: String) -> Unit)
 }

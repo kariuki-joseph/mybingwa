@@ -65,7 +65,7 @@ class DefaultAppControl @Inject constructor(
     override suspend fun stopApp() {
         settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
         _appState.value = AppState.STATE_STOPPED
-        stopService()
+        stopSmsProcessingService()
         stopUssdDialerService()
     }
 
@@ -83,7 +83,7 @@ class DefaultAppControl @Inject constructor(
         ContextCompat.startForegroundService(context, smsProcessingServiceIntent)
     }
 
-    private fun stopService() {
+    private fun stopSmsProcessingService() {
         val smsProcessingServiceIntent = Intent(context, SmsProcessingService::class.java)
         context.stopService(smsProcessingServiceIntent)
     }
@@ -99,5 +99,4 @@ class DefaultAppControl @Inject constructor(
         return activityManager.getRunningServices(Int.MAX_VALUE)
             .any { it.service.className == serviceClass.name }
     }
-
 }
