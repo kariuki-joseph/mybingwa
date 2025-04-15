@@ -99,6 +99,7 @@ fun TransactionsScreen(
             when (selectedChip) {
                 is FilterChipState.Live -> TransactionList(
                     transactions = liveTransactions,
+                    autoScroll = false,
                     onTransactionClick = { navController.navigate("transactions/${it.id}") },
                     onRetry = { viewModel.retryTransaction(it) }
                 )
