@@ -117,3 +117,18 @@ fun yesterdayRange(): Pair<Long, Long> {
 
     return startOfDay to endOfDay
 }
+
+fun getNextMidnightPlusOneMinute(): Long {
+    val calendar = Calendar.getInstance().apply {
+        add(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 1)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }
+    return calendar.timeInMillis
+}
+
+fun getTimeAfterMinutes(minutes: Int): Long {
+    return System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
+}

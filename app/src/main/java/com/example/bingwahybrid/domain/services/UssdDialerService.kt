@@ -32,12 +32,16 @@ import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
+import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.UssdUtils
+import com.example.bingwahybrid.domain.utils.getNextMidnightPlusOneMinute
+import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
+import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -70,6 +74,7 @@ class UssdDialerService : Service() {
     private lateinit var formatUssdUseCase: FormatUssdUseCase
     private lateinit var ussdSessionManager: UssdSessionManager
     private lateinit var ussdStepsRepository: UssdStepsRepository
+    private lateinit var rescheduleTransactionUseCase: RescheduleTransactionUseCase
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -95,6 +100,7 @@ class UssdDialerService : Service() {
         formatUssdUseCase = entryPoint.formatUssdUseCase()
         ussdSessionManager = entryPoint.ussdSessionManager()
         ussdStepsRepository = entryPoint.ussdStepsRepository()
+        rescheduleTransactionUseCase = entryPoint.rescheduleTransactionUseCase()
 
         createNotificationChannel()
         processQueue()
@@ -136,7 +142,7 @@ class UssdDialerService : Service() {
                         lastProcessedTransactionTime = System.currentTimeMillis()
                     }
                 } else {
-                    if(!hasShownStandByMode){
+                    if (!hasShownStandByMode) {
                         showNotification(
                             "StandBy Mode",
                             "All transactions have been processed",
@@ -300,6 +306,8 @@ class UssdDialerService : Service() {
 
                 transactionRepository.resetRetriesForTransactionId(transaction.id)
 
+                rescheduleTransactionIfNeeded(transaction, response)
+
                 if (isAlreadyRecommendedResponse(response)) {
                     sendAutoReplyMessageUseCase(transaction, AutoReplyType.ALREADY_RECOMMENDED)
                 } else {
@@ -404,5 +412,25 @@ class UssdDialerService : Service() {
         }
 
         return steps
+    }
+
+    private fun rescheduleTransactionIfNeeded(transaction: Transaction, ussdResponse: String) {
+        serviceScope.launch {
+            if (isAlreadyRecommendedResponse(ussdResponse)) {
+                rescheduleTransactionUseCase(
+                    transaction,
+                    time = getNextMidnightPlusOneMinute(),
+                    reason = "Rescheduled. Customer has already been recommended this offer today"
+                )
+            }
+
+            if (isConnectionProblemResponse(ussdResponse)) {
+                rescheduleTransactionUseCase(
+                    transaction,
+                    time = getTimeAfterMinutes(3),
+                    reason = "Rescheduled. Initial request failed due to connection problems"
+                )
+            }
+        }
     }
 }
