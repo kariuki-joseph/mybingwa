@@ -46,3 +46,7 @@ fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
 fun isConnectionProblemResponse(responseMessage: String): Boolean {
     return responseMessage.contains("Connection problem", ignoreCase = true)
 }
+
+fun isServiceUnavailableResponse(responseMessage: String): Boolean {
+    return Regex("Service.*Unavailable", RegexOption.IGNORE_CASE).containsMatchIn(responseMessage)
+}
