@@ -42,3 +42,11 @@ fun isAlreadyRecommendedResponse(responseMessage: String): Boolean {
 fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
     return responseMessage.contains("insufficient account balance", ignoreCase = true)
 }
+
+fun isConnectionProblemResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("Connection problem", ignoreCase = true)
+}
+
+fun isServiceUnavailableResponse(responseMessage: String): Boolean {
+    return Regex("Service.*Unavailable", RegexOption.IGNORE_CASE).containsMatchIn(responseMessage)
+}

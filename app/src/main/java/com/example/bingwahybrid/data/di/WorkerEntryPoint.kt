@@ -15,6 +15,7 @@ import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
@@ -43,4 +44,5 @@ interface WorkerEntryPoint {
     fun authRepository(): AuthRepository
     fun logoutUserUseCase(): LogoutUserUseCase
     fun accountHealthRepository(): AccountHealthRepository
+    fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
 }

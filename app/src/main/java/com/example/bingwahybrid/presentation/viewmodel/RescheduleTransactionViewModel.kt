@@ -34,7 +34,7 @@ class RescheduleTransactionViewModel @Inject constructor(
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
 
-    private val _transaction: MutableStateFlow<Transaction?> = MutableStateFlow<Transaction?>(null)
+    private val _transaction: MutableStateFlow<Transaction?> = MutableStateFlow(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
@@ -99,7 +99,7 @@ class RescheduleTransactionViewModel @Inject constructor(
         if (!isAutoRenew) {
             viewModelScope.launch {
                 try {
-                    rescheduleTransactionUseCase(originalTransaction, newOffer, time)
+                    rescheduleTransactionUseCase(originalTransaction, newOffer= newOffer, time = time)
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {
