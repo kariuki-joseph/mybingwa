@@ -15,7 +15,9 @@ class SendAutoReplyMessageUseCase @Inject constructor(
     private val sendSmsUseCase: SendSmsUseCase,
 ) {
     suspend operator fun invoke(transaction: Transaction, autoReplyType: AutoReplyType) {
-        if (transaction.type == TransactionType.SUBSCRIPTION_RENEWAL) {
+        val excludedTypes = setOf(TransactionType.SUBSCRIPTION_RENEWAL, TransactionType.AIRTIME_BALANCE_CHECK)
+
+        if (excludedTypes.contains(transaction.type)) {
             return
         }
 
