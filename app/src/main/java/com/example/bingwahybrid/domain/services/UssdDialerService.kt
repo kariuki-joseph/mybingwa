@@ -418,6 +418,8 @@ class UssdDialerService : Service() {
     private fun rescheduleTransactionIfNeeded(transaction: Transaction, ussdResponse: String) {
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
+                transaction.offer?.let{ if(!it.autoReschedule) return@launch }
+
                 rescheduleTransactionUseCase(
                     transaction,
                     time = getNextMidnightPlusOneMinute(),

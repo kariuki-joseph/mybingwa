@@ -104,7 +104,7 @@ class SmsProcessor @Inject constructor(
                     return@launch
                 }
 
-                if (transaction.status != TransactionStatus.FAILED) {
+                if (transaction.status != TransactionStatus.FAILED && transaction.status != TransactionStatus.RESCHEDULED) {
                     return@launch
                 }
 

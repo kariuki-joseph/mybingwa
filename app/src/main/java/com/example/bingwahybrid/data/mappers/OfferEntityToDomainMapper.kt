@@ -11,6 +11,7 @@ fun OfferEntity.toDomain(): Offer {
         price = this.price,
         type = this.type,
         tag = this.tag,
-        isSiteLinked = this.isSiteLinked
+        isSiteLinked = this.isSiteLinked,
+        autoReschedule = this.autoReschedule
     )
 }
