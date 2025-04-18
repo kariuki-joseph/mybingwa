@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -14,5 +15,7 @@ data class CustomerEntity(
     val name: String,
     val phone: String,
     val accountBalance: Int,
-    val lastPurchaseTime: Long
+    val lastPurchaseTime: Long,
+    @ColumnInfo(defaultValue = "0")
+    val isSavedInContacts: Boolean = false
 )

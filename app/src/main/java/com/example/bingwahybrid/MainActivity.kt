@@ -1,4 +1,3 @@
-// MainActivity.kt
 package com.example.bingwahybrid
 
 import android.accessibilityservice.AccessibilityService
@@ -7,23 +6,22 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
@@ -32,7 +30,6 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SmsProcessor
-import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
@@ -48,6 +45,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
     @Inject
     lateinit var database: AppDatabase
 
@@ -55,19 +53,31 @@ class MainActivity : ComponentActivity() {
     lateinit var smsListener: SmsProcessor
 
     @Inject
-    lateinit var socketService: SocketService
-
-    @Inject
     lateinit var settingsRepository: SettingsRepository
 
     @Inject
     lateinit var accessibilityRepository: AccessibilityRepository
 
+    // Register the ActivityResultLauncher for requesting permissions
+    private val requestPermissionsLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
+            // Handle permissions result
+            val allGranted = permissions.all { it.value }
+
+            if (!allGranted) {
+                Toast.makeText(
+                    this,
+                    "Some permissions denied. App may not work as intended",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        socketService.connect()
         requestBatterOptimizationExemption()
+
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
         SubscriptionUpdateWorkerManager.scheduleSubscriptionUpdateWorker(this)
@@ -87,14 +97,15 @@ class MainActivity : ComponentActivity() {
                     ) {
                         val navController = rememberNavController()
                         NavGraph(navController = navController)
-                        requestAppPermissions(this@MainActivity, navController)
+                        requestAppPermissions(navController)
                     }
                 }
             }
         }
     }
 
-    private fun requestAppPermissions(activity: Activity, navController: NavController) {
+    // Request the app permissions using the ActivityResultLauncher
+    private fun requestAppPermissions(navController: NavController) {
         val permissions = arrayListOf(
             android.Manifest.permission.CALL_PHONE,
             android.Manifest.permission.READ_PHONE_STATE,
@@ -107,21 +118,15 @@ class MainActivity : ComponentActivity() {
             permissions.add(android.Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        if (permissions.any {
-                ContextCompat.checkSelfPermission(
-                    activity,
-                    it
-                ) != PackageManager.PERMISSION_GRANTED
-            }) {
-            ActivityCompat.requestPermissions(activity, permissions.toArray(arrayOf()), 0)
-        }
+        // Launch the request permissions flow
+        requestPermissionsLauncher.launch(permissions.toTypedArray())
 
         lifecycleScope.launch {
             val processingMode = settingsRepository.getProcessingMode()
 
             if (processingMode == ProcessingMode.ADVANCED) {
                 if (!isAccessibilityServiceEnabled(
-                        activity,
+                        this@MainActivity,
                         UssdAccessibilityService::class.java
                     )
                 ) {
@@ -133,11 +138,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             accessibilityRepository.openAccessibilitySettingsFlow.collectLatest {
                 if (!isAccessibilityServiceEnabled(
-                        activity,
+                        this@MainActivity,
                         UssdAccessibilityService::class.java
                     )
                 ) {
-                    openSettingsAccessibility(activity)
+                    openSettingsAccessibility(this@MainActivity)
                 }
             }
         }
@@ -157,7 +162,10 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             accessibilityRepository.accessibilityStatusRequestFlow.collectLatest {
                 val isActive =
-                    isAccessibilityServiceEnabled(activity, UssdAccessibilityService::class.java)
+                    isAccessibilityServiceEnabled(
+                        this@MainActivity,
+                        UssdAccessibilityService::class.java
+                    )
                 accessibilityRepository.postAccessibilityServiceStatus(isActive)
             }
         }
@@ -197,5 +205,4 @@ class MainActivity : ComponentActivity() {
         }
         return false
     }
-
 }

@@ -1,5 +1,9 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import android.app.Activity
+import androidx.activity.compose.ManagedActivityResultLauncher
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,12 +38,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
+import com.example.bingwahybrid.domain.utils.PermissionHelper
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.ProfileScreenContent
@@ -59,6 +65,22 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val processingMode by viewModel.processingMode.collectAsState()
     var isAccessibilityServiceEnabled by remember { mutableStateOf(false) }
+
+    val context = LocalContext.current
+    val activity = context as? Activity
+
+    val permissionsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        val granted = permissions.values.all { it }
+        if (granted) {
+            viewModel.updateSetting(AppSetting.AUTO_SAVE_CONTACTS, true)
+            SnackbarManager.showMessage(scope, "Contacts auto-save enabled")
+        } else {
+            SnackbarManager.showMessage(scope, "Permission denied")
+        }
+    }
+
 
     LaunchedEffect(snackbarMessage) {
         snackbarMessage?.let {
@@ -101,18 +123,36 @@ fun SettingsScreen(
 
             SettingsScreenContent(
                 settings = settings,
-                onSettingChange = { setting, isChecked ->
-                    viewModel.updateSetting(setting, isChecked)
+                onSettingChange = remember {
+                    { setting, isChecked ->
+                        when (setting) {
+                            AppSetting.AUTO_SAVE_CONTACTS -> {
+                                handleAutoSaveContactsToggle(
+                                    isChecked = isChecked,
+                                    activity = activity,
+                                    permissionsLauncher = permissionsLauncher,
+                                    updateSetting = viewModel::updateSetting
+                                )
+                            }
+
+                            else -> {
+                                viewModel.updateSetting(setting, isChecked)
+                            }
+                        }
+                    }
                 },
                 processingMode = processingMode,
-                onProcessingModeChanged = { processingMode ->
-                    if (processingMode == ProcessingMode.ADVANCED && !isAccessibilityServiceEnabled) {
-                        navController.navigate(Route.AccessibilityInfo.name)
-                    } else {
-                        viewModel.setProcessingMode(processingMode)
+                onProcessingModeChanged = remember {
+                    { mode ->
+                        if (mode == ProcessingMode.ADVANCED && !isAccessibilityServiceEnabled) {
+                            navController.navigate(Route.AccessibilityInfo.name)
+                        } else {
+                            viewModel.setProcessingMode(mode)
+                        }
                     }
                 }
             )
+
         }
     }
 }
@@ -235,6 +275,16 @@ fun SettingsScreenContent(
                 onCheckedChange = onSettingChange
             )
         }
+        Spacer(modifier = Modifier.height(16.dp))
+        SectionTitle("My Customers")
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.AUTO_SAVE_CONTACTS,
+                title = "Auto-Save Contacts",
+                isChecked = settings[AppSetting.AUTO_SAVE_CONTACTS] ?: false,
+                onCheckedChange = onSettingChange
+            )
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
         SectionTitle("Processing Mode")
@@ -345,6 +395,27 @@ fun SwitchSettingItem(
             modifier = Modifier
                 .scale(.8f),
         )
+    }
+}
+
+fun handleAutoSaveContactsToggle(
+    isChecked: Boolean,
+    activity: Activity?,
+    permissionsLauncher: ManagedActivityResultLauncher<Array<String>, Map<String, @JvmSuppressWildcards Boolean>>,
+    updateSetting: (AppSetting, Boolean) -> Unit,
+) {
+    if (isChecked) {
+        val requiredPermissions = listOf(
+            android.Manifest.permission.READ_CONTACTS,
+            android.Manifest.permission.WRITE_CONTACTS
+        )
+        if (activity != null && PermissionHelper.hasPermissions(activity, requiredPermissions)) {
+            updateSetting(AppSetting.AUTO_SAVE_CONTACTS, true)
+        } else {
+            permissionsLauncher.launch(requiredPermissions.toTypedArray())
+        }
+    } else {
+        updateSetting(AppSetting.AUTO_SAVE_CONTACTS, false)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
@@ -10,8 +11,10 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.workers.ContactSaverWorkerManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,6 +25,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val databaseInitializer: DatabaseInitializer,
@@ -136,6 +140,11 @@ class SettingsViewModel @Inject constructor(
                 _initialRoute.value = Route.OnboardingScreen1
             }
             databaseInitializer.initialize()
+
+            val isAutoSaveEnabled = settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS).toBoolean()
+            if (isAutoSaveEnabled) {
+                ContactSaverWorkerManager.scheduleContactSaverWorker(context)
+            }
         }
     }
 
