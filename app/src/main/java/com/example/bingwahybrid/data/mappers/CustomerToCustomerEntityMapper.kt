@@ -9,6 +9,7 @@ fun Customer.toEntity(): CustomerEntity {
         name = this.name,
         phone = this.phone,
         accountBalance = this.accountBalance,
-        lastPurchaseTime = this.lastPurchaseTime
+        lastPurchaseTime = this.lastPurchaseTime,
+        isSavedInContacts = this.isSavedInContacts
     )
 }

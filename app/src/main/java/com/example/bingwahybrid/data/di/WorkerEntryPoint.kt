@@ -4,6 +4,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
@@ -19,6 +20,7 @@ import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.customer.SaveContactUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -45,4 +47,6 @@ interface WorkerEntryPoint {
     fun logoutUserUseCase(): LogoutUserUseCase
     fun accountHealthRepository(): AccountHealthRepository
     fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
+    fun customerRepository(): CustomerRepository
+    fun saveContactUseCase(): SaveContactUseCase
 }

@@ -60,4 +60,24 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
             throw e
         }
     }
+
+    override suspend fun isCustomerSavedInContacts(phone: String): Boolean {
+        try{
+            return customerDao.getCustomerByPhone(phone).isSavedInContacts
+        } catch(e: Exception){
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override suspend fun markCustomerAsSavedInContacts(phone: String) {
+        try{
+            customerDao.markCustomerAsSavedInContacts(phone)
+        } catch(e: Exception){
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+
 }

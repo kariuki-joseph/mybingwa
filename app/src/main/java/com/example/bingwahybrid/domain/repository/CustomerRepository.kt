@@ -21,4 +21,6 @@ interface CustomerRepository {
     suspend fun updateLastPurchaseTime(customer: Customer, lastPurchaseTime: Long)
     suspend fun updateCustomerInfo(customer: Customer)
     suspend fun deleteCustomer(customer: Customer)
+    suspend fun isCustomerSavedInContacts(phone: String): Boolean
+    suspend fun markCustomerAsSavedInContacts(phone: String)
 }

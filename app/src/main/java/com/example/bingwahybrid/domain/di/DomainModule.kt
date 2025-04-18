@@ -81,6 +81,8 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.customer.EnqueueSaveContactWorkUseCase
+import com.example.bingwahybrid.domain.usecase.customer.SaveContactUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
@@ -135,6 +137,7 @@ object DomainModule {
         appControl: AppControl,
         updateTransactionUseCase: UpdateTransactionUseCase,
         balanceRepository: BalanceRepository,
+        enqueueSaveContactWorkUseCase: EnqueueSaveContactWorkUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -147,7 +150,8 @@ object DomainModule {
             getLastTransactionForCustomerUseCase,
             appControl,
             updateTransactionUseCase,
-            balanceRepository
+            balanceRepository,
+            enqueueSaveContactWorkUseCase
         )
     }
 
@@ -644,5 +648,19 @@ object DomainModule {
         deviceSettingsRepository: DeviceSettingsRepository,
     ): ValidateStartupUseCase {
         return ValidateStartupUseCase(deviceSettingsRepository)
+    }
+
+    @Provides
+    fun provideSaveContactUseCas(
+        @ApplicationContext context: Context,
+    ): SaveContactUseCase {
+        return SaveContactUseCase(context)
+    }
+
+    @Provides
+    fun provideEnqueueSaveContactWorkUseCase(
+        @ApplicationContext context: Context,
+    ): EnqueueSaveContactWorkUseCase {
+        return EnqueueSaveContactWorkUseCase(context)
     }
 }

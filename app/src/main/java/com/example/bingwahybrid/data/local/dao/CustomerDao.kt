@@ -35,4 +35,7 @@ interface CustomerDao {
 
     @Delete
     suspend fun deleteCustomer(customer: CustomerEntity)
+
+    @Query("UPDATE customers SET isSavedInContacts = :isSaved WHERE phone = :phone")
+    suspend fun markCustomerAsSavedInContacts(phone:String, isSaved:Boolean = true)
 }
