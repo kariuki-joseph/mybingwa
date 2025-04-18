@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,10 +10,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -31,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -38,11 +42,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -136,6 +140,41 @@ fun EditOfferScreen(
                 label = { Text("Price e.g. 20") },
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (offerDetails.type == OfferType.DATA) {
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text("Already Recommended Policy")
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = offerDetails.autoReschedule,
+                        onCheckedChange = {
+                            viewModel.updateOfferDetails(
+                                offerDetails.copy(
+                                    autoReschedule = it
+                                )
+                            )
+                        }
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Text(text = "Reschedule to Midnight",
+                        modifier = Modifier.clickable {
+                            viewModel.updateOfferDetails(
+                                offerDetails.copy(
+                                    autoReschedule = !offerDetails.autoReschedule
+                                )
+                            )
+                        })
+                }
+            }
+
+
             Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

@@ -95,6 +95,7 @@ class OffersViewModel @Inject constructor(
         _selectedOfferType.value = offerType
     }
 
+
     fun getOfferById(offerId: UUID) {
         val offer = getOffersUseCase.offers.value.find { it.id == offerId }
         _selectedOffer.value = offer
@@ -102,7 +103,9 @@ class OffersViewModel @Inject constructor(
             _offerDetails.value = OfferDetails(
                 offerName = it.name,
                 ussdCode = it.ussdCode,
-                price = it.price.toString()
+                price = it.price.toString(),
+                type = it.type,
+                autoReschedule = it.autoReschedule
             )
         }
     }
@@ -147,7 +150,10 @@ class OffersViewModel @Inject constructor(
                     name = _offerDetails.value.offerName,
                     ussdCode = _offerDetails.value.ussdCode,
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
+                    type = _offerDetails.value.type,
+                    autoReschedule = _offerDetails.value.autoReschedule
                 )
+
                 viewModelScope.launch {
                     try {
                         val existingOffer = getOfferByPriceUseCase(updatedOffer.price)

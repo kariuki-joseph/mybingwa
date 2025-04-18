@@ -16,5 +16,7 @@ data class OfferEntity(
     @ColumnInfo(defaultValue = "VOICE")
     var type: OfferType,
     val tag: OfferTag? = null,
-    val isSiteLinked: Boolean = false
+    val isSiteLinked: Boolean = false,
+    @ColumnInfo(defaultValue = "1")
+    val autoReschedule: Boolean = true
 )
