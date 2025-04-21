@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import android.util.Log
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +13,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,15 +36,22 @@ import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import com.example.bingwahybrid.domain.utils.getIconForTransactionStatus
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import java.util.UUID
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TransactionItem(
     transaction: Transaction,
     modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    selectionMode: Boolean = false,
     onClick: (Transaction) -> Unit,
     onRetry: (Transaction) -> Unit = {},
+    onSelectToggle: (Transaction) -> Unit = {},
+    onLongPress: (Transaction) -> Unit = {}
 ) {
-    Log.d("TransactionItem", "TransactionItem: $transaction")
+    val backgroundColor = if (selected)
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+    else
+        MaterialTheme.colorScheme.background
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -48,42 +60,75 @@ fun TransactionItem(
             .fillMaxWidth()
             .padding(horizontal = 4.dp)
             .wrapContentHeight()
+            .combinedClickable(
+                onClick = {
+                    if (selectionMode) {
+                        onSelectToggle(transaction)
+                    } else {
+                        onClick(transaction)
+                    }
+                },
+                onLongClick = {
+                    onLongPress(transaction)
+                }
+            )
+            .padding(vertical = 4.dp)
+            .background(backgroundColor)
     ) {
+        // Icon with optional overlay checkmark
         Column {
             val icon = getIconForTransactionStatus(transaction.status, transaction.responseMessage)
             val iconColor = getColorForTransactionStatus(transaction.status)
 
-            IconButton(
-                onClick = {
-                    if ((transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(
-                            transaction.responseMessage
-                        )) ||
-                        transaction.status == TransactionStatus.PAUSED ||
-                        transaction.status == TransactionStatus.SCHEDULED
-                    ) {
-                        onRetry(transaction)
-                    }
-                },
+            Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .padding(end = 4.dp)
+                    .padding(end = 4.dp),
+                contentAlignment = Alignment.BottomEnd
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconColor
-                )
-            }
+                IconButton(
+                    onClick = {
+                        if (!selected && (
+                                    (transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(transaction.responseMessage)) ||
+                                            transaction.status == TransactionStatus.PAUSED ||
+                                            transaction.status == TransactionStatus.SCHEDULED
+                                    )
+                        ) {
+                            onRetry(transaction)
+                        }
+                    },
+                    modifier = Modifier.matchParentSize()
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconColor,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
 
+                if (selected) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(20.dp)
+                            .padding(2.dp)
+                    )
+                }
+            }
         }
+
+        // Text section
         Column(
             modifier = Modifier
                 .weight(1f)
-                .clickable { onClick(transaction) }
                 .padding(8.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = transaction.customer.name,
@@ -96,12 +141,15 @@ fun TransactionItem(
                     text = formatTimeAgo(transaction.time),
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.secondary
-                    ),
+                    )
                 )
             }
+
             Spacer(modifier = Modifier.height(.5.dp))
+
             Row(
-                modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = transaction.offer?.name ?: "Unavailable",
@@ -121,6 +169,7 @@ fun TransactionItem(
         }
     }
 }
+
 
 @Preview(showBackground = true)
 @Composable
@@ -147,5 +196,12 @@ private fun TransactionItemPreview() {
         offer = offer
     )
 
-    TransactionItem(transaction = transaction, onClick = {})
+    TransactionItem(
+        transaction = transaction,
+        selected = true,
+        selectionMode = true,
+        onClick = {},
+        onSelectToggle = {},
+        onLongPress = {}
+    )
 }

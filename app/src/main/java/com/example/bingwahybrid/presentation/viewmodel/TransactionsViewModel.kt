@@ -13,6 +13,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewal
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceCheck
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.utils.last30DaysRange
 import com.example.bingwahybrid.domain.utils.last7DaysRange
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 private const val TAG = "TransactionsViewModel"
@@ -47,6 +49,7 @@ private const val TAG = "TransactionsViewModel"
 class TransactionsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val transactionRepository: TransactionRepository,
+    private val deleteTransactionUseCase: DeleteTransactionUseCase
 ) : ViewModel() {
 
     private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.Live)
@@ -110,6 +113,12 @@ class TransactionsViewModel @Inject constructor(
     private val _isSearching = MutableStateFlow(false)
     val isSearching = _isSearching.asStateFlow()
 
+    private val _selectionMode = MutableStateFlow(false)
+    val selectionMode: StateFlow<Boolean> = _selectionMode.asStateFlow()
+
+    private val _selectedTransactions = MutableStateFlow<Set<Transaction>>(emptySet())
+    val selectedTransactions: StateFlow<Set<Transaction>> = _selectedTransactions.asStateFlow()
+
     private val _searchText = MutableStateFlow("")
     val searchText = _searchText.asStateFlow()
 
@@ -132,6 +141,24 @@ class TransactionsViewModel @Inject constructor(
     fun startSearch() {
         _isSearching.value = true
     }
+
+    fun startSelectionMode() {
+        _selectionMode.value = true
+    }
+
+    fun stopSelectionMode() {
+        _selectionMode.value = false
+        _selectedTransactions.value = emptySet()
+    }
+
+    fun toggleSelectedTransaction(transaction: Transaction) {
+        _selectedTransactions.value = if (_selectedTransactions.value.contains(transaction)) {
+            _selectedTransactions.value - transaction
+        } else {
+            _selectedTransactions.value + transaction
+        }
+    }
+
 
     fun stopSearch() {
         _isSearching.value = false
@@ -189,5 +216,26 @@ class TransactionsViewModel @Inject constructor(
     fun clearSearch() {
         _searchText.value = ""
         _searchedTransactions.value = emptyList()
+    }
+
+    fun retryFailedSelected() {
+        viewModelScope.launch(Dispatchers.IO) {
+            selectedTransactions.value.forEach { transaction ->
+                retryTransactionUseCase(transaction)
+            }
+            stopSelectionMode()
+        }
+    }
+
+    fun deleteSelected() {
+        viewModelScope.launch(Dispatchers.IO) {
+            selectedTransactions.value.forEach { transaction ->
+                deleteTransactionUseCase(transaction.id)
+                withContext(Dispatchers.Main) {
+                    _selectedTransactions.value -= transaction
+                }
+            }
+            stopSelectionMode()
+        }
     }
 }

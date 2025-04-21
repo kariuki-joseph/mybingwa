@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +60,8 @@ fun TransactionsScreen(
     viewModel: TransactionsViewModel = hiltViewModel(),
 ) {
     val isSearching by viewModel.isSearching.collectAsState()
+    val selectionMode by viewModel.selectionMode.collectAsState()
+
     val searchText by viewModel.searchText.collectAsState()
     var requestFocus by remember { mutableStateOf(false) }
 
@@ -64,11 +69,13 @@ fun TransactionsScreen(
     val selectedDurationFilterChip by viewModel.selectedDurationFilterChip.collectAsState()
     val liveTransactions by viewModel.liveTransactions.collectAsState()
     val searchedTransactions by viewModel.searchedTransactions.collectAsState()
+    val selectedTransactions by viewModel.selectedTransactions.collectAsState()
 
     val pagedTransactions = viewModel.pagedTransactions.collectAsLazyPagingItems()
     Scaffold(
         topBar = {
-            TransactionsTopBar(isSearching, searchText, viewModel, requestFocus,
+            TransactionsTopBar(
+                isSearching, searchText, viewModel, requestFocus,
                 onGoBack = {
                     viewModel.stopSearch()
                     navController.popBackStack()
@@ -76,7 +83,17 @@ fun TransactionsScreen(
                 onStartSearch = {
                     requestFocus = true
                     viewModel.startSearch()
-                })
+                },
+                selectionMode = selectionMode,
+                selectedCount = selectedTransactions.size,
+                onExitSelectionMode = viewModel::stopSelectionMode,
+                onActionClicked = { action ->
+                    when (action) {
+                        "retry" -> viewModel.retryFailedSelected()
+                        "delete" -> viewModel.deleteSelected()
+                    }
+                },
+            )
         }
     ) { paddingValues ->
         Column(
@@ -87,6 +104,13 @@ fun TransactionsScreen(
             if (isSearching) {
                 TransactionList(
                     transactions = searchedTransactions,
+                    selectionMode = selectionMode,
+                    selectedTransactions = selectedTransactions,
+                    onLongPress = { transaction ->
+                        viewModel.startSelectionMode()
+                        viewModel.toggleSelectedTransaction(transaction)
+                    },
+                    onSelectToggle = { viewModel.toggleSelectedTransaction(it) },
                     onTransactionClick = { navController.navigate("transactions/${it.id}") },
                     onRetry = { viewModel.retryTransaction(it) }
                 )
@@ -99,12 +123,32 @@ fun TransactionsScreen(
             when (selectedChip) {
                 is FilterChipState.Live -> TransactionList(
                     transactions = liveTransactions,
+                    selectionMode = selectionMode,
+                    selectedTransactions = selectedTransactions,
+                    onLongPress = { transaction ->
+                        viewModel.startSelectionMode()
+                        viewModel.toggleSelectedTransaction(transaction)
+                    },
+                    onSelectToggle = { viewModel.toggleSelectedTransaction(it) },
                     autoScroll = false,
                     onTransactionClick = { navController.navigate("transactions/${it.id}") },
                     onRetry = { viewModel.retryTransaction(it) }
                 )
 
-                else -> TransactionPagingList(pagedTransactions, navController, viewModel)
+                else -> TransactionPagingList(
+                    pagedTransactions = pagedTransactions,
+                    selectedTransactions = selectedTransactions,
+                    navController = navController,
+                    viewModel = viewModel,
+                    selectionMode = selectionMode,
+                    onLongPress = { trans ->
+                        viewModel.startSelectionMode()
+                        viewModel.toggleSelectedTransaction(trans)
+                    },
+                    onSelectToggle = { trans ->
+                        viewModel.toggleSelectedTransaction(trans)
+                    }
+                )
             }
         }
     }
@@ -117,45 +161,86 @@ private fun TransactionsTopBar(
     searchText: String,
     viewModel: TransactionsViewModel,
     requestFocus: Boolean,
+    selectionMode: Boolean,
+    selectedCount: Int,
     onStartSearch: () -> Unit,
     onGoBack: () -> Unit,
+    onExitSelectionMode: () -> Unit,
+    onActionClicked: (String) -> Unit
 ) {
+    var expanded by remember { mutableStateOf(false) }
+
     TopAppBar(
         title = {
-            if (isSearching) {
-                SearchBox(
-                    searchText = searchText,
-                    onSearchTextChange = {
-                        viewModel.updateSearchQuery(it)
-                    },
-                    onCloseSearch = { viewModel.clearSearch() },
-                    onBackPress = { viewModel.stopSearch() },
-                    requestFocus = requestFocus,
-                    placeholder = "Search by M-Pesa code, phone or customer's name"
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-            } else {
-                Text("Transactions")
+            when {
+                selectionMode -> Text("$selectedCount selected")
+                isSearching -> {
+                    SearchBox(
+                        searchText = searchText,
+                        onSearchTextChange = viewModel::updateSearchQuery,
+                        onCloseSearch = { viewModel.clearSearch() },
+                        onBackPress = { viewModel.stopSearch() },
+                        requestFocus = requestFocus,
+                        placeholder = "Search by M-Pesa code, phone or customer's name"
+                    )
+                }
+
+                else -> Text("Transactions")
             }
         },
         navigationIcon = {
-            if (!isSearching) {
-                IconButton(onClick = { onGoBack() }) {
+            if(!isSearching){
+                IconButton(onClick = {
+                    if (selectionMode) {
+                        onExitSelectionMode()
+                    } else {
+                        onGoBack()
+                    }
+                }) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
             }
         },
         actions = {
-            if (!isSearching) {
-                IconButton(onClick = { onStartSearch() }) {
-                    Icon(Icons.Default.Search, contentDescription = "Search")
+            when {
+                selectionMode -> {
+                    IconButton(onClick = { expanded = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "Menu")
+                    }
+
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Retry") },
+                            onClick = {
+                                expanded = false
+                                onActionClicked("retry")
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete") },
+                            onClick = {
+                                expanded = false
+                                onActionClicked("delete")
+                            }
+                        )
+                    }
                 }
-            } else {
-                Spacer(modifier = Modifier.width(16.dp))
+
+                !isSearching -> {
+                    IconButton(onClick = { onStartSearch() }) {
+                        Icon(Icons.Default.Search, contentDescription = "Search")
+                    }
+                }
+
+                else -> Spacer(modifier = Modifier.width(16.dp))
             }
         }
     )
 }
+
 
 @Composable
 private fun TransactionsFilterSection(
@@ -177,8 +262,12 @@ private fun TransactionsFilterSection(
 @Composable
 private fun TransactionPagingList(
     pagedTransactions: LazyPagingItems<Transaction>,
+    selectionMode: Boolean = false,
+    selectedTransactions: Set<Transaction> = emptySet(),
     navController: NavHostController,
     viewModel: TransactionsViewModel,
+    onLongPress: (Transaction) -> Unit = {},
+    onSelectToggle: (Transaction) -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -217,6 +306,10 @@ private fun TransactionPagingList(
                     pagedTransactions[index]?.let { t ->
                         TransactionItem(
                             transaction = t,
+                            selectionMode = selectionMode,
+                            selected = selectedTransactions.contains(t),
+                            onSelectToggle = onSelectToggle,
+                            onLongPress = onLongPress,
                             onClick = {
                                 navController.navigate(
                                     Route.TransactionDetails.name.replace(
@@ -229,7 +322,7 @@ private fun TransactionPagingList(
                                         )
                                 )
                             },
-                            onRetry = { t -> viewModel.retryTransaction(t) }
+                            onRetry = { viewModel.retryTransaction(it) }
                         )
                     }
                 }

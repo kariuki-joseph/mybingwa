@@ -96,10 +96,9 @@ class OffersViewModel @Inject constructor(
     }
 
 
-    fun getOfferById(offerId: UUID) {
-        val offer = getOffersUseCase.offers.value.find { it.id == offerId }
-        _selectedOffer.value = offer
-        offer?.let {
+    suspend fun getOfferById(offerId: UUID) {
+        offerRepository.getOfferById(offerId)?.let {
+            _selectedOffer.value = it
             _offerDetails.value = OfferDetails(
                 offerName = it.name,
                 ussdCode = it.ussdCode,
