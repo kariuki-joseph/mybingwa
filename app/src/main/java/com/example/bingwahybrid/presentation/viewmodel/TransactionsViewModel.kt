@@ -49,7 +49,7 @@ private const val TAG = "TransactionsViewModel"
 class TransactionsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val transactionRepository: TransactionRepository,
-    private val deleteTransactionUseCase: DeleteTransactionUseCase
+    private val deleteTransactionUseCase: DeleteTransactionUseCase,
 ) : ViewModel() {
 
     private val _selectedChip = MutableStateFlow<FilterChipState>(FilterChipState.Live)
@@ -220,22 +220,30 @@ class TransactionsViewModel @Inject constructor(
 
     fun retryFailedSelected() {
         viewModelScope.launch(Dispatchers.IO) {
-            selectedTransactions.value.forEach { transaction ->
-                retryTransactionUseCase(transaction)
+            try {
+                selectedTransactions.value.forEach { transaction ->
+                    retryTransactionUseCase(transaction)
+                }
+                stopSelectionMode()
+            } catch (e: Exception) {
+                Log.e(TAG, e.message.toString())
             }
-            stopSelectionMode()
         }
     }
 
     fun deleteSelected() {
         viewModelScope.launch(Dispatchers.IO) {
-            selectedTransactions.value.forEach { transaction ->
-                deleteTransactionUseCase(transaction.id)
-                withContext(Dispatchers.Main) {
-                    _selectedTransactions.value -= transaction
+            try {
+                selectedTransactions.value.forEach { transaction ->
+                    deleteTransactionUseCase(transaction.id)
                 }
+                withContext(Dispatchers.Main) {
+                    _selectedTransactions.value = emptySet()
+                }
+                stopSelectionMode()
+            } catch (e: Exception) {
+                Log.e(TAG, e.message.toString())
             }
-            stopSelectionMode()
         }
     }
 }
