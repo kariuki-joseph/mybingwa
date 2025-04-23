@@ -42,6 +42,7 @@ import com.example.bingwahybrid.domain.utils.getNextMidnightPlusOneMinute
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
+import com.example.bingwahybrid.domain.utils.isOkoaJahaziFailureResponse
 import com.example.bingwahybrid.domain.utils.isServiceUnavailableResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -353,7 +354,7 @@ class UssdDialerService : Service() {
     }
 
     private fun shouldRetryDataOffer(trans: Transaction, response: String): Boolean {
-        return !isAlreadyRecommendedResponse(response) && trans.offer?.type == OfferType.DATA
+        return !isAlreadyRecommendedResponse(response) && !isOkoaJahaziFailureResponse(response) && trans.offer?.type == OfferType.DATA
     }
 
     private fun retryTransaction(transaction: Transaction) {
