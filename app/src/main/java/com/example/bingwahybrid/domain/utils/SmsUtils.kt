@@ -50,3 +50,8 @@ fun isConnectionProblemResponse(responseMessage: String): Boolean {
 fun isServiceUnavailableResponse(responseMessage: String): Boolean {
     return Regex("Service.*Unavailable", RegexOption.IGNORE_CASE).containsMatchIn(responseMessage)
 }
+
+
+fun isOkoaJahaziFailureResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("has Okoa Jahazi and cannot receive bundles", ignoreCase = true)
+}

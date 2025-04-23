@@ -13,9 +13,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -29,9 +26,13 @@ import java.util.UUID
 @Composable
 fun TransactionList(
     autoScroll: Boolean = true,
+    selectionMode: Boolean = false,
     transactions: List<Transaction>,
+    selectedTransactions: Set<Transaction> = emptySet(),
     onTransactionClick: (Transaction) -> Unit = {},
     onRetry: (Transaction) -> Unit = {},
+    onLongPress: (Transaction) -> Unit = {},
+    onSelectToggle: (Transaction) -> Unit = {},
 ) {
     val listState = rememberLazyListState()
 
@@ -50,8 +51,12 @@ fun TransactionList(
             Column {
                 TransactionItem(
                     transaction = transaction,
+                    selectionMode = selectionMode,
+                    selected = selectedTransactions.contains(transaction),
                     onClick = { onTransactionClick(transaction) },
-                    onRetry = onRetry
+                    onRetry = { onRetry(transaction) },
+                    onLongPress = { onLongPress(transaction) },
+                    onSelectToggle = { onSelectToggle(transaction) }
                 )
                 HorizontalDivider(
                     modifier = Modifier
@@ -60,7 +65,6 @@ fun TransactionList(
                     thickness = 1.dp
                 )
             }
-
         }
 
         item {
@@ -118,70 +122,14 @@ private fun TransactionListPreview() {
                 type = OfferType.DATA,
                 isSiteLinked = true
             )
-        ),
-        Transaction(
-            id = UUID.randomUUID(),
-            mpesaCode = "TA8SH5SJ86",
-            amount = 750,
-            mpesaMessage = "Payment for electricity bill",
-            responseMessage = "Transaction successful",
-            status = TransactionStatus.SUCCESS,
-            time = System.currentTimeMillis(),
-            customer = Customer(
-                id = 3,
-                name = "Alex Smith",
-                phone = "0723456789",
-                accountBalance = 500
-            ),
-            offer = null
-        ),
-        Transaction(
-            id = UUID.randomUUID(),
-            mpesaCode = "TA8SH5SJ87",
-            amount = 200,
-            mpesaMessage = "Airtime purchase",
-            responseMessage = "Transaction successful",
-            status = TransactionStatus.SUCCESS,
-            time = System.currentTimeMillis(),
-            customer = Customer(
-                id = 4,
-                name = "Mary Johnson",
-                phone = "0734567890",
-                accountBalance = 300
-            ),
-            offer = Offer(
-                id = UUID.randomUUID(),
-                name = "Top-up Bonus",
-                ussdCode = "*789#",
-                price = 50,
-                type = OfferType.SMS,
-                isSiteLinked = false
-            )
-        ),
-        Transaction(
-            id = UUID.randomUUID(),
-            mpesaCode = "TA8SH5SJ88",
-            amount = 1500,
-            mpesaMessage = "Payment for Order #125",
-            responseMessage = "Transaction scheduled",
-            status = TransactionStatus.SCHEDULED,
-            time = System.currentTimeMillis(),
-            customer = Customer(
-                id = 5,
-                name = "Chris Evans",
-                phone = "0745678901",
-                accountBalance = 2000
-            ),
-            offer = Offer(
-                id = UUID.randomUUID(),
-                name = "Free Shipping",
-                ussdCode = "*101#",
-                price = 0,
-                type = OfferType.VOICE,
-                isSiteLinked = true
-            )
         )
     )
 
-    TransactionList(transactions = mockTransactions)
+    TransactionList(
+        transactions = mockTransactions,
+        onTransactionClick = { /* Handle click */ },
+        onRetry = { /* Handle retry */ },
+        onLongPress = { /* Handle long press */ },
+        onSelectToggle = { /* Handle selection toggle */ }
+    )
 }
