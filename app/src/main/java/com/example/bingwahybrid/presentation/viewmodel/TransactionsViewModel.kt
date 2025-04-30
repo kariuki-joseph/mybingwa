@@ -222,6 +222,10 @@ class TransactionsViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 selectedTransactions.value.forEach { transaction ->
+                    if (transaction.offer == null) {
+                        return@forEach
+                    }
+
                     retryTransactionUseCase(transaction)
                 }
                 stopSelectionMode()
