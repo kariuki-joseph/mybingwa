@@ -60,3 +60,8 @@ fun isServiceUnavailableResponse(responseMessage: String): Boolean {
 fun isOkoaJahaziFailureResponse(responseMessage: String): Boolean {
     return responseMessage.contains("has Okoa Jahazi and cannot receive bundles", ignoreCase = true)
 }
+
+fun isSQLResponseError(responseMessage: String): Boolean {
+    return responseMessage.contains("Excessive SQLs", ignoreCase = true)
+}
+

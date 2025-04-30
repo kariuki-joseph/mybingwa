@@ -43,6 +43,7 @@ import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
 import com.example.bingwahybrid.domain.utils.isOkoaJahaziFailureResponse
+import com.example.bingwahybrid.domain.utils.isSQLResponseError
 import com.example.bingwahybrid.domain.utils.isServiceUnavailableResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
@@ -331,6 +332,11 @@ class UssdDialerService : Service() {
                     true
                 }
 
+                shouldRetrySmsOffer(transaction, response) -> {
+                    retryTransaction(transaction)
+                    true
+                }
+
                 else -> {
                     onUssdFailure(transaction, 0, response)
                     false
@@ -355,6 +361,10 @@ class UssdDialerService : Service() {
 
     private fun shouldRetryDataOffer(trans: Transaction, response: String): Boolean {
         return !isAlreadyRecommendedResponse(response) && !isOkoaJahaziFailureResponse(response) && trans.offer?.type == OfferType.DATA
+    }
+
+    private fun shouldRetrySmsOffer(trans: Transaction, response: String): Boolean {
+        return isSQLResponseError(response)
     }
 
     private fun retryTransaction(transaction: Transaction) {
@@ -419,7 +429,7 @@ class UssdDialerService : Service() {
     private fun rescheduleTransactionIfNeeded(transaction: Transaction, ussdResponse: String) {
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
-                transaction.offer?.let{ if(!it.autoReschedule) return@launch }
+                transaction.offer?.let { if (!it.autoReschedule) return@launch }
 
                 rescheduleTransactionUseCase(
                     transaction,
