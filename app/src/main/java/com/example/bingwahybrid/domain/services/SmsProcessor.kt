@@ -127,6 +127,7 @@ class SmsProcessor @Inject constructor(
             try {
                 val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
                 val transaction = getLastTransactionForCustomerUseCase(customer) ?: return@launch
+                updateTransactionUseCase(transaction.copy(responseMessage = "Retrying after recommendation expired"))
 
                 transaction.offer?.let {
                     retryTransactionUseCase(transaction)
