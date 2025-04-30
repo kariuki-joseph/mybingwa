@@ -24,6 +24,11 @@ fun getSmsType(message: String): SmsType {
             message
         ) -> SmsType.RECOMMENDATION_TIMEOUT
 
+        // Check Recommendation expired messages by regex pattern
+        Regex("Recommendation for (\\d{9,12}) expired", RegexOption.IGNORE_CASE).containsMatchIn(
+            message
+        ) -> SmsType.RECOMMENDATION_EXPIRED
+
         // Check Airtime Balance Messages
         Regex(
             "Airtime Bal: ",

@@ -138,6 +138,7 @@ object DomainModule {
         updateTransactionUseCase: UpdateTransactionUseCase,
         balanceRepository: BalanceRepository,
         enqueueSaveContactWorkUseCase: EnqueueSaveContactWorkUseCase,
+        retryTransactionUseCase: RetryTransactionUseCase,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -151,7 +152,8 @@ object DomainModule {
             appControl,
             updateTransactionUseCase,
             balanceRepository,
-            enqueueSaveContactWorkUseCase
+            enqueueSaveContactWorkUseCase,
+            retryTransactionUseCase
         )
     }
 
@@ -559,10 +561,12 @@ object DomainModule {
     fun provideRetryTransactionUseCase(
         updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
+        transactionRepository: TransactionRepository,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
             updateTransactionUseCase,
-            dialUssdUseCase
+            dialUssdUseCase,
+            transactionRepository
         )
     }
 
