@@ -45,6 +45,7 @@ import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
 import com.example.bingwahybrid.domain.utils.isOkoaJahaziFailureResponse
 import com.example.bingwahybrid.domain.utils.isSQLResponseError
 import com.example.bingwahybrid.domain.utils.isServiceUnavailableResponse
+import com.example.bingwahybrid.domain.utils.isTryAgainLaterResponse
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -451,6 +452,13 @@ class UssdDialerService : Service() {
                     transaction,
                     time = getTimeAfterMinutes(3),
                     reason = "Rescheduled. Initial request failed due to service unavailable"
+                )
+            }
+
+            if (isTryAgainLaterResponse(ussdResponse)) {
+                rescheduleTransactionUseCase(
+                    transaction,
+                    time = getTimeAfterMinutes(3),
                 )
             }
         }

@@ -65,3 +65,7 @@ fun isSQLResponseError(responseMessage: String): Boolean {
     return responseMessage.contains("Excessive SQLs", ignoreCase = true)
 }
 
+fun isTryAgainLaterResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("Try again later", ignoreCase = true)
+}
+
