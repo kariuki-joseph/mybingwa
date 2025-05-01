@@ -20,6 +20,7 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         type = this.type,
         retries = this.retries,
         createdAt = this.createdAt,
+        deletedAt = this.deletedAt,
         rescheduleInfo = this.rescheduleInfo?.toDomain(),
     )
 }
