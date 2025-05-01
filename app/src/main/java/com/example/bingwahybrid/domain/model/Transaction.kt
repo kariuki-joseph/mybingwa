@@ -19,6 +19,7 @@ data class Transaction(
     val type: TransactionType = TransactionType.TILL,
     var retries: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
+    val deletedAt: Long? = null,
     val rescheduleInfo: RescheduleInfo? = null,
 ) : Comparable<Transaction> {
     override fun compareTo(other: Transaction): Int {
