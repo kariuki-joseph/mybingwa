@@ -3,11 +3,15 @@ package com.example.bingwahybrid.domain.services
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import com.example.bingwahybrid.MainActivity
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.model.SmsSender
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -40,10 +44,37 @@ class SmsProcessingService : Service() {
 
     private val serviceScope = CoroutineScope(Dispatchers.IO)
 
+    private val notificationList = listOf(
+        "You bring the connection. We power the platform.",
+        "You move the bundles. We move with you.",
+        "Where others see airtime, you see opportunity.",
+        "You’re not just in the game—you’re setting the pace.",
+        "Your sales. Your network. Your momentum.",
+        "Built for the bold. Powered by Bingwa Sokoni.",
+        "You keep the market moving. We keep it seamless.",
+        "Every bundle tells a story—and yours is premium.",
+        "Connected. Consistent. In control.",
+        "This isn’t side hustle energy. This is leadership."
+    )
+
+    private val appRunningNotificationDelay: Long = 1000 * 60 * 3
+    private val handler = Handler(Looper.getMainLooper())
+    private var messageIndex = 0
+
+    private val notificationRunnable = object : Runnable {
+        override fun run() {
+            val message = notificationList[messageIndex % notificationList.size]
+            showNotification("Bingwa Hybrid", message)
+            messageIndex++
+            handler.postDelayed(this, appRunningNotificationDelay)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
         processWebsocketMessages()
+        handler.post(notificationRunnable)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -52,10 +83,8 @@ class SmsProcessingService : Service() {
         intent?.getStringExtra("message")?.let { message ->
             val sender = intent.getStringExtra("sender") ?: ""
             val simSlot = intent.getIntExtra("simSlot", -1)
-            showNotification("Processing", "Processing SMS from $sender")
             serviceScope.launch {
                 smsProcessor.processMessage(message, sender, simSlot)
-                showNotification("Waiting", "Waiting for new sms")
 
                 // re-scan missed M-Pesa messages
                 readMpesaMessagesUseCase(10).forEach { msg ->
@@ -68,11 +97,25 @@ class SmsProcessingService : Service() {
     }
 
     private fun showNotification(title: String, content: String) {
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(title)
             .setContentText(content)
             .setSmallIcon(R.drawable.logo)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
             .build()
+
         startForeground(1, notification)
     }
 
@@ -81,11 +124,16 @@ class SmsProcessingService : Service() {
         return null
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacks(notificationRunnable)
+    }
+
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Bingwa Hybrid SMS Listening Service",
-            NotificationManager.IMPORTANCE_DEFAULT
+            NotificationManager.IMPORTANCE_LOW
         )
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)
