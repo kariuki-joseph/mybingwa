@@ -24,6 +24,11 @@ fun getSmsType(message: String): SmsType {
             message
         ) -> SmsType.RECOMMENDATION_TIMEOUT
 
+        // Check Recommendation expired messages by regex pattern
+        Regex("Recommendation for (\\d{9,12}) expired", RegexOption.IGNORE_CASE).containsMatchIn(
+            message
+        ) -> SmsType.RECOMMENDATION_EXPIRED
+
         // Check Airtime Balance Messages
         Regex(
             "Airtime Bal: ",
@@ -55,3 +60,12 @@ fun isServiceUnavailableResponse(responseMessage: String): Boolean {
 fun isOkoaJahaziFailureResponse(responseMessage: String): Boolean {
     return responseMessage.contains("has Okoa Jahazi and cannot receive bundles", ignoreCase = true)
 }
+
+fun isSQLResponseError(responseMessage: String): Boolean {
+    return responseMessage.contains("Excessive SQLs", ignoreCase = true)
+}
+
+fun isTryAgainLaterResponse(responseMessage: String): Boolean {
+    return responseMessage.contains("Try again later", ignoreCase = true)
+}
+

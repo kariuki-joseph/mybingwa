@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
+import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
@@ -15,6 +16,7 @@ import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
@@ -39,7 +41,8 @@ class SmsProcessor @Inject constructor(
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val balanceRepository: BalanceRepository,
-    private val enqueueSaveContactWorkUseCase: EnqueueSaveContactWorkUseCase
+    private val enqueueSaveContactWorkUseCase: EnqueueSaveContactWorkUseCase,
+    private val retryTransactionUseCase: RetryTransactionUseCase,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -84,8 +87,9 @@ class SmsProcessor @Inject constructor(
                     }
                 }
             } catch (e: RecommendationTimedOutException) {
-                Log.e(TAG, e.message, e)
                 processRecommendationTimeoutMessage(e.phoneNumber)
+            } catch (e: RecommendationExpiredException) {
+                processRecommendationExpiredMessage(e.phoneNumber)
             } catch (e: InvalidMessageFormatException) {
                 println("Invalid message format: ${e.message}")
             } catch (e: Exception) {
@@ -109,7 +113,24 @@ class SmsProcessor @Inject constructor(
                 }
 
                 transaction.offer?.let {
-                    dialUssdUseCase(transaction)
+                    retryTransactionUseCase(transaction)
+                }
+
+            } catch (e: Exception) {
+                Log.e(TAG, e.message.toString())
+            }
+        }
+    }
+
+    private fun processRecommendationExpiredMessage(phoneNumber: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
+                val transaction = getLastTransactionForCustomerUseCase(customer) ?: return@launch
+                updateTransactionUseCase(transaction.copy(responseMessage = "Retrying after recommendation expired"))
+
+                transaction.offer?.let {
+                    retryTransactionUseCase(transaction)
                 }
 
             } catch (e: Exception) {

@@ -195,12 +195,11 @@ fun EditSiteLinkScreenContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            RadioButton(selected = accountType == SiteLinkAccountType.TILL, onClick = {
-                onAccountTypeChanged(SiteLinkAccountType.TILL)
-            })
-            Text("Till", modifier = Modifier.clickable {
-                onAccountTypeChanged(SiteLinkAccountType.TILL)
-            })
+            RadioButton(
+                selected = accountType == SiteLinkAccountType.TILL,
+                enabled = false,
+                onClick = { })
+            Text("Till", modifier = Modifier.clickable {})
             Spacer(modifier = Modifier.weight(2f))
 
             RadioButton(selected = accountType == SiteLinkAccountType.MPESA, onClick = {

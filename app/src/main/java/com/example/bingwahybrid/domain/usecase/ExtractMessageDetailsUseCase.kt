@@ -38,6 +38,11 @@ class ExtractMessageDetailsUseCase @Inject constructor(
                     tillMessageExtractor.extractDetails(message)
                 }
 
+                SmsType.RECOMMENDATION_EXPIRED -> {
+                    Log.d(TAG, "Extracting as Recommendation Expired message")
+                    tillMessageExtractor.extractDetails(message)
+                }
+
                 SmsType.AIRTIME_BALANCE -> {
                     Log.d(TAG, "Extracting as Airtime Balance")
                     tillMessageExtractor.extractDetails(message)

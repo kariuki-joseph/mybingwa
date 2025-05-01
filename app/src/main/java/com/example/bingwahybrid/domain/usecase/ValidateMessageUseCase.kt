@@ -1,11 +1,11 @@
 package com.example.bingwahybrid.domain.usecase
 
-import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
+import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.model.SmsSender
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -19,8 +19,6 @@ class ValidateMessageUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
 ) {
     suspend operator fun invoke(message: String, sender: String, simSlot: Int) {
-        Log.d(TAG, "Params to validate: Sender: $sender, Message: $message, SimSlot: $simSlot")
-
         if (sender !== SmsSender.HYBRID_CONNECT) {
             validateEnabledSimCards(simSlot)
             checkValidSender(sender, message)
@@ -28,6 +26,7 @@ class ValidateMessageUseCase @Inject constructor(
 
         validateEnabledSmsTypes(message)
         checkRecommendationTimeoutMessage(message)
+        checkRecommendationExpiredMessage(message)
         checkValidMessage(message)
     }
 
@@ -43,6 +42,7 @@ class ValidateMessageUseCase @Inject constructor(
                 .toBoolean()
 
             SmsType.RECOMMENDATION_TIMEOUT -> true
+            SmsType.RECOMMENDATION_EXPIRED -> true
             SmsType.AIRTIME_BALANCE -> true
         }
 
@@ -51,6 +51,7 @@ class ValidateMessageUseCase @Inject constructor(
             SmsType.TILL -> "Not allowed to process Till messages"
             SmsType.SITE_LINK -> "Not allowed to process SiteLink messages"
             SmsType.RECOMMENDATION_TIMEOUT -> "Not allowed to process recommendation timeout messages"
+            SmsType.RECOMMENDATION_EXPIRED -> "Not allowed to process recommendation expired messages"
             SmsType.AIRTIME_BALANCE -> "Not allowed to process Airtime balance transactions"
         }
 
@@ -84,6 +85,18 @@ class ValidateMessageUseCase @Inject constructor(
         if (match != null) {
             val phoneNumber = match.groupValues[1]
             throw RecommendationTimedOutException(phoneNumber)
+        }
+    }
+
+    private fun checkRecommendationExpiredMessage(message: String) {
+        val recommendationExpiredRegex = Regex(
+            pattern = "Recommendation for (\\d{9,12}) expired",
+            options = setOf(RegexOption.IGNORE_CASE)
+        )
+        val match = recommendationExpiredRegex.find(message)
+        if (match != null) {
+            val phoneNumber = match.groupValues[1]
+            throw RecommendationExpiredException(phoneNumber)
         }
     }
 

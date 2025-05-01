@@ -14,6 +14,7 @@ import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +35,7 @@ class SocketServiceImpl(
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
-
+    private val socketScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var newMessageCallback: ((message: String) -> Unit)? = null
     private var agent: Agent? = null
 
@@ -43,8 +44,13 @@ class SocketServiceImpl(
     }
 
     override fun connect() {
-        CoroutineScope(Dispatchers.IO).launch {
+        socketScope.launch {
             try {
+                if (_isConnected.value || (::socket.isInitialized && socket.connected())) {
+                    Log.d(TAG, "Socket is already connected or connecting")
+                    return@launch
+                }
+
                 if (appControl.appState.value == AppState.STATE_STOPPED) {
                     throw Exception("App is stopped. Cannot connect")
                 }
@@ -60,6 +66,12 @@ class SocketServiceImpl(
 
                     invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf(error))
                     throw Exception(error)
+                }
+
+                // Disconnect any existing socket
+                if (::socket.isInitialized) {
+                    socket.disconnect()
+                    socket.close()
                 }
 
                 val options = IO.Options().apply {
@@ -102,7 +114,7 @@ class SocketServiceImpl(
 
 
     private fun observeAppState() {
-        CoroutineScope(Dispatchers.IO).launch {
+        socketScope.launch {
             combine(appControl.appState, _isConnected) { state, isConnected ->
                 state to isConnected
             }.collect { (state, isConnected) ->
@@ -123,7 +135,10 @@ class SocketServiceImpl(
 
     override fun disconnect() {
         if (::socket.isInitialized) {
+            socket.off()
             socket.disconnect()
+            socket.close()
+            _isConnected.value = false
         }
     }
 
