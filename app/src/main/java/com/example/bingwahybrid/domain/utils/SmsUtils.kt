@@ -66,6 +66,6 @@ fun isSQLResponseError(responseMessage: String): Boolean {
 }
 
 fun isTryAgainLaterResponse(responseMessage: String): Boolean {
-    return responseMessage.contains("Try again later", ignoreCase = true)
+    return responseMessage.contains("Sorry we are not able to process your request right now. Please try again later", ignoreCase = true)
 }
 
