@@ -67,6 +67,7 @@ class BlackListViewModel @Inject constructor(
 
     fun stopSearch() {
         _isSearching.value = false
+        clearSearch()
     }
 
     fun clearSearch() {
@@ -96,7 +97,7 @@ class BlackListViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .flatMapLatest { query ->
                     if (query.isBlank()) {
-                        flowOf(emptyList<Customer>())
+                        flowOf(emptyList())
                     } else {
                         _isSearching.value = true
                         customerRepository.searchCustomer(query)

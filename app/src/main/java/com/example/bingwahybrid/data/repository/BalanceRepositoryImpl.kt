@@ -71,6 +71,7 @@ class BalanceRepositoryImpl @Inject constructor(
                 agent.phoneNumber,
                 "${agent.firstName} ${agent.lastName}"
             )
+
             val checkBalanceOffer = Offer(
                 id = UUID.randomUUID(),
                 name = "Balance Check",
@@ -87,8 +88,6 @@ class BalanceRepositoryImpl @Inject constructor(
                 type = TransactionType.AIRTIME_BALANCE_CHECK,
             )
 
-            dialUssdUseCase(transaction)
-
             _loadingState.value = LoadingState.Loading
             airtimeBalanceCheckJob = observeTransactionStatusUseCase(transaction.id)
                 .onEach { (success, message) ->
@@ -102,13 +101,15 @@ class BalanceRepositoryImpl @Inject constructor(
 
                         _loadingState.value = LoadingState.Success(balance ?: "")
                     } else {
-                        Log.d(TAG, "BalanceFail")
+                        Log.d(TAG, "BalanceFail: $message", )
                         _loadingState.value = LoadingState.Failure("Failed to fetch balance")
                     }
 
                     airtimeBalanceCheckJob?.cancel()
 
                 }.launchIn(applicationScope)
+
+            dialUssdUseCase(transaction)
         } catch (e: Exception) {
             Log.e(TAG, "refreshAirtimeBalance", e)
         }

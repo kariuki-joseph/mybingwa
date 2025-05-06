@@ -21,8 +21,9 @@ class RetryTransactionUseCase @Inject constructor(
 
             transactionRepository.ongoingTransactions.remove(transaction.id)
             transactionRepository.transactionQueue.remove(transaction)
-            updateTransactionUseCase(transaction.copy(status = TransactionStatus.SCHEDULED))
-            dialUssdUseCase(transaction)
+            val updatedTransaction = transaction.copy(status = TransactionStatus.SCHEDULED)
+            updateTransactionUseCase(updatedTransaction)
+            dialUssdUseCase(updatedTransaction)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

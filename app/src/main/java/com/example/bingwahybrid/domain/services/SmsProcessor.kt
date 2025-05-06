@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
@@ -21,6 +22,7 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.customer.EnqueueSaveContactWorkUseCase
+import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
 import com.example.bingwahybrid.domain.utils.getSmsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +88,8 @@ class SmsProcessor @Inject constructor(
                         dialUssdUseCase(transaction)
                     }
                 }
+            } catch (e: Exception) {
+                Log.e(TAG, e.message.toString())
             } catch (e: RecommendationTimedOutException) {
                 processRecommendationTimeoutMessage(e.phoneNumber)
             } catch (e: RecommendationExpiredException) {
@@ -127,7 +131,7 @@ class SmsProcessor @Inject constructor(
             try {
                 val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
                 val transaction = getLastTransactionForCustomerUseCase(customer) ?: return@launch
-                if(transaction.deletedAt != null) {
+                if (transaction.deletedAt != null) {
                     return@launch
                 }
 

@@ -128,6 +128,10 @@ fun CustomerList(
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
+
+        item {
+            Spacer(modifier = Modifier.height(48.dp))
+        }
     }
 }
 
@@ -193,6 +197,9 @@ fun BlackListedCustomers(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
             }
+            item {
+                Spacer(modifier = Modifier.height(48.dp))
+            }
         }
     }
 }
@@ -212,6 +219,7 @@ fun BlackListedCustomerItem(
             Text(text = customer.name, style = MaterialTheme.typography.titleMedium)
             Text(text = customer.phone, style = MaterialTheme.typography.bodySmall)
         }
+
         TextButton(onClick = { onRemoveFromBlacklist(customer) }) {
             Text("Remove")
         }

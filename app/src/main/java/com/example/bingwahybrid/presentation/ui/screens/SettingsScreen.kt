@@ -295,7 +295,7 @@ fun SettingsScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenBlackList() }
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 8.dp, horizontal = 2.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -320,7 +320,7 @@ fun SettingsScreenContent(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
                         contentDescription = "BlackList",
-                        modifier = Modifier.padding(start = 8.dp, end = 8.dp)
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
             }

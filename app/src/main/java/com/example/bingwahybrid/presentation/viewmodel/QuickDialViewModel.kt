@@ -104,7 +104,6 @@ class QuickDialViewModel @Inject constructor(
 
                 _ussdDialSuccess.value = false
                 _isDialing.value = true
-                dialUssdUseCase(transaction)
                 _ussdResponse.value = null
 
                 // Start observing transaction status by collecting the flow
@@ -122,6 +121,8 @@ class QuickDialViewModel @Inject constructor(
                         observeTransactionJob?.cancel()
                     }
                     .launchIn(viewModelScope)
+
+                dialUssdUseCase(transaction)
 
             } catch (e: Exception) {
                 observeTransactionJob?.cancel()

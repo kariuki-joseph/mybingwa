@@ -440,6 +440,9 @@ class UssdDialerService : Service() {
             }
 
             if (isConnectionProblemResponse(ussdResponse)) {
+                val isBalanceCheck = transaction.type == TransactionType.AIRTIME_BALANCE_CHECK
+                if(isBalanceCheck) return@launch
+
                 rescheduleTransactionUseCase(
                     transaction,
                     time = getTimeAfterMinutes(3),
