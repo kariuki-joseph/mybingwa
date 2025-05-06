@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.domain.repository
 
 import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.model.Transaction
+import kotlinx.coroutines.flow.Flow
 
 interface CustomerRepository {
 
@@ -23,4 +25,10 @@ interface CustomerRepository {
     suspend fun deleteCustomer(customer: Customer)
     suspend fun isCustomerSavedInContacts(phone: String): Boolean
     suspend fun markCustomerAsSavedInContacts(phone: String)
+    suspend fun addCustomerToBlackList(customer: Customer)
+    suspend fun removeCustomerFromBlackList(customer: Customer)
+    fun getBlackListedCustomers(): Flow<List<Customer>>
+    suspend fun removeFromBlackList(customerPhone: String)
+    suspend fun addToBlackList(customerPhone: String)
+    fun searchCustomer(searchQuery: String): Flow<List<Customer>>
 }

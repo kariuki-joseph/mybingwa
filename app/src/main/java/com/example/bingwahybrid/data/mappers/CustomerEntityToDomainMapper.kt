@@ -10,6 +10,7 @@ fun CustomerEntity.toDomain(): Customer {
         phone = this.phone,
         accountBalance = this.accountBalance,
         lastPurchaseTime = this.lastPurchaseTime,
-        isSavedInContacts = this.isSavedInContacts
+        isSavedInContacts = this.isSavedInContacts,
+        isBlackListed = this.isBlackListed
     )
 }

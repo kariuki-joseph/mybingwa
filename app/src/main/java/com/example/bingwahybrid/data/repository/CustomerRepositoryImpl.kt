@@ -2,12 +2,15 @@ package com.example.bingwahybrid.data.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.repository.CustomerRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 private const val TAG = "CustomerRepositoryImpl"
+
 class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRepository {
     override suspend fun insertCustomer(customer: Customer) {
         customerDao.insert(customer.toEntity())
@@ -46,38 +49,94 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
     override suspend fun updateCustomerInfo(customer: Customer) {
         try {
             customerDao.updateCustomerInfo(customer.toEntity())
-        } catch(e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
     override suspend fun deleteCustomer(customer: Customer) {
-        try{
+        try {
             customerDao.deleteCustomer(customer.toEntity())
-        } catch(e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
     override suspend fun isCustomerSavedInContacts(phone: String): Boolean {
-        try{
+        try {
             return customerDao.getCustomerByPhone(phone).isSavedInContacts
-        } catch(e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
     override suspend fun markCustomerAsSavedInContacts(phone: String) {
-        try{
+        try {
             customerDao.markCustomerAsSavedInContacts(phone)
-        } catch(e: Exception){
+        } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
     }
 
+    override suspend fun addCustomerToBlackList(customer: Customer) {
+        try {
+            customerDao.blackListCustomer(customer.phone)
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
 
+    override suspend fun removeCustomerFromBlackList(customer: Customer) {
+        try {
+            customerDao.unBlackListCustomer(customer.phone)
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override fun getBlackListedCustomers(): Flow<List<Customer>> {
+        return try {
+            customerDao.getBlackListedCustomers().map { list ->
+                list.map { it.toDomain() }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override suspend fun removeFromBlackList(customerPhone: String) {
+        try {
+            customerDao.unBlackListCustomer(customerPhone)
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override suspend fun addToBlackList(customerPhone: String) {
+        try {
+            customerDao.blackListCustomer(customerPhone)
+        } catch (e: Exception) {
+            Log.e(TAG, e.message.toString())
+            throw e
+        }
+    }
+
+    override fun searchCustomer(searchQuery: String): Flow<List<Customer>> {
+        try {
+            return customerDao.searchCustomer(searchQuery).map { entity ->
+                entity.map { it.toDomain() }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "searchTransaction", e)
+            throw e
+        }
+    }
 }

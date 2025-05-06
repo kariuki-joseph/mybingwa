@@ -47,6 +47,7 @@ import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionsScreen
+import com.example.bingwahybrid.presentation.ui.screens.blacklist.BlackListScreen
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import java.util.UUID
 
@@ -245,6 +246,9 @@ fun NavGraph(
         }
         composable(Route.AccessibilityInfo.name){
             AccessibilityInfoScreen(navController = navController)
+        }
+        composable(Route.BlackList.name) {
+            BlackListScreen(navController = navController)
         }
     }
 }
