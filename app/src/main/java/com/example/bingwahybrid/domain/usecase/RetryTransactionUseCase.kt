@@ -1,9 +1,12 @@
 package com.example.bingwahybrid.domain.usecase
 
+import android.content.Context
 import android.util.Log
+import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "RetryTransactionUseCase"
@@ -12,6 +15,7 @@ class RetryTransactionUseCase @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val transactionRepository: TransactionRepository,
+    private val context: Context,
 ) {
     suspend operator fun invoke(transaction: Transaction) {
         try {
@@ -23,10 +27,15 @@ class RetryTransactionUseCase @Inject constructor(
             transactionRepository.transactionQueue.remove(transaction)
             val updatedTransaction = transaction.copy(status = TransactionStatus.SCHEDULED)
             updateTransactionUseCase(updatedTransaction)
+            cancelScheduledTransactionWork(transaction.id)
             dialUssdUseCase(updatedTransaction)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
+    }
+
+    private fun cancelScheduledTransactionWork(transactionId: UUID) {
+        WorkManager.getInstance(context).cancelAllWorkByTag(transactionId.toString())
     }
 }

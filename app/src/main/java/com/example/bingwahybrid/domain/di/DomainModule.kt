@@ -564,11 +564,13 @@ object DomainModule {
         updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         transactionRepository: TransactionRepository,
+        @ApplicationContext context: Context,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
             updateTransactionUseCase,
             dialUssdUseCase,
-            transactionRepository
+            transactionRepository,
+            context
         )
     }
 
