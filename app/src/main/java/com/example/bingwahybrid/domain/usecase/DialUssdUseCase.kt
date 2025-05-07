@@ -71,7 +71,7 @@ class DialUssdUseCase @Inject constructor(
 
             if (delay in 0..oneMinuteInMillis) {
                 transactionRepository.addLiveTransaction(transaction)
-                validateCustomerNotBlackListed(transaction.customer)
+                validateCustomerNotBlackListed(transaction.customer, transaction)
 
                 val isAdvancedMode =
                     settingsRepository.processingMode.value == ProcessingMode.ADVANCED
@@ -176,7 +176,16 @@ class DialUssdUseCase @Inject constructor(
         }
     }
 
-    private fun validateCustomerNotBlackListed(customer: Customer) {
+    private fun validateCustomerNotBlackListed(customer: Customer, transaction: Transaction) {
+        val shouldNotBlackListTypes = setOf(
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.SUBSCRIPTION_RENEWAL,
+        )
+
+        if (shouldNotBlackListTypes.contains(transaction.type)) {
+            return
+        }
+
         if (customer.isBlackListed) {
             throw CustomerBlackListedException(customer)
         }
@@ -187,7 +196,7 @@ class DialUssdUseCase @Inject constructor(
             val firstName = customer.name.split(" ").firstOrNull() ?: customer.name
             updateTransactionUseCase(
                 transaction.copy(
-                    status = TransactionStatus.FAILED,
+                    status = TransactionStatus.BLOCKED,
                     responseMessage = "Failed. You have blacklisted $firstName from receiving offers"
                 )
             )

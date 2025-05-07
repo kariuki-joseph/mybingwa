@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.utils
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Message
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
@@ -27,6 +28,7 @@ fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: Stri
         TransactionStatus.UNMATCHED -> Icons.Filled.Info
         TransactionStatus.RESCHEDULED -> Icons.Filled.Schedule
         TransactionStatus.PAUSED -> Icons.Filled.Pause
+        TransactionStatus.BLOCKED -> Icons.Filled.Block
     }
 }
 
