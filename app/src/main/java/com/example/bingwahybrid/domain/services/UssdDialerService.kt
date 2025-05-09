@@ -168,11 +168,11 @@ class UssdDialerService : Service() {
         val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle()
         val maxRetryCount = when (settingsRepository.processingMode.value) {
             ProcessingMode.EXPRESS -> 10
-            ProcessingMode.ADVANCED -> 2
+            ProcessingMode.ADVANCED -> 1
             ProcessingMode.HYBRID -> 5
         }
 
-        val maxRetryCountSms = 2
+        val maxRetryCountSms = 1
 
         val maxRetriesReached =
             (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) ||
