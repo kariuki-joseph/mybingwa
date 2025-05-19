@@ -274,6 +274,7 @@ object DomainModule {
         accessibilityRepository: AccessibilityRepository,
         deviceSettingsRepository: DeviceSettingsRepository,
         appControl: AppControl,
+        sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context,
@@ -284,7 +285,8 @@ object DomainModule {
             settingsRepository,
             accessibilityRepository,
             deviceSettingsRepository,
-            appControl
+            appControl,
+            sendAutoReplyMessageUseCase
         )
     }
 
@@ -562,11 +564,13 @@ object DomainModule {
         updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         transactionRepository: TransactionRepository,
+        @ApplicationContext context: Context,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
             updateTransactionUseCase,
             dialUssdUseCase,
-            transactionRepository
+            transactionRepository,
+            context
         )
     }
 

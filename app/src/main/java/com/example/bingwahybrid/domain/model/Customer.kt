@@ -6,5 +6,6 @@ data class Customer(
     val phone: String,
     val accountBalance: Int = 0,
     val lastPurchaseTime: Long = System.currentTimeMillis(),
-    val isSavedInContacts: Boolean = false
+    val isSavedInContacts: Boolean = false,
+    val isBlackListed: Boolean = false,
 )

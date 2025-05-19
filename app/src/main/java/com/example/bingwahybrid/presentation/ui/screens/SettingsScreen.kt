@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.outlined.SimCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -150,6 +151,9 @@ fun SettingsScreen(
                             viewModel.setProcessingMode(mode)
                         }
                     }
+                },
+                onOpenBlackList = {
+                    navController.navigate(Route.BlackList.name)
                 }
             )
 
@@ -163,6 +167,7 @@ fun SettingsScreenContent(
     onSettingChange: (AppSetting, Boolean) -> Unit,
     processingMode: ProcessingMode,
     onProcessingModeChanged: (ProcessingMode) -> Unit,
+    onOpenBlackList: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
 
@@ -284,6 +289,41 @@ fun SettingsScreenContent(
                 isChecked = settings[AppSetting.AUTO_SAVE_CONTACTS] ?: false,
                 onCheckedChange = onSettingChange
             )
+        }
+        SettingItem {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { onOpenBlackList() }
+                    .padding(vertical = 8.dp, horizontal = 2.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "BlackList",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        Text(
+                            text = "Blacklisted customers will not be recommended offers",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                        contentDescription = "BlackList",
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

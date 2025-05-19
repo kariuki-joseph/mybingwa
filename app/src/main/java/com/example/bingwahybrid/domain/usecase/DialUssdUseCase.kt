@@ -14,6 +14,7 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -23,9 +24,13 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
 import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
@@ -41,29 +46,32 @@ class DialUssdUseCase @Inject constructor(
     private val accessibilityRepository: AccessibilityRepository,
     private val deviceSettingsRepository: DeviceSettingsRepository,
     private val appControl: AppControl,
+    private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
         time: Long = System.currentTimeMillis(),
     ) {
-        if (!permissionHandler.hasNecessaryPermissions()) {
-            permissionHandler.requestNecessaryPermissions(context as Activity)
-            return
-        }
-
-        if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
-            showSubscriptionPlanNotActiveError(transaction)
-            return
-        }
-
-        checkIfShouldUpdateTokens(transaction)
-
         try {
+            if (!permissionHandler.hasNecessaryPermissions()) {
+                permissionHandler.requestNecessaryPermissions(context as Activity)
+                return
+            }
+
+            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
+                showSubscriptionPlanNotActiveError(transaction)
+                return
+            }
+
+            checkIfShouldUpdateTokens(transaction)
+
+
             val delay = maxOf(0, time - System.currentTimeMillis())
             val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
 
             if (delay in 0..oneMinuteInMillis) {
                 transactionRepository.addLiveTransaction(transaction)
+                validateCustomerNotBlackListed(transaction.customer, transaction)
 
                 val isAdvancedMode =
                     settingsRepository.processingMode.value == ProcessingMode.ADVANCED
@@ -82,6 +90,7 @@ class DialUssdUseCase @Inject constructor(
                 if (!transactionRepository.ongoingTransactions.add(transaction.id)) {
                     return
                 }
+
                 transactionRepository.transactionQueue.add(transaction)
 
                 verifyAutomaticDateAndTimeEnabled()
@@ -110,8 +119,9 @@ class DialUssdUseCase @Inject constructor(
                     )
             }
 
+        } catch (e: CustomerBlackListedException) {
+            processBlackListedCustomer(e.customer, transaction)
         } catch (e: Exception) {
-            Log.e(TAG, e.message, e)
             throw e
         }
     }
@@ -133,7 +143,8 @@ class DialUssdUseCase @Inject constructor(
 
         if (isExcludedType) return
 
-        val hasUnlimited = activePlans.any { it.type == SubscriptionType.UNLIMITED && !it.isExpired() }
+        val hasUnlimited =
+            activePlans.any { it.type == SubscriptionType.UNLIMITED && !it.isExpired() }
         val hasLimited = activePlans.any { it.type == SubscriptionType.LIMITED && !it.isExpired() }
 
         if (!hasUnlimited && hasLimited) {
@@ -148,7 +159,7 @@ class DialUssdUseCase @Inject constructor(
         }
     }
 
-    private suspend fun verifyAutomaticDateAndTimeEnabled(){
+    private suspend fun verifyAutomaticDateAndTimeEnabled() {
         if (!deviceSettingsRepository.isAutoTimeEnabled()) {
             transactionRepository.transactionQueue.forEach { queuedTransaction ->
                 updateTransactionUseCase(
@@ -164,4 +175,32 @@ class DialUssdUseCase @Inject constructor(
             throw Exception(Responses.AUTOMATIC_TIME_DISABLED)
         }
     }
+
+    private fun validateCustomerNotBlackListed(customer: Customer, transaction: Transaction) {
+        val shouldNotBlackListTypes = setOf(
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.SUBSCRIPTION_RENEWAL,
+        )
+
+        if (shouldNotBlackListTypes.contains(transaction.type)) {
+            return
+        }
+
+        if (customer.isBlackListed) {
+            throw CustomerBlackListedException(customer)
+        }
+    }
+
+    private fun processBlackListedCustomer(customer: Customer, transaction: Transaction) {
+        CoroutineScope(Dispatchers.IO).launch {
+            val firstName = customer.name.split(" ").firstOrNull() ?: customer.name
+            updateTransactionUseCase(
+                transaction.copy(
+                    status = TransactionStatus.BLOCKED,
+                    responseMessage = "Failed. You have blacklisted $firstName from receiving offers"
+                )
+            )
+        }
+    }
 }
+

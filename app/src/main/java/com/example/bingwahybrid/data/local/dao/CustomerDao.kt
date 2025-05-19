@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CustomerDao {
@@ -37,5 +38,23 @@ interface CustomerDao {
     suspend fun deleteCustomer(customer: CustomerEntity)
 
     @Query("UPDATE customers SET isSavedInContacts = :isSaved WHERE phone = :phone")
-    suspend fun markCustomerAsSavedInContacts(phone:String, isSaved:Boolean = true)
+    suspend fun markCustomerAsSavedInContacts(phone: String, isSaved: Boolean = true)
+
+    @Query("SELECT * FROM customers WHERE isBlackListed = 1")
+    fun getBlackListedCustomers(): Flow<List<CustomerEntity>>
+
+    @Query("UPDATE customers SET isBlackListed = 1 WHERE phone = :phone")
+    suspend fun blackListCustomer(phone: String)
+
+    @Query("UPDATE customers SET isBlackListed = 0 WHERE phone = :phone")
+    suspend fun unBlackListCustomer(phone: String)
+
+    @Query(
+        """
+        SELECT * FROM customers
+        WHERE phone LIKE '%' || :searchQuery || '%'
+        OR name LIKE '%' || :searchQuery || '%'
+    """
+    )
+    fun searchCustomer(searchQuery: String): Flow<List<CustomerEntity>>
 }

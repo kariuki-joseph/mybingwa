@@ -29,7 +29,9 @@ class ObserveTransactionStatusUseCase @Inject constructor(
                 hasChanged = true
             }
 
-            if (hasChanged && (transaction.status == TransactionStatus.SUCCESS || transaction.status == TransactionStatus.FAILED)) {
+            val terminalStates = setOf(TransactionStatus.SUCCESS, TransactionStatus.FAILED, TransactionStatus.BLOCKED)
+
+            if (hasChanged && transaction.status in terminalStates) {
                 emit(
                     Pair(
                         transaction.status == TransactionStatus.SUCCESS,

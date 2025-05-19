@@ -17,5 +17,7 @@ data class CustomerEntity(
     val accountBalance: Int,
     val lastPurchaseTime: Long,
     @ColumnInfo(defaultValue = "0")
-    val isSavedInContacts: Boolean = false
+    val isSavedInContacts: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val isBlackListed: Boolean = false
 )

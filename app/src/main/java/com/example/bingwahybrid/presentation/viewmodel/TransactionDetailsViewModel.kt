@@ -103,7 +103,6 @@ class TransactionDetailsViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _isRetrying.value = true
-                retryTransactionUseCase(transaction)
 
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob?.cancel()
@@ -116,6 +115,7 @@ class TransactionDetailsViewModel @Inject constructor(
                         observeTransactionJob?.cancel()
                     }.launchIn(viewModelScope)
 
+                retryTransactionUseCase(transaction)
             } catch (e: Exception) {
                 observeTransactionJob?.cancel()
                 _snackbarMessage.value = e.message

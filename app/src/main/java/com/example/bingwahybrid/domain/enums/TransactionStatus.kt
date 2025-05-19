@@ -7,5 +7,6 @@ enum class TransactionStatus {
     SUCCESS,
     FAILED,
     RESCHEDULED,
-    PAUSED
+    PAUSED,
+    BLOCKED,
 }
