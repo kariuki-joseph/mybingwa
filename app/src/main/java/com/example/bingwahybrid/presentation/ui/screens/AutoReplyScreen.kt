@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -39,8 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.model.AutoReply
+import com.example.bingwahybrid.domain.model.EnhancedAutoReply
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.AutoReplyViewModel
 
@@ -81,8 +79,8 @@ fun AutoReplyScreen(
                 onEdit = { autoReply ->
                     navController.navigate(
                         Route.EditAutoReplyMessage.name.replace(
-                            "{type}",
-                            autoReply.type.name
+                            "{id}",
+                            autoReply.id.toString()
                         )
                     )
                 }
@@ -93,14 +91,14 @@ fun AutoReplyScreen(
 
 @Composable
 fun AutoReplyScreenContent(
-    autoReplies: List<AutoReply>,
-    onActiveStatusChanged: (AutoReply, Boolean) -> Unit,
-    onEdit: (AutoReply) -> Unit,
+    autoReplies: List<EnhancedAutoReply>,
+    onActiveStatusChanged: (EnhancedAutoReply, Boolean) -> Unit,
+    onEdit: (EnhancedAutoReply) -> Unit,
 ) {
     LazyColumn {
         items(
             items = autoReplies,
-            key = {autoReply -> autoReply.type}
+            key = { autoReply -> autoReply.id }
         ) { autoReply ->
             AutoReplyItem(
                 autoReply = autoReply,
@@ -114,9 +112,9 @@ fun AutoReplyScreenContent(
 
 @Composable
 fun AutoReplyItem(
-    autoReply: AutoReply,
-    onActiveStatusChanged: (AutoReply, Boolean) -> Unit,
-    onEdit: (AutoReply) -> Unit,
+    autoReply: EnhancedAutoReply,
+    onActiveStatusChanged: (EnhancedAutoReply, Boolean) -> Unit,
+    onEdit: (EnhancedAutoReply) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -180,21 +178,21 @@ fun AutoReplyItem(
 @Composable
 private fun AutoReplyScreenPreview() {
     val autoReplies = listOf(
-        AutoReply(
+        EnhancedAutoReply(
+            id = 1,
             title = "Success AutoReply",
-            type = AutoReplyType.SUCCESS,
             message = "Offer successful. Thanks for your purchase",
             isActive = true
         ),
-        AutoReply(
+        EnhancedAutoReply(
+            id = 2,
             title = "Failed AutoReply",
-            type = AutoReplyType.FAILED,
             message = "Transaction failed, please try again",
             isActive = false
         ),
-        AutoReply(
+        EnhancedAutoReply(
+            id = 3,
             title = "Offer Unavailable",
-            type = AutoReplyType.OFFER_UNAVAILABLE,
             message = "Offer unavailable. Please enter the correct amount",
             isActive = true
         ),

@@ -1,29 +1,36 @@
 package com.example.bingwahybrid.data.local.database
 
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.model.AutoReply
+import com.example.bingwahybrid.domain.model.EnhancedAutoReply
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.model.TriggerCondition
+import com.example.bingwahybrid.domain.repository.EnhancedAutoReplyRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.repository.TriggerConditionRepository
 import java.util.UUID
 
 class DatabaseInitializer(
     private val settingsRepository: SettingsRepository,
     private val offerRepository: OfferRepository,
-    private val autoReplyRepository: AutoReplyRepository,
+    private val enhancedAutoReplyRepository: EnhancedAutoReplyRepository,
+    private val triggerConditionRepository: TriggerConditionRepository,
 ) {
     suspend fun initialize() {
         val dbInitialized = settingsRepository.getSetting(AppSetting.DB_INITIALIZED).toBoolean()
-        ensureAppPausedAutoReplyAdded()
+        val enhancedAutoRepliesInitialized = settingsRepository.getSetting(AppSetting.ENHANCED_AUTO_REPLIES_INITIALIZED).toBoolean()
+
+        if (!enhancedAutoRepliesInitialized) {
+            initializeDefaultEnhancedAutoReplies()
+            settingsRepository.saveSetting(AppSetting.ENHANCED_AUTO_REPLIES_INITIALIZED, "true")
+        }
+
         if (dbInitialized) return
 
         initializeDefaultSettings()
         initializeDefaultOffers()
-        initializeDefaultAutoReplies()
 
         settingsRepository.saveSetting(AppSetting.DB_INITIALIZED, true.toString())
     }
@@ -116,46 +123,94 @@ class DatabaseInitializer(
         defaultOffers.forEach { offer -> offerRepository.addOffer(offer) }
     }
 
-    private suspend fun initializeDefaultAutoReplies() {
-        val defaultAutoReplies = listOf(
-            AutoReply(
-                "Successful Response",
-                AutoReplyType.SUCCESS,
-                "Hi <firstName>, Thank you for purchasing from Bingwa Hybrid",
-                false
-            ),
-            AutoReply(
-                "Offer Already Recommended",
-                AutoReplyType.ALREADY_RECOMMENDED,
-                "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
-                false
-            ),
-            AutoReply(
-                "Failed Request",
-                AutoReplyType.FAILED,
-                "Hello <firstName>, Your request failed. Please hold as we look into the issue",
-                false
-            ),
-            AutoReply(
-                "Unavailable Offer",
-                AutoReplyType.OFFER_UNAVAILABLE,
-                "Hi <firstName>, there is no offer matching the amount you have paid. Please pay the correct amount then try again",
-                false
+    private suspend fun initializeDefaultEnhancedAutoReplies() {
+        // Create and insert enhanced auto replies
+        val successReplyId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
+            EnhancedAutoReply(
+                title = "Successful Response",
+                message = "Hi <firstName>, Thank you for purchasing from Bingwa Hybrid",
+                isActive = true
             )
         )
-        defaultAutoReplies.forEach { reply -> autoReplyRepository.addAutoReply(reply)  }
-    }
 
-    private suspend fun ensureAppPausedAutoReplyAdded() {
-        val appPausedAutoReply = autoReplyRepository.getAutoReplyByType(AutoReplyType.APP_PAUSED)
-        if (appPausedAutoReply == null) {
-            val autoReply = AutoReply(
-                "App Paused",
-                AutoReplyType.APP_PAUSED,
-                "Hi <firstName>, there is an issue affecting our systems. You will however get your offer as soon as they become operational. Thank you",
-                false
+        val alreadyRecommendedId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
+            EnhancedAutoReply(
+                title = "Offer Already Recommended",
+                message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
+                isActive = true
             )
-            autoReplyRepository.addAutoReply(autoReply)
-        }
+        )
+
+        val failedRequestId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
+            EnhancedAutoReply(
+                title = "Failed Request",
+                message = "Hello <firstName>, Your request failed. Please hold as we look into the issue",
+                isActive = true
+            )
+        )
+
+        val unavailableOfferId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
+            EnhancedAutoReply(
+                title = "Unavailable Offer",
+                message = "Hi <firstName>, there is no offer matching the amount you have paid. Please pay the correct amount then try again",
+                isActive = true
+            )
+        )
+
+        val appPausedId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
+            EnhancedAutoReply(
+                title = "App Paused",
+                message = "Hi <firstName>, there is an issue affecting our systems. You will however get your offer as soon as they become operational. Thank you",
+                isActive = true
+            )
+        )
+
+        // Create and insert trigger conditions for each auto reply
+
+        // Success trigger
+        triggerConditionRepository.insertTriggerCondition(
+            TriggerCondition(
+                type = "TRANSACTION_STATUS",
+                value = "SUCCESS",
+                autoReplyId = successReplyId
+            )
+        )
+
+        // Already recommended trigger
+        triggerConditionRepository.insertTriggerCondition(
+            TriggerCondition(
+                type = "TRANSACTION_STATUS",
+                value = "ALREADY_RECOMMENDED",
+                autoReplyId = alreadyRecommendedId
+            )
+        )
+
+        // Failed request trigger
+        triggerConditionRepository.insertTriggerCondition(
+            TriggerCondition(
+                type = "TRANSACTION_STATUS",
+                value = "FAILED",
+                autoReplyId = failedRequestId
+            )
+        )
+
+        // Unavailable offer trigger
+        triggerConditionRepository.insertTriggerCondition(
+            TriggerCondition(
+                type = "TRANSACTION_STATUS",
+                value = "UNMATCHED",
+                autoReplyId = unavailableOfferId
+            )
+        )
+
+        // App paused trigger
+        triggerConditionRepository.insertTriggerCondition(
+            TriggerCondition(
+                type = "APP_STATE",
+                value = "PAUSED",
+                autoReplyId = appPausedId
+            )
+        )
     }
 }
+

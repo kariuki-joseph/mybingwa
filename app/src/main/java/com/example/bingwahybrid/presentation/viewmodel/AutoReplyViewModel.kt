@@ -2,10 +2,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.model.AutoReply
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
+import com.example.bingwahybrid.domain.model.EnhancedAutoReply
+import com.example.bingwahybrid.domain.repository.EnhancedAutoReplyRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,15 +14,15 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AutoReplyViewModel @Inject constructor(
-    private val autoReplyRepository: AutoReplyRepository,
-    private val getAutoRepliesUseCase: GetAutoRepliesUseCase,
+    private val enhancedAutoReplyRepository: EnhancedAutoReplyRepository,
 ) : ViewModel() {
-    val autoReplies: StateFlow<List<AutoReply>> = getAutoRepliesUseCase.autoReplies
+    private val _autoReplies = MutableStateFlow<List<EnhancedAutoReply>>(emptyList())
+    val autoReplies: StateFlow<List<EnhancedAutoReply>> = _autoReplies.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    private var selectedAutoReply: AutoReply? = null
+    private var selectedAutoReply: EnhancedAutoReply? = null
     private val _autoReplyMessage = MutableStateFlow("")
     val autoReplyMessage: StateFlow<String> = _autoReplyMessage.asStateFlow()
 
@@ -37,14 +35,16 @@ class AutoReplyViewModel @Inject constructor(
 
     private fun fetchAutoReplies() {
         viewModelScope.launch(Dispatchers.IO) {
-            getAutoRepliesUseCase()
+            enhancedAutoReplyRepository.getAllEnhancedAutoRepliesFlow().collect { replies ->
+                _autoReplies.value = replies
+            }
         }
     }
 
-    fun getAutoReplyByType(autoReplyType: AutoReplyType) {
+    fun getAutoReplyById(id: Long) {
         viewModelScope.launch {
             try {
-                selectedAutoReply = autoReplyRepository.getAutoReplyByType(autoReplyType)
+                selectedAutoReply = enhancedAutoReplyRepository.getEnhancedAutoReplyById(id)
                 _autoReplyMessage.value = selectedAutoReply?.message ?: ""
             } catch (e: Exception) {
                 _message.value = e.toString()
@@ -63,9 +63,7 @@ class AutoReplyViewModel @Inject constructor(
                     message = _autoReplyMessage.value
                 ) ?: throw Exception("You need to select at least one instance of AutoReply")
                 _updateSuccess.value = false
-                autoReplyRepository.updateAutoReply(updatedAutoReply)
-                // fetch updated auto-replies
-                getAutoRepliesUseCase()
+                enhancedAutoReplyRepository.updateEnhancedAutoReply(updatedAutoReply)
                 _updateSuccess.value = true
             } catch (e: Exception) {
                 _message.value = e.message.toString()
@@ -73,16 +71,11 @@ class AutoReplyViewModel @Inject constructor(
         }
     }
 
-    fun onAutoReplyStatusChanged(autoReply: AutoReply, status: Boolean) {
+    fun onAutoReplyStatusChanged(autoReply: EnhancedAutoReply, status: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                if (status) {
-                    autoReplyRepository.activateAutoReply(autoReply.type)
-                } else {
-                    autoReplyRepository.deactivateAutoReply(autoReply.type)
-                }
-                // load new auto-replies
-                fetchAutoReplies()
+                enhancedAutoReplyRepository.updateActiveStatus(autoReply.id, status)
+                // No need to fetch replies again as we're using Flow which will update automatically
             } catch (e: Exception) {
                 _message.value = e.message.toString()
             }
@@ -97,3 +90,4 @@ class AutoReplyViewModel @Inject constructor(
         _updateSuccess.value = false
     }
 }
+

@@ -56,7 +56,7 @@ fun EditAutoReplyMessageScreen(
     val autoReplyPlaceHolders = AutoReplyPlaceHolder.allPlaceHolders()
 
     LaunchedEffect(autoReplyType) {
-        viewModel.getAutoReplyByType(autoReplyType)
+//        viewModel.getAutoReplyByType(autoReplyType)
     }
 
     LaunchedEffect(updateSuccess) {

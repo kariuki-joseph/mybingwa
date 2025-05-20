@@ -11,12 +11,14 @@ import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
+import com.example.bingwahybrid.data.local.dao.EnhancedAutoReplyDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.dao.TriggerConditionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
@@ -30,6 +32,7 @@ import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
+import com.example.bingwahybrid.data.repository.EnhancedAutoReplyRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
@@ -37,6 +40,7 @@ import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.data.repository.TriggerConditionRepositoryImpl
 import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
@@ -47,6 +51,7 @@ import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.repository.EnhancedAutoReplyRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
@@ -54,6 +59,7 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.TriggerConditionRepository
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
@@ -87,9 +93,15 @@ object AppModule {
     fun provideDatabaseInitializer(
         settingsRepository: SettingsRepository,
         offerRepository: OfferRepository,
-        autoReplyRepository: AutoReplyRepository,
+        autoReplyRepository: EnhancedAutoReplyRepository,
+        triggerConditionRepository: TriggerConditionRepository,
     ): DatabaseInitializer {
-        return DatabaseInitializer(settingsRepository, offerRepository, autoReplyRepository)
+        return DatabaseInitializer(
+            settingsRepository,
+            offerRepository,
+            autoReplyRepository,
+            triggerConditionRepository
+        )
     }
 
     @Provides
@@ -169,6 +181,15 @@ object AppModule {
         return db.accountHealthDao()
     }
 
+    @Provides
+    fun provideTriggerConditionDao(db: AppDatabase): TriggerConditionDao {
+        return db.triggerConditionDao()
+    }
+
+    @Provides
+    fun provideEnhancedAutoReplyDao(db: AppDatabase): EnhancedAutoReplyDao {
+        return db.enhancedAutoReplyDao()
+    }
 
     // Repositories
     @Provides
@@ -316,7 +337,6 @@ object AppModule {
         return AccessibilityRepositoryImpl(settingsRepository)
     }
 
-
     @Provides
     fun provideAccountHealthRepository(
         accountHealthDao: AccountHealthDao,
@@ -328,5 +348,21 @@ object AppModule {
     @Provides
     fun provideDeviceSettingsRepository(@ApplicationContext context: Context): DeviceSettingsRepository {
         return DeviceSettingsRepositoryImpl(context.contentResolver)
+    }
+
+    @Provides
+    @Singleton
+    fun provideTriggerConditionRepository(
+        triggerConditionDao: TriggerConditionDao,
+    ): TriggerConditionRepository {
+        return TriggerConditionRepositoryImpl(triggerConditionDao)
+    }
+
+    @Provides
+    @Singleton
+    fun provideEnhancedAutoReplyRepository(
+        enhancedAutoReplyDao: EnhancedAutoReplyDao,
+    ): EnhancedAutoReplyRepository {
+        return EnhancedAutoReplyRepositoryImpl(enhancedAutoReplyDao)
     }
 }
