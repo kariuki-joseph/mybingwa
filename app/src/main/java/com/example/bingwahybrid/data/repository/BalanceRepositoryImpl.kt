@@ -89,8 +89,18 @@ class BalanceRepositoryImpl @Inject constructor(
             )
 
             _loadingState.value = LoadingState.Loading
+            
+            // Create a timeout job that will reset the state after 30 seconds
+            val timeoutJob = applicationScope.launch {
+                kotlinx.coroutines.delay(30000) // 30 seconds
+                airtimeBalanceCheckJob?.cancel()
+                _loadingState.value = LoadingState.Idle
+            }
+
             airtimeBalanceCheckJob = observeTransactionStatusUseCase(transaction.id)
                 .onEach { (success, message) ->
+                    timeoutJob.cancel()
+                    
                     if (success) {
                         val balance = extractAirtimeBalance(message)
 
@@ -101,17 +111,17 @@ class BalanceRepositoryImpl @Inject constructor(
 
                         _loadingState.value = LoadingState.Success(balance ?: "")
                     } else {
-                        Log.d(TAG, "BalanceFail: $message", )
+                        Log.d(TAG, "BalanceFail: $message")
                         _loadingState.value = LoadingState.Failure("Failed to fetch balance")
                     }
 
                     airtimeBalanceCheckJob?.cancel()
-
                 }.launchIn(applicationScope)
 
             dialUssdUseCase(transaction)
         } catch (e: Exception) {
             Log.e(TAG, "refreshAirtimeBalance", e)
+            _loadingState.value = LoadingState.Idle
         }
     }
 
