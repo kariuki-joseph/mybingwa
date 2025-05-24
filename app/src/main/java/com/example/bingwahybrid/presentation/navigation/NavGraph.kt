@@ -14,6 +14,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.bingwahybrid.presentation.ui.screens.AccessibilityInfoScreen
 import com.example.bingwahybrid.presentation.ui.screens.AddAutoRenewTransactionScreen
+import com.example.bingwahybrid.presentation.ui.screens.AuthorizedSendersScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
@@ -245,6 +246,9 @@ fun NavGraph(
         }
         composable(Route.BlackList.name) {
             BlackListScreen(navController = navController)
+        }
+        composable(Route.AuthorizedSenders.name) {
+            AuthorizedSendersScreen(navController = navController)
         }
     }
 }

@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
@@ -229,8 +230,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideValidateMessageUseCase(settingsRepository: SettingsRepository): ValidateMessageUseCase {
-        return ValidateMessageUseCase(settingsRepository)
+    fun provideValidateMessageUseCase(
+        settingsRepository: SettingsRepository,
+        authorizedSenderRepository: AuthorizedSenderRepository,
+    ): ValidateMessageUseCase {
+        return ValidateMessageUseCase(settingsRepository, authorizedSenderRepository)
     }
 
     @Provides

@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.model.SmsSender
+import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.utils.getSmsType
@@ -17,6 +18,7 @@ private const val TAG = "ValidateMessageUseCase"
 
 class ValidateMessageUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val authorizedSenderRepository: AuthorizedSenderRepository
 ) {
     suspend operator fun invoke(message: String, sender: String, simSlot: Int) {
         if (sender !== SmsSender.HYBRID_CONNECT) {
@@ -105,20 +107,24 @@ class ValidateMessageUseCase @Inject constructor(
         if (sender.isEmpty()) {
             throw InvalidSenderException("Sender cannot be blank")
         }
+
         val smsType = getSmsType(message)
+        val formattedSender = formatPhoneToTenDigits(sender)
 
-        val isValidSender = sender == SmsSender.MPESA || sender == SmsSender.SAFARICOM || smsType == SmsType.SITE_LINK
-
-        if (!isValidSender) {
-            throw InvalidSenderException("Not allowed to process messages from sender $sender")
-        }
-
+        // SiteLink messages sender validation
         if (smsType == SmsType.SITE_LINK) {
             val siteLinkNumber = settingsRepository.getSetting(AppSetting.ADMIN_SITE_LINK_NUMBER)
-            val formattedSender = formatPhoneToTenDigits(sender)
             if (formattedSender != siteLinkNumber) {
                 throw Exception("App is only allowed to process SiteLink messages from $siteLinkNumber")
             }
+        }
+
+        val isStandardSender = sender in setOf(SmsSender.MPESA, SmsSender.SAFARICOM)
+        
+        val isAuthorizedSender = authorizedSenderRepository.isSenderAuthorized(formattedSender)
+
+        if (!isStandardSender && !isAuthorizedSender) {
+            throw InvalidSenderException("Not allowed to process messages from sender $sender")
         }
     }
 

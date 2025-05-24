@@ -157,10 +157,12 @@ class DialUssdUseCase @Inject constructor(
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {
         val activePlans = subscriptionPlanRepository.getAllPlans()
 
-        val isExcludedType = transaction.type == TransactionType.SUBSCRIPTION_RENEWAL ||
-                transaction.type == TransactionType.AIRTIME_BALANCE_CHECK
-
-        if (isExcludedType) return
+        val excludedTypes = setOf(
+            TransactionType.SUBSCRIPTION_RENEWAL,
+            TransactionType.AIRTIME_BALANCE_CHECK
+        )
+        
+        if (excludedTypes.contains(transaction.type)) return
 
         val hasUnlimited =
             activePlans.any { it.type == SubscriptionType.UNLIMITED && !it.isExpired() }

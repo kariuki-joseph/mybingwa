@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "cbfcd47828c5599f2a25370aab3df168",
+    "identityHash": "4c77e8149b0101e228cf2bcc31f512d4",
     "entities": [
       {
         "tableName": "customers",
@@ -779,12 +779,38 @@
         },
         "indices": [],
         "foreignKeys": []
+      },
+      {
+        "tableName": "authorized_senders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sender` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sender",
+            "columnName": "sender",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cbfcd47828c5599f2a25370aab3df168')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4c77e8149b0101e228cf2bcc31f512d4')"
     ]
   }
 }

@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.collectLatest
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -110,8 +110,9 @@ fun SettingsScreen(
         )
     }) { paddingValues ->
         Column(
-            modifier = modifier.padding(paddingValues),
-            horizontalAlignment = Alignment.Start
+            modifier = modifier.padding(paddingValues)
+                .padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.Start,
         ) {
             agent?.let {
                 ProfileScreenContent(
@@ -155,6 +156,10 @@ fun SettingsScreen(
                 onOpenBlackList = {
                     navController.navigate(Route.BlackList.name)
                 }
+                ,
+                openAuthorizedSenders = {
+                    navController.navigate(Route.AuthorizedSenders.name)
+                }
             )
 
         }
@@ -168,6 +173,7 @@ fun SettingsScreenContent(
     processingMode: ProcessingMode,
     onProcessingModeChanged: (ProcessingMode) -> Unit,
     onOpenBlackList: () -> Unit = {},
+    openAuthorizedSenders: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
 
@@ -182,6 +188,7 @@ fun SettingsScreenContent(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(bottom = 8.dp)
         )
+
         SettingItem {
             SwitchSettingItem(
                 setting = AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1,
@@ -191,6 +198,7 @@ fun SettingsScreenContent(
                 icon = { Icon(Icons.Outlined.SimCard, contentDescription = "SIM") }
             )
         }
+
         SettingItem {
             SwitchSettingItem(
                 setting = AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2,
@@ -280,6 +288,42 @@ fun SettingsScreenContent(
                 onCheckedChange = onSettingChange
             )
         }
+        SettingItem {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { openAuthorizedSenders() }
+                    .padding(vertical = 8.dp, horizontal = 2.dp)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(
+                            text = "Authorized Senders",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+
+                        Text(
+                            text = "Messages from these senders will be processed too",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                        contentDescription = "Authorized Senders",
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
+            }
+        }
         Spacer(modifier = Modifier.height(16.dp))
         SectionTitle("My Customers")
         SettingItem {
@@ -295,7 +339,7 @@ fun SettingsScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { onOpenBlackList() }
-                    .padding(vertical = 8.dp, horizontal = 2.dp)
+                    .padding(vertical = 8.dp)
             ) {
                 Row(
                     modifier = Modifier
@@ -425,7 +469,6 @@ fun SwitchSettingItem(
         Text(
             text = title,
             modifier = Modifier
-                .padding(start = 8.dp)
                 .weight(1f),
             style = MaterialTheme.typography.bodyMedium
         )
@@ -468,6 +511,8 @@ fun SettingsScreenPreview() {
         settings = settings,
         onSettingChange = { _, _ -> },
         processingMode = ProcessingMode.EXPRESS,
-        onProcessingModeChanged = {}
+        onProcessingModeChanged = {},
+        onOpenBlackList = {},
+        openAuthorizedSenders = {}
     )
 }

@@ -1,0 +1,31 @@
+package com.example.bingwahybrid.data.repository
+
+import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
+import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.model.AuthorizedSender
+import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+
+class AuthorizedSenderRepositoryImpl @Inject constructor(
+    private val authorizedSenderDao: AuthorizedSenderDao
+) : AuthorizedSenderRepository {
+    override val authorizedSenders: Flow<List<AuthorizedSender>> =
+        authorizedSenderDao.getAllAuthorizedSenders().map { entities ->
+            entities.map { it.toDomain() }
+        }
+
+    override suspend fun addAuthorizedSender(sender: AuthorizedSender) {
+        authorizedSenderDao.insert(sender.toEntity())
+    }
+
+    override suspend fun deleteSender(sender: AuthorizedSender) {
+        authorizedSenderDao.delete(sender.toEntity())
+    }
+
+    override suspend fun isSenderAuthorized(sender: String): Boolean {
+        return authorizedSenderDao.isSenderAuthorized(sender)
+    }
+}
