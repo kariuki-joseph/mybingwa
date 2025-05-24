@@ -21,10 +21,6 @@ interface TransactionRepository {
 
     val ongoingTransactions: MutableSet<UUID>
 
-    fun getSuccessCount(): Flow<Int>
-
-    fun getFailedCount(): Flow<Int>
-    
     suspend fun createTransaction(transaction: Transaction)
 
     fun refreshTransactions()
@@ -71,4 +67,13 @@ interface TransactionRepository {
     fun searchTransaction(searchQuery: String): Flow<List<Transaction>>
 
     fun getAutoRenewalParentTransactions(): Flow<List<Transaction>>
+
+    suspend fun getTransactionsByStatusWithinDays(
+        status: TransactionStatus,
+        days: Int = 2
+    ): List<Transaction>
+
+    fun getSuccessCount(): Flow<Int>
+
+    fun getFailedCount(): Flow<Int>
 }

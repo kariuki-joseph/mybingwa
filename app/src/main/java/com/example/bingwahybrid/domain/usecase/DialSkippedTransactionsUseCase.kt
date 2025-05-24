@@ -6,28 +6,32 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import java.util.UUID
 import javax.inject.Inject
 
-private const val TAG = "DialPendingScheduledTransactions"
+private const val TAG = "DialSkippedTransactionsUseCase"
 
-class DialPendingScheduledTransactionsUseCase @Inject constructor(
+class DialSkippedTransactionsUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val dialUssdUseCase: DialUssdUseCase,
 ) {
     suspend operator fun invoke() {
         try {
             val ongoingTransactions: Set<UUID> = transactionRepository.ongoingTransactions
-            val pendingTransactions =
-                transactionRepository.getTransactionsByStatus(TransactionStatus.SCHEDULED)
+            
+            val pendingTransactions = transactionRepository.getTransactionsByStatusWithinDays(
+                status = TransactionStatus.SCHEDULED,
+                days = 2
+            )
 
             val transactionsToDial = pendingTransactions
                 .filterNot { it.id in ongoingTransactions }
                 .filter { it.rescheduleInfo == null }
+                .sortedBy { it.time } // Sort by scheduled time to ensure earlier transactions are processed first
 
             for (transaction in transactionsToDial) {
                 dialUssdUseCase(transaction)
             }
 
         } catch (e: Exception) {
-            Log.e(TAG, "DialPendingScheduledTransactionsUseCase", e)
+            Log.e(TAG, "DialSkippedTransactionsUseCase", e)
         }
     }
 }

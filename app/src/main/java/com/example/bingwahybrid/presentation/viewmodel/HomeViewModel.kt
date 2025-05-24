@@ -31,6 +31,7 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
@@ -72,6 +73,7 @@ class HomeViewModel @Inject constructor(
     private val accessibilityRepository: AccessibilityRepository,
     private val accountHealthRepository: AccountHealthRepository,
     private val validateStartupUseCase: ValidateStartupUseCase,
+    private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -254,6 +256,7 @@ class HomeViewModel @Inject constructor(
                         appControl.resumeApp()
                         _startupState.value = StartupState.Success
                         _snackbarMessage.value = "Processing resumed"
+                        dialSkippedTransactionsUseCase()
                         dialPausedTransactionsUseCase()
                     }
 
@@ -263,6 +266,7 @@ class HomeViewModel @Inject constructor(
                         appControl.startApp()
                         _startupState.value = StartupState.Success
                         _snackbarMessage.value = "Processing started successfully"
+                        dialSkippedTransactionsUseCase()
                     }
                 }
 

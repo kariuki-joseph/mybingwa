@@ -400,5 +400,30 @@ class TransactionRepositoryImpl(
             Log.e(TAG, e.message, e)
             throw e
         }
+    }    override suspend fun getTransactionsByStatusWithinDays(
+        status: TransactionStatus,
+        days: Int
+    ): List<Transaction> {
+        try {
+            val currentTime = System.currentTimeMillis()
+            val endTime = currentTime + (days * 24 * 60 * 60 * 1000) // Convert days to milliseconds
+            
+            val transactions = transactionDao.getTransactionsByStatusInTimeRange(
+                status = status,
+                startTime = currentTime,
+                endTime = endTime
+            )
+
+            return transactions.map { entity ->
+                coroutineScope {
+                    val customer = async { customerRepository.getCustomerById(entity.customerId) }
+                    val offer = async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                    entity.toDomain(customer.await(), offer.await())
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "getTransactionsByStatusWithinDays", e)
+            throw e
+        }
     }
 }
