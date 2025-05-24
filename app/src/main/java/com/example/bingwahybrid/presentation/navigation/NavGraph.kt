@@ -211,13 +211,11 @@ fun NavGraph(
             }
         }
         composable(Route.EditAutoReplyMessage.name) {
-            val autoReplyType = it.arguments?.getString("type")
-            autoReplyType?.let { type ->
-                EditAutoReplyMessageScreen(
-                    navController = navController,
-                    autoReplyType = AutoReplyType.valueOf(type)
-                )
-            }
+            val autoReplyId = it.arguments?.getString("id")?.toLongOrNull() ?: -1L
+            EditAutoReplyMessageScreen(
+                navController = navController,
+                autoReplyId = autoReplyId
+            )
         }
         composable(Route.ResetPassword.name) {
             val email = it.arguments?.getString("email") ?: ""
@@ -252,3 +250,4 @@ fun NavGraph(
         }
     }
 }
+

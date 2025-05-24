@@ -7,6 +7,8 @@ import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 private const val TAG = "AutoReplyRepositoryImpl"
@@ -23,12 +25,26 @@ class AutoReplyRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun getAllAutoRepliesFlow(): Flow<List<AutoReply>> {
+        return autoReplyDao.getAutoRepliesFlow().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
 
     override suspend fun getAutoReplies(): List<AutoReply> {
         try {
             return autoReplyDao.getAutoReplies().map { it.toDomain() }
         } catch (e: Exception) {
             Log.e(TAG, "getAutoReplies: ", e)
+            throw e
+        }
+    }
+
+    override suspend fun getAutoReplyById(id: Long): AutoReply? {
+        try {
+            return autoReplyDao.getById(id)?.toDomain()
+        } catch (e: Exception) {
+            Log.e(TAG, "getAutoReplyById: ", e)
             throw e
         }
     }
@@ -44,7 +60,14 @@ class AutoReplyRepositoryImpl @Inject constructor(
 
     override suspend fun updateAutoReply(autoReply: AutoReply) {
         try {
-            autoReplyDao.updateAutoReply(autoReply.toEntity())
+            autoReplyDao.updateAutoReply(
+                id = autoReply.id,
+                title = autoReply.title,
+                message = autoReply.message,
+                type = autoReply.type.name,
+                isActive = autoReply.isActive,
+                amount = autoReply.amount
+            )
         } catch (e: Exception) {
             Log.e(TAG, "updateAutoReply: ", e)
             throw e
@@ -65,6 +88,16 @@ class AutoReplyRepositoryImpl @Inject constructor(
             autoReplyDao.deactivateAutoReply(autoReplyType.name)
         } catch (e: Exception) {
             Log.e(TAG, "deactivateAutoReply: ", e)
+            throw e
+        }
+    }
+
+    override suspend fun deleteAutoReply(id: Long): Boolean {
+        try {
+            val rowsDeleted = autoReplyDao.deleteById(id)
+            return rowsDeleted > 0
+        } catch (e: Exception) {
+            Log.e(TAG, "deleteAutoReply: ", e)
             throw e
         }
     }

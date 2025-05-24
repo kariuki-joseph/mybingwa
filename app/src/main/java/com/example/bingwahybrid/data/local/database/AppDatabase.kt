@@ -13,7 +13,6 @@ import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.data.local.dao.EnhancedAutoReplyDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
@@ -21,7 +20,6 @@ import com.example.bingwahybrid.data.local.dao.StatisticsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
-import com.example.bingwahybrid.data.local.dao.TriggerConditionDao
 import com.example.bingwahybrid.data.local.entity.AccountHealthEntity
 import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -36,7 +34,6 @@ import com.example.bingwahybrid.data.local.entity.StatisticsEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
-import com.example.bingwahybrid.data.local.entity.TriggerConditionEntity
 
 @Database(
     entities = [
@@ -54,7 +51,6 @@ import com.example.bingwahybrid.data.local.entity.TriggerConditionEntity
         StatisticsEntity::class,
         AccountHealthEntity::class,
         EnhancedAutoReplyEntity::class,
-        TriggerConditionEntity::class
     ],
     version = 9,
     exportSchema = true,
@@ -66,7 +62,7 @@ import com.example.bingwahybrid.data.local.entity.TriggerConditionEntity
         AutoMigration(from = 5, to = 6), // Toggle Auto-Reschedule offers
         AutoMigration(from = 6, to = 7), // Toggle Auto-Reschedule offers(corrected)
         AutoMigration(from = 7, to = 8), // Add BlackList Customers
-        AutoMigration(from = 8, to = 9), // Add Trigger Conditions, Enhanced Auto Replies
+        AutoMigration(from = 8, to = 9), // Add Enhanced Auto Replies
     ]
 )
 
@@ -85,8 +81,6 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun subscriptionPlanDao(): SubscriptionPlanDao
     abstract fun statisticsDao(): StatisticsDao
     abstract fun accountHealthDao(): AccountHealthDao
-    abstract fun triggerConditionDao(): TriggerConditionDao
-    abstract fun enhancedAutoReplyDao(): EnhancedAutoReplyDao
 
     companion object {
         @Volatile

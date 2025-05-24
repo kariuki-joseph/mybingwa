@@ -1,14 +1,15 @@
 package com.example.bingwahybrid.data.mappers
 
-import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
-import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.data.local.entity.EnhancedAutoReplyEntity
 import com.example.bingwahybrid.domain.model.AutoReply
 
-fun AutoReplyEntity.toDomain(): AutoReply {
+fun EnhancedAutoReplyEntity.toDomain(): AutoReply {
     return AutoReply(
+        id = id,
         title = title,
-        type = AutoReplyType.valueOf(type),
+        type = type,
         message = message,
-        isActive = isActive
+        isActive = isActive,
+        amount = amount,
     )
 }

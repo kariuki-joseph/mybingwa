@@ -14,10 +14,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.model.EnhancedAutoReply
+import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.AutoReplyViewModel
 
@@ -49,23 +52,37 @@ fun AutoReplyScreen(
     navController: NavHostController,
     viewModel: AutoReplyViewModel = hiltViewModel(),
 ) {
-    val autoReplies by viewModel.autoReplies.collectAsState()
+    val autoReplies by viewModel.autoRepliesFlow.collectAsState()
 
     LaunchedEffect(autoReplies) {
         Log.d("AutoReps", "AutoReplies changed to $autoReplies")
     }
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("AutoReply Messages") },
-            navigationIcon = {
-                IconButton(onClick = {
-                    navController.popBackStack()
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("AutoReply Messages") },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        navController.popBackStack()
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
                 }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    navController.navigate(Route.EditAutoReplyMessage.name)
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add Auto Reply Message"
+                )
             }
-        )
-    }) { paddingValues ->
+        }
+    ) { paddingValues ->
         Column(
             modifier = modifier
                 .padding(paddingValues)
@@ -91,9 +108,9 @@ fun AutoReplyScreen(
 
 @Composable
 fun AutoReplyScreenContent(
-    autoReplies: List<EnhancedAutoReply>,
-    onActiveStatusChanged: (EnhancedAutoReply, Boolean) -> Unit,
-    onEdit: (EnhancedAutoReply) -> Unit,
+    autoReplies: List<AutoReply>,
+    onActiveStatusChanged: (AutoReply, Boolean) -> Unit,
+    onEdit: (AutoReply) -> Unit,
 ) {
     LazyColumn {
         items(
@@ -107,14 +124,18 @@ fun AutoReplyScreenContent(
             )
             Spacer(modifier = Modifier.height(8.dp))
         }
+
+        item {
+            Spacer(modifier = Modifier.height(70.dp))
+        }
     }
 }
 
 @Composable
 fun AutoReplyItem(
-    autoReply: EnhancedAutoReply,
-    onActiveStatusChanged: (EnhancedAutoReply, Boolean) -> Unit,
-    onEdit: (EnhancedAutoReply) -> Unit,
+    autoReply: AutoReply,
+    onActiveStatusChanged: (AutoReply, Boolean) -> Unit,
+    onEdit: (AutoReply) -> Unit,
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -178,22 +199,25 @@ fun AutoReplyItem(
 @Composable
 private fun AutoReplyScreenPreview() {
     val autoReplies = listOf(
-        EnhancedAutoReply(
+        AutoReply(
             id = 1,
             title = "Success AutoReply",
             message = "Offer successful. Thanks for your purchase",
+            type = AutoReplyType.SUCCESS,
             isActive = true
         ),
-        EnhancedAutoReply(
+        AutoReply(
             id = 2,
             title = "Failed AutoReply",
             message = "Transaction failed, please try again",
+            type = AutoReplyType.FAILED,
             isActive = false
         ),
-        EnhancedAutoReply(
+        AutoReply(
             id = 3,
             title = "Offer Unavailable",
             message = "Offer unavailable. Please enter the correct amount",
+            type = AutoReplyType.OFFER_UNAVAILABLE,
             isActive = true
         ),
     )

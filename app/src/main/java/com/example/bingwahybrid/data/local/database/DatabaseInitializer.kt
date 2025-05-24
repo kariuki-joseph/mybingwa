@@ -1,26 +1,25 @@
 package com.example.bingwahybrid.data.local.database
 
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.model.EnhancedAutoReply
+import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.model.TriggerCondition
-import com.example.bingwahybrid.domain.repository.EnhancedAutoReplyRepository
+import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.TriggerConditionRepository
 import java.util.UUID
 
 class DatabaseInitializer(
     private val settingsRepository: SettingsRepository,
     private val offerRepository: OfferRepository,
-    private val enhancedAutoReplyRepository: EnhancedAutoReplyRepository,
-    private val triggerConditionRepository: TriggerConditionRepository,
+    private val autoReplyRepository: AutoReplyRepository,
 ) {
     suspend fun initialize() {
         val dbInitialized = settingsRepository.getSetting(AppSetting.DB_INITIALIZED).toBoolean()
-        val enhancedAutoRepliesInitialized = settingsRepository.getSetting(AppSetting.ENHANCED_AUTO_REPLIES_INITIALIZED).toBoolean()
+        val enhancedAutoRepliesInitialized =
+            settingsRepository.getSetting(AppSetting.ENHANCED_AUTO_REPLIES_INITIALIZED).toBoolean()
 
         if (!enhancedAutoRepliesInitialized) {
             initializeDefaultEnhancedAutoReplies()
@@ -49,16 +48,8 @@ class DatabaseInitializer(
         val defaultOffers = listOf(
             Offer(
                 UUID.randomUUID(),
-                "1GB + FREE 1GB - 1 Hr (NEW)",
-                "*180*5*2*BH*1*1#",
-                25,
-                OfferType.DATA,
-                OfferTag.OFFER_1
-            ),
-            Offer(
-                UUID.randomUUID(),
                 "1.5 GB - 3 Hrs",
-                "*180*5*2*BH*2*1#",
+                "*180*5*2*BH*1*1#",
                 50,
                 OfferType.DATA,
                 OfferTag.OFFER_2
@@ -66,7 +57,7 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "350 MBS - 7 Days",
-                "*180*5*2*BH*3*1#",
+                "*180*5*2*BH*2*1#",
                 49,
                 OfferType.DATA,
                 OfferTag.OFFER_3
@@ -74,7 +65,7 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "2.5GB - 7 Days",
-                "*180*5*2*BH*4*1#",
+                "*180*5*2*BH*3*1#",
                 300,
                 OfferType.DATA,
                 OfferTag.OFFER_4
@@ -82,7 +73,7 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "6GB - 7 Days",
-                "*180*5*2*BH*5*1#",
+                "*180*5*2*BH*4*1#",
                 700,
                 OfferType.DATA,
                 OfferTag.OFFER_5
@@ -90,7 +81,7 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "1GB - 1Hr",
-                "*180*5*2*BH*6*1#",
+                "*180*5*2*BH*5*1#",
                 19,
                 OfferType.DATA,
                 OfferTag.OFFER_6
@@ -98,7 +89,7 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "250MBS - 24 Hrs",
-                "*180*5*2*BH*7*1#",
+                "*180*5*2*BH*6*1#",
                 20,
                 OfferType.DATA,
                 OfferTag.OFFER_7
@@ -106,7 +97,7 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "1GB - 24 Hrs",
-                "*180*5*2*BH*8*1#",
+                "*180*5*2*BH*7*1#",
                 99,
                 OfferType.DATA,
                 OfferTag.OFFER_8
@@ -114,101 +105,67 @@ class DatabaseInitializer(
             Offer(
                 UUID.randomUUID(),
                 "1.25GB - Until Midnight",
-                "*180*5*2*BH*9*1#",
+                "*180*5*2*BH*8*1#",
                 55,
                 OfferType.DATA,
                 OfferTag.OFFER_9
             )
         )
+
         defaultOffers.forEach { offer -> offerRepository.addOffer(offer) }
     }
 
     private suspend fun initializeDefaultEnhancedAutoReplies() {
-        // Create and insert enhanced auto replies
-        val successReplyId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
-            EnhancedAutoReply(
+        autoReplyRepository.addAutoReply(
+            AutoReply(
                 title = "Successful Response",
                 message = "Hi <firstName>, Thank you for purchasing from Bingwa Hybrid",
-                isActive = true
+                type = AutoReplyType.SUCCESS,
+                isActive = true,
             )
         )
 
-        val alreadyRecommendedId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
-            EnhancedAutoReply(
+        autoReplyRepository.addAutoReply(
+            AutoReply(
                 title = "Offer Already Recommended",
                 message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
-                isActive = true
+                type = AutoReplyType.ALREADY_RECOMMENDED,
+                isActive = true,
             )
         )
 
-        val failedRequestId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
-            EnhancedAutoReply(
+        autoReplyRepository.addAutoReply(
+            AutoReply(
                 title = "Failed Request",
                 message = "Hello <firstName>, Your request failed. Please hold as we look into the issue",
-                isActive = true
+                type = AutoReplyType.FAILED,
+                isActive = true,
             )
         )
 
-        val unavailableOfferId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
-            EnhancedAutoReply(
+        autoReplyRepository.addAutoReply(
+            AutoReply(
                 title = "Unavailable Offer",
                 message = "Hi <firstName>, there is no offer matching the amount you have paid. Please pay the correct amount then try again",
-                isActive = true
+                type = AutoReplyType.OFFER_UNAVAILABLE,
+                isActive = true,
             )
         )
 
-        val appPausedId = enhancedAutoReplyRepository.insertEnhancedAutoReply(
-            EnhancedAutoReply(
+        autoReplyRepository.addAutoReply(
+            AutoReply(
                 title = "App Paused",
                 message = "Hi <firstName>, there is an issue affecting our systems. You will however get your offer as soon as they become operational. Thank you",
-                isActive = true
+                type = AutoReplyType.APP_PAUSED,
+                isActive = true,
             )
         )
-
-        // Create and insert trigger conditions for each auto reply
-
-        // Success trigger
-        triggerConditionRepository.insertTriggerCondition(
-            TriggerCondition(
-                type = "TRANSACTION_STATUS",
-                value = "SUCCESS",
-                autoReplyId = successReplyId
-            )
-        )
-
-        // Already recommended trigger
-        triggerConditionRepository.insertTriggerCondition(
-            TriggerCondition(
-                type = "TRANSACTION_STATUS",
-                value = "ALREADY_RECOMMENDED",
-                autoReplyId = alreadyRecommendedId
-            )
-        )
-
-        // Failed request trigger
-        triggerConditionRepository.insertTriggerCondition(
-            TriggerCondition(
-                type = "TRANSACTION_STATUS",
-                value = "FAILED",
-                autoReplyId = failedRequestId
-            )
-        )
-
-        // Unavailable offer trigger
-        triggerConditionRepository.insertTriggerCondition(
-            TriggerCondition(
-                type = "TRANSACTION_STATUS",
-                value = "UNMATCHED",
-                autoReplyId = unavailableOfferId
-            )
-        )
-
-        // App paused trigger
-        triggerConditionRepository.insertTriggerCondition(
-            TriggerCondition(
-                type = "APP_STATE",
-                value = "PAUSED",
-                autoReplyId = appPausedId
+        autoReplyRepository.addAutoReply(
+            AutoReply(
+                title = "Customer Blacklisted",
+                message = "Hi <firstName>, there is an issue affecting your account. Please reach out to us for assistance",
+                type = AutoReplyType.CUSTOMER_BLOCKED,
+                isActive = false,
             )
         )
     }

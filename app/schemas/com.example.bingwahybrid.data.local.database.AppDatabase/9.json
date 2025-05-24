@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "618d4828ab5ec27d83ea76bcf3e88764",
+    "identityHash": "05d5ab8a09c540034174ae5151f90fc8",
     "entities": [
       {
         "tableName": "customers",
@@ -725,7 +725,7 @@
       },
       {
         "tableName": "enhanced_auto_replies",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `message` TEXT NOT NULL, `isActive` INTEGER NOT NULL)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `message` TEXT NOT NULL, `isActive` INTEGER NOT NULL, `type` TEXT NOT NULL, `amount` INTEGER)",
         "fields": [
           {
             "fieldPath": "id",
@@ -750,6 +750,18 @@
             "columnName": "isActive",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "type",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "INTEGER",
+            "notNull": false
           }
         ],
         "primaryKey": {
@@ -760,72 +772,12 @@
         },
         "indices": [],
         "foreignKeys": []
-      },
-      {
-        "tableName": "trigger_conditions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `value` TEXT, `autoReplyId` INTEGER NOT NULL, FOREIGN KEY(`autoReplyId`) REFERENCES `enhanced_auto_replies`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "value",
-            "columnName": "value",
-            "affinity": "TEXT",
-            "notNull": false
-          },
-          {
-            "fieldPath": "autoReplyId",
-            "columnName": "autoReplyId",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_trigger_conditions_autoReplyId",
-            "unique": false,
-            "columnNames": [
-              "autoReplyId"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_trigger_conditions_autoReplyId` ON `${TABLE_NAME}` (`autoReplyId`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "enhanced_auto_replies",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "autoReplyId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
       }
     ],
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '618d4828ab5ec27d83ea76bcf3e88764')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '05d5ab8a09c540034174ae5151f90fc8')"
     ]
   }
 }

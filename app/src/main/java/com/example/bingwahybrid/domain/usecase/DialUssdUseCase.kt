@@ -10,6 +10,7 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -200,6 +201,8 @@ class DialUssdUseCase @Inject constructor(
                     responseMessage = "Failed. You have blacklisted $firstName from receiving offers"
                 )
             )
+
+            sendAutoReplyMessageUseCase(transaction, AutoReplyType.CUSTOMER_BLOCKED)
         }
     }
 }
