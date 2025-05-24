@@ -138,7 +138,10 @@ private fun AuthorizedSendersList(
     onDeleteSender: (AuthorizedSender) -> Unit,
 ) {
     LazyColumn {
-        items(senders) { sender ->
+        items(
+            items = senders,
+            key = { it.id }
+        ) { sender ->
             SenderItem(
                 sender = sender,
                 onDelete = { onDeleteSender(sender) }
