@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "05d5ab8a09c540034174ae5151f90fc8",
+    "identityHash": "cbfcd47828c5599f2a25370aab3df168",
     "entities": [
       {
         "tableName": "customers",
@@ -74,7 +74,7 @@
       },
       {
         "tableName": "offers",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `name` TEXT NOT NULL, `ussdCode` TEXT NOT NULL, `price` INTEGER NOT NULL, `type` TEXT NOT NULL DEFAULT 'VOICE', `tag` TEXT, `isSiteLinked` INTEGER NOT NULL, `autoReschedule` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `name` TEXT NOT NULL, `ussdCode` TEXT NOT NULL, `price` INTEGER NOT NULL, `type` TEXT NOT NULL DEFAULT 'VOICE', `tag` TEXT, `isSiteLinked` INTEGER NOT NULL, `autoReschedule` INTEGER NOT NULL DEFAULT 1, `isActive` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -122,6 +122,13 @@
           {
             "fieldPath": "autoReschedule",
             "columnName": "autoReschedule",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "1"
+          },
+          {
+            "fieldPath": "isActive",
+            "columnName": "isActive",
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "1"
@@ -777,7 +784,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '05d5ab8a09c540034174ae5151f90fc8')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cbfcd47828c5599f2a25370aab3df168')"
     ]
   }
 }

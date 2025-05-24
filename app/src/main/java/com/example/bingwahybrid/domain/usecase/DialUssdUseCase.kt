@@ -15,7 +15,9 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.exception.OfferNotActiveException
 import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -73,6 +75,7 @@ class DialUssdUseCase @Inject constructor(
             if (delay in 0..oneMinuteInMillis) {
                 transactionRepository.addLiveTransaction(transaction)
                 validateCustomerNotBlackListed(transaction.customer, transaction)
+                validateOfferIsActive(transaction.offer, transaction)
 
                 val isAdvancedMode =
                     settingsRepository.processingMode.value == ProcessingMode.ADVANCED
@@ -122,6 +125,21 @@ class DialUssdUseCase @Inject constructor(
 
         } catch (e: CustomerBlackListedException) {
             processBlackListedCustomer(e.customer, transaction)
+        } catch (e: OfferNotActiveException) {
+            updateTransactionUseCase(
+                transaction.copy(
+                    status = TransactionStatus.FAILED_OFFER_DEACTIVATED,
+                    responseMessage = e.message ?: "Offer is not active"
+                )
+            )
+        } catch (e: Exception) {
+            updateTransactionUseCase(
+                transaction.copy(
+                    status = TransactionStatus.FAILED,
+                    responseMessage = e.message
+                        ?: "An error occurred while processing the transaction"
+                )
+            )
         } catch (e: Exception) {
             throw e
         }
@@ -203,6 +221,21 @@ class DialUssdUseCase @Inject constructor(
             )
 
             sendAutoReplyMessageUseCase(transaction, AutoReplyType.CUSTOMER_BLOCKED)
+        }
+    }
+
+    private fun validateOfferIsActive(offer: Offer?, transaction: Transaction) {
+        val excludeTransactions = setOf(
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.SUBSCRIPTION_RENEWAL,
+        )
+
+        if (excludeTransactions.contains(transaction.type)) {
+            return
+        }
+
+        if (offer != null && !offer.isActive) {
+            throw OfferNotActiveException("Offer is not currently active. Please activate this offer before dialing.")
         }
     }
 }

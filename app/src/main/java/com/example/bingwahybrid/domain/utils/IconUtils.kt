@@ -7,10 +7,9 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PauseCircleOutline
-import androidx.compose.material.icons.filled.PausePresentation
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Language
@@ -29,6 +28,7 @@ fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: Stri
         TransactionStatus.RESCHEDULED -> Icons.Filled.Schedule
         TransactionStatus.PAUSED -> Icons.Filled.Pause
         TransactionStatus.BLOCKED -> Icons.Filled.Block
+        TransactionStatus.FAILED_OFFER_DEACTIVATED -> Icons.Outlined.Cancel
     }
 }
 

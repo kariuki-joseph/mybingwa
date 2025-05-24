@@ -428,6 +428,15 @@ class UssdDialerService : Service() {
     }
 
     private fun rescheduleTransactionIfNeeded(transaction: Transaction, ussdResponse: String) {
+        val excludedTransactionTypes = setOf(
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.SUBSCRIPTION_RENEWAL
+        )
+
+        if (excludedTransactionTypes.contains(transaction.type)) {
+            return
+        }
+
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
                 transaction.offer?.let { if (!it.autoReschedule) return@launch }
@@ -441,7 +450,7 @@ class UssdDialerService : Service() {
 
             if (isConnectionProblemResponse(ussdResponse)) {
                 val isBalanceCheck = transaction.type == TransactionType.AIRTIME_BALANCE_CHECK
-                if(isBalanceCheck) return@launch
+                if (isBalanceCheck) return@launch
 
                 rescheduleTransactionUseCase(
                     transaction,

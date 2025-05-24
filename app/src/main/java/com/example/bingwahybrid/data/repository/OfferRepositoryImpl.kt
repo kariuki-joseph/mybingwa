@@ -69,6 +69,7 @@ class OfferRepositoryImpl(
             ussdCode = Constants.AIRTIME_SUBSCRIPTION_USSD_CODE,
             price = amount,
             type = OfferType.VOICE,
+            isActive = true
         )
     }
 }

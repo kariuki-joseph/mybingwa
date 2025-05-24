@@ -13,4 +13,5 @@ data class Offer(
     val tag: OfferTag? = null,
     val isSiteLinked: Boolean = false,
     val autoReschedule: Boolean = true,
+    val isActive: Boolean = true,
 )

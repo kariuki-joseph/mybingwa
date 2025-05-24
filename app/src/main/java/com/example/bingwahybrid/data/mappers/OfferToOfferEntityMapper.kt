@@ -12,6 +12,7 @@ fun Offer.toEntity(): OfferEntity {
         type = this.type,
         tag = this.tag,
         isSiteLinked = this.isSiteLinked,
-        autoReschedule = this.autoReschedule
+        autoReschedule = this.autoReschedule,
+        isActive = this.isActive
     )
 }

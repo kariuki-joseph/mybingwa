@@ -102,7 +102,7 @@ fun OffersScreen(
                     OfferItem(
                         offer = offer,
                         onEditClick = {
-                            navController.navigate("offers/edit/${offer.id}")
+                            navController.navigate(Route.EditOffer.name.replace("{offerId}", offer.id.toString()))
                         },
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -148,7 +148,7 @@ fun OffersScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.clickable {
                                         viewModel.setOfferTypeToAdd(OfferType.DATA)
-                                        navController.navigate(Route.AddOffer.name)
+                                        navController.navigate(Route.EditOffer.name)
                                     }
                                 ) {
                                     Text(
@@ -166,7 +166,7 @@ fun OffersScreen(
                                     FloatingActionButton(
                                         onClick = {
                                             viewModel.setOfferTypeToAdd(OfferType.DATA)
-                                            navController.navigate(Route.AddOffer.name)
+                                            navController.navigate(Route.EditOffer.name)
                                         },
                                         modifier = Modifier
                                             .size(48.dp)
@@ -186,7 +186,7 @@ fun OffersScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.clickable {
                                         viewModel.setOfferTypeToAdd(OfferType.VOICE)
-                                        navController.navigate(Route.AddOffer.name)
+                                        navController.navigate(Route.EditOffer.name)
                                     }
                                 ) {
                                     Text(
@@ -204,7 +204,7 @@ fun OffersScreen(
                                     FloatingActionButton(
                                         onClick = {
                                             viewModel.setOfferTypeToAdd(OfferType.VOICE)
-                                            navController.navigate(Route.AddOffer.name)
+                                            navController.navigate(Route.EditOffer.name)
                                         },
                                         modifier = Modifier
                                             .animateEnterExit(
@@ -223,7 +223,7 @@ fun OffersScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.clickable {
                                         viewModel.setOfferTypeToAdd(OfferType.SMS)
-                                        navController.navigate(Route.AddOffer.name)
+                                        navController.navigate(Route.EditOffer.name)
                                     }
                                 ) {
                                     Text(
@@ -241,7 +241,7 @@ fun OffersScreen(
                                     FloatingActionButton(
                                         onClick = {
                                             viewModel.setOfferTypeToAdd(OfferType.SMS)
-                                            navController.navigate(Route.AddOffer.name)
+                                            navController.navigate(Route.EditOffer.name)
                                         },
                                         modifier = Modifier
                                             .size(48.dp)
