@@ -117,6 +117,8 @@ class ValidateMessageUseCase @Inject constructor(
             if (formattedSender != siteLinkNumber) {
                 throw Exception("App is only allowed to process SiteLink messages from $siteLinkNumber")
             }
+
+            return
         }
 
         val isStandardSender = sender in setOf(SmsSender.MPESA, SmsSender.SAFARICOM)

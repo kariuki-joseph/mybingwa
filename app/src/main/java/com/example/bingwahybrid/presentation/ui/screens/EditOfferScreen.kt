@@ -147,29 +147,29 @@ fun EditOfferScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            if (offerDetails.type == OfferType.DATA) {
-                Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Activate Offer")
-                    Switch(
-                        checked = offerDetails.isActive,
-                        onCheckedChange = {
-                            viewModel.updateOfferDetails(
-                                offerDetails.copy(
-                                    isActive = it
-                                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Activate Offer")
+                Switch(
+                    checked = offerDetails.isActive,
+                    onCheckedChange = {
+                        viewModel.updateOfferDetails(
+                            offerDetails.copy(
+                                isActive = it
                             )
-                        },
-                        modifier = Modifier
-                            .scale(.8f)
-                    )
-                }
+                        )
+                    },
+                    modifier = Modifier
+                        .scale(.8f)
+                )
+            }
 
+            if (offerDetails.type == OfferType.DATA) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("Already Recommended Policy")
 

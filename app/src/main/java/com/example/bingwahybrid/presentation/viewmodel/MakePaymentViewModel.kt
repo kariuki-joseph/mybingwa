@@ -81,7 +81,6 @@ class MakePaymentViewModel @Inject constructor(
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                addSubscriptionUseCase(subscription)
                 _loadingState.value = LoadingState.Loading
                 val adminPhone = paymentRepository.getAdminSubscriptionNumber()
                 val customer = getOrCreateCustomerUseCase(adminPhone, "Admin")

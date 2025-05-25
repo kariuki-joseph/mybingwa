@@ -80,7 +80,7 @@ fun OfferItem(
                         )
 
                         Text(
-                            text = "KES ${offer.price}",
+                            text = "${offer.price}",
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
