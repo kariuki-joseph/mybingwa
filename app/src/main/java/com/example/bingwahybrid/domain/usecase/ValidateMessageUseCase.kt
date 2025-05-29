@@ -18,7 +18,7 @@ private const val TAG = "ValidateMessageUseCase"
 
 class ValidateMessageUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val authorizedSenderRepository: AuthorizedSenderRepository
+    private val authorizedSenderRepository: AuthorizedSenderRepository,
 ) {
     suspend operator fun invoke(message: String, sender: String, simSlot: Int) {
         if (sender !== SmsSender.HYBRID_CONNECT) {
@@ -35,30 +35,12 @@ class ValidateMessageUseCase @Inject constructor(
     private suspend fun validateEnabledSmsTypes(message: String) {
         val smsType = getSmsType(message)
 
-        val isAllowed = when (smsType) {
-            SmsType.MPESA -> settingsRepository.getSetting(AppSetting.PROCESS_MPESA_MESSAGES)
-                .toBoolean()
+        if (smsType.settingKey == null) return
 
-            SmsType.TILL -> settingsRepository.getSetting(AppSetting.PROCESS_TILL_MESSAGES).toBoolean()
-            SmsType.SITE_LINK -> settingsRepository.getSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES)
-                .toBoolean()
-
-            SmsType.RECOMMENDATION_TIMEOUT -> true
-            SmsType.RECOMMENDATION_EXPIRED -> true
-            SmsType.AIRTIME_BALANCE -> true
-        }
-
-        val errorMessage = when (smsType) {
-            SmsType.MPESA -> "Not allowed to process M-Pesa messages"
-            SmsType.TILL -> "Not allowed to process Till messages"
-            SmsType.SITE_LINK -> "Not allowed to process SiteLink messages"
-            SmsType.RECOMMENDATION_TIMEOUT -> "Not allowed to process recommendation timeout messages"
-            SmsType.RECOMMENDATION_EXPIRED -> "Not allowed to process recommendation expired messages"
-            SmsType.AIRTIME_BALANCE -> "Not allowed to process Airtime balance transactions"
-        }
+        val isAllowed = settingsRepository.getSetting(smsType.settingKey).toBoolean()
 
         if (!isAllowed) {
-            throw Exception(errorMessage)
+            throw Exception(smsType.errorMessage)
         }
     }
 
@@ -67,13 +49,15 @@ class ValidateMessageUseCase @Inject constructor(
             throw Exception("Cannot process Admin Payment message")
         }
 
-        // Updated regex to validate the message format for the three cases
-        val regex = Regex(
-            pattern = "(^BHSL|received (from \\d{9,12}|Ksh\\d+(\\.\\d{2})?)|Airtime Bal:)",
-            options = setOf(RegexOption.IGNORE_CASE)
+        val validTypes = setOf(
+            SmsType.SITE_LINK,
+            SmsType.TILL,
+            SmsType.MPESA,
+            SmsType.AIRTIME_BALANCE,
+            SmsType.BINGWA_SOKONI_COMMISSION,
         )
 
-        if (!regex.containsMatchIn(message)) {
+        if (validTypes.none { it.matches(message) }) {
             throw InvalidMessageFormatException("Invalid message format: $message")
         }
     }
@@ -83,6 +67,7 @@ class ValidateMessageUseCase @Inject constructor(
             pattern = "Recommendation for (\\d{9,12}) timed out",
             options = setOf(RegexOption.IGNORE_CASE)
         )
+
         val match = recommendationTimeoutRegex.find(message)
         if (match != null) {
             val phoneNumber = match.groupValues[1]
@@ -122,7 +107,7 @@ class ValidateMessageUseCase @Inject constructor(
         }
 
         val isStandardSender = sender in setOf(SmsSender.MPESA, SmsSender.SAFARICOM)
-        
+
         val isAuthorizedSender = authorizedSenderRepository.isSenderAuthorized(formattedSender)
 
         if (!isStandardSender && !isAuthorizedSender) {

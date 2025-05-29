@@ -56,6 +56,10 @@ class DialUssdUseCase @Inject constructor(
         time: Long = System.currentTimeMillis(),
     ) {
         try {
+            if (transaction.status == TransactionStatus.SUCCESS) {
+                return
+            }
+
             if (!permissionHandler.hasNecessaryPermissions()) {
                 permissionHandler.requestNecessaryPermissions(context as Activity)
                 return
@@ -161,7 +165,7 @@ class DialUssdUseCase @Inject constructor(
             TransactionType.SUBSCRIPTION_RENEWAL,
             TransactionType.AIRTIME_BALANCE_CHECK
         )
-        
+
         if (excludedTypes.contains(transaction.type)) return
 
         val hasUnlimited =

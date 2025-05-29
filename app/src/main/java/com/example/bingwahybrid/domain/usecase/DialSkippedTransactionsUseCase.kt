@@ -18,7 +18,7 @@ class DialSkippedTransactionsUseCase @Inject constructor(
             
             val pendingTransactions = transactionRepository.getTransactionsByStatusWithinDays(
                 status = TransactionStatus.SCHEDULED,
-                days = 1
+                days = 2
             )
 
             val transactionsToDial = pendingTransactions

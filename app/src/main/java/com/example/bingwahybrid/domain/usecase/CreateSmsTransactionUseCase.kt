@@ -26,14 +26,11 @@ class CreateSmsTransactionUseCase @Inject constructor(
                 throw Exception("Cannot process transaction. Existing transaction with same M-Pesa code exists")
             }
 
-            val smsType  = getSmsType(sms.message)
-            val transactionType = when(smsType){
+            val transactionType = when(val smsType  = getSmsType(sms.message)){
                 SmsType.MPESA -> TransactionType.MPESA
                 SmsType.TILL -> TransactionType.TILL
                 SmsType.SITE_LINK -> TransactionType.SITE_LINK
-                SmsType.RECOMMENDATION_TIMEOUT -> TransactionType.TILL
-                SmsType.RECOMMENDATION_EXPIRED -> TransactionType.TILL
-                SmsType.AIRTIME_BALANCE -> throw Exception("Cannot create airtime balance transaction")
+                else -> throw Exception("Cannot create transaction from sms type: ${smsType.name}")
             }
 
             val transaction = Transaction(
