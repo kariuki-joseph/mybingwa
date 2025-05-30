@@ -28,5 +28,6 @@ interface OfferDao {
     suspend fun deleteOfferById(id: UUID)
 
     @Update
-    suspend fun update(offer: OfferEntity)
+    suspend fun update(offer: OfferEntity): Int
 }
+

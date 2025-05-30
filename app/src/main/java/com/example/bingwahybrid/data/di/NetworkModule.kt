@@ -7,8 +7,11 @@ import com.example.bingwahybrid.data.repository.AppUpdateRepositoryImpl
 import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
@@ -81,14 +84,20 @@ object NetworkModule {
         settingsRepository: SettingsRepository,
         extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
         authRepository: AuthRepository,
-        appControl: AppControl
+        appControl: AppControl,
+        balanceRepository: BalanceRepository,
+        statisticsRepository: StatisticsRepository,
+        offerRepository: OfferRepository
     ): SocketService {
         return SocketServiceImpl(
             BASE_URL,
             settingsRepository,
             extractMessageDetailsUseCase,
             authRepository,
-            appControl
+            appControl,
+            balanceRepository,
+            statisticsRepository,
+            offerRepository
         )
     }
 

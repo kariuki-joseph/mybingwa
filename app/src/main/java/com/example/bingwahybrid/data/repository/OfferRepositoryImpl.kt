@@ -53,13 +53,13 @@ class OfferRepositoryImpl(
         _offers.update { currentOffers -> currentOffers.filter { it.id != offer.id } }
     }
 
-
-    override suspend fun updateOffer(updatedOffer: Offer) {
-        Log.d(TAG, "Updating local offer to $updatedOffer")
+    override suspend fun updateOffer(updatedOffer: Offer): Offer {
         offerDao.update(updatedOffer.toEntity())
         _offers.update { currentOffers ->
             currentOffers.map { if (it.id == updatedOffer.id) updatedOffer else it }
         }
+        // Return the updated offer after it has been persisted
+        return getOfferById(updatedOffer.id) ?: updatedOffer
     }
 
     override fun createSubscriptionOffer(amount: Int): Offer {
@@ -73,3 +73,4 @@ class OfferRepositoryImpl(
         )
     }
 }
+

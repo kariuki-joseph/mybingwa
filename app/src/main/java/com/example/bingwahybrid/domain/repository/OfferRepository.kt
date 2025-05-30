@@ -17,7 +17,7 @@ interface OfferRepository {
 
     suspend fun deleteOffer(offer: Offer)
 
-    suspend fun updateOffer(updatedOffer: Offer)
+    suspend fun updateOffer(updatedOffer: Offer): Offer
 
     fun createSubscriptionOffer(amount: Int): Offer
 }

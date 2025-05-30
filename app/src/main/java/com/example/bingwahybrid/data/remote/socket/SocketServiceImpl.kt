@@ -5,8 +5,12 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -19,7 +23,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.json.JSONArray
 import org.json.JSONObject
 
 private const val TAG = "SocketServiceImpl"
@@ -30,6 +36,9 @@ class SocketServiceImpl(
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
     private val authRepository: AuthRepository,
     private val appControl: AppControl,
+    private val balanceRepository: BalanceRepository,
+    private val statisticsRepository: StatisticsRepository,
+    private val offerRepository: OfferRepository
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -38,6 +47,7 @@ class SocketServiceImpl(
     private val socketScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var newMessageCallback: ((message: String) -> Unit)? = null
     private var agent: Agent? = null
+    private var connectId: String? = null
 
     init {
         observeAppState()
@@ -56,9 +66,9 @@ class SocketServiceImpl(
                 }
 
                 agent = authRepository.getLoggedInAgent()
-                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+                connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
-                if (agent == null || connectId.isEmpty()) {
+                if (agent == null || connectId.isNullOrEmpty()) {
                     val error = if (agent == null)
                         "You need to be logged in to use this feature"
                     else
@@ -77,7 +87,7 @@ class SocketServiceImpl(
                 val options = IO.Options().apply {
                     auth = mapOf(
                         "userId" to agent?.id.toString(),
-                        "connectId" to connectId
+                        "connectId" to connectId.orEmpty()
                     )
 
                     reconnection = true
@@ -98,6 +108,7 @@ class SocketServiceImpl(
 
                     _isConnected.value = true
                     setupMessageHandlers()
+                    setupHybridConnectHandlers()
                 }
 
                 socket.on(Socket.EVENT_DISCONNECT) {
@@ -193,4 +204,163 @@ class SocketServiceImpl(
     private fun invokeListener(event: String, data: List<Any>) {
         eventListeners[event]?.invoke(data)
     }
+
+    private fun setupHybridConnectHandlers() {
+        // Command to control app
+        socket.on("command.app.set_state") { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                val json = args[0] as JSONObject
+                val state = json.optString("state", "")
+
+                // Send acknowledgement
+                val response = JSONObject().apply {
+                    put("connectId", connectId)
+                    put("agentId", agent?.id.toString())
+                }
+
+                val newState = AppState.valueOf(state.uppercase())
+                when (newState) {
+                    AppState.STATE_RUNNING -> {
+                        socketScope.launch {
+                            if (appControl.appState.value != AppState.STATE_RUNNING) {
+                                appControl.startApp()
+                            }
+
+                            response.put("state", AppState.STATE_RUNNING.name)
+                            socket.emit("command.app.set_state_ack", response)
+                        }
+                    }
+
+                    AppState.STATE_PAUSED -> {
+
+                        socketScope.launch {
+                            if (appControl.appState.value != AppState.STATE_PAUSED) {
+                                appControl.pauseApp()
+                            }
+                            response.put("state", AppState.STATE_PAUSED.name)
+                            socket.emit("command.app.set_state_ack", response)
+                        }
+                    }
+
+                    AppState.STATE_STOPPED -> {
+                        socketScope.launch {
+                            if (appControl.appState.value != AppState.STATE_STOPPED) {
+                                appControl.stopApp()
+                            }
+                            response.put("state", AppState.STATE_STOPPED.name)
+                            socket.emit("command.app.set_state_ack", response)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Command to get app state
+        socket.on("command.app.get_state") { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                val json = args[0] as JSONObject
+
+                // Get current app state
+                val currentState = appControl.appState.value.name
+
+                // Send acknowledgement with current state
+                val response = JSONObject().apply {
+                    put("connectId", connectId)
+                    put("agentId", agent?.id.toString())
+                    put("state", currentState)
+                }
+
+                socket.emit("command.app.get_state_ack", response)
+            }
+        }
+
+        // Get airtime balance
+        socket.on("task.airtime_balance.get") { args ->
+            if (args.isNotEmpty()) {
+                // Retrieve airtime balance
+                socketScope.launch {
+                    balanceRepository.refreshAirtimeBalance()
+                    val airtimeBalance = balanceRepository.getAirtimeBalance().value
+                    Log.d(TAG, "Airtime balance retrieved: $airtimeBalance")
+                    // Send acknowledgement with balance
+                    val response = JSONObject().apply {
+                        put("connectId", connectId)
+                        put("agentId", agent?.id.toString())
+                        put("balance", airtimeBalance.toString())
+                    }
+                    socket.emit("task.airtime_balance.get_ack", response)
+                }
+            }
+        }
+
+        // Get airtime used
+        socket.on("task.airtime_used.get") { args ->
+            if (args.isNotEmpty()) {
+                // Retrieve airtime used
+                socketScope.launch {
+                    val airtimeUsed =
+                        statisticsRepository.getAirtimeUsedToday()
+                            .first() ?: 0.0
+                    // Send acknowledgement with used amount
+                    val response = JSONObject().apply {
+                        put("connectId", connectId)
+                        put("agentId", agent?.id.toString())
+                        put("used", airtimeUsed.toString())
+                    }
+                    socket.emit("task.airtime_used.get_ack", response)
+                }
+            }
+        }
+
+        // Get all offers
+        socket.on("task.offers.get") { args ->
+            if (args.isNotEmpty()) {
+                // Retrieve all offers
+                socketScope.launch {
+                    val offers = offerRepository.getAllOffers()
+
+                    val offersJsonArray = JSONArray().apply {
+                        offers.forEach { offer ->
+                            put(offer.toJson())
+                        }
+                    }
+
+                    // Send acknowledgement with offers as JSON array
+                    val response = JSONObject().apply {
+                        put("connectId", connectId)
+                        put("agentId", agent?.id.toString())
+                        put("offers", offersJsonArray)
+                    }
+                    socket.emit("task.offers.get_ack", response)
+                }
+            }
+        }
+
+        // Update offer
+        socket.on("task.offers.update") { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                val json = args[0] as JSONObject
+                val offerJson = json.optJSONObject("offer")
+
+                if (offerJson != null) {
+                    socketScope.launch {
+                        try {
+                            val offer = Offer.fromJson(offerJson)
+                            val updatedOffer = offerRepository.updateOffer(offer)
+                            // Send acknowledgement with updated offer
+                            val response = JSONObject().apply {
+                                put("connectId", connectId)
+                                put("agentId", agent?.id.toString())
+                                put("offer", updatedOffer.toJson())
+                            }
+                            socket.emit("task.offers.update_ack", response)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error updating offer: ${e.message}", e)
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
+
