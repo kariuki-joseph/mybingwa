@@ -111,7 +111,6 @@ class BalanceRepositoryImpl @Inject constructor(
 
                         _loadingState.value = LoadingState.Success(balance ?: "")
                     } else {
-                        Log.d(TAG, "BalanceFail: $message")
                         _loadingState.value = LoadingState.Failure("Failed to fetch balance")
                     }
 
@@ -120,7 +119,6 @@ class BalanceRepositoryImpl @Inject constructor(
 
             dialUssdUseCase(transaction)
         } catch (e: Exception) {
-            Log.e(TAG, "refreshAirtimeBalance", e)
             _loadingState.value = LoadingState.Idle
         }
     }

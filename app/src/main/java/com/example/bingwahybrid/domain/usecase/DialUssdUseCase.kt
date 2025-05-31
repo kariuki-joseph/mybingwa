@@ -65,7 +65,12 @@ class DialUssdUseCase @Inject constructor(
                 return
             }
 
-            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
+            val excludedTypes = setOf(
+                TransactionType.SUBSCRIPTION_RENEWAL,
+                TransactionType.AIRTIME_BALANCE_CHECK
+            )
+
+            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type !in excludedTypes) {
                 showSubscriptionPlanNotActiveError(transaction)
                 return
             }
@@ -106,7 +111,6 @@ class DialUssdUseCase @Inject constructor(
                 if (!isServiceRunning()) {
                     val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
-                    Log.d(TAG, "UssdDialerService started.")
                 }
             } else {
                 val inputData = Data.Builder()
