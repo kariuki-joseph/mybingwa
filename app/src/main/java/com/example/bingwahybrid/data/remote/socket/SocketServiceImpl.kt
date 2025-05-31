@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.UUID
 
 private const val TAG = "SocketServiceImpl"
 
@@ -38,7 +39,7 @@ class SocketServiceImpl(
     private val appControl: AppControl,
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
-    private val offerRepository: OfferRepository
+    private val offerRepository: OfferRepository,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -340,20 +341,40 @@ class SocketServiceImpl(
         socket.on("task.offers.update") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
                 val json = args[0] as JSONObject
-                val offerJson = json.optJSONObject("offer")
+                val offerString = json.optString("offer")
+                val offerJson = try {
+                    JSONObject(offerString)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing offer JSON: ${e.message}", e)
+                    null
+                }
 
                 if (offerJson != null) {
                     socketScope.launch {
                         try {
-                            val offer = Offer.fromJson(offerJson)
-                            val updatedOffer = offerRepository.updateOffer(offer)
-                            // Send acknowledgement with updated offer
-                            val response = JSONObject().apply {
-                                put("connectId", connectId)
-                                put("agentId", agent?.id.toString())
-                                put("offer", updatedOffer.toJson())
+                            // First get existing offer
+                            val offerId = UUID.fromString(offerJson.getString("id"))
+                            val existingOffer = offerRepository.getOfferById(offerId)
+
+                            if (existingOffer != null) {
+                                // Parse new offer data but copy missing fields from existing offer
+                                val newOffer = Offer.fromJson(offerJson)
+                                val updatedOffer = newOffer.copy(
+                                    isSiteLinked = existingOffer.isSiteLinked,
+                                    autoReschedule = existingOffer.autoReschedule,
+                                    tag = existingOffer.tag
+                                )
+
+                                val savedOffer = offerRepository.updateOffer(updatedOffer)
+                                val response = JSONObject().apply {
+                                    put("connectId", connectId)
+                                    put("agentId", agent?.id.toString())
+                                    put("offer", savedOffer.toJson())
+                                }
+                                socket.emit("task.offers.update_ack", response)
+                            } else {
+                                Log.e(TAG, "Offer with ID $offerId not found")
                             }
-                            socket.emit("task.offers.update_ack", response)
                         } catch (e: Exception) {
                             Log.e(TAG, "Error updating offer: ${e.message}", e)
                         }

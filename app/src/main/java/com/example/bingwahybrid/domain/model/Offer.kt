@@ -39,8 +39,6 @@ data class Offer(
                 price = json.getInt("price"),
                 type = OfferType.valueOf(json.getString("type")),
                 tag = if (json.isNull("tag")) null else OfferTag.valueOf(json.getString("tag")),
-                isSiteLinked = json.getBoolean("isSiteLinked"),
-                autoReschedule = json.getBoolean("autoReschedule"),
                 isActive = json.getBoolean("isActive")
             )
         }
