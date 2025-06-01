@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
@@ -26,7 +25,6 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
 import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
@@ -48,7 +46,6 @@ class DialUssdUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val accessibilityRepository: AccessibilityRepository,
     private val deviceSettingsRepository: DeviceSettingsRepository,
-    private val appControl: AppControl,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
 ) {
     suspend operator fun invoke(
@@ -200,7 +197,6 @@ class DialUssdUseCase @Inject constructor(
             }
 
             transactionRepository.transactionQueue.clear()
-            appControl.pauseApp()
             throw Exception(Responses.AUTOMATIC_TIME_DISABLED)
         }
     }

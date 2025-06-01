@@ -223,7 +223,10 @@ class SocketServiceImpl(
                 when (newState) {
                     AppState.STATE_RUNNING -> {
                         socketScope.launch {
-                            if (appControl.appState.value != AppState.STATE_RUNNING) {
+                            if (appControl.appState.value == AppState.STATE_PAUSED) {
+                                appControl.resumeApp()
+                            } else if (appControl.appState.value == AppState.STATE_STOPPED) {
+                                // If the app is stopped, we need to start it
                                 appControl.startApp()
                             }
 
@@ -233,7 +236,6 @@ class SocketServiceImpl(
                     }
 
                     AppState.STATE_PAUSED -> {
-
                         socketScope.launch {
                             if (appControl.appState.value != AppState.STATE_PAUSED) {
                                 appControl.pauseApp()
@@ -246,10 +248,10 @@ class SocketServiceImpl(
                     AppState.STATE_STOPPED -> {
                         socketScope.launch {
                             if (appControl.appState.value != AppState.STATE_STOPPED) {
+                                response.put("state", AppState.STATE_STOPPED.name)
+                                socket.emit("command.app.set_state_ack", response)
                                 appControl.stopApp()
                             }
-                            response.put("state", AppState.STATE_STOPPED.name)
-                            socket.emit("command.app.set_state_ack", response)
                         }
                     }
                 }

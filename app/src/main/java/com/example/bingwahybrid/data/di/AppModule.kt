@@ -222,7 +222,6 @@ object AppModule {
     fun provideSubscriptionRepository(
         subscriptionPackageDao: SubscriptionPackageDao,
         apiService: ApiService,
-        prefsDao: PrefsDao,
     ): SubscriptionPackageRepository {
         return SubscriptionPackageRepositoryImpl(subscriptionPackageDao, apiService)
     }

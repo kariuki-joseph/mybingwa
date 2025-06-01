@@ -277,7 +277,6 @@ object DomainModule {
         settingsRepository: SettingsRepository,
         accessibilityRepository: AccessibilityRepository,
         deviceSettingsRepository: DeviceSettingsRepository,
-        appControl: AppControl,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     ): DialUssdUseCase {
         return DialUssdUseCase(
@@ -289,7 +288,6 @@ object DomainModule {
             settingsRepository,
             accessibilityRepository,
             deviceSettingsRepository,
-            appControl,
             sendAutoReplyMessageUseCase
         )
     }
@@ -635,8 +633,17 @@ object DomainModule {
     fun provideAppControl(
         @ApplicationContext context: Context,
         settingsRepository: SettingsRepository,
+        validateStartupUseCase: ValidateStartupUseCase,
+        dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
+        dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     ): AppControl {
-        return DefaultAppControl(context, settingsRepository)
+        return DefaultAppControl(
+            context,
+            settingsRepository,
+            validateStartupUseCase,
+            dialSkippedTransactionsUseCase,
+            dialPausedTransactionsUseCase
+        )
     }
 
     @Provides

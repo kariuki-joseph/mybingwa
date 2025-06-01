@@ -164,6 +164,7 @@ fun HybridConnectScreenContent(
                     )
                 } else {
                     Switch(
+                        enabled = appState != AppState.STATE_STOPPED,
                         checked = isOnline,
                         onCheckedChange = { onOnlineStatusToggle(isOnline) },
                         modifier = Modifier
