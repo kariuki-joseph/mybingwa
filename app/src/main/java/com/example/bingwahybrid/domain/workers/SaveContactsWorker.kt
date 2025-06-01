@@ -41,20 +41,19 @@ class SaveContactsWorker(
         try {
             val customer = customerRepository.getCustomerByPhone(phone)
 
-            if (!customer.isSavedInContacts) {
-                val parts = customer.name.split(" ")
+            val parts = customer.name.split(" ")
 
-                val firstName = parts.firstOrNull() ?: ""
-                val lastName = if (parts.size > 1) parts.last() else ""
-                val finalName = "$firstName $lastName Bingwa".trim()
+            val firstName = parts.firstOrNull() ?: ""
+            val lastName = if (parts.size > 1) parts.last() else ""
+            val finalName = "$firstName $lastName Bingwa".trim()
 
-                val saved = saveContactUseCase(phone, finalName)
-                if (saved) {
-                    customerRepository.markCustomerAsSavedInContacts(phone)
-                } else {
-                    Log.d(TAG, "Unable to save customer ")
-                }
+            val saved = saveContactUseCase(phone, finalName)
+            if (saved) {
+                customerRepository.markCustomerAsSavedInContacts(phone)
+            } else {
+                Log.d(TAG, "Unable to save customer ")
             }
+
             Result.success()
 
         } catch (e: CustomerAlreadySavedInPhoneBookException) {
