@@ -91,6 +91,21 @@ fun TransactionsScreen(
                     when (action) {
                         "retry" -> viewModel.retryFailedSelected()
                         "delete" -> viewModel.deleteSelected()
+                        "select_all" -> {
+                            // Determine which transactions are currently visible and select them all
+                            when {
+                                isSearching -> viewModel.selectAllVisibleTransactions(searchedTransactions)
+                                selectedChip is FilterChipState.Live -> viewModel.selectAllVisibleTransactions(liveTransactions)
+                                else -> {
+                                    // For paged transactions, collect only the loaded/visible items
+                                    val visiblePagedTransactions = mutableListOf<Transaction>()
+                                    for (i in 0 until pagedTransactions.itemCount) {
+                                        pagedTransactions[i]?.let { visiblePagedTransactions.add(it) }
+                                    }
+                                    viewModel.selectAllVisibleTransactions(visiblePagedTransactions)
+                                }
+                            }
+                        }
                     }
                 },
             )
@@ -212,6 +227,13 @@ private fun TransactionsTopBar(
                         expanded = expanded,
                         onDismissRequest = { expanded = false }
                     ) {
+                        DropdownMenuItem(
+                            text = { Text("Select All") },
+                            onClick = {
+                                expanded = false
+                                onActionClicked("select_all")
+                            }
+                        )
                         DropdownMenuItem(
                             text = { Text("Retry") },
                             onClick = {
