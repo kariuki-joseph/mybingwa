@@ -23,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,6 +37,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,20 +57,24 @@ import java.util.UUID
 @Composable
 fun EditOfferScreen(
     viewModel: OffersViewModel = hiltViewModel(),
-    offerId: UUID,
+    offerId: UUID? = null,
     navController: NavHostController? = null,
 ) {
     val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val editOfferSuccess by viewModel.editOfferSuccess.collectAsState()
+    val addOfferSuccess by viewModel.addOfferSuccess.collectAsState()
     val isDeleting by viewModel.isDeleting.collectAsState()
     val deleteSuccess by viewModel.deleteSuccess.collectAsState()
+    val isUpdate = offerId != null
 
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(offerId) {
-        viewModel.getOfferById(offerId)
+        if (offerId != null) {
+            viewModel.getOfferById(offerId)
+        }
     }
 
     LaunchedEffect(snackbarMessage) {
@@ -78,8 +84,8 @@ fun EditOfferScreen(
         }
     }
 
-    LaunchedEffect(editOfferSuccess) {
-        if (editOfferSuccess) {
+    LaunchedEffect(editOfferSuccess, addOfferSuccess) {
+        if (editOfferSuccess || addOfferSuccess) {
             withContext(Dispatchers.Main) {
                 navController?.popBackStack()
             }
@@ -97,7 +103,7 @@ fun EditOfferScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Edit Offer") },
+                title = { Text(if (isUpdate) "Edit Offer" else "Create Offer") },
                 navigationIcon = {
                     IconButton(onClick = {
                         scope.launch {
@@ -141,9 +147,30 @@ fun EditOfferScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Activate Offer")
+                Switch(
+                    checked = offerDetails.isActive,
+                    onCheckedChange = {
+                        viewModel.updateOfferDetails(
+                            offerDetails.copy(
+                                isActive = it
+                            )
+                        )
+                    },
+                    modifier = Modifier
+                        .scale(.8f)
+                )
+            }
+
             if (offerDetails.type == OfferType.DATA) {
                 Spacer(modifier = Modifier.height(16.dp))
-
                 Text("Already Recommended Policy")
 
                 Row(
@@ -175,31 +202,33 @@ fun EditOfferScreen(
             }
 
 
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
-            ) {
-                TextButton(onClick = {
-                    showDeleteConfirmationDialog = true
-                }) {
-                    Text(
-                        text = "Delete Offer?",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.error,
-                            fontWeight = FontWeight.ExtraLight
+            if (isUpdate) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(onClick = {
+                        showDeleteConfirmationDialog = true
+                    }) {
+                        Text(
+                            text = "Delete Offer?",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.ExtraLight
+                            )
                         )
-                    )
+                    }
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
             CustomButton(
                 primary = true,
-                onClick = { viewModel.updateOffer() },
+                onClick = { if (isUpdate) viewModel.updateOffer() else viewModel.saveOffer() },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    "Update",
+                    if (isUpdate) "Update" else "Create",
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold
                     )

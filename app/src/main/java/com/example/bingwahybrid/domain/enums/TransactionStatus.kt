@@ -9,4 +9,5 @@ enum class TransactionStatus {
     RESCHEDULED,
     PAUSED,
     BLOCKED,
+    FAILED_OFFER_DEACTIVATED,
 }

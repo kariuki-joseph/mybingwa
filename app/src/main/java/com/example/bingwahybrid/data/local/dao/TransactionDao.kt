@@ -143,4 +143,17 @@ interface TransactionDao {
     fun getAutoRenewalParentTransactions(
         status: TransactionStatus = TransactionStatus.RESCHEDULED,
     ): Flow<List<TransactionEntity>>
+
+    @Query("""
+        SELECT * FROM transactions 
+        WHERE status = :status 
+        AND time BETWEEN :startTime AND :endTime 
+        AND deletedAt IS NULL 
+        ORDER BY time ASC
+    """)
+    suspend fun getTransactionsByStatusInTimeRange(
+        status: TransactionStatus,
+        startTime: Long,
+        endTime: Long
+    ): List<TransactionEntity>
 }

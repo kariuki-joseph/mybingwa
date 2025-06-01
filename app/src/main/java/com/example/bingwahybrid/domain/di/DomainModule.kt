@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
@@ -39,7 +40,7 @@ import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.DialPendingScheduledTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
@@ -229,8 +230,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideValidateMessageUseCase(settingsRepository: SettingsRepository): ValidateMessageUseCase {
-        return ValidateMessageUseCase(settingsRepository)
+    fun provideValidateMessageUseCase(
+        settingsRepository: SettingsRepository,
+        authorizedSenderRepository: AuthorizedSenderRepository,
+    ): ValidateMessageUseCase {
+        return ValidateMessageUseCase(settingsRepository, authorizedSenderRepository)
     }
 
     @Provides
@@ -273,7 +277,6 @@ object DomainModule {
         settingsRepository: SettingsRepository,
         accessibilityRepository: AccessibilityRepository,
         deviceSettingsRepository: DeviceSettingsRepository,
-        appControl: AppControl,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     ): DialUssdUseCase {
         return DialUssdUseCase(
@@ -285,7 +288,6 @@ object DomainModule {
             settingsRepository,
             accessibilityRepository,
             deviceSettingsRepository,
-            appControl,
             sendAutoReplyMessageUseCase
         )
     }
@@ -619,11 +621,11 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideDialPendingScheduledTransactions(
+    fun provideDialSkippedTransactionsUseCase(
         transactionRepository: TransactionRepository,
         dialUssdUseCase: DialUssdUseCase,
-    ): DialPendingScheduledTransactionsUseCase {
-        return DialPendingScheduledTransactionsUseCase(transactionRepository, dialUssdUseCase)
+    ): DialSkippedTransactionsUseCase {
+        return DialSkippedTransactionsUseCase(transactionRepository, dialUssdUseCase)
     }
 
     @Provides
@@ -631,8 +633,17 @@ object DomainModule {
     fun provideAppControl(
         @ApplicationContext context: Context,
         settingsRepository: SettingsRepository,
+        validateStartupUseCase: ValidateStartupUseCase,
+        dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
+        dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     ): AppControl {
-        return DefaultAppControl(context, settingsRepository)
+        return DefaultAppControl(
+            context,
+            settingsRepository,
+            validateStartupUseCase,
+            dialSkippedTransactionsUseCase,
+            dialPausedTransactionsUseCase
+        )
     }
 
     @Provides

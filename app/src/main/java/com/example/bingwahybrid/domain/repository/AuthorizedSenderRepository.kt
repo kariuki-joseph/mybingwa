@@ -1,0 +1,14 @@
+package com.example.bingwahybrid.domain.repository
+
+import com.example.bingwahybrid.domain.model.AuthorizedSender
+import kotlinx.coroutines.flow.Flow
+
+interface AuthorizedSenderRepository {
+    val authorizedSenders: Flow<List<AuthorizedSender>>
+    
+    suspend fun addAuthorizedSender(sender: AuthorizedSender)
+    
+    suspend fun deleteSender(sender: AuthorizedSender)
+    
+    suspend fun isSenderAuthorized(sender: String): Boolean
+}

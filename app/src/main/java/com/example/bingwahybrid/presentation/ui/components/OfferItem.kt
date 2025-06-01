@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.components
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,22 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.utils.getIconForOfferType
@@ -35,24 +30,18 @@ import java.util.UUID
 fun OfferItem(
     offer: Offer,
     onEditClick: (Offer) -> Unit,
+    onToggleActive: (Offer, Boolean) -> Unit = { _, _ -> },
 ) {
     Card(
+        onClick = { onEditClick(offer) },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .border(
-                width = 1.dp,
-                color = colorResource(id = R.color.secondary),
-                shape = MaterialTheme.shapes.medium
-            ),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color.Transparent
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
     ) {
-        Box(
-            modifier = Modifier
-                .height(104.dp)
-        ) {
+        Box {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.padding(
@@ -66,7 +55,7 @@ fun OfferItem(
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                 )
                 Column(
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -88,29 +77,22 @@ fun OfferItem(
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "KES ${offer.ussdCode}",
+                            text = offer.ussdCode,
                             style = MaterialTheme.typography.bodySmall.copy(
                                 color = MaterialTheme.colorScheme.onSurface
-                            ),
-                            modifier = Modifier.alignByBaseline()
-                        )
-                        IconButton(
-                            onClick = { onEditClick(offer) },
-                            modifier = Modifier.size(42.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
-                                contentDescription = "Edit",
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .padding(8.dp)
-                                    .alignByBaseline(),
                             )
-                        }
-
+                        )
+                        Switch(
+                            checked = offer.isActive,
+                            onCheckedChange = { isChecked ->
+                                onToggleActive(offer, isChecked)
+                            },
+                            modifier = Modifier.scale(.8f)
+                        )
                     }
                 }
             }
@@ -127,8 +109,11 @@ fun OfferItemPreview() {
             name = "1.5GB for 3hrs",
             price = 100,
             ussdCode = "*123*1#",
-            type = OfferType.VOICE
+            type = OfferType.VOICE,
+            isActive = true
         ),
-        onEditClick = { /* Preview action */ }
+        onEditClick = { /* Preview action */ },
+        onToggleActive = { _, _ -> /* Preview action */ }
     )
 }
+

@@ -4,17 +4,19 @@ import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.exception.OfferNotActiveException
 import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -23,7 +25,6 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
 import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
@@ -45,7 +46,6 @@ class DialUssdUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val accessibilityRepository: AccessibilityRepository,
     private val deviceSettingsRepository: DeviceSettingsRepository,
-    private val appControl: AppControl,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
 ) {
     suspend operator fun invoke(
@@ -53,12 +53,21 @@ class DialUssdUseCase @Inject constructor(
         time: Long = System.currentTimeMillis(),
     ) {
         try {
+            if (transaction.status == TransactionStatus.SUCCESS) {
+                return
+            }
+
             if (!permissionHandler.hasNecessaryPermissions()) {
                 permissionHandler.requestNecessaryPermissions(context as Activity)
                 return
             }
 
-            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type != TransactionType.SUBSCRIPTION_RENEWAL) {
+            val excludedTypes = setOf(
+                TransactionType.SUBSCRIPTION_RENEWAL,
+                TransactionType.AIRTIME_BALANCE_CHECK
+            )
+
+            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type !in excludedTypes) {
                 showSubscriptionPlanNotActiveError(transaction)
                 return
             }
@@ -72,6 +81,7 @@ class DialUssdUseCase @Inject constructor(
             if (delay in 0..oneMinuteInMillis) {
                 transactionRepository.addLiveTransaction(transaction)
                 validateCustomerNotBlackListed(transaction.customer, transaction)
+                validateOfferIsActive(transaction.offer, transaction)
 
                 val isAdvancedMode =
                     settingsRepository.processingMode.value == ProcessingMode.ADVANCED
@@ -98,7 +108,6 @@ class DialUssdUseCase @Inject constructor(
                 if (!isServiceRunning()) {
                     val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
-                    Log.d(TAG, "UssdDialerService started.")
                 }
             } else {
                 val inputData = Data.Builder()
@@ -121,6 +130,21 @@ class DialUssdUseCase @Inject constructor(
 
         } catch (e: CustomerBlackListedException) {
             processBlackListedCustomer(e.customer, transaction)
+        } catch (e: OfferNotActiveException) {
+            updateTransactionUseCase(
+                transaction.copy(
+                    status = TransactionStatus.FAILED_OFFER_DEACTIVATED,
+                    responseMessage = e.message ?: "Offer is not active"
+                )
+            )
+        } catch (e: Exception) {
+            updateTransactionUseCase(
+                transaction.copy(
+                    status = TransactionStatus.FAILED,
+                    responseMessage = e.message
+                        ?: "An error occurred while processing the transaction"
+                )
+            )
         } catch (e: Exception) {
             throw e
         }
@@ -138,10 +162,12 @@ class DialUssdUseCase @Inject constructor(
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {
         val activePlans = subscriptionPlanRepository.getAllPlans()
 
-        val isExcludedType = transaction.type == TransactionType.SUBSCRIPTION_RENEWAL ||
-                transaction.type == TransactionType.AIRTIME_BALANCE_CHECK
+        val excludedTypes = setOf(
+            TransactionType.SUBSCRIPTION_RENEWAL,
+            TransactionType.AIRTIME_BALANCE_CHECK
+        )
 
-        if (isExcludedType) return
+        if (excludedTypes.contains(transaction.type)) return
 
         val hasUnlimited =
             activePlans.any { it.type == SubscriptionType.UNLIMITED && !it.isExpired() }
@@ -171,7 +197,6 @@ class DialUssdUseCase @Inject constructor(
             }
 
             transactionRepository.transactionQueue.clear()
-            appControl.pauseApp()
             throw Exception(Responses.AUTOMATIC_TIME_DISABLED)
         }
     }
@@ -200,6 +225,23 @@ class DialUssdUseCase @Inject constructor(
                     responseMessage = "Failed. You have blacklisted $firstName from receiving offers"
                 )
             )
+
+            sendAutoReplyMessageUseCase(transaction, AutoReplyType.CUSTOMER_BLOCKED)
+        }
+    }
+
+    private fun validateOfferIsActive(offer: Offer?, transaction: Transaction) {
+        val excludeTransactions = setOf(
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.SUBSCRIPTION_RENEWAL,
+        )
+
+        if (excludeTransactions.contains(transaction.type)) {
+            return
+        }
+
+        if (offer != null && !offer.isActive) {
+            throw OfferNotActiveException("Offer is not currently active. Please activate this offer before dialing.")
         }
     }
 }

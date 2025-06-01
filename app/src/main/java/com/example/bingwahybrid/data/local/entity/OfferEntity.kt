@@ -18,5 +18,7 @@ data class OfferEntity(
     val tag: OfferTag? = null,
     val isSiteLinked: Boolean = false,
     @ColumnInfo(defaultValue = "1")
-    val autoReschedule: Boolean = true
+    val autoReschedule: Boolean = true,
+    @ColumnInfo(defaultValue = "1")
+    val isActive: Boolean = true
 )

@@ -8,9 +8,10 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.services.interfaces.AppStateProvider
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -22,7 +23,6 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.customer.EnqueueSaveContactWorkUseCase
-import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
 import com.example.bingwahybrid.domain.utils.getSmsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,9 +50,15 @@ class SmsProcessor @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 validateMessageUseCase(message, sender, simSlot)
+                val smsType = getSmsType(message)
 
-                if (getSmsType(message) == SmsType.AIRTIME_BALANCE) {
+                if (smsType == SmsType.AIRTIME_BALANCE) {
                     balanceRepository.parseAndUpdateAirtimeBalance(message)
+                    return@launch
+                }
+
+                if (smsType == SmsType.BINGWA_SOKONI_COMMISSION) {
+                    processBingwaSokoniCommissionMessage(message)
                     return@launch
                 }
 
@@ -106,18 +112,12 @@ class SmsProcessor @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val customer = getOrCreateCustomerUseCase(phoneNumber, "AlreadyRecommendedCustomer")
-                val transaction = getLastTransactionForCustomerUseCase(customer)
-                if (transaction == null) {
-                    Log.d(TAG, "Last transaction for customer ${customer.name} not found")
-                    return@launch
-                }
+                val transaction = getLastTransactionForCustomerUseCase(customer) ?: return@launch
 
-                if (transaction.status != TransactionStatus.FAILED && transaction.status != TransactionStatus.RESCHEDULED) {
-                    return@launch
-                }
-
-                transaction.offer?.let {
-                    retryTransactionUseCase(transaction)
+                if (transaction.status == TransactionStatus.FAILED || transaction.status == TransactionStatus.RESCHEDULED) {
+                    transaction.offer?.let {
+                        retryTransactionUseCase(transaction)
+                    }
                 }
 
             } catch (e: Exception) {
@@ -143,6 +143,35 @@ class SmsProcessor @Inject constructor(
 
             } catch (e: Exception) {
                 Log.e(TAG, e.message.toString())
+            }
+        }
+    }
+
+    private fun processBingwaSokoniCommissionMessage(message: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val commissionMessage = BingwaSokoniCommissionMessage(message = message)
+                val customerPhone = commissionMessage.customerNumber
+
+                if (customerPhone.isEmpty()) {
+                    Log.e(TAG, "Failed to extract customer phone from commission message")
+                    return@launch
+                }
+
+                val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
+                val lastTransaction =
+                    getLastTransactionForCustomerUseCase(customer) ?: return@launch
+
+                if (lastTransaction.status == TransactionStatus.FAILED || lastTransaction.status == TransactionStatus.RESCHEDULED) {
+                    updateTransactionUseCase(
+                        lastTransaction.copy(
+                            status = TransactionStatus.SUCCESS,
+                            responseMessage = "Transaction completed successfully via Bingwa Sokoni Commission",
+                        )
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to process commission message", e)
             }
         }
     }

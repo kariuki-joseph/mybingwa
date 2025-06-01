@@ -8,6 +8,9 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
+import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,11 +22,14 @@ import javax.inject.Inject
 class DefaultAppControl @Inject constructor(
     private val context: Context,
     private val settingsRepository: SettingsRepository,
+    private val validateStartupUseCase: ValidateStartupUseCase,
+    private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
+    private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
 ) : AppControl {
 
-    private var _appState: MutableStateFlow<AppState> = MutableStateFlow(AppState.STATE_STOPPED)
-    override val appState: StateFlow<AppState>
-        get() = _appState.asStateFlow()
+    // Use a proper MutableStateFlow and expose it as a StateFlow
+    private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
+    override val appState: StateFlow<AppState> = _appState.asStateFlow()
 
     override suspend fun syncAppStatus() {
         CoroutineScope(Dispatchers.IO).launch {
@@ -46,9 +52,11 @@ class DefaultAppControl @Inject constructor(
     }
 
     override suspend fun startApp() {
+        validateStartupUseCase()
         settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
         _appState.value = AppState.STATE_RUNNING
         startService()
+        dialSkippedTransactionsUseCase()
     }
 
     override suspend fun pauseApp() {
@@ -58,8 +66,11 @@ class DefaultAppControl @Inject constructor(
     }
 
     override suspend fun resumeApp() {
+        validateStartupUseCase()
         settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
         _appState.value = AppState.STATE_RUNNING
+        dialSkippedTransactionsUseCase()
+        dialPausedTransactionsUseCase()
     }
 
     override suspend fun stopApp() {

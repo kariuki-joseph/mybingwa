@@ -9,12 +9,13 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 fun getColorForTransactionStatus(transactionStatus: TransactionStatus): Color {
     return when (transactionStatus) {
         TransactionStatus.SCHEDULED -> MaterialTheme.colorScheme.tertiary
-        TransactionStatus.PROCESSING -> Color.Yellow
+        TransactionStatus.PROCESSING -> MaterialTheme.colorScheme.primary
         TransactionStatus.SUCCESS -> MaterialTheme.colorScheme.primary
         TransactionStatus.FAILED -> MaterialTheme.colorScheme.error
         TransactionStatus.UNMATCHED -> MaterialTheme.colorScheme.secondary
         TransactionStatus.RESCHEDULED -> MaterialTheme.colorScheme.tertiary
         TransactionStatus.PAUSED -> MaterialTheme.colorScheme.tertiary
         TransactionStatus.BLOCKED -> MaterialTheme.colorScheme.error
+        TransactionStatus.FAILED_OFFER_DEACTIVATED -> MaterialTheme.colorScheme.error
     }
 }

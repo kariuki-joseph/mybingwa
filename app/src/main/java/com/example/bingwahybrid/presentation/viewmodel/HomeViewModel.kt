@@ -30,11 +30,10 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.services.interfaces.AppStateProvider
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -61,7 +60,6 @@ class HomeViewModel @Inject constructor(
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val appControl: AppControl,
     private val appUpdateRepository: AppUpdateRepository,
     private val transactionRepository: TransactionRepository,
@@ -71,7 +69,6 @@ class HomeViewModel @Inject constructor(
     private val socketService: SocketService,
     private val accessibilityRepository: AccessibilityRepository,
     private val accountHealthRepository: AccountHealthRepository,
-    private val validateStartupUseCase: ValidateStartupUseCase,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -250,16 +247,13 @@ class HomeViewModel @Inject constructor(
 
                     AppState.STATE_PAUSED -> {
                         _startupState.value = StartupState.Loading
-                        validateStartupUseCase()
                         appControl.resumeApp()
                         _startupState.value = StartupState.Success
                         _snackbarMessage.value = "Processing resumed"
-                        dialPausedTransactionsUseCase()
                     }
 
                     AppState.STATE_STOPPED -> {
                         _startupState.value = StartupState.Loading
-                        validateStartupUseCase()
                         appControl.startApp()
                         _startupState.value = StartupState.Success
                         _snackbarMessage.value = "Processing started successfully"

@@ -8,6 +8,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
+import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
@@ -25,6 +26,7 @@ import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
 import com.example.bingwahybrid.data.repository.AccountHealthRepositoryImpl
 import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
 import com.example.bingwahybrid.data.repository.AuthRepositoryImpl
+import com.example.bingwahybrid.data.repository.AuthorizedSenderRepositoryImpl
 import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
 import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
@@ -42,6 +44,7 @@ import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
@@ -89,7 +92,11 @@ object AppModule {
         offerRepository: OfferRepository,
         autoReplyRepository: AutoReplyRepository,
     ): DatabaseInitializer {
-        return DatabaseInitializer(settingsRepository, offerRepository, autoReplyRepository)
+        return DatabaseInitializer(
+            settingsRepository,
+            offerRepository,
+            autoReplyRepository,
+        )
     }
 
     @Provides
@@ -169,6 +176,10 @@ object AppModule {
         return db.accountHealthDao()
     }
 
+    @Provides
+    fun provideAuthorizedSenderDao(db: AppDatabase): AuthorizedSenderDao {
+        return db.authorizedSenderDao()
+    }
 
     // Repositories
     @Provides
@@ -211,7 +222,6 @@ object AppModule {
     fun provideSubscriptionRepository(
         subscriptionPackageDao: SubscriptionPackageDao,
         apiService: ApiService,
-        prefsDao: PrefsDao,
     ): SubscriptionPackageRepository {
         return SubscriptionPackageRepositoryImpl(subscriptionPackageDao, apiService)
     }
@@ -316,7 +326,6 @@ object AppModule {
         return AccessibilityRepositoryImpl(settingsRepository)
     }
 
-
     @Provides
     fun provideAccountHealthRepository(
         accountHealthDao: AccountHealthDao,
@@ -328,5 +337,13 @@ object AppModule {
     @Provides
     fun provideDeviceSettingsRepository(@ApplicationContext context: Context): DeviceSettingsRepository {
         return DeviceSettingsRepositoryImpl(context.contentResolver)
+    }
+
+    @Singleton
+    @Provides
+    fun provideAuthorizedSenderRepository(
+        authorizedSenderDao: AuthorizedSenderDao,
+    ): AuthorizedSenderRepository {
+        return AuthorizedSenderRepositoryImpl(authorizedSenderDao)
     }
 }

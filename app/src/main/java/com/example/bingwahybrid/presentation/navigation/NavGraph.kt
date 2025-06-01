@@ -12,10 +12,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.presentation.ui.screens.AccessibilityInfoScreen
 import com.example.bingwahybrid.presentation.ui.screens.AddAutoRenewTransactionScreen
-import com.example.bingwahybrid.presentation.ui.screens.AddOfferScreen
+import com.example.bingwahybrid.presentation.ui.screens.AuthorizedSendersScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
@@ -132,20 +131,19 @@ fun NavGraph(
                 navController = navController
             )
         }
-        composable(Route.AddOffer.name) {
-            AddOfferScreen(
+
+        composable(Route.EditOffer.name) {
+            val offerId = it.arguments?.getString("offerId")
+            EditOfferScreen(
+                offerId = try {
+                    offerId?.let { id -> UUID.fromString(id) }
+                } catch (e: IllegalArgumentException) {
+                    null
+                },
                 navController = navController
             )
         }
-        composable(Route.EditOffer.name) {
-            val offerId = it.arguments?.getString("offerId")
-            offerId?.let { id ->
-                EditOfferScreen(
-                    offerId = UUID.fromString(id),
-                    navController = navController
-                )
-            }
-        }
+
         composable(Route.Settings.name) {
             SettingsScreen(
                 navController = navController
@@ -153,7 +151,8 @@ fun NavGraph(
         }
         composable(Route.TransactionDetails.name) {
             val transactionId = it.arguments?.getString("transactionId")
-            val hasScheduledTransactions = it.arguments?.getString("hasScheduledTransactions").toBoolean()
+            val hasScheduledTransactions =
+                it.arguments?.getString("hasScheduledTransactions").toBoolean()
 
             Log.d("NavGraph", "hasScheduled: $hasScheduledTransactions")
             transactionId?.let { id ->
@@ -211,13 +210,11 @@ fun NavGraph(
             }
         }
         composable(Route.EditAutoReplyMessage.name) {
-            val autoReplyType = it.arguments?.getString("type")
-            autoReplyType?.let { type ->
-                EditAutoReplyMessageScreen(
-                    navController = navController,
-                    autoReplyType = AutoReplyType.valueOf(type)
-                )
-            }
+            val autoReplyId = it.arguments?.getString("id")?.toLongOrNull() ?: -1L
+            EditAutoReplyMessageScreen(
+                navController = navController,
+                autoReplyId = autoReplyId
+            )
         }
         composable(Route.ResetPassword.name) {
             val email = it.arguments?.getString("email") ?: ""
@@ -244,11 +241,15 @@ fun NavGraph(
         composable(Route.CheckForUpdates.name) {
             CheckForUpdatesScreen(navController = navController)
         }
-        composable(Route.AccessibilityInfo.name){
+        composable(Route.AccessibilityInfo.name) {
             AccessibilityInfoScreen(navController = navController)
         }
         composable(Route.BlackList.name) {
             BlackListScreen(navController = navController)
         }
+        composable(Route.AuthorizedSenders.name) {
+            AuthorizedSendersScreen(navController = navController)
+        }
     }
 }
+

@@ -2,23 +2,21 @@ package com.example.bingwahybrid.presentation.ui.screens
 
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,56 +49,72 @@ fun AutoReplyScreen(
     navController: NavHostController,
     viewModel: AutoReplyViewModel = hiltViewModel(),
 ) {
-    val autoReplies by viewModel.autoReplies.collectAsState()
+    val autoReplies by viewModel.autoRepliesFlow.collectAsState()
 
     LaunchedEffect(autoReplies) {
         Log.d("AutoReps", "AutoReplies changed to $autoReplies")
     }
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text("AutoReply Messages") },
-            navigationIcon = {
-                IconButton(onClick = {
-                    navController.popBackStack()
-                }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+
+    Scaffold(
+        modifier = Modifier.imePadding(),
+        topBar = {
+            TopAppBar(
+                title = { Text("AutoReply Messages") },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        navController.popBackStack()
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
                 }
+            )
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = {
+                    navController.navigate(Route.EditAutoReplyMessage.name)
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add Auto Reply Message"
+                )
             }
-        )
-    }) { paddingValues ->
-        Column(
+        }
+    ) { paddingValues ->
+        AutoReplyScreenContent(
             modifier = modifier
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-        ) {
-            AutoReplyScreenContent(
-                autoReplies = autoReplies,
-                onActiveStatusChanged = { autoReply, status ->
-                    viewModel.onAutoReplyStatusChanged(autoReply, status)
-                },
-                onEdit = { autoReply ->
-                    navController.navigate(
-                        Route.EditAutoReplyMessage.name.replace(
-                            "{type}",
-                            autoReply.type.name
-                        )
+            autoReplies = autoReplies,
+            onActiveStatusChanged = { autoReply, status ->
+                viewModel.onAutoReplyStatusChanged(autoReply, status)
+            },
+            onEdit = { autoReply ->
+                navController.navigate(
+                    Route.EditAutoReplyMessage.name.replace(
+                        "{id}",
+                        autoReply.id.toString()
                     )
-                }
-            )
-        }
+                )
+            }
+        )
     }
 }
 
 @Composable
 fun AutoReplyScreenContent(
+    modifier: Modifier = Modifier,
     autoReplies: List<AutoReply>,
     onActiveStatusChanged: (AutoReply, Boolean) -> Unit,
     onEdit: (AutoReply) -> Unit,
 ) {
-    LazyColumn {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth()
+    ) {
         items(
             items = autoReplies,
-            key = {autoReply -> autoReply.type}
+            key = { autoReply -> autoReply.id }
         ) { autoReply ->
             AutoReplyItem(
                 autoReply = autoReply,
@@ -108,6 +122,10 @@ fun AutoReplyScreenContent(
                 onEdit = onEdit
             )
             Spacer(modifier = Modifier.height(8.dp))
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(100.dp))
         }
     }
 }
@@ -124,12 +142,15 @@ fun AutoReplyItem(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface
-        )
+        ),
+        onClick = {
+            onEdit(autoReply)
+        }
     ) {
-        Row(
+        androidx.compose.foundation.layout.Row(
             modifier = Modifier.padding(16.dp)
         ) {
-            Column(
+            androidx.compose.foundation.layout.Column(
                 modifier = Modifier.weight(1f)
             ) {
                 Text(
@@ -144,27 +165,12 @@ fun AutoReplyItem(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(
+            Spacer(modifier = Modifier.width(16.dp))
+            androidx.compose.foundation.layout.Column(
                 verticalArrangement = Arrangement.SpaceAround,
                 horizontalAlignment = Alignment.End
             ) {
-                IconButton(
-                    onClick = { onEdit(autoReply) },
-                    modifier = Modifier.size(38.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Edit,
-                        contentDescription = "Edit",
-                        modifier = Modifier
-                            .size(38.dp)
-                            .padding(8.dp),
-                        tint = MaterialTheme.colorScheme.primaryContainer
-                    )
-                }
-
                 Switch(
                     checked = autoReply.isActive,
                     onCheckedChange = { onActiveStatusChanged(autoReply, it) },
@@ -181,21 +187,24 @@ fun AutoReplyItem(
 private fun AutoReplyScreenPreview() {
     val autoReplies = listOf(
         AutoReply(
+            id = 1,
             title = "Success AutoReply",
-            type = AutoReplyType.SUCCESS,
             message = "Offer successful. Thanks for your purchase",
+            type = AutoReplyType.SUCCESS,
             isActive = true
         ),
         AutoReply(
+            id = 2,
             title = "Failed AutoReply",
-            type = AutoReplyType.FAILED,
             message = "Transaction failed, please try again",
+            type = AutoReplyType.FAILED,
             isActive = false
         ),
         AutoReply(
+            id = 3,
             title = "Offer Unavailable",
-            type = AutoReplyType.OFFER_UNAVAILABLE,
             message = "Offer unavailable. Please enter the correct amount",
+            type = AutoReplyType.OFFER_UNAVAILABLE,
             isActive = true
         ),
     )

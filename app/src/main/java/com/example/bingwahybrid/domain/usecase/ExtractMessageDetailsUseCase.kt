@@ -19,32 +19,30 @@ class ExtractMessageDetailsUseCase @Inject constructor(
         try {
             return when (getSmsType(message)) {
                 SmsType.TILL -> {
-                    Log.d(TAG, "Extracting as Till message")
                     tillMessageExtractor.extractDetails(message)
                 }
 
                 SmsType.MPESA -> {
-                    Log.d(TAG, "Extracting as Mpesa message")
                     messageExtractor.extractDetails(message)
                 }
 
                 SmsType.SITE_LINK -> {
-                    Log.d(TAG, "Extracting as SiteLink message")
                     siteLinkMessageExtractor.extractDetails(message)
                 }
 
                 SmsType.RECOMMENDATION_TIMEOUT -> {
-                    Log.d(TAG, "Extracting as Recommendation Timeout message")
                     tillMessageExtractor.extractDetails(message)
                 }
 
                 SmsType.RECOMMENDATION_EXPIRED -> {
-                    Log.d(TAG, "Extracting as Recommendation Expired message")
                     tillMessageExtractor.extractDetails(message)
                 }
 
                 SmsType.AIRTIME_BALANCE -> {
-                    Log.d(TAG, "Extracting as Airtime Balance")
+                    tillMessageExtractor.extractDetails(message)
+                }
+
+                SmsType.BINGWA_SOKONI_COMMISSION -> {
                     tillMessageExtractor.extractDetails(message)
                 }
             }

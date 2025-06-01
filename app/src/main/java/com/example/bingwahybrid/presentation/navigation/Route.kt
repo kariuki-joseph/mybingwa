@@ -28,7 +28,7 @@ sealed class Route(val name: String, val title: String) {
     data object AutoReply: Route("auto-reply", "Auto Reply")
     data object RescheduleTransaction: Route("transactions/{transactionId}/reschedule", "Reschedule Offer")
     data object EditCustomer: Route("customers/{customerPhone}/edit", "Edit Customer")
-    data object EditAutoReplyMessage: Route("auto-reply/{type}/edit", "Edit AutoReply")
+    data object EditAutoReplyMessage: Route("auto-reply/{id}/edit", "Edit AutoReply")
     data object ResetPassword: Route("reset-password/{email}", "Reset Password")
     data object CreateSiteLink: Route("site-link/create", "Create SiteLink")
     data object EditSiteLink: Route("site-link/edit", "EditSiteLink")
@@ -36,4 +36,6 @@ sealed class Route(val name: String, val title: String) {
     data object CheckForUpdates: Route("updates-check", "Check For Updates")
     data object AccessibilityInfo: Route("accessibility-info", "Accessibility Service Required")
     data object BlackList: Route("blacklist", "Blacklist Customers")
+    data object AuthorizedSenders: Route("authorized-senders", "Authorized Senders")
+    
 }

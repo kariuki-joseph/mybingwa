@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.OfferType
@@ -104,7 +105,8 @@ class OffersViewModel @Inject constructor(
                 ussdCode = it.ussdCode,
                 price = it.price.toString(),
                 type = it.type,
-                autoReschedule = it.autoReschedule
+                autoReschedule = it.autoReschedule,
+                isActive = it.isActive
             )
         }
     }
@@ -119,7 +121,8 @@ class OffersViewModel @Inject constructor(
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
-            type = sharedOffersRepository.getOfferTypeToAdd()
+            type = sharedOffersRepository.getOfferTypeToAdd(),
+            isActive = _offerDetails.value.isActive,
         )
 
         viewModelScope.launch {
@@ -132,7 +135,6 @@ class OffersViewModel @Inject constructor(
                 addOffersUseCase(newOffer)
                 _addOfferSuccess.value = true
                 _snackbarMessage.value = "Offer added successfully"
-                clearOfferFields()
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
                 _addOfferSuccess.value = false
@@ -150,7 +152,8 @@ class OffersViewModel @Inject constructor(
                     ussdCode = _offerDetails.value.ussdCode,
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
                     type = _offerDetails.value.type,
-                    autoReschedule = _offerDetails.value.autoReschedule
+                    autoReschedule = _offerDetails.value.autoReschedule,
+                    isActive = _offerDetails.value.isActive
                 )
 
                 viewModelScope.launch {
@@ -163,7 +166,6 @@ class OffersViewModel @Inject constructor(
                         _editOfferSuccess.value = true
                         _snackbarMessage.value = "Offer updated successfully"
                         NavigationManager.back()
-                        clearOfferFields()
                     } catch (e: Exception) {
                         _editOfferSuccess.value = false
                         _snackbarMessage.value = e.message
@@ -202,6 +204,18 @@ class OffersViewModel @Inject constructor(
         }
     }
 
+    fun toggleOfferActive(offer: Offer, isActive: Boolean) {
+        viewModelScope.launch {
+            try {
+                val updatedOffer = offer.copy(isActive = isActive)
+                offerRepository.updateOffer(updatedOffer)
+                _snackbarMessage.value = if (isActive) "Offer activated" else "Offer deactivated"
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }
@@ -210,3 +224,4 @@ class OffersViewModel @Inject constructor(
         _deleteSuccess.value = false
     }
 }
+

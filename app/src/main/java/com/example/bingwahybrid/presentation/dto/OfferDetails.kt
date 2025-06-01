@@ -7,5 +7,6 @@ data class OfferDetails(
     val ussdCode: String = "",
     val price: String="",
     val type: OfferType = OfferType.DATA,
-    val autoReschedule:Boolean = false
+    val autoReschedule: Boolean = false,
+    val isActive: Boolean = true
 )
