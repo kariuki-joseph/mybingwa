@@ -200,7 +200,7 @@ class TransactionsViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .flatMapLatest { query ->
                     if (query.isBlank()) {
-                        flowOf(emptyList<Transaction>())
+                        flowOf(emptyList())
                     } else {
                         _isSearching.value = true
                         transactionRepository.searchTransaction(query)
@@ -250,4 +250,9 @@ class TransactionsViewModel @Inject constructor(
             }
         }
     }
+
+    fun selectAllVisibleTransactions(transactions: List<Transaction>) {
+        _selectedTransactions.value += transactions.toSet()
+    }
 }
+
