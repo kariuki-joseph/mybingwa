@@ -204,6 +204,18 @@ class OffersViewModel @Inject constructor(
         }
     }
 
+    fun toggleOfferActive(offer: Offer, isActive: Boolean) {
+        viewModelScope.launch {
+            try {
+                val updatedOffer = offer.copy(isActive = isActive)
+                offerRepository.updateOffer(updatedOffer)
+                _snackbarMessage.value = if (isActive) "Offer activated" else "Offer deactivated"
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
     }
@@ -212,3 +224,4 @@ class OffersViewModel @Inject constructor(
         _deleteSuccess.value = false
     }
 }
+

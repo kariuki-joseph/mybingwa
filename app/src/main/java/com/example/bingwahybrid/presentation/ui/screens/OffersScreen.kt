@@ -104,6 +104,9 @@ fun OffersScreen(
                         onEditClick = {
                             navController.navigate(Route.EditOffer.name.replace("{offerId}", offer.id.toString()))
                         },
+                        onToggleActive = { toggledOffer, isActive ->
+                            viewModel.toggleOfferActive(toggledOffer, isActive)
+                        }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                 }
@@ -279,3 +282,4 @@ fun OffersScreen(
         }
     }
 }
+
