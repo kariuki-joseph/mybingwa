@@ -56,14 +56,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
+private const val TRANSACTION_TIMEOUT_MS = 15000L // 15 seconds timeout for transactions
 
 class UssdDialerService : Service() {
 
@@ -139,11 +140,43 @@ class UssdDialerService : Service() {
             while (true) {
                 val transaction = transactionQueue.poll()
                 if (transaction != null) {
-                    hasShownStandByMode = false;
-                    mutex.withLock {
-                        showNotification("Processing", "Processing transaction")
-                        processTransaction(transaction)
-                        lastProcessedTransactionTime = System.currentTimeMillis()
+                    hasShownStandByMode = false
+
+                    withContext(Dispatchers.IO) {
+                        try {
+                            // Lock the mutex before starting the transaction
+                            mutex.lock()
+                            showNotification("Processing", "Processing transaction")
+                            // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
+                            try {
+                                withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
+                                    // Process the transaction without locking the mutex again
+                                    processTransaction(transaction)
+                                    lastProcessedTransactionTime = System.currentTimeMillis()
+                                } ?: run {
+                                    // This block executes if the timeout was reached
+                                    handleTransactionTimeout(transaction)
+                                }
+                            } finally {
+                                // Always unlock the mutex, even if there's a timeout or exception
+                                if (mutex.isLocked) {
+                                    mutex.unlock()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error processing transaction", e)
+                            updateTransactionUseCase(
+                                transaction.copy(
+                                    responseMessage = "Failed: ${e.message ?: "Unknown error"}",
+                                    status = TransactionStatus.FAILED
+                                )
+                            )
+
+                            // Ensure mutex is unlocked in case of exceptions
+                            if (mutex.isLocked) {
+                                mutex.unlock()
+                            }
+                        }
                     }
                 } else {
                     if (!hasShownStandByMode) {
@@ -383,6 +416,7 @@ class UssdDialerService : Service() {
             throw IllegalArgumentException("Oops! Unable to get the current USSD to process")
         }
 
+        ussdStepsRepository.clearSteps()
         ussdStepsRepository.addSteps(steps.drop(1))
 
         val firstStep = "*${steps[0]}#"
@@ -472,6 +506,22 @@ class UssdDialerService : Service() {
                     transaction,
                     time = getTimeAfterMinutes(3),
                 )
+            }
+        }
+    }
+
+    private fun handleTransactionTimeout(transaction: Transaction) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = "Failed: Transaction timed out",
+                        status = TransactionStatus.FAILED
+                    )
+                )
+                transactionRepository.resetRetriesForTransactionId(transaction.id)
+            } catch (e: Exception) {
+                Log.e(TAG, e.message, e)
             }
         }
     }
