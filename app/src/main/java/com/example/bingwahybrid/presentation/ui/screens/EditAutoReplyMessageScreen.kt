@@ -210,7 +210,7 @@ private fun EditAutoReplyMessageScreenContent(
         OutlinedTextField(
             value = title,
             onValueChange = { onTitleChanged(it) },
-            label = { Text("Auto-Reply Title") },
+            label = { Text("Name of AutoReply") },
             modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(
                 keyboardType = KeyboardType.Text,
