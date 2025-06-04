@@ -8,7 +8,6 @@ import android.os.Bundle
 import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import android.view.inputmethod.InputMethodManager
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -22,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 import javax.inject.Inject
 
 private const val TAG = "UssdAccessibilityService"
@@ -47,65 +47,70 @@ class UssdAccessibilityService : AccessibilityService() {
 
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        Log.d(TAG, "onAccessibilityEvent: ${event?.className} ")
+        Log.d(TAG, "IsSessionActive: ${sessionManager.isSessionActive()}")
+        Log.d(TAG, "Number Of Steps: ${ussdStepsRepository.getSteps().size}")
         if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
         if (!sessionManager.isSessionActive()) return
-        if (event == null || event.text.isEmpty()) return
+        if (event == null) {
+            Log.w(TAG, "Received null AccessibilityEvent")
+            return
+        }
+
 
         if (isUSSDWidget(event)) {
-            hideKeyboard()
-            val ussdStep = ussdStepsRepository.getSteps().size
+            Log.d(TAG, "USSD Widget Detected: ${event.text}")
+            Log.d(TAG, "================================================")
             val hasInputField = hasInputField(event)
 
-            if (hasInputField && !ussdStepsRepository.isEmpty()) {
-                val currentStep = ussdStepsRepository.pollStep()!!
-                Log.d(TAG, "$ussdStep -----> $currentStep")
-                enterText(event, currentStep)
-                clickButton(event, "SEND") // "Send" for session proceeding smoothly
-                startTimeoutWatcher()
-                return
-            }
-
-            if (hasInputField && ussdStepsRepository.isEmpty()) {
-                val response = getFinalResponse(event)
-                Log.d(TAG, "Terminating since ussd steps is empty")
-                Log.d(TAG, response)
-                dismissDialog(event)
-                completeSession(response)
+            if (hasInputField) {
+                if (ussdStepsRepository.isEmpty()) {
+                    val response = getFinalResponse(event)
+                    dismissDialog(event)
+                    completeSession(response)
+                } else {
+                    val currentStep = ussdStepsRepository.pollStep()!!
+                    enterText(event, currentStep)
+                    clickButton(event, "SEND") // "Send" for session proceeding smoothly
+                    startTimeoutWatcher()
+                }
                 return
             }
 
             if (isFinalDialog(event)) {
                 val finalResponse = getFinalResponse(event)
-                Log.d(TAG, "Final dialog detected. Clicking OK and terminating session.")
                 clickFinalDialogButton(event)
                 completeSession(finalResponse)
                 return
             }
+        } else {
+            Log.d(TAG, "Non-USSD Event Detected: ${event.text}")
         }
     }
 
     override fun onInterrupt() {}
 
     private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
-        return event.className in listOf(
-            "android.app.AlertDialog",
-            "com.android.phone.oppo.settings.LocalAlertDialog",
-            "com.zte.mifavor.widget.AlertDialog",
-            "color.support.v7.app.AlertDialog"
-        )
+        val nodes = getNodes(event)
+        val ussdRelatedTexts = nodes
+            .mapNotNull { it.text?.toString()?.lowercase(Locale.getDefault()) }
+            .any { text -> text in listOf("send", "ok", "close", "cancel") }
+        return ussdRelatedTexts
     }
 
     private fun isFinalDialog(event: AccessibilityEvent): Boolean {
         val nodes = getNodes(event)
-        val textCount = nodes.count { it.className == "android.widget.TextView" }
         val buttonCount = nodes.count { it.className == "android.widget.Button" }
 
-        return textCount == 1 && buttonCount == 1
+        return buttonCount == 1
     }
 
     private fun hasInputField(event: AccessibilityEvent): Boolean {
-        return getNodes(event).any { it.className == "android.widget.EditText" }
+        return getNodes(event).any { node ->
+            node.isEditable && node.isFocusable && node.isEnabled
+        }
     }
+
 
     private fun enterText(event: AccessibilityEvent, text: String) {
         val arguments = Bundle().apply {
@@ -113,7 +118,13 @@ class UssdAccessibilityService : AccessibilityService() {
         }
 
         for (node in getNodes(event)) {
-            if (node.className == "android.widget.EditText") {
+            val className = node.className?.toString() ?: ""
+            if (node.isFocusable && node.isEnabled &&
+                (className.contains(
+                    "EditText",
+                    ignoreCase = true
+                ) || className.contains("TextField", ignoreCase = true))
+            ) {
                 if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
                     val clipboardManager =
                         getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -179,18 +190,10 @@ class UssdAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        Log.d(TAG, "Accessibility service connected!")
         serviceScope.launch {
             accessibilityRepository.notifyAccessibilityServiceConnected()
         }
     }
-
-    private fun hideKeyboard() {
-        val inputMethodManager =
-            getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        inputMethodManager.toggleSoftInput(InputMethodManager.HIDE_IMPLICIT_ONLY, 0)
-    }
-
 
     private fun completeSession(finalResponse: String) {
         ussdTimeoutJob?.cancel()
@@ -213,7 +216,6 @@ class UssdAccessibilityService : AccessibilityService() {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.launch {
-            Log.d(TAG, "Accessibility Service being killed...")
             accessibilityRepository.postAccessibilityServiceStatus(false)
             serviceJob.cancel()
         }
