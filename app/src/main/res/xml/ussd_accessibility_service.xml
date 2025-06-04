@@ -5,5 +5,26 @@
     android:accessibilityFlags="flagDefault"
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
-    android:notificationTimeout="100"
-    android:packageNames="com.android.dialer,com.android.phone,com.samsung.android.dialer" />
+    android:notificationTimeout="200"
+    android:packageNames="
+        com.android.dialer,
+        com.google.android.dialer,
+        com.samsung.android.dialer,
+        com.android.phone,
+        com.android.incallui,
+        com.android.contacts,
+        com.motorola.dialer,
+        com.lge.dialer,
+        com.hb.dialer.free,
+        com.modoohut.dialer,
+        com.contapps.android.dialer,
+        com.truecaller,
+        com.truecaller.callerid.callername,
+        com.shsh.android.atakephone,
+        com.luz.contactdialer,
+        com.ivp.call.screen,
+        com.transsion.smartcaller,
+        com.artostolab.voicedialer,
+        com.revesoft.mobiledialer.plus2call.onyx
+    " />
+
