@@ -76,4 +76,6 @@ interface TransactionRepository {
     fun getSuccessCount(): Flow<Int>
 
     fun getFailedCount(): Flow<Int>
+
+    fun cleanupTransactions()
 }
