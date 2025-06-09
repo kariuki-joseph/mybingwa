@@ -88,7 +88,6 @@ class DefaultAppControl @Inject constructor(
             if (savedAppState.isBlank()) savedAppState = AppState.STATE_STOPPED.name
             val appState = AppState.valueOf(savedAppState)
             _appState.value = appState
-            transactionRepository.cleanupTransactions()
         }
     }
 
