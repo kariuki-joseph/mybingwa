@@ -636,13 +636,15 @@ object DomainModule {
         validateStartupUseCase: ValidateStartupUseCase,
         dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
         dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
+        transactionRepository: TransactionRepository,
     ): AppControl {
         return DefaultAppControl(
             context,
             settingsRepository,
             validateStartupUseCase,
             dialSkippedTransactionsUseCase,
-            dialPausedTransactionsUseCase
+            dialPausedTransactionsUseCase,
+            transactionRepository
         )
     }
 
