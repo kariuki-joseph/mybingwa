@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
@@ -25,6 +26,7 @@ class DefaultAppControl @Inject constructor(
     private val validateStartupUseCase: ValidateStartupUseCase,
     private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
+    private val transactionRepository: TransactionRepository
 ) : AppControl {
 
     // Use a proper MutableStateFlow and expose it as a StateFlow
@@ -86,6 +88,7 @@ class DefaultAppControl @Inject constructor(
             if (savedAppState.isBlank()) savedAppState = AppState.STATE_STOPPED.name
             val appState = AppState.valueOf(savedAppState)
             _appState.value = appState
+            transactionRepository.cleanupTransactions()
         }
     }
 
