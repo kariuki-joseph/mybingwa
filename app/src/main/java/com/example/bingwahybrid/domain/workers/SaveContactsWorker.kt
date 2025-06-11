@@ -41,6 +41,11 @@ class SaveContactsWorker(
         try {
             val customer = customerRepository.getCustomerByPhone(phone)
 
+            // Skip saving customers without a name
+            if (customer.name == customer.phone) {
+                return@withContext Result.success()
+            }
+
             val parts = customer.name.split(" ")
 
             val firstName = parts.firstOrNull() ?: ""
