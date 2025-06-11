@@ -214,7 +214,7 @@ class UssdDialerService : Service() {
         if (maxRetriesReached) {
             updateTransactionUseCase(
                 transaction.copy(
-                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
+                    responseMessage = "Failed after ${transaction.retries} retries: ${transaction.responseMessage}",
                     status = TransactionStatus.FAILED
                 )
             )
@@ -255,7 +255,11 @@ class UssdDialerService : Service() {
 
                                 is UssdSessionState.Failure -> {
                                     ussdStepsRepository.clearSteps()
-                                    handleRetry(transaction, sessionState.reason)
+                                    val updatedTransaction = transaction.copy(
+                                        responseMessage = sessionState.reason,
+                                    )
+
+                                    handleRetry(updatedTransaction, sessionState.reason)
                                 }
 
                                 is UssdSessionState.Processing -> {}
