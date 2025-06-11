@@ -12,8 +12,15 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         val formattedPhone = formatPhoneToTenDigits(phone)
 
         if (customerRepository.isCustomerRegistered(formattedPhone)) {
-            return customerRepository.getCustomerByPhone(formattedPhone)
+            val existingCustomer = customerRepository.getCustomerByPhone(formattedPhone)
+            if (existingCustomer.name == existingCustomer.phone && name != formattedPhone) {
+                val updatedCustomer = existingCustomer.copy(name = name)
+                customerRepository.updateCustomerInfo(updatedCustomer)
+                return updatedCustomer
+            }
+            return existingCustomer
         }
+
         val newCustomer = Customer(
             id = formattedPhone.hashCode(),
             name = name,
@@ -22,5 +29,4 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         customerRepository.insertCustomer(newCustomer)
         return newCustomer
     }
-
 }
