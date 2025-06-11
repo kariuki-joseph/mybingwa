@@ -47,7 +47,10 @@ class SaveContactUseCase @Inject constructor(
                             ContactsContract.Data.MIMETYPE,
                             ContactsContract.CommonDataKinds.Phone.CONTENT_ITEM_TYPE
                         )
-                        .withValue(ContactsContract.CommonDataKinds.Phone.NUMBER, phone)
+                        .withValue(
+                            ContactsContract.CommonDataKinds.Phone.NUMBER,
+                            normalizePhoneNumber(phone)
+                        )
                         .withValue(
                             ContactsContract.CommonDataKinds.Phone.TYPE,
                             ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE
@@ -64,10 +67,15 @@ class SaveContactUseCase @Inject constructor(
         }
     }
 
+    private fun normalizePhoneNumber(phone: String): String {
+        return phone.replace(Regex("[^0-9+]"), "")
+    }
+
     private fun isNumberInContacts(phoneNumber: String): Boolean {
+        val normalizedPhone = normalizePhoneNumber(phoneNumber)
         val uri = Uri.withAppendedPath(
             ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
-            Uri.encode(phoneNumber)
+            Uri.encode(normalizedPhone)
         )
 
         context.contentResolver.query(

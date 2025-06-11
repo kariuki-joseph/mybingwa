@@ -59,8 +59,12 @@ class SaveContactsWorker(
         } catch (e: CustomerAlreadySavedInPhoneBookException) {
             customerRepository.markCustomerAsSavedInContacts(phone)
             Result.success()
-        } catch (e: Exception) {
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Permission denied: ${e.message}")
             Result.failure()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to save contact: ${e.message}", e)
+            Result.retry()
         }
     }
 }
