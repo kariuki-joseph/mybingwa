@@ -45,22 +45,20 @@ class UssdAccessibilityService : AccessibilityService() {
 
     private var ussdTimeoutJob: Job? = null
 
+    companion object {
+        private const val SESSION_TIMEOUT = 15000L
+        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back")
+    }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        Log.d(TAG, "onAccessibilityEvent: ${event?.className} ")
-        Log.d(TAG, "IsSessionActive: ${sessionManager.isSessionActive()}")
-        Log.d(TAG, "Number Of Steps: ${ussdStepsRepository.getSteps().size}")
         if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
         if (!sessionManager.isSessionActive()) return
         if (event == null) {
-            Log.w(TAG, "Received null AccessibilityEvent")
             return
         }
 
 
         if (isUSSDWidget(event)) {
-            Log.d(TAG, "USSD Widget Detected: ${event.text}")
-            Log.d(TAG, "================================================")
             val hasInputField = hasInputField(event)
 
             if (hasInputField) {
@@ -83,8 +81,6 @@ class UssdAccessibilityService : AccessibilityService() {
                 completeSession(finalResponse)
                 return
             }
-        } else {
-            Log.d(TAG, "Non-USSD Event Detected: ${event.text}")
         }
     }
 
@@ -94,7 +90,7 @@ class UssdAccessibilityService : AccessibilityService() {
         val nodes = getNodes(event)
         val ussdRelatedTexts = nodes
             .mapNotNull { it.text?.toString()?.lowercase(Locale.getDefault()) }
-            .any { text -> text in listOf("send", "ok", "close", "cancel") }
+            .any { text -> text in BUTTON_TEXTS }
         return ussdRelatedTexts
     }
 
@@ -184,8 +180,10 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun getFinalResponse(event: AccessibilityEvent): String {
-        val nodes = getNodes(event)
-        return if (nodes.isNotEmpty()) return nodes[0].text.toString() else ""
+        val allTexts = getNodes(event)
+            .mapNotNull { it.text?.toString()?.lowercase(Locale.getDefault()) }
+
+        return allTexts.lastOrNull { text -> text !in BUTTON_TEXTS } ?: ""
     }
 
     override fun onServiceConnected() {
@@ -219,9 +217,5 @@ class UssdAccessibilityService : AccessibilityService() {
             accessibilityRepository.postAccessibilityServiceStatus(false)
             serviceJob.cancel()
         }
-    }
-
-    companion object {
-        private const val SESSION_TIMEOUT = 15000L
     }
 }
