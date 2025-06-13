@@ -335,7 +335,6 @@ class UssdDialerService : Service() {
     }
 
     private fun onUssdFailure(transaction: Transaction, failureCode: Int, response: String) {
-        Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 updateTransactionUseCase(
