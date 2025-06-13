@@ -5,7 +5,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.example.bingwahybrid.domain.enums.ProcessingMode
@@ -114,19 +113,14 @@ class UssdAccessibilityService : AccessibilityService() {
         }
 
         for (node in getNodes(event)) {
-            val className = node.className?.toString() ?: ""
-            if (node.isFocusable && node.isEnabled &&
-                (className.contains(
-                    "EditText",
-                    ignoreCase = true
-                ) || className.contains("TextField", ignoreCase = true))
-            ) {
+            if (node.isEditable && node.isFocusable && node.isEnabled) {
                 if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
                     val clipboardManager =
                         getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     clipboardManager.setPrimaryClip(ClipData.newPlainText("text", text))
                     node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                 }
+                break
             }
         }
     }
