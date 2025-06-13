@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
@@ -61,9 +63,9 @@ fun TransactionsScreen(
 ) {
     val isSearching by viewModel.isSearching.collectAsState()
     val selectionMode by viewModel.selectionMode.collectAsState()
-
     val searchText by viewModel.searchText.collectAsState()
     var requestFocus by remember { mutableStateOf(false) }
+    val showSearch by viewModel.showSearch.collectAsState()
 
     val selectedChip by viewModel.selectedChip.collectAsState()
     val selectedDurationFilterChip by viewModel.selectedDurationFilterChip.collectAsState()
@@ -72,10 +74,14 @@ fun TransactionsScreen(
     val selectedTransactions by viewModel.selectedTransactions.collectAsState()
 
     val pagedTransactions = viewModel.pagedTransactions.collectAsLazyPagingItems()
+
     Scaffold(
         topBar = {
             TransactionsTopBar(
-                isSearching, searchText, viewModel, requestFocus,
+                isSearching = showSearch,
+                searchText = searchText,
+                viewModel = viewModel,
+                requestFocus = requestFocus,
                 onGoBack = {
                     viewModel.stopSearch()
                     navController.popBackStack()
@@ -84,6 +90,7 @@ fun TransactionsScreen(
                     requestFocus = true
                     viewModel.startSearch()
                 },
+                onExitSearch = viewModel::stopSearch,
                 selectionMode = selectionMode,
                 selectedCount = selectedTransactions.size,
                 onExitSelectionMode = viewModel::stopSelectionMode,
@@ -94,8 +101,14 @@ fun TransactionsScreen(
                         "select_all" -> {
                             // Determine which transactions are currently visible and select them all
                             when {
-                                isSearching -> viewModel.selectAllVisibleTransactions(searchedTransactions)
-                                selectedChip is FilterChipState.Live -> viewModel.selectAllVisibleTransactions(liveTransactions)
+                                showSearch -> viewModel.selectAllVisibleTransactions(
+                                    searchedTransactions
+                                )
+
+                                selectedChip is FilterChipState.Live -> viewModel.selectAllVisibleTransactions(
+                                    liveTransactions
+                                )
+
                                 else -> {
                                     // For paged transactions, collect only the loaded/visible items
                                     val visiblePagedTransactions = mutableListOf<Transaction>()
@@ -116,19 +129,28 @@ fun TransactionsScreen(
                 .padding(horizontal = 16.dp)
                 .padding(paddingValues)
         ) {
-            if (isSearching) {
-                TransactionList(
-                    transactions = searchedTransactions,
-                    selectionMode = selectionMode,
-                    selectedTransactions = selectedTransactions,
-                    onLongPress = { transaction ->
-                        viewModel.startSelectionMode()
-                        viewModel.toggleSelectedTransaction(transaction)
-                    },
-                    onSelectToggle = { viewModel.toggleSelectedTransaction(it) },
-                    onTransactionClick = { navController.navigate("transactions/${it.id}") },
-                    onRetry = { viewModel.retryTransaction(it) }
-                )
+            if (showSearch) {
+                when {
+                    isSearching -> LoadingState(isSearching = true)
+                    searchedTransactions.isEmpty() -> EmptyState(
+                        selectedChip = selectedChip,
+                        isSearching = true,
+                        searchQuery = searchText
+                    )
+
+                    else -> TransactionList(
+                        transactions = searchedTransactions,
+                        selectionMode = selectionMode,
+                        selectedTransactions = selectedTransactions,
+                        onLongPress = { transaction ->
+                            viewModel.startSelectionMode()
+                            viewModel.toggleSelectedTransaction(transaction)
+                        },
+                        onSelectToggle = { viewModel.toggleSelectedTransaction(it) },
+                        onTransactionClick = { navController.navigate("transactions/${it.id}") },
+                        onRetry = { viewModel.retryTransaction(it) }
+                    )
+                }
                 return@Scaffold
             }
 
@@ -136,19 +158,25 @@ fun TransactionsScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             when (selectedChip) {
-                is FilterChipState.Live -> TransactionList(
-                    transactions = liveTransactions,
-                    selectionMode = selectionMode,
-                    selectedTransactions = selectedTransactions,
-                    onLongPress = { transaction ->
-                        viewModel.startSelectionMode()
-                        viewModel.toggleSelectedTransaction(transaction)
-                    },
-                    onSelectToggle = { viewModel.toggleSelectedTransaction(it) },
-                    autoScroll = false,
-                    onTransactionClick = { navController.navigate("transactions/${it.id}") },
-                    onRetry = { viewModel.retryTransaction(it) }
-                )
+                is FilterChipState.Live -> {
+                    if (liveTransactions.isEmpty()) {
+                        EmptyState(selectedChip = selectedChip)
+                    } else {
+                        TransactionList(
+                            transactions = liveTransactions,
+                            selectionMode = selectionMode,
+                            selectedTransactions = selectedTransactions,
+                            onLongPress = { transaction ->
+                                viewModel.startSelectionMode()
+                                viewModel.toggleSelectedTransaction(transaction)
+                            },
+                            onSelectToggle = { viewModel.toggleSelectedTransaction(it) },
+                            autoScroll = false,
+                            onTransactionClick = { navController.navigate("transactions/${it.id}") },
+                            onRetry = { viewModel.retryTransaction(it) }
+                        )
+                    }
+                }
 
                 else -> TransactionPagingList(
                     pagedTransactions = pagedTransactions,
@@ -156,6 +184,7 @@ fun TransactionsScreen(
                     navController = navController,
                     viewModel = viewModel,
                     selectionMode = selectionMode,
+                    selectedChip = selectedChip,
                     onLongPress = { trans ->
                         viewModel.startSelectionMode()
                         viewModel.toggleSelectedTransaction(trans)
@@ -180,10 +209,12 @@ private fun TransactionsTopBar(
     selectedCount: Int,
     onStartSearch: () -> Unit,
     onGoBack: () -> Unit,
+    onExitSearch: () -> Unit,
     onExitSelectionMode: () -> Unit,
-    onActionClicked: (String) -> Unit
+    onActionClicked: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var showSearch by remember { mutableStateOf(isSearching) }
 
     TopAppBar(
         title = {
@@ -193,8 +224,10 @@ private fun TransactionsTopBar(
                     SearchBox(
                         searchText = searchText,
                         onSearchTextChange = viewModel::updateSearchQuery,
-                        onCloseSearch = { viewModel.clearSearch() },
-                        onBackPress = { viewModel.stopSearch() },
+                        onCloseSearch = {
+                            viewModel.clearSearch()
+                        },
+                        onBackPress = onExitSearch,
                         requestFocus = requestFocus,
                         placeholder = "Search by M-Pesa code, phone or customer's name"
                     )
@@ -204,7 +237,7 @@ private fun TransactionsTopBar(
             }
         },
         navigationIcon = {
-            if(!isSearching){
+            if (!isSearching) {
                 IconButton(onClick = {
                     if (selectionMode) {
                         onExitSelectionMode()
@@ -282,12 +315,90 @@ private fun TransactionsFilterSection(
 }
 
 @Composable
+private fun EmptyState(
+    modifier: Modifier = Modifier,
+    selectedChip: FilterChipState,
+    isSearching: Boolean = false,
+    searchQuery: String = "",
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        if (!isSearching || searchQuery.isNotBlank()) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .padding(top = 48.dp)
+                    .padding(16.dp)
+            ) {
+                Icon(
+                    imageVector = if (isSearching) Icons.Default.Search else Icons.Default.Inbox,
+                    contentDescription = null,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = if (isSearching) {
+                        "No results found for \"$searchQuery\""
+                    } else {
+                        when (selectedChip) {
+                            is FilterChipState.Live -> "No live transactions"
+                            is FilterChipState.All -> "No transactions found"
+                            is FilterChipState.Successful -> "No successful transactions"
+                            is FilterChipState.Failed -> "No failed transactions"
+                            is FilterChipState.Pending -> "No pending transactions"
+                            is FilterChipState.Unmatched -> "No unmatched transactions"
+                            is FilterChipState.Scheduled -> "No scheduled transactions"
+                            is FilterChipState.SiteLink -> "No SiteLink transactions"
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LoadingState(
+    modifier: Modifier = Modifier,
+    isSearching: Boolean = false,
+) {
+    Box(
+        modifier = modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .padding(top = 48.dp)
+                .padding(16.dp)
+        ) {
+            CircularProgressIndicator(
+                modifier = Modifier.padding(bottom = 8.dp),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = if (isSearching) "Searching..." else "Loading transactions...",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
 private fun TransactionPagingList(
     pagedTransactions: LazyPagingItems<Transaction>,
     selectionMode: Boolean = false,
     selectedTransactions: Set<Transaction> = emptySet(),
     navController: NavHostController,
     viewModel: TransactionsViewModel,
+    selectedChip: FilterChipState,
     onLongPress: (Transaction) -> Unit = {},
     onSelectToggle: (Transaction) -> Unit = {},
 ) {
@@ -303,9 +414,7 @@ private fun TransactionPagingList(
             if (pagedTransactions.loadState.refresh is LoadState.Loading) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
-                    color = if (pagedTransactions.loadState.refresh is LoadState.Loading) MaterialTheme.colorScheme.primary.copy(
-                        alpha = 0.2f
-                    ) else Color.Transparent,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
                     trackColor = Color.Transparent,
                 )
             }
@@ -317,45 +426,54 @@ private fun TransactionPagingList(
                 style = MaterialTheme.typography.bodyLarge
             )
 
-            else -> LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                items(
-                    count = pagedTransactions.itemCount,
-                    key = pagedTransactions.itemKey { it.id }
-                ) { index ->
-                    pagedTransactions[index]?.let { t ->
-                        TransactionItem(
-                            transaction = t,
-                            selectionMode = selectionMode,
-                            selected = selectedTransactions.contains(t),
-                            onSelectToggle = onSelectToggle,
-                            onLongPress = onLongPress,
-                            onClick = {
-                                navController.navigate(
-                                    Route.TransactionDetails.name.replace(
-                                        "{transactionId}",
-                                        t.id.toString()
-                                    )
-                                        .replace(
-                                            "{hasScheduledTransactions}",
-                                            t.isAutoRenewalTransaction().toString()
+            else -> {
+                if (pagedTransactions.itemCount == 0) {
+                    EmptyState(
+                        selectedChip = selectedChip,
+                        isSearching = false
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        items(
+                            count = pagedTransactions.itemCount,
+                            key = pagedTransactions.itemKey { it.id }
+                        ) { index ->
+                            pagedTransactions[index]?.let { t ->
+                                TransactionItem(
+                                    transaction = t,
+                                    selectionMode = selectionMode,
+                                    selected = selectedTransactions.contains(t),
+                                    onSelectToggle = onSelectToggle,
+                                    onLongPress = onLongPress,
+                                    onClick = {
+                                        navController.navigate(
+                                            Route.TransactionDetails.name.replace(
+                                                "{transactionId}",
+                                                t.id.toString()
+                                            )
+                                                .replace(
+                                                    "{hasScheduledTransactions}",
+                                                    t.isAutoRenewalTransaction().toString()
+                                                )
                                         )
+                                    },
+                                    onRetry = { viewModel.retryTransaction(it) }
                                 )
-                            },
-                            onRetry = { viewModel.retryTransaction(it) }
-                        )
-                    }
-                }
+                            }
+                        }
 
-                item {
-                    if (pagedTransactions.loadState.append is LoadState.Loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .padding(16.dp)
-                        )
+                        item {
+                            if (pagedTransactions.loadState.append is LoadState.Loading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .align(Alignment.CenterHorizontally)
+                                        .padding(16.dp)
+                                )
+                            }
+                        }
                     }
                 }
             }
