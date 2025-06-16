@@ -92,6 +92,10 @@ class OffersViewModel @Inject constructor(
         sharedOffersRepository.setOfferTypeToAdd(offerType)
     }
 
+    fun getOfferTypeToAdd(): OfferType {
+        return sharedOffersRepository.getOfferTypeToAdd()
+    }
+
     fun onOfferTypeSelected(offerType: OfferType) {
         _selectedOfferType.value = offerType
     }
@@ -121,7 +125,7 @@ class OffersViewModel @Inject constructor(
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
-            type = sharedOffersRepository.getOfferTypeToAdd(),
+            type = getOfferTypeToAdd(),
             isActive = _offerDetails.value.isActive,
             settings = _offerDetails.value.settings
         )

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -74,14 +75,21 @@ fun EditOfferScreen(
     val deleteSuccess by viewModel.deleteSuccess.collectAsState()
     val isUpdate = offerId != null
 
+    // Get the current offer type (either from editing or adding)
+    val currentOfferType = if (isUpdate) {
+        offerDetails.type
+    } else {
+        viewModel.getOfferTypeToAdd()
+    }
+
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
     var showTimePickerDialog by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState(
         initialHour = offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME]?.let {
-            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).hour 
+            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).hour
         } ?: 0,
-        initialMinute = offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME]?.let { 
-            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).minute 
+        initialMinute = offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME]?.let {
+            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).minute
         } ?: 0
     )
 
@@ -129,7 +137,13 @@ fun EditOfferScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isUpdate) "Edit Offer" else "Create Offer") },
+                title = {
+                    Text(
+                        if (isUpdate) "Edit Offer" else "Create ${
+                            currentOfferType.name.lowercase().capitalize()
+                        } Offer"
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = {
                         scope.launch {
@@ -177,10 +191,21 @@ fun EditOfferScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Activate Offer")
+                Text(
+                    text = "Activate",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.clickable {
+                        viewModel.updateOfferDetails(
+                            offerDetails.copy(
+                                isActive = !offerDetails.isActive
+                            )
+                        )
+                    }
+                )
+                Spacer(modifier = Modifier.width(8.dp))
                 Switch(
                     checked = offerDetails.isActive,
                     onCheckedChange = {
@@ -193,12 +218,17 @@ fun EditOfferScreen(
                     modifier = Modifier
                         .scale(.8f)
                 )
+
             }
 
-            if (offerDetails.type == OfferType.DATA) {
+            // Show auto-reschedule section only for DATA offers
+            if (currentOfferType == OfferType.DATA) {
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Already Recommended Policy")
-
+                Text(
+                    "Already Recommended Policy",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                )
                 Column {
                     Row(
                         modifier = Modifier
@@ -300,9 +330,11 @@ fun EditOfferScreen(
                     confirmButton = {
                         TextButton(
                             onClick = {
-                                val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                                val time =
+                                    LocalTime.of(timePickerState.hour, timePickerState.minute)
                                 val currentSettings = offerDetails.settings.toMutableMap()
-                                currentSettings[OfferSettingKey.RESCHEDULE_TIME] = time.format(DateTimeFormatter.ofPattern("HH:mm"))
+                                currentSettings[OfferSettingKey.RESCHEDULE_TIME] =
+                                    time.format(DateTimeFormatter.ofPattern("HH:mm"))
                                 viewModel.updateOfferDetails(
                                     offerDetails.copy(
                                         settings = currentSettings
