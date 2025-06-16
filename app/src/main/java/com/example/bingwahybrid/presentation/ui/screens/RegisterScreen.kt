@@ -172,7 +172,10 @@ fun RegisterScreenContent(
         ValidatedTextField(
             label = "Email",
             value = email,
-            onValueChange = { onEmailChanged(it) },
+            onValueChange = { newEmail ->
+                val filteredEmail = newEmail.lowercase().replace(" ", "")
+                onEmailChanged(filteredEmail)
+            },
             isError = emailError != null,
             errorMessage = emailError,
             keyboardType = KeyboardType.Email,
