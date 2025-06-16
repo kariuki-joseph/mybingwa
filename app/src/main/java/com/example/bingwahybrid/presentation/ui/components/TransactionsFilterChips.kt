@@ -38,6 +38,7 @@ fun TransactionsFilterChips(
             FilterChipState.All,
             FilterChipState.Successful(0),
             FilterChipState.Failed(0),
+            FilterChipState.Pending(0),
             FilterChipState.Unmatched(0),
             FilterChipState.Scheduled(0),
             FilterChipState.SiteLink(0)
@@ -47,6 +48,7 @@ fun TransactionsFilterChips(
                 is FilterChipState.All -> "All"
                 is FilterChipState.Successful -> "Successful"
                 is FilterChipState.Failed -> "Failed"
+                is FilterChipState.Pending -> "Pending"
                 is FilterChipState.Unmatched -> "Unmatched"
                 is FilterChipState.Scheduled -> "Scheduled"
                 is FilterChipState.SiteLink -> "SiteLink"

@@ -99,7 +99,10 @@ fun LoginScreenContent(
         Spacer(modifier = Modifier.height(16.dp))
         ValidatedTextField(
             value = email,
-            onValueChange = { onEmailChanged(it) },
+            onValueChange = { newEmail -> 
+                val filteredEmail = newEmail.lowercase().replace(" ", "")
+                onEmailChanged(filteredEmail)
+            },
             label = "Enter your Email",
             isError = emailError != null,
             errorMessage = emailError,

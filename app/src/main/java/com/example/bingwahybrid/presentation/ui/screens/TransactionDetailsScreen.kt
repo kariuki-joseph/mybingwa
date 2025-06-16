@@ -113,28 +113,45 @@ fun TransactionDetailsScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            transaction?.let { transaction ->
-                TransactionDetailsScreenContent(
-                    transaction = transaction,
-                    scheduledTransactions = scheduledTransactions,
-                    scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
-                    isRetrying = isRetrying,
-                    onRetry = { trans -> viewModel.retryTransaction(trans) },
-                    onDelete = { showDeleteDialog = true },
-                    onReschedule = {
-                        navController.navigate(
-                            Route.RescheduleTransaction.name.replace(
-                                "{transactionId}",
-                                transactionId.toString()
-                            )
+            when (transactionLoadingState) {
+                is LoadingState.Loading -> {
+                    CircularProgressIndicator(
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+                is LoadingState.Failure -> {
+                    Text(
+                        text = "Failed to load transaction: ${(transactionLoadingState as LoadingState.Failure).error}",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(8.dp)
+                    )
+                }
+                is LoadingState.Success, LoadingState.Idle -> {
+                    transaction?.let { transaction ->
+                        TransactionDetailsScreenContent(
+                            transaction = transaction,
+                            scheduledTransactions = scheduledTransactions,
+                            scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
+                            isRetrying = isRetrying,
+                            onRetry = { trans -> viewModel.retryTransaction(trans) },
+                            onDelete = { showDeleteDialog = true },
+                            onReschedule = {
+                                navController.navigate(
+                                    Route.RescheduleTransaction.name.replace(
+                                        "{transactionId}",
+                                        transactionId.toString()
+                                    )
+                                )
+                            },
+                            onViewTransaction = {
+                                navController.navigate("transactions/${it.id}")
+                            },
                         )
-                    },
-                    onViewTransaction = {
-                        navController.navigate("transactions/${it.id}")
-                    },
-                )
+                    }
+                }
             }
         }
     }

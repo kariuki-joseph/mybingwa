@@ -41,6 +41,11 @@ class SaveContactsWorker(
         try {
             val customer = customerRepository.getCustomerByPhone(phone)
 
+            // Skip saving customers without a name
+            if (customer.name == customer.phone) {
+                return@withContext Result.success()
+            }
+
             val parts = customer.name.split(" ")
 
             val firstName = parts.firstOrNull() ?: ""
@@ -59,8 +64,12 @@ class SaveContactsWorker(
         } catch (e: CustomerAlreadySavedInPhoneBookException) {
             customerRepository.markCustomerAsSavedInContacts(phone)
             Result.success()
-        } catch (e: Exception) {
+        } catch (e: SecurityException) {
+            Log.e(TAG, "Permission denied: ${e.message}")
             Result.failure()
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to save contact: ${e.message}", e)
+            Result.retry()
         }
     }
 }

@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.domain.utils
 
 import java.text.SimpleDateFormat
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -131,4 +133,10 @@ fun getNextMidnightPlusOneMinute(): Long {
 
 fun getTimeAfterMinutes(minutes: Int): Long {
     return System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
+}
+
+fun formatTo12Hours(time24Hour: String?): String {
+    if (time24Hour == null) return "00:00 AM"
+    val time = LocalTime.parse(time24Hour, DateTimeFormatter.ofPattern("HH:mm"))
+    return time.format(DateTimeFormatter.ofPattern("hh:mm a"))
 }

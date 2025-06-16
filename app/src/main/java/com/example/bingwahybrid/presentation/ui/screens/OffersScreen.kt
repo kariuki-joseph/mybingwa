@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -58,6 +59,8 @@ import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.OfferItem
 import com.example.bingwahybrid.presentation.ui.components.OfferScreenFilterChips
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
+
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -93,26 +96,34 @@ fun OffersScreen(
                 selectedOfferType = selectedOfferType
             )
             Spacer(modifier = Modifier.height(8.dp))
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                items(offers) { offer ->
-                    OfferItem(
-                        offer = offer,
-                        onEditClick = {
-                            navController.navigate(Route.EditOffer.name.replace("{offerId}", offer.id.toString()))
-                        },
-                        onToggleActive = { toggledOffer, isActive ->
-                            viewModel.toggleOfferActive(toggledOffer, isActive)
-                        }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
+            
+            if (offers.isEmpty()) {
+                EmptyOffersState(
+                    selectedOfferType = selectedOfferType,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    items(offers) { offer ->
+                        OfferItem(
+                            offer = offer,
+                            onEditClick = {
+                                navController.navigate(Route.EditOffer.name.replace("{offerId}", offer.id.toString()))
+                            },
+                            onToggleActive = { toggledOffer, isActive ->
+                                viewModel.toggleOfferActive(toggledOffer, isActive)
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
 
-                item {
-                    Spacer(modifier = Modifier.height(84.dp))
+                    item {
+                        Spacer(modifier = Modifier.height(84.dp))
+                    }
                 }
             }
         }
@@ -193,7 +204,7 @@ fun OffersScreen(
                                     }
                                 ) {
                                     Text(
-                                        text = "Airtime",
+                                        text = "Minutes",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             fontWeight = FontWeight.Bold
@@ -215,7 +226,7 @@ fun OffersScreen(
                                                 exit = scaleOut() + fadeOut()
                                             )
                                     ) {
-                                        Icon(Icons.Default.Phone, contentDescription = "Airtime")
+                                        Icon(Icons.Default.Phone, contentDescription = "Minutes")
                                     }
                                 }
                             }
@@ -283,3 +294,43 @@ fun OffersScreen(
     }
 }
 
+@Composable
+private fun EmptyOffersState(
+    selectedOfferType: OfferType,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+    Spacer(modifier = Modifier.height(32.dp))
+        Icon(
+            imageVector = Icons.Default.Inbox,
+            contentDescription = "Empty Offers",
+            modifier = Modifier
+                .size(64.dp)
+                .padding(bottom = 16.dp),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+        )
+        Text(
+            text = when (selectedOfferType) {
+                OfferType.NONE -> "No offers available"
+                OfferType.DATA -> "No data offers available"
+                OfferType.VOICE -> "No minutes offers available"
+                OfferType.SMS -> "No SMS offers available"
+            },
+            style = MaterialTheme.typography.titleMedium.copy(
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+            )
+        )
+        Text(
+            text = "Tap + to add a new offer",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+            ),
+            modifier = Modifier.padding(top = 8.dp)
+        )
+    }
+}

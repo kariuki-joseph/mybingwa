@@ -10,13 +10,6 @@ class UssdUtils {
             return SUCCESS_REGEX.containsMatchIn(response)
         }
 
-        fun isConnectionProblemResponse(responseMessage: String): Boolean {
-            return responseMessage.contains(
-                "Connection problem or invalid MMI Code",
-                ignoreCase = true
-            )
-        }
-
         fun isInsufficientAirtimeResponse(responseMessage: String): Boolean {
             return responseMessage.contains("do not have sufficient airtime", ignoreCase = true)
         }

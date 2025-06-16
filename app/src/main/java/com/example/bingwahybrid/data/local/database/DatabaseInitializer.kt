@@ -52,7 +52,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*1*1#",
                 50,
                 OfferType.DATA,
-                OfferTag.OFFER_2
+                OfferTag.OFFER_2,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -60,7 +61,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*2*1#",
                 49,
                 OfferType.DATA,
-                OfferTag.OFFER_3
+                OfferTag.OFFER_3,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -68,7 +70,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*3*1#",
                 300,
                 OfferType.DATA,
-                OfferTag.OFFER_4
+                OfferTag.OFFER_4,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -76,7 +79,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*4*1#",
                 700,
                 OfferType.DATA,
-                OfferTag.OFFER_5
+                OfferTag.OFFER_5,
+                autoReschedule = false,
             ),
             Offer(
                 UUID.randomUUID(),
@@ -84,7 +88,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*5*1#",
                 19,
                 OfferType.DATA,
-                OfferTag.OFFER_6
+                OfferTag.OFFER_6,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -92,7 +97,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*6*1#",
                 20,
                 OfferType.DATA,
-                OfferTag.OFFER_7
+                OfferTag.OFFER_7,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -100,7 +106,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*7*1#",
                 99,
                 OfferType.DATA,
-                OfferTag.OFFER_8
+                OfferTag.OFFER_8,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -108,7 +115,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*8*1#",
                 55,
                 OfferType.DATA,
-                OfferTag.OFFER_9
+                OfferTag.OFFER_9,
+                autoReschedule = false
             )
         )
 
@@ -121,7 +129,7 @@ class DatabaseInitializer(
                 title = "Successful Response",
                 message = "Hi <firstName>, Thank you for purchasing from Bingwa Hybrid",
                 type = AutoReplyType.SUCCESS,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -130,7 +138,7 @@ class DatabaseInitializer(
                 title = "Offer Already Recommended",
                 message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
                 type = AutoReplyType.ALREADY_RECOMMENDED,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -139,7 +147,7 @@ class DatabaseInitializer(
                 title = "Failed Request",
                 message = "Hello <firstName>, Your request failed. Please hold as we look into the issue",
                 type = AutoReplyType.FAILED,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -148,7 +156,7 @@ class DatabaseInitializer(
                 title = "Unavailable Offer",
                 message = "Hi <firstName>, there is no offer matching the amount you have paid. Please pay the correct amount then try again",
                 type = AutoReplyType.OFFER_UNAVAILABLE,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -157,7 +165,7 @@ class DatabaseInitializer(
                 title = "App Paused",
                 message = "Hi <firstName>, there is an issue affecting our systems. You will however get your offer as soon as they become operational. Thank you",
                 type = AutoReplyType.APP_PAUSED,
-                isActive = true,
+                isActive = false,
             )
         )
         autoReplyRepository.addAutoReply(
@@ -170,4 +178,3 @@ class DatabaseInitializer(
         )
     }
 }
-

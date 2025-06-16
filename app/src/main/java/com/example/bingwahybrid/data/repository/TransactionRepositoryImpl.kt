@@ -426,4 +426,12 @@ class TransactionRepositoryImpl(
             throw e
         }
     }
+
+    override fun cleanupTransactions() {
+        CoroutineScope(Dispatchers.IO).launch {
+            _ongoingTransactions.clear()
+            _liveTransactions.value = LinkedHashMap()
+            transactionQueue.clear()
+        }
+    }
 }

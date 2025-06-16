@@ -3,7 +3,6 @@ package com.example.bingwahybrid.domain.usecase
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.TransactionType
-import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository

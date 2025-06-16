@@ -40,7 +40,7 @@ fun OfferScreenFilterChips(
             val labelText = when (offer) {
                 OfferType.NONE -> "All"
                 OfferType.DATA -> "Data"
-                OfferType.VOICE -> "Airtime"
+                OfferType.VOICE -> "Minutes"
                 OfferType.SMS -> "SMS"
             }
 

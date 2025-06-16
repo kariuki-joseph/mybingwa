@@ -93,7 +93,6 @@ class MakePaymentViewModel @Inject constructor(
                 )
 
                 dialUssdUseCase(subscriptionTransaction)
-
                 observeTransactionJob?.cancel()
                 observeTransactionJob =
                     observeTransactionStatusUseCase(subscriptionTransaction.id)
@@ -107,7 +106,7 @@ class MakePaymentViewModel @Inject constructor(
                                                 .find { it.type == subscription.type }
 
                                         if (updatedPlan != null) {
-                                            _subscriptionMessage.value =
+                                             _subscriptionMessage.value =
                                                 getSubscriptionMessage(
                                                     subscription,
                                                     updatedPlan.limit
@@ -136,7 +135,7 @@ class MakePaymentViewModel @Inject constructor(
             } catch (e: UnknownHostException) {
                 observeTransactionJob?.cancel()
                 val errorMessage =
-                    "Unable to complete your subscription. Ensure your phone has an active internet connection."
+                    "No internet connection. Please connect to the internet to complete your subscription."
                 _loadingState.value = LoadingState.Failure(errorMessage)
                 _errorMessage.value = errorMessage
             } catch (e: Exception) {

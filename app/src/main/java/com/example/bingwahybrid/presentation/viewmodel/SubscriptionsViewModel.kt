@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.UnknownHostException
 import javax.inject.Inject
 
 @HiltViewModel
@@ -63,6 +64,9 @@ class SubscriptionsViewModel @Inject constructor(
                     getSubscriptionPackagesUseCase()
                     _isLoadingSubscriptionPlans.value = false
                 }
+            } catch (e: UnknownHostException) {
+                _isLoadingSubscriptionPlans.value = false
+                _errorMessage.value = "No internet connection. Please connect to the internet to load subscription packages."
             } catch (e: Exception) {
                 _isLoadingSubscriptionPlans.value = false
                 _errorMessage.value = e.message
@@ -82,23 +86,29 @@ class SubscriptionsViewModel @Inject constructor(
 
     private fun getSubscriptionPlans() {
         viewModelScope.launch {
-            subscriptionPlanRepository.getAllPlans()
-            activePlans.collect { plans ->
-                // Handle UNLIMITED plan
-                val unlimitedPlan = plans.firstOrNull {
-                    it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis()
-                }
-                if (unlimitedPlan != null) {
-                    startCountdownTimer(unlimitedPlan.limit)
-                } else {
-                    stopCountdownTimer()
-                }
+            try {
+                subscriptionPlanRepository.getAllPlans()
+                activePlans.collect { plans ->
+                    // Handle UNLIMITED plan
+                    val unlimitedPlan = plans.firstOrNull {
+                        it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis()
+                    }
+                    if (unlimitedPlan != null) {
+                        startCountdownTimer(unlimitedPlan.limit)
+                    } else {
+                        stopCountdownTimer()
+                    }
 
-                // Handle LIMITED plan
-                val limitedPlan = plans.firstOrNull {
-                    it.type == SubscriptionType.LIMITED && it.limit > 0
+                    // Handle LIMITED plan
+                    val limitedPlan = plans.firstOrNull {
+                        it.type == SubscriptionType.LIMITED && it.limit > 0
+                    }
+                    _limitedPlanLimit.value = limitedPlan?.limit ?: 0L
                 }
-                _limitedPlanLimit.value = limitedPlan?.limit ?: 0L
+            } catch (e: UnknownHostException) {
+                _errorMessage.value = "No internet connection. Please connect to the internet to load subscription plans."
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
             }
         }
     }

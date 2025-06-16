@@ -75,12 +75,43 @@ class AppUpdateRepositoryImpl @Inject constructor(
                             )
                         }
                     }
-                } ?: run { _updateState.value = UpdateState.Error("Empty response") }
+                } ?: run { 
+                    // API returned empty response, fallback to local check
+                    checkForUpdatesLocally()
+                }
             } else {
-                _updateState.value = UpdateState.Error("Failed to fetch update info")
+                // API call failed, fallback to local check
+                checkForUpdatesLocally()
             }
         } catch (e: Exception) {
-            _updateState.value = UpdateState.Error(e.message ?: "Unknown error")
+            // Network or other exception, fallback to local check
+            Log.w(TAG, "API check failed: ${e.message}, falling back to local check")
+            checkForUpdatesLocally()
+        }
+    }
+
+    private suspend fun checkForUpdatesLocally() {
+        try {
+            // Check if we have a stored update requirement
+            val isUpdateRequired = settingsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
+            
+            if (isUpdateRequired) {
+                // Show update required based on stored setting
+                _updateState.value = UpdateState.UpdateRequired(
+                    apkUrl = "", // No URL available locally
+                    changelog = "A new version is available. Please connect to the internet to download the update.",
+                    isMandatory = true,
+                    versionCode = "Latest" // Generic version since we don't have the actual version
+                )
+                Log.d(TAG, "Local check: Update required (based on stored setting)")
+            } else {
+                // No update required based on stored setting
+                _updateState.value = UpdateState.UpToDate
+                Log.d(TAG, "Local check: No update required (based on stored setting)")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Local update check failed: ${e.message}")
+            _updateState.value = UpdateState.Error("Failed to check for updates locally")
         }
     }
 
@@ -138,14 +169,23 @@ class AppUpdateRepositoryImpl @Inject constructor(
             val isUpdateRequired =
                 settingsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
             if (isUpdateRequired) {
-                val latestVersion = apiService.getLatestAppVersion().body()?.data
-                if (latestVersion != null) {
-                    _updateState.value = UpdateState.UpdateRequired(
-                        latestVersion.apkUrl,
-                        latestVersion.changelog,
-                        latestVersion.isMandatory,
-                        latestVersion.versionCode
-                    )
+                try {
+                    val latestVersion = apiService.getLatestAppVersion().body()?.data
+                    if (latestVersion != null) {
+                        _updateState.value = UpdateState.UpdateRequired(
+                            latestVersion.apkUrl,
+                            latestVersion.changelog,
+                            latestVersion.isMandatory,
+                            latestVersion.versionCode
+                        )
+                    } else {
+                        // API returned empty response, fallback to local check
+                        checkForUpdatesLocally()
+                    }
+                } catch (e: Exception) {
+                    // API call failed, fallback to local check
+                    Log.w(TAG, "API check failed in hideInstallDialog: ${e.message}, falling back to local check")
+                    checkForUpdatesLocally()
                 }
             }
         }

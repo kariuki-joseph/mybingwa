@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
 import androidx.paging.cachedIn
+import androidx.paging.filter
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
@@ -94,6 +95,7 @@ class TransactionsViewModel @Inject constructor(
                 is FilterChipState.Successful -> TransactionStatus.SUCCESS
                 is FilterChipState.Unmatched -> TransactionStatus.UNMATCHED
                 is FilterChipState.Scheduled -> TransactionStatus.RESCHEDULED
+                is FilterChipState.Pending -> TransactionStatus.SCHEDULED
                 is FilterChipState.SiteLink -> null
                 else -> null
             }
@@ -103,7 +105,16 @@ class TransactionsViewModel @Inject constructor(
                 else -> null
             }
 
-            transactionRepository.getPagedTransactions(status, type, startDate, endDate)
+            if (chip is FilterChipState.Pending) {
+                transactionRepository.getPagedTransactions(status, type, startDate, endDate)
+                    .map { pagingData ->
+                        pagingData.filter { transaction ->
+                            !transactionRepository.transactionQueue.contains(transaction)
+                        }
+                    }
+            } else {
+                transactionRepository.getPagedTransactions(status, type, startDate, endDate)
+            }
         }.flatMapLatest { it }.cachedIn(viewModelScope)
 
 
@@ -122,10 +133,12 @@ class TransactionsViewModel @Inject constructor(
     private val _searchText = MutableStateFlow("")
     val searchText = _searchText.asStateFlow()
 
+    private val _showSearch = MutableStateFlow(false)
+    val showSearch: StateFlow<Boolean> = _showSearch.asStateFlow()
+
     init {
         listenForLiveSearch()
     }
-
 
     fun updateSearchQuery(query: String) {
         _searchText.value = query
@@ -133,13 +146,14 @@ class TransactionsViewModel @Inject constructor(
 
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
-        if (chip == FilterChipState.Scheduled(0) || chip == FilterChipState.Live) {
-            _selectedDurationFilterChip.value = null
+        when (chip) {
+            is FilterChipState.Live, is FilterChipState.Scheduled -> _selectedDurationFilterChip.value = null
+            else -> if (_selectedDurationFilterChip.value == null) _selectedDurationFilterChip.value = DurationFilter.Today
         }
     }
 
     fun startSearch() {
-        _isSearching.value = true
+        _showSearch.value = true
     }
 
     fun startSelectionMode() {
@@ -162,11 +176,10 @@ class TransactionsViewModel @Inject constructor(
 
     fun stopSearch() {
         _isSearching.value = false
+        _showSearch.value = false
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
-        // exclude Scheduled clear
-        // from Duration Filtering
         if (_selectedChip.value != FilterChipState.Scheduled(0) && _selectedChip.value != FilterChipState.Live) {
             _selectedDurationFilterChip.value = chip
         }
@@ -200,6 +213,7 @@ class TransactionsViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .flatMapLatest { query ->
                     if (query.isBlank()) {
+                        _isSearching.value = false
                         flowOf(emptyList())
                     } else {
                         _isSearching.value = true
@@ -208,6 +222,7 @@ class TransactionsViewModel @Inject constructor(
                 }
                 .onEach { transactions ->
                     _searchedTransactions.value = transactions
+                    _isSearching.value = false  // Set searching to false when we get results
                 }
                 .launchIn(viewModelScope)
         }

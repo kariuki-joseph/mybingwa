@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.OfferRepository
@@ -92,21 +92,25 @@ class OffersViewModel @Inject constructor(
         sharedOffersRepository.setOfferTypeToAdd(offerType)
     }
 
+    fun getOfferTypeToAdd(): OfferType {
+        return sharedOffersRepository.getOfferTypeToAdd()
+    }
+
     fun onOfferTypeSelected(offerType: OfferType) {
         _selectedOfferType.value = offerType
     }
 
-
     suspend fun getOfferById(offerId: UUID) {
-        offerRepository.getOfferById(offerId)?.let {
-            _selectedOffer.value = it
+        offerRepository.getOfferById(offerId)?.let { offer ->
+            _selectedOffer.value = offer
             _offerDetails.value = OfferDetails(
-                offerName = it.name,
-                ussdCode = it.ussdCode,
-                price = it.price.toString(),
-                type = it.type,
-                autoReschedule = it.autoReschedule,
-                isActive = it.isActive
+                offerName = offer.name,
+                ussdCode = offer.ussdCode,
+                price = offer.price.toString(),
+                type = offer.type,
+                autoReschedule = offer.autoReschedule,
+                isActive = offer.isActive,
+                settings = offer.settings
             )
         }
     }
@@ -121,8 +125,9 @@ class OffersViewModel @Inject constructor(
             name = _offerDetails.value.offerName,
             ussdCode = _offerDetails.value.ussdCode,
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
-            type = sharedOffersRepository.getOfferTypeToAdd(),
+            type = getOfferTypeToAdd(),
             isActive = _offerDetails.value.isActive,
+            settings = _offerDetails.value.settings
         )
 
         viewModelScope.launch {
@@ -144,40 +149,35 @@ class OffersViewModel @Inject constructor(
 
     fun updateOffer() {
         viewModelScope.launch {
-            _selectedOffer.value.let {
-                if (it == null) return@launch
+            _selectedOffer.value.let { offer ->
+                if (offer == null) return@launch
 
-                val updatedOffer = it.copy(
+                val updatedOffer = offer.copy(
                     name = _offerDetails.value.offerName,
                     ussdCode = _offerDetails.value.ussdCode,
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
                     type = _offerDetails.value.type,
                     autoReschedule = _offerDetails.value.autoReschedule,
-                    isActive = _offerDetails.value.isActive
+                    isActive = _offerDetails.value.isActive,
+                    settings = _offerDetails.value.settings
                 )
 
-                viewModelScope.launch {
-                    try {
-                        val existingOffer = getOfferByPriceUseCase(updatedOffer.price)
-                        if (existingOffer != null && existingOffer.id != updatedOffer.id) {
-                            throw Exception("An offer with similar amount exists. Please try a different amount")
-                        }
-                        offerRepository.updateOffer(updatedOffer)
-                        _editOfferSuccess.value = true
-                        _snackbarMessage.value = "Offer updated successfully"
-                        NavigationManager.back()
-                    } catch (e: Exception) {
-                        _editOfferSuccess.value = false
-                        _snackbarMessage.value = e.message
+                try {
+                    val existingOffer = getOfferByPriceUseCase(updatedOffer.price)
+                    if (existingOffer != null && existingOffer.id != updatedOffer.id) {
+                        throw Exception("An offer with similar amount exists. Please try a different amount")
                     }
-                }
 
+                    offerRepository.updateOffer(updatedOffer)
+                    _editOfferSuccess.value = true
+                    _snackbarMessage.value = "Offer updated successfully"
+                    NavigationManager.back()
+                } catch (e: Exception) {
+                    _editOfferSuccess.value = false
+                    _snackbarMessage.value = e.message
+                }
             }
         }
-    }
-
-    private fun clearOfferFields() {
-        _offerDetails.value = OfferDetails()
     }
 
     fun deleteOffer() {
@@ -194,7 +194,7 @@ class OffersViewModel @Inject constructor(
                     _deleteSuccess.value = true
                     _snackbarMessage.value = "Offer deleted successfully"
                     NavigationManager.back()
-                } catch (e: Exception){
+                } catch (e: Exception) {
                     _deleteSuccess.value = false
                     _snackbarMessage.value = e.message.toString()
                 } finally {
@@ -220,7 +220,7 @@ class OffersViewModel @Inject constructor(
         _snackbarMessage.value = null
     }
 
-    fun resetDeleteSuccess(){
+    fun resetDeleteSuccess() {
         _deleteSuccess.value = false
     }
 }

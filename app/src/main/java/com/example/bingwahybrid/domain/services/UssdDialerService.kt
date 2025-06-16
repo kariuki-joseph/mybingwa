@@ -19,6 +19,7 @@ import androidx.work.ListenableWorker.Result
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -38,7 +39,6 @@ import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.UssdUtils
-import com.example.bingwahybrid.domain.utils.getNextMidnightPlusOneMinute
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
@@ -56,14 +56,20 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
+private const val TRANSACTION_TIMEOUT_MS = 15000L // 15 seconds timeout for transactions
 
 class UssdDialerService : Service() {
 
@@ -139,11 +145,42 @@ class UssdDialerService : Service() {
             while (true) {
                 val transaction = transactionQueue.poll()
                 if (transaction != null) {
-                    hasShownStandByMode = false;
-                    mutex.withLock {
-                        showNotification("Processing", "Processing transaction")
-                        processTransaction(transaction)
-                        lastProcessedTransactionTime = System.currentTimeMillis()
+                    hasShownStandByMode = false
+
+                    withContext(Dispatchers.IO) {
+                        try {
+                            // Lock the mutex before starting the transaction
+                            mutex.lock()
+                            showNotification("Processing", "Processing transaction")
+                            // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
+                            try {
+                                withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
+                                    // Process the transaction without locking the mutex again
+                                    processTransaction(transaction)
+                                    lastProcessedTransactionTime = System.currentTimeMillis()
+                                } ?: run {
+                                    // This block executes if the timeout was reached
+                                    handleTransactionTimeout(transaction)
+                                }
+                            } finally {
+                                // Always unlock the mutex, even if there's a timeout or exception
+                                if (mutex.isLocked) {
+                                    mutex.unlock()
+                                }
+                            }
+                        } catch (e: Exception) {
+                            updateTransactionUseCase(
+                                transaction.copy(
+                                    responseMessage = "Failed: ${e.message ?: "Unknown error"}",
+                                    status = TransactionStatus.FAILED
+                                )
+                            )
+
+                            // Ensure mutex is unlocked in case of exceptions
+                            if (mutex.isLocked) {
+                                mutex.unlock()
+                            }
+                        }
                     }
                 } else {
                     if (!hasShownStandByMode) {
@@ -181,7 +218,7 @@ class UssdDialerService : Service() {
         if (maxRetriesReached) {
             updateTransactionUseCase(
                 transaction.copy(
-                    responseMessage = "Failed: Max retries of ${transaction.retries} reached",
+                    responseMessage = "Failed after ${transaction.retries} retries: ${transaction.responseMessage}",
                     status = TransactionStatus.FAILED
                 )
             )
@@ -222,7 +259,11 @@ class UssdDialerService : Service() {
 
                                 is UssdSessionState.Failure -> {
                                     ussdStepsRepository.clearSteps()
-                                    handleRetry(transaction, sessionState.reason)
+                                    val updatedTransaction = transaction.copy(
+                                        responseMessage = sessionState.reason,
+                                    )
+
+                                    handleRetry(updatedTransaction, sessionState.reason)
                                 }
 
                                 is UssdSessionState.Processing -> {}
@@ -298,7 +339,6 @@ class UssdDialerService : Service() {
     }
 
     private fun onUssdFailure(transaction: Transaction, failureCode: Int, response: String) {
-        Log.d(TAG, "USSD Failed with code: $failureCode  Response: $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 updateTransactionUseCase(
@@ -383,6 +423,7 @@ class UssdDialerService : Service() {
             throw IllegalArgumentException("Oops! Unable to get the current USSD to process")
         }
 
+        ussdStepsRepository.clearSteps()
         ussdStepsRepository.addSteps(steps.drop(1))
 
         val firstStep = "*${steps[0]}#"
@@ -439,13 +480,34 @@ class UssdDialerService : Service() {
 
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
-                transaction.offer?.let { if (!it.autoReschedule) return@launch }
+                transaction.offer?.let { offer -> 
+                    if (!offer.autoReschedule) return@launch
+                    
+                    val rescheduleDateTime = if (offer.settings[OfferSettingKey.RESCHEDULE_TIME] != null) {
+                        // Parse the reschedule time and always set it for tomorrow
+                        val time = LocalTime.parse(
+                            offer.settings[OfferSettingKey.RESCHEDULE_TIME],
+                            DateTimeFormatter.ofPattern("HH:mm")
+                        )
+                        LocalDateTime.of(
+                            LocalDate.now().plusDays(1),
+                            time
+                        )
+                    } else {
+                        LocalDateTime.now().withHour(0).withMinute(1).withSecond(0).withNano(0).plusDays(1)
+                    }
 
-                rescheduleTransactionUseCase(
-                    transaction,
-                    time = getNextMidnightPlusOneMinute(),
-                    reason = "Rescheduled. Customer has already been recommended this offer today"
-                )
+                    val rescheduleMillis = rescheduleDateTime
+                        .atZone(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli()
+
+                    rescheduleTransactionUseCase(
+                        transaction,
+                        time = rescheduleMillis,
+                        reason = "Rescheduled. Customer has already been recommended this offer today"
+                    )
+                }
             }
 
             if (isConnectionProblemResponse(ussdResponse)) {
@@ -472,6 +534,22 @@ class UssdDialerService : Service() {
                     transaction,
                     time = getTimeAfterMinutes(3),
                 )
+            }
+        }
+    }
+
+    private fun handleTransactionTimeout(transaction: Transaction) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = "Failed: Transaction timed out",
+                        status = TransactionStatus.FAILED
+                    )
+                )
+                transactionRepository.resetRetriesForTransactionId(transaction.id)
+            } catch (e: Exception) {
+                Log.e(TAG, e.message, e)
             }
         }
     }

@@ -369,7 +369,20 @@ class HomeViewModel @Inject constructor(
     fun updateApp() {
         when (updateState.value) {
             is UpdateState.UpdateRequired -> {
-                val apkUrl = (updateState.value as UpdateState.UpdateRequired).apkUrl
+                val updateRequired = updateState.value as UpdateState.UpdateRequired
+                val apkUrl = updateRequired.apkUrl
+                
+                if (apkUrl.isBlank()) {
+                    // Offline scenario - show message to connect to internet
+                    val versionText = if (updateRequired.versionCode == "Latest") {
+                        "a new version"
+                    } else {
+                        "version ${updateRequired.versionCode}"
+                    }
+                    _snackbarMessage.value = "Please connect to the internet to download the update. $versionText is available."
+                    return
+                }
+                
                 appUpdateRepository.downloadAndInstall(apkUrl)
             }
 

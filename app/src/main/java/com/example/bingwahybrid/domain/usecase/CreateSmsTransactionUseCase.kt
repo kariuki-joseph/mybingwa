@@ -49,7 +49,6 @@ class CreateSmsTransactionUseCase @Inject constructor(
             updateLastPurchaseTime(customer)
             return transaction
         } catch(e: Exception){
-            Log.e(TAG, e.message, e)
             throw e
         }
 

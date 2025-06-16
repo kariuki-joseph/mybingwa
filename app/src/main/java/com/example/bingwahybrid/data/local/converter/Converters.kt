@@ -2,6 +2,7 @@ package com.example.bingwahybrid.data.local.converter
 
 import androidx.room.TypeConverter
 import com.example.bingwahybrid.domain.enums.StatisticsType
+import com.example.bingwahybrid.domain.enums.OfferSettingKey
 
 class Converters {
     @TypeConverter
