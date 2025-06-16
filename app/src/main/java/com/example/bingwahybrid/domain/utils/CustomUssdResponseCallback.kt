@@ -15,7 +15,7 @@ class CustomUssdResponseCallback(
         request: String,
         response: CharSequence,
     ) {
-        val responseText = "already been recommended the same product today"
+        val responseText = response.toString()
         if (UssdUtils.isSuccessfulResponse(responseText)) {
             onSuccess(transaction, responseText)
         } else {
