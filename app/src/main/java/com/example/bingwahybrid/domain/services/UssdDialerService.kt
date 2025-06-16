@@ -39,7 +39,6 @@ import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
 import com.example.bingwahybrid.domain.utils.UssdUtils
-import com.example.bingwahybrid.domain.utils.getNextMidnightPlusOneMinute
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
@@ -59,13 +58,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.LocalDateTime
-import java.time.LocalDate
-import java.time.ZoneId
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
@@ -170,7 +169,6 @@ class UssdDialerService : Service() {
                                 }
                             }
                         } catch (e: Exception) {
-                            Log.e(TAG, "Error processing transaction", e)
                             updateTransactionUseCase(
                                 transaction.copy(
                                     responseMessage = "Failed: ${e.message ?: "Unknown error"}",
