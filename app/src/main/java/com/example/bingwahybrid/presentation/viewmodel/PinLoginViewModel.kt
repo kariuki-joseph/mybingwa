@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.net.UnknownHostException
 import javax.inject.Inject
 
 @HiltViewModel
@@ -81,6 +82,10 @@ class PinLoginViewModel @Inject constructor(
             loginCoordinator(_email.value, pin)
             _loginSuccess.value = true
 
+        } catch (e: UnknownHostException) {
+            _errorMessage.value = "Please check your internet connection"
+            _loginSuccess.value = false
+            resetErrorMessage()
         } catch (e: Exception) {
             _errorMessage.value = e.message
             _loginSuccess.value = false
