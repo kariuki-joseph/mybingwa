@@ -204,7 +204,7 @@ fun OffersScreen(
                                     }
                                 ) {
                                     Text(
-                                        text = "Airtime",
+                                        text = "Minutes",
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             color = MaterialTheme.colorScheme.onPrimaryContainer,
                                             fontWeight = FontWeight.Bold
@@ -226,7 +226,7 @@ fun OffersScreen(
                                                 exit = scaleOut() + fadeOut()
                                             )
                                     ) {
-                                        Icon(Icons.Default.Phone, contentDescription = "Airtime")
+                                        Icon(Icons.Default.Phone, contentDescription = "Minutes")
                                     }
                                 }
                             }
@@ -318,7 +318,7 @@ private fun EmptyOffersState(
             text = when (selectedOfferType) {
                 OfferType.NONE -> "No offers available"
                 OfferType.DATA -> "No data offers available"
-                OfferType.VOICE -> "No airtime offers available"
+                OfferType.VOICE -> "No minutes offers available"
                 OfferType.SMS -> "No SMS offers available"
             },
             style = MaterialTheme.typography.titleMedium.copy(
