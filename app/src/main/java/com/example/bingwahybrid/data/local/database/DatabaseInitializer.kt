@@ -52,7 +52,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*1*1#",
                 50,
                 OfferType.DATA,
-                OfferTag.OFFER_2
+                OfferTag.OFFER_2,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -60,7 +61,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*2*1#",
                 49,
                 OfferType.DATA,
-                OfferTag.OFFER_3
+                OfferTag.OFFER_3,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -68,7 +70,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*3*1#",
                 300,
                 OfferType.DATA,
-                OfferTag.OFFER_4
+                OfferTag.OFFER_4,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -76,7 +79,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*4*1#",
                 700,
                 OfferType.DATA,
-                OfferTag.OFFER_5
+                OfferTag.OFFER_5,
+                autoReschedule = false,
             ),
             Offer(
                 UUID.randomUUID(),
@@ -84,7 +88,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*5*1#",
                 19,
                 OfferType.DATA,
-                OfferTag.OFFER_6
+                OfferTag.OFFER_6,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -92,7 +97,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*6*1#",
                 20,
                 OfferType.DATA,
-                OfferTag.OFFER_7
+                OfferTag.OFFER_7,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -100,7 +106,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*7*1#",
                 99,
                 OfferType.DATA,
-                OfferTag.OFFER_8
+                OfferTag.OFFER_8,
+                autoReschedule = false
             ),
             Offer(
                 UUID.randomUUID(),
@@ -108,7 +115,8 @@ class DatabaseInitializer(
                 "*180*5*2*BH*8*1#",
                 55,
                 OfferType.DATA,
-                OfferTag.OFFER_9
+                OfferTag.OFFER_9,
+                autoReschedule = false
             )
         )
 
