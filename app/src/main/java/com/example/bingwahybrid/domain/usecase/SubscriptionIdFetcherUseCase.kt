@@ -24,7 +24,7 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
         val simSlot = if (useSim2) 2 else 1
 
         return getSubscriptionIdForSimSlot(simSlot)
-            ?: throw Exception("Invalid SIM Card for Dialing USSD")
+            ?: throw Exception("No valid SIM card detected in Slot $simSlot. Please insert a SIM card then try again.")
     }
 
     suspend fun getSmsSimSubscriptionId(): Int {
@@ -32,7 +32,7 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
         val simSlot = if (useSim2) 2 else 1
 
         return getSubscriptionIdForSimSlot(simSlot)
-            ?: throw Exception("Invalid SIM Card for Sending AutoReply Messages ")
+            ?: throw Exception("No valid SIM card detected in Slot $simSlot. Please insert a SIM card then try again.")
     }
 
     @SuppressLint("MissingPermission")
