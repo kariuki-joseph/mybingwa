@@ -8,5 +8,6 @@ data class OfferDetails(
     val price: String="",
     val type: OfferType = OfferType.DATA,
     val autoReschedule: Boolean = false,
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    val rescheduleTime: String? = null
 )

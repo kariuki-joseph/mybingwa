@@ -1,10 +1,8 @@
 package com.example.bingwahybrid.data.repository
 
-import android.util.Log
 import com.example.bingwahybrid.data.local.dao.OfferDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
-import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.OfferRepository
@@ -14,11 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.util.UUID
+import javax.inject.Inject
 
 private const val TAG = "OfferRepositoryImpl"
 
-class OfferRepositoryImpl(
-    private val offerDao: OfferDao,
+class OfferRepositoryImpl @Inject constructor(
+    private val offerDao: OfferDao
 ) : OfferRepository {
     private val _offers = MutableStateFlow<List<Offer>>(emptyList())
     override val offers: StateFlow<List<Offer>> = _offers.asStateFlow()

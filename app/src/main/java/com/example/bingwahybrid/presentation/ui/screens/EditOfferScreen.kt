@@ -10,12 +10,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,7 +24,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -46,11 +47,14 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.domain.utils.formatTo12Hours
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +74,15 @@ fun EditOfferScreen(
     val isUpdate = offerId != null
 
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
+    var showTimePickerDialog by remember { mutableStateOf(false) }
+    val timePickerState = rememberTimePickerState(
+        initialHour = offerDetails.rescheduleTime?.let { 
+            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).hour 
+        } ?: 0,
+        initialMinute = offerDetails.rescheduleTime?.let { 
+            LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).minute 
+        } ?: 0
+    )
 
     LaunchedEffect(offerId) {
         if (offerId != null) {
@@ -97,6 +110,16 @@ fun EditOfferScreen(
             showDeleteConfirmationDialog = false
             viewModel.resetDeleteSuccess()
             navController?.popBackStack()
+        }
+    }
+
+    LaunchedEffect(offerDetails.autoReschedule) {
+        if (offerDetails.autoReschedule && offerDetails.rescheduleTime == null) {
+            viewModel.updateOfferDetails(
+                offerDetails.copy(
+                    rescheduleTime = "00:00"
+                )
+            )
         }
     }
 
@@ -173,34 +196,60 @@ fun EditOfferScreen(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("Already Recommended Policy")
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = offerDetails.autoReschedule,
-                        onCheckedChange = {
-                            viewModel.updateOfferDetails(
-                                offerDetails.copy(
-                                    autoReschedule = it
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Auto Reschedule",
+                            modifier = Modifier.clickable {
+                                viewModel.updateOfferDetails(
+                                    offerDetails.copy(
+                                        autoReschedule = !offerDetails.autoReschedule
+                                    )
                                 )
-                            )
-                        }
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
+                            }
+                        )
+                        Switch(
+                            checked = offerDetails.autoReschedule,
+                            onCheckedChange = {
+                                viewModel.updateOfferDetails(
+                                    offerDetails.copy(
+                                        autoReschedule = it
+                                    )
+                                )
+                            },
+                            modifier = Modifier.scale(.8f)
+                        )
+                    }
 
-                    Text(text = "Reschedule to Midnight",
-                        modifier = Modifier.clickable {
-                            viewModel.updateOfferDetails(
-                                offerDetails.copy(
-                                    autoReschedule = !offerDetails.autoReschedule
-                                )
+                    if (offerDetails.autoReschedule) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Retry tomorrow at",
+                                style = MaterialTheme.typography.bodySmall
                             )
-                        })
+                            TextButton(
+                                onClick = { showTimePickerDialog = true }
+                            ) {
+                                Text(
+                                    text = formatTo12Hours(offerDetails.rescheduleTime),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
-
 
             if (isUpdate) {
                 Spacer(modifier = Modifier.height(4.dp))
@@ -232,6 +281,39 @@ fun EditOfferScreen(
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = FontWeight.Bold
                     )
+                )
+            }
+
+            if (showTimePickerDialog) {
+                AlertDialog(
+                    onDismissRequest = { showTimePickerDialog = false },
+                    title = { Text("Select Reschedule Time") },
+                    text = {
+                        TimePicker(
+                            state = timePickerState,
+                            layoutType = TimePickerLayoutType.Vertical
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                                viewModel.updateOfferDetails(
+                                    offerDetails.copy(
+                                        rescheduleTime = time.format(DateTimeFormatter.ofPattern("HH:mm"))
+                                    )
+                                )
+                                showTimePickerDialog = false
+                            }
+                        ) {
+                            Text("Confirm")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showTimePickerDialog = false }) {
+                            Text("Cancel")
+                        }
+                    }
                 )
             }
 

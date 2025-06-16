@@ -121,7 +121,7 @@ class DatabaseInitializer(
                 title = "Successful Response",
                 message = "Hi <firstName>, Thank you for purchasing from Bingwa Hybrid",
                 type = AutoReplyType.SUCCESS,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -130,7 +130,7 @@ class DatabaseInitializer(
                 title = "Offer Already Recommended",
                 message = "Hello <firstName>, you have already purchased this offer today. Please try again tomorrow",
                 type = AutoReplyType.ALREADY_RECOMMENDED,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -139,7 +139,7 @@ class DatabaseInitializer(
                 title = "Failed Request",
                 message = "Hello <firstName>, Your request failed. Please hold as we look into the issue",
                 type = AutoReplyType.FAILED,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -148,7 +148,7 @@ class DatabaseInitializer(
                 title = "Unavailable Offer",
                 message = "Hi <firstName>, there is no offer matching the amount you have paid. Please pay the correct amount then try again",
                 type = AutoReplyType.OFFER_UNAVAILABLE,
-                isActive = true,
+                isActive = false,
             )
         )
 
@@ -157,7 +157,7 @@ class DatabaseInitializer(
                 title = "App Paused",
                 message = "Hi <firstName>, there is an issue affecting our systems. You will however get your offer as soon as they become operational. Thank you",
                 type = AutoReplyType.APP_PAUSED,
-                isActive = true,
+                isActive = false,
             )
         )
         autoReplyRepository.addAutoReply(
@@ -170,4 +170,3 @@ class DatabaseInitializer(
         )
     }
 }
-

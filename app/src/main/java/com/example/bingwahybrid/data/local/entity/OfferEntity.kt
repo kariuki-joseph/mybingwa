@@ -20,5 +20,6 @@ data class OfferEntity(
     @ColumnInfo(defaultValue = "1")
     val autoReschedule: Boolean = true,
     @ColumnInfo(defaultValue = "1")
-    val isActive: Boolean = true
+    val isActive: Boolean = true,
+    val rescheduleTime: String? = null
 )

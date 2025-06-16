@@ -15,6 +15,7 @@ data class Offer(
     val isSiteLinked: Boolean = false,
     val autoReschedule: Boolean = true,
     val isActive: Boolean = true,
+    val rescheduleTime: String? = null, // Format: "HH:mm" in 24-hour format
 ) {
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -27,6 +28,7 @@ data class Offer(
             put("isSiteLinked", isSiteLinked)
             put("autoReschedule", autoReschedule)
             put("isActive", isActive)
+            put("rescheduleTime", rescheduleTime ?: JSONObject.NULL)
         }
     }
 
@@ -39,7 +41,8 @@ data class Offer(
                 price = json.getInt("price"),
                 type = OfferType.valueOf(json.getString("type")),
                 tag = if (json.isNull("tag")) null else OfferTag.valueOf(json.getString("tag")),
-                isActive = json.getBoolean("isActive")
+                isActive = json.getBoolean("isActive"),
+                rescheduleTime = if (json.isNull("rescheduleTime")) null else json.getString("rescheduleTime")
             )
         }
     }

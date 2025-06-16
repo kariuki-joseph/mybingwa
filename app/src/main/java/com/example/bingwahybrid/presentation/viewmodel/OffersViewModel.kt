@@ -106,7 +106,8 @@ class OffersViewModel @Inject constructor(
                 price = it.price.toString(),
                 type = it.type,
                 autoReschedule = it.autoReschedule,
-                isActive = it.isActive
+                isActive = it.isActive,
+                rescheduleTime = it.rescheduleTime
             )
         }
     }
@@ -123,6 +124,8 @@ class OffersViewModel @Inject constructor(
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
             type = sharedOffersRepository.getOfferTypeToAdd(),
             isActive = _offerDetails.value.isActive,
+            autoReschedule = _offerDetails.value.autoReschedule,
+            rescheduleTime = _offerDetails.value.rescheduleTime
         )
 
         viewModelScope.launch {
@@ -153,7 +156,8 @@ class OffersViewModel @Inject constructor(
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
                     type = _offerDetails.value.type,
                     autoReschedule = _offerDetails.value.autoReschedule,
-                    isActive = _offerDetails.value.isActive
+                    isActive = _offerDetails.value.isActive,
+                    rescheduleTime = _offerDetails.value.rescheduleTime
                 )
 
                 viewModelScope.launch {

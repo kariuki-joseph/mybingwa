@@ -6,6 +6,8 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
@@ -15,6 +17,7 @@ import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
+import com.example.bingwahybrid.data.local.dao.OfferSettingDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.StatisticsDao
@@ -36,6 +39,7 @@ import com.example.bingwahybrid.data.local.entity.StatisticsEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
+import com.example.bingwahybrid.data.local.entity.OfferSettingEntity
 
 @Database(
     entities = [
@@ -53,9 +57,10 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         StatisticsEntity::class,
         AccountHealthEntity::class,
         EnhancedAutoReplyEntity::class,
-        AuthorizedSenderEntity::class
+        AuthorizedSenderEntity::class,
+        OfferSettingEntity::class
     ],
-    version = 9,
+    version = 12,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -66,6 +71,8 @@ import com.example.bingwahybrid.data.local.entity.TransactionEntity
         AutoMigration(from = 6, to = 7), // Toggle Auto-Reschedule offers(corrected)
         AutoMigration(from = 7, to = 8), // Add BlackList Customers
         AutoMigration(from = 8, to = 9), // Add Enhanced Auto Replies, Authorized Senders
+        AutoMigration(from = 9, to = 10), // Add Reschedule Time to Offers (nullable) + Room changes
+        AutoMigration(from = 10, to = 12), // Add Offer Settings
     ]
 )
 
@@ -85,6 +92,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun statisticsDao(): StatisticsDao
     abstract fun accountHealthDao(): AccountHealthDao
     abstract fun authorizedSenderDao(): AuthorizedSenderDao
+    abstract fun offerSettingDao(): OfferSettingDao
 
     companion object {
         @Volatile
@@ -104,6 +112,3 @@ abstract class AppDatabase : RoomDatabase() {
         }
     }
 }
-
-
-

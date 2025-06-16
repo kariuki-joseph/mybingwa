@@ -13,6 +13,7 @@ import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.local.dao.OfferDao
+import com.example.bingwahybrid.data.local.dao.OfferSettingDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
@@ -33,6 +34,7 @@ import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.OfferRepositoryImpl
+import com.example.bingwahybrid.data.repository.OfferSettingRepositoryImpl
 import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
@@ -51,6 +53,7 @@ import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.OfferSettingRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
@@ -345,5 +348,13 @@ object AppModule {
         authorizedSenderDao: AuthorizedSenderDao,
     ): AuthorizedSenderRepository {
         return AuthorizedSenderRepositoryImpl(authorizedSenderDao)
+    }
+
+    @Singleton
+    @Provides
+    fun provideOfferSettingRepository(
+        offerSettingDao: OfferSettingDao,
+    ): OfferSettingRepository {
+        return OfferSettingRepositoryImpl(offerSettingDao)
     }
 }

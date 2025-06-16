@@ -60,6 +60,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.LocalDateTime
+import java.time.LocalDate
+import java.time.ZoneId
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
@@ -476,13 +481,31 @@ class UssdDialerService : Service() {
 
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
-                transaction.offer?.let { if (!it.autoReschedule) return@launch }
+                transaction.offer?.let { offer -> 
+                    if (!offer.autoReschedule) return@launch
+                    
+                    val rescheduleDateTime = if (offer.rescheduleTime != null) {
+                        // Parse the reschedule time and always set it for tomorrow
+                        val time = LocalTime.parse(offer.rescheduleTime, DateTimeFormatter.ofPattern("HH:mm"))
+                        LocalDateTime.of(
+                            LocalDate.now().plusDays(1),
+                            time
+                        )
+                    } else {
+                        LocalDateTime.now().withHour(0).withMinute(1).withSecond(0).withNano(0).plusDays(1)
+                    }
 
-                rescheduleTransactionUseCase(
-                    transaction,
-                    time = getNextMidnightPlusOneMinute(),
-                    reason = "Rescheduled. Customer has already been recommended this offer today"
-                )
+                    val rescheduleMillis = rescheduleDateTime
+                        .atZone(ZoneId.systemDefault())
+                        .toInstant()
+                        .toEpochMilli()
+
+                    rescheduleTransactionUseCase(
+                        transaction,
+                        time = rescheduleMillis,
+                        reason = "Rescheduled. Customer has already been recommended this offer today"
+                    )
+                }
             }
 
             if (isConnectionProblemResponse(ussdResponse)) {

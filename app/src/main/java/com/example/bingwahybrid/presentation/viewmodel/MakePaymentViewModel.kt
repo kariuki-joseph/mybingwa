@@ -107,7 +107,7 @@ class MakePaymentViewModel @Inject constructor(
                                                 .find { it.type == subscription.type }
 
                                         if (updatedPlan != null) {
-                                            _subscriptionMessage.value =
+                                             _subscriptionMessage.value =
                                                 getSubscriptionMessage(
                                                     subscription,
                                                     updatedPlan.limit
