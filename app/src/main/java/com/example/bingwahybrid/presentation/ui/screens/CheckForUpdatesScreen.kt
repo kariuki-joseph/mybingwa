@@ -158,7 +158,7 @@ fun CheckForUpdatesScreenContent(
             onClick = onUpdate,
             enabled = when (updateState) {
                 is UpdateState.UpdateRequired -> {
-                    updateState.apkUrl.isNotBlank()
+                    true
                 }
 
                 else -> false
@@ -169,7 +169,14 @@ fun CheckForUpdatesScreenContent(
                     is UpdateState.Downloading -> {
                         "Downloading Updates ..."
                     }
-
+                    is UpdateState.UpdateRequired -> {
+                        val updateRequired = updateState as UpdateState.UpdateRequired
+                        if (updateRequired.apkUrl.isBlank()) {
+                            "Connect to Download"
+                        } else {
+                            "Install Updates"
+                        }
+                    }
                     else -> "Install Updates"
                 },
                 style = MaterialTheme.typography.labelLarge.copy(

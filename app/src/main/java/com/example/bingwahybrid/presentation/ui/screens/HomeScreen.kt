@@ -435,7 +435,14 @@ private fun ShowUpdateDialog(
         text = {
             Text(
                 when (updateState) {
-                    is UpdateState.UpdateRequired -> "A new version is available. We advise you deactivate/remove the SIM card receiving messages to avoid missed transactions"
+                    is UpdateState.UpdateRequired -> {
+                        val updateRequired = updateState as UpdateState.UpdateRequired
+                        if (updateRequired.apkUrl.isBlank()) {
+                            "A new version (${updateRequired.versionCode}) is available. Please connect to the internet to download the update."
+                        } else {
+                            "A new version is available. We advise you deactivate/remove the SIM card receiving messages to avoid missed transactions"
+                        }
+                    }
                     is UpdateState.Downloading -> "Downloading Update. Please wait."
                     else -> "A new version is available. Please update for better experience."
                 }
