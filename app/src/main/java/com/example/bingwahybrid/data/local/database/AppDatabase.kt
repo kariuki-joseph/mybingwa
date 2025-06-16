@@ -6,8 +6,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
@@ -40,6 +38,7 @@ import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.local.entity.OfferSettingEntity
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
 
 @Database(
     entities = [
@@ -71,8 +70,12 @@ import com.example.bingwahybrid.data.local.entity.OfferSettingEntity
         AutoMigration(from = 6, to = 7), // Toggle Auto-Reschedule offers(corrected)
         AutoMigration(from = 7, to = 8), // Add BlackList Customers
         AutoMigration(from = 8, to = 9), // Add Enhanced Auto Replies, Authorized Senders
-        AutoMigration(from = 9, to = 10), // Add Reschedule Time to Offers (nullable) + Room changes
-        AutoMigration(from = 10, to = 12), // Add Offer Settings
+        AutoMigration(
+            from = 9,
+            to = 11,
+            spec = MIGRATION_9_11::class
+        ),
+        AutoMigration(from = 11, to = 12), // Add Offer Settings
     ]
 )
 

@@ -261,8 +261,6 @@ class SocketServiceImpl(
         // Command to get app state
         socket.on("command.app.get_state") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
-                val json = args[0] as JSONObject
-
                 // Get current app state
                 val currentState = appControl.appState.value.name
 

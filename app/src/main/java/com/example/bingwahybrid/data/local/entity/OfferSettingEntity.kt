@@ -23,7 +23,8 @@ import java.util.UUID
     ]
 )
 data class OfferSettingEntity(
-    @PrimaryKey val id: UUID,
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
     val offerId: UUID,
     val key: OfferSettingKey,
     val value: String,

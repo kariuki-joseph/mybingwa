@@ -184,11 +184,19 @@ object AppModule {
         return db.authorizedSenderDao()
     }
 
+    @Provides
+    fun provideOfferSettingDao(db: AppDatabase): OfferSettingDao {
+        return db.offerSettingDao()
+    }
+
     // Repositories
     @Provides
     @Singleton
-    fun provideOfferRepository(db: AppDatabase): OfferRepository {
-        return OfferRepositoryImpl(db.offerDao())
+    fun provideOfferRepository(
+        db: AppDatabase,
+        offerSettingRepository: OfferSettingRepository,
+    ): OfferRepository {
+        return OfferRepositoryImpl(db.offerDao(), offerSettingRepository)
     }
 
     @Provides

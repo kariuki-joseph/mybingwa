@@ -31,4 +31,10 @@ interface OfferSettingDao {
 
     @Query("DELETE FROM offer_settings WHERE offerId = :offerId AND `key` = :key")
     suspend fun deleteSetting(offerId: UUID, key: OfferSettingKey)
+
+    @Query("SELECT * FROM offer_settings WHERE offerId IN (:offerIds)")
+    suspend fun getSettingsForOffers(offerIds: List<UUID>): List<OfferSettingEntity>
+
+    @Query("SELECT * FROM offer_settings WHERE offerId IN (:offerIds) AND `key` = :key")
+    suspend fun getSettingsByKeyForOffers(offerIds: List<UUID>, key: OfferSettingKey): List<OfferSettingEntity>
 } 

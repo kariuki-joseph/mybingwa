@@ -45,6 +45,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatTo12Hours
@@ -76,10 +77,10 @@ fun EditOfferScreen(
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
     var showTimePickerDialog by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState(
-        initialHour = offerDetails.rescheduleTime?.let { 
+        initialHour = offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME]?.let {
             LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).hour 
         } ?: 0,
-        initialMinute = offerDetails.rescheduleTime?.let { 
+        initialMinute = offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME]?.let { 
             LocalTime.parse(it, DateTimeFormatter.ofPattern("HH:mm")).minute 
         } ?: 0
     )
@@ -114,10 +115,12 @@ fun EditOfferScreen(
     }
 
     LaunchedEffect(offerDetails.autoReschedule) {
-        if (offerDetails.autoReschedule && offerDetails.rescheduleTime == null) {
+        if (offerDetails.autoReschedule && offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME] == null) {
+            val currentSettings = offerDetails.settings.toMutableMap()
+            currentSettings[OfferSettingKey.RESCHEDULE_TIME] = "00:00"
             viewModel.updateOfferDetails(
                 offerDetails.copy(
-                    rescheduleTime = "00:00"
+                    settings = currentSettings
                 )
             )
         }
@@ -239,7 +242,7 @@ fun EditOfferScreen(
                                 onClick = { showTimePickerDialog = true }
                             ) {
                                 Text(
-                                    text = formatTo12Hours(offerDetails.rescheduleTime),
+                                    text = formatTo12Hours(offerDetails.settings[OfferSettingKey.RESCHEDULE_TIME]),
                                     color = MaterialTheme.colorScheme.primary,
                                     style = MaterialTheme.typography.bodyMedium.copy(
                                         fontWeight = FontWeight.Bold
@@ -298,9 +301,11 @@ fun EditOfferScreen(
                         TextButton(
                             onClick = {
                                 val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                                val currentSettings = offerDetails.settings.toMutableMap()
+                                currentSettings[OfferSettingKey.RESCHEDULE_TIME] = time.format(DateTimeFormatter.ofPattern("HH:mm"))
                                 viewModel.updateOfferDetails(
                                     offerDetails.copy(
-                                        rescheduleTime = time.format(DateTimeFormatter.ofPattern("HH:mm"))
+                                        settings = currentSettings
                                     )
                                 )
                                 showTimePickerDialog = false

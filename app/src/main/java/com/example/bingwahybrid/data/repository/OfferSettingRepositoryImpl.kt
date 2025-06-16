@@ -42,4 +42,16 @@ class OfferSettingRepositoryImpl @Inject constructor(
     override suspend fun getSettingValue(offerId: UUID, key: OfferSettingKey): String? {
         return offerSettingDao.getSetting(offerId, key)?.value
     }
+
+    override suspend fun getSettingsForOffers(offerIds: List<UUID>): Map<UUID, List<OfferSetting>> {
+        return offerSettingDao.getSettingsForOffers(offerIds)
+            .map { it.toDomain() }
+            .groupBy { it.offerId }
+    }
+
+    override suspend fun getSettingsByKeyForOffers(offerIds: List<UUID>, key: OfferSettingKey): Map<UUID, OfferSetting> {
+        return offerSettingDao.getSettingsByKeyForOffers(offerIds, key)
+            .map { it.toDomain() }
+            .associateBy { it.offerId }
+    }
 } 

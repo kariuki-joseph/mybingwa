@@ -17,8 +17,7 @@ fun OfferEntity.toDomain(): Offer {
         tag = this.tag,
         isSiteLinked = this.isSiteLinked,
         autoReschedule = this.autoReschedule,
-        isActive = this.isActive,
-        rescheduleTime = this.rescheduleTime
+        isActive = this.isActive
     )
 }
 
@@ -32,8 +31,7 @@ fun Offer.toEntity(): OfferEntity {
         tag = this.tag,
         isSiteLinked = this.isSiteLinked,
         autoReschedule = this.autoReschedule,
-        isActive = this.isActive,
-        rescheduleTime = this.rescheduleTime
+        isActive = this.isActive
     )
 }
 

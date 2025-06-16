@@ -19,6 +19,7 @@ import androidx.work.ListenableWorker.Result
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.enums.AutoReplyType
+import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -484,9 +485,12 @@ class UssdDialerService : Service() {
                 transaction.offer?.let { offer -> 
                     if (!offer.autoReschedule) return@launch
                     
-                    val rescheduleDateTime = if (offer.rescheduleTime != null) {
+                    val rescheduleDateTime = if (offer.settings[OfferSettingKey.RESCHEDULE_TIME] != null) {
                         // Parse the reschedule time and always set it for tomorrow
-                        val time = LocalTime.parse(offer.rescheduleTime, DateTimeFormatter.ofPattern("HH:mm"))
+                        val time = LocalTime.parse(
+                            offer.settings[OfferSettingKey.RESCHEDULE_TIME],
+                            DateTimeFormatter.ofPattern("HH:mm")
+                        )
                         LocalDateTime.of(
                             LocalDate.now().plusDays(1),
                             time
