@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.example.bingwahybrid.domain.enums.ProcessingMode
@@ -45,8 +46,8 @@ class UssdAccessibilityService : AccessibilityService() {
     private var ussdTimeoutJob: Job? = null
 
     companion object {
-        private const val SESSION_TIMEOUT = 15000L
-        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back")
+        private const val SESSION_TIMEOUT = 7000L
+        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back","got it", "done")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -55,7 +56,6 @@ class UssdAccessibilityService : AccessibilityService() {
         if (event == null) {
             return
         }
-
 
         if (isUSSDWidget(event)) {
             val hasInputField = hasInputField(event)
@@ -86,16 +86,54 @@ class UssdAccessibilityService : AccessibilityService() {
     override fun onInterrupt() {}
 
     private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
+        // Try to get text from the event itself first
+        val eventTexts = event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }
+        
+        // Also try to get text from the current root window
+        val rootNode = rootInActiveWindow
+        val rootTexts = mutableListOf<String>()
+        if (rootNode != null) {
+            val rootNodes = mutableListOf<AccessibilityNodeInfo>()
+            extractNodes(rootNodes, rootNode)
+            
+            rootNodes.forEach { node ->
+                val nodeText = node.text?.toString()?.trim()
+                val contentDesc = node.contentDescription?.toString()?.trim()
+                val hint = node.hintText?.toString()?.trim()
+                
+                if (!nodeText.isNullOrEmpty()) rootTexts.add(nodeText)
+                if (!contentDesc.isNullOrEmpty()) rootTexts.add(contentDesc)
+                if (!hint.isNullOrEmpty()) rootTexts.add(hint)
+            }
+        }
+        
+        // Get text from event source nodes
         val nodes = getNodes(event)
-        val ussdRelatedTexts = nodes
-            .mapNotNull { it.text?.toString()?.lowercase(Locale.getDefault()) }
-            .any { text -> text in BUTTON_TEXTS }
-        return ussdRelatedTexts
+        val nodeTexts = mutableListOf<String>()
+        
+        nodes.forEach { node ->
+            val nodeText = node.text?.toString()?.trim()
+            val contentDesc = node.contentDescription?.toString()?.trim()
+            val hint = node.hintText?.toString()?.trim()
+            
+            if (!nodeText.isNullOrEmpty()) nodeTexts.add(nodeText)
+            if (!contentDesc.isNullOrEmpty()) nodeTexts.add(contentDesc)
+            if (!hint.isNullOrEmpty()) nodeTexts.add(hint)
+        }
+        
+        // Combine all text sources
+        val allTexts = (eventTexts + rootTexts + nodeTexts).filter { it.isNotEmpty() }.distinct()
+        
+        // Check if any of the button texts are present in the dialog
+        return allTexts.any { text ->
+            val lowerText = text.lowercase(Locale.getDefault())
+            BUTTON_TEXTS.any { buttonText -> lowerText.contains(buttonText) }
+        }
     }
 
     private fun isFinalDialog(event: AccessibilityEvent): Boolean {
         val nodes = getNodes(event)
-        val buttonCount = nodes.count { it.className == "android.widget.Button" }
+        val buttonCount = nodes.count { node -> isButton(node) }
 
         return buttonCount == 1
     }
@@ -106,6 +144,10 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun isButton(node: AccessibilityNodeInfo): Boolean {
+        return node.className?.toString()?.lowercase(Locale.getDefault())
+            ?.contains("button") == true
+    }
 
     private fun enterText(event: AccessibilityEvent, text: String) {
         val arguments = Bundle().apply {
@@ -127,7 +169,7 @@ class UssdAccessibilityService : AccessibilityService() {
 
     private fun clickButton(event: AccessibilityEvent, action: String) {
         val nodes = getNodes(event)
-        val buttons = nodes.filter { it.className == "android.widget.Button" }
+        val buttons = nodes.filter { isButton(it) }
 
         if (buttons.isEmpty()) return
 
@@ -140,15 +182,40 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun clickFinalDialogButton(event: AccessibilityEvent) {
-        val buttons = getNodes(event).filter { it.className == "android.widget.Button" }
+        val buttons = getNodes(event).filter { isButton(it) }
         buttons.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
     private fun dismissDialog(event: AccessibilityEvent) {
         val nodes = getNodes(event)
-        nodes.filter { it.className == "android.widget.Button" }.forEach {
-            it.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        }
+        nodes.asSequence()
+            .filter { isButton(it) }
+            .filter { button ->
+                BUTTON_TEXTS.any { text ->
+                    button.text?.toString()?.lowercase(Locale.getDefault())?.contains(text) == true
+                }
+            }
+            .forEach { button ->
+                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            }
+    }
+
+    private fun dismissCurrentDialog() {
+        val rootNode = rootInActiveWindow ?: return
+        val nodes = mutableListOf<AccessibilityNodeInfo>()
+        extractNodes(nodes, rootNode)
+
+        nodes
+            .asSequence()
+            .filter { isButton(it) }
+            .filter { button ->
+                BUTTON_TEXTS.any { text ->
+                    button.text?.toString()?.lowercase(Locale.getDefault())?.contains(text) == true
+                }
+            }
+            .forEach { button ->
+                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            }
     }
 
     private fun getNodes(event: AccessibilityEvent): List<AccessibilityNodeInfo> {
@@ -161,23 +228,76 @@ class UssdAccessibilityService : AccessibilityService() {
         nodes: MutableList<AccessibilityNodeInfo>,
         node: AccessibilityNodeInfo,
     ) {
-        if (node.childCount == 0) {
-            nodes.add(node)
-        } else {
-            for (i in 0 until node.childCount) {
-                val child = node.getChild(i)
-                if (child != null) {
-                    extractNodes(nodes, child)
-                }
+        nodes.add(node)
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i)
+            if (child != null) {
+                extractNodes(nodes, child)
             }
         }
     }
 
     private fun getFinalResponse(event: AccessibilityEvent): String {
-        val allTexts = getNodes(event)
-            .mapNotNull { it.text?.toString()?.lowercase(Locale.getDefault()) }
+        // Try to get text from the event itself first
+        val eventTexts = event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }
 
-        return allTexts.lastOrNull { text -> text !in BUTTON_TEXTS } ?: ""
+        // Also try to get text from the current root window
+        val rootNode = rootInActiveWindow
+        val rootTexts = mutableListOf<String>()
+        if (rootNode != null) {
+            val rootNodes = mutableListOf<AccessibilityNodeInfo>()
+            extractNodes(rootNodes, rootNode)
+            
+            rootNodes.forEach { node ->
+                val nodeText = node.text?.toString()?.trim()
+                val contentDesc = node.contentDescription?.toString()?.trim()
+                val hint = node.hintText?.toString()?.trim()
+                
+                if (!nodeText.isNullOrEmpty()) rootTexts.add(nodeText)
+                if (!contentDesc.isNullOrEmpty()) rootTexts.add(contentDesc)
+                if (!hint.isNullOrEmpty()) rootTexts.add(hint)
+            }
+        }
+
+        // Get text from event source nodes
+        val nodes = getNodes(event)
+//        Log.d(TAG, "Total nodes found: ${nodes.size}")
+        
+        // Collect all text content from all nodes including different text properties
+        val allTexts = mutableListOf<String>()
+        
+        nodes.forEachIndexed { index, node ->
+            val nodeText = node.text?.toString()?.trim()
+            val contentDesc = node.contentDescription?.toString()?.trim()
+            val hint = node.hintText?.toString()?.trim()
+            
+            if (!nodeText.isNullOrEmpty()) {
+                allTexts.add(nodeText)
+            }
+            if (!contentDesc.isNullOrEmpty()) {
+                allTexts.add(contentDesc)
+            }
+            if (!hint.isNullOrEmpty()) {
+                allTexts.add(hint)
+            }
+            
+            // Log node details for debugging
+//            Log.d(TAG, "Node $index - className: ${node.className}, isClickable: ${node.isClickable}, isEditable: ${node.isEditable}")
+        }
+        
+        // Combine all text sources
+        val combinedTexts = (eventTexts + rootTexts + allTexts).filter { it.isNotEmpty() }.distinct()
+
+        // Filter out button texts and get the main response content
+        val responseTexts = combinedTexts.filter { text ->
+            val lowerText = text.lowercase(Locale.getDefault())
+            !BUTTON_TEXTS.any { buttonText -> lowerText.contains(buttonText) }
+        }
+
+        // Join all response texts with spaces to create a complete response
+        val finalResponse = responseTexts.joinToString(" ").trim()
+        
+        return finalResponse
     }
 
     override fun onServiceConnected() {
@@ -189,18 +309,19 @@ class UssdAccessibilityService : AccessibilityService() {
 
     private fun completeSession(finalResponse: String) {
         ussdTimeoutJob?.cancel()
+        dismissCurrentDialog()
         if (UssdUtils.isSuccessfulResponse(finalResponse)) {
             sessionManager.completeSession(UssdSessionState.Success(finalResponse))
         } else {
             sessionManager.completeSession(UssdSessionState.Failure(finalResponse))
         }
-        stopSelf()
     }
 
     private fun startTimeoutWatcher() {
         ussdTimeoutJob?.cancel()
         ussdTimeoutJob = CoroutineScope(Dispatchers.IO).launch {
             delay(SESSION_TIMEOUT)
+            dismissCurrentDialog()
             sessionManager.completeSession(UssdSessionState.Failure("Ussd Session Timed Out!"))
         }
     }
