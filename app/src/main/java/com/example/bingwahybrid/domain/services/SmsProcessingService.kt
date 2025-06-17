@@ -48,18 +48,22 @@ class SmsProcessingService : Service() {
         "You bring the connection. We power the platform.",
         "You move the bundles. We move with you.",
         "Where others see airtime, you see opportunity.",
-        "You’re not just in the game—you’re setting the pace.",
+        "You're not just in the game—you're setting the pace.",
         "Your sales. Your network. Your momentum.",
         "Built for the bold. Powered by Bingwa Sokoni.",
         "You keep the market moving. We keep it seamless.",
         "Every bundle tells a story—and yours is premium.",
         "Connected. Consistent. In control.",
-        "This isn’t side hustle energy. This is leadership."
+        "This isn't side hustle energy. This is leadership."
     )
 
     private val appRunningNotificationDelay: Long = 1000 * 60 * 3
     private val handler = Handler(Looper.getMainLooper())
     private var messageIndex = 0
+    
+    // Track the number of messages to read, starting from 1 and increasing up to 10
+    private var messagesToRead = 1
+    private val maxMessagesToRead = 10
 
     private val notificationRunnable = object : Runnable {
         override fun run() {
@@ -72,7 +76,11 @@ class SmsProcessingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        messagesToRead = 1
         createNotificationChannel()
+        
+        showNotification("Bingwa Hybrid", "Bingwa Hybrid is ON!")
+        
         processWebsocketMessages()
         handler.post(notificationRunnable)
     }
@@ -86,9 +94,15 @@ class SmsProcessingService : Service() {
             serviceScope.launch {
                 smsProcessor.processMessage(message, sender, simSlot)
 
-                // re-scan missed M-Pesa messages
-                readMpesaMessagesUseCase(10).forEach { msg ->
+                // re-scan missed M-Pesa messages with progressive reading
+                readMpesaMessagesUseCase(messagesToRead).forEach { msg ->
                     smsProcessor.processMessage(msg.message, msg.sender, msg.simSlot)
+                }
+                
+                // Increment the number of messages to read for next time (up to maxMessagesToRead)
+                if (messagesToRead < maxMessagesToRead) {
+                    messagesToRead++
+                    Log.d(TAG, "Increased messages to read to: $messagesToRead")
                 }
             }
         }
@@ -114,6 +128,8 @@ class SmsProcessingService : Service() {
             .setSmallIcon(R.drawable.logo)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+            .setOngoing(true) // Make notification persistent
+            .setPriority(NotificationCompat.PRIORITY_HIGH) // High priority
             .build()
 
         startForeground(1, notification)
@@ -133,8 +149,13 @@ class SmsProcessingService : Service() {
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Bingwa Hybrid SMS Listening Service",
-            NotificationManager.IMPORTANCE_LOW
-        )
+            NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            setShowBadge(true)
+            enableLights(true)
+            enableVibration(false)
+            setSound(null, null) // Disable sound
+        }
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)
     }
