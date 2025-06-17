@@ -49,11 +49,13 @@
         <service
             android:name=".domain.services.SmsProcessingService"
             android:exported="false"
-            android:foregroundServiceType="phoneCall" />
+            android:foregroundServiceType="phoneCall"
+            android:stopWithTask="false" />
         <service
             android:name=".domain.services.UssdDialerService"
             android:exported="false"
-            android:foregroundServiceType="phoneCall" />
+            android:foregroundServiceType="phoneCall"
+            android:stopWithTask="false" />
         <service
             android:name=".domain.services.UssdAccessibilityService"
             android:exported="true"
