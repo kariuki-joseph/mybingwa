@@ -11,7 +11,6 @@ import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.workers.ContactSaverWorkerManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -141,10 +140,7 @@ class SettingsViewModel @Inject constructor(
             }
             databaseInitializer.initialize()
 
-            val isAutoSaveEnabled = settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS).toBoolean()
-            if (isAutoSaveEnabled) {
-                ContactSaverWorkerManager.scheduleContactSaverWorker(context)
-            }
+            settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS).toBoolean()
         }
     }
 
