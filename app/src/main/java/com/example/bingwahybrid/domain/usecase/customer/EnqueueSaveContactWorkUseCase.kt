@@ -20,13 +20,12 @@ class EnqueueSaveContactWorkUseCase @Inject constructor(
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
-            .setRequiresBatteryNotLow(true)
             .build()
 
         val request = OneTimeWorkRequestBuilder<SaveContactsWorker>()
             .setInputData(input)
             .setConstraints(constraints)
-            .setBackoffCriteria(BackoffPolicy.LINEAR, 5, TimeUnit.MINUTES)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 2, TimeUnit.MINUTES)
             .build()
 
         WorkManager.getInstance(context).enqueueUniqueWork(

@@ -548,6 +548,11 @@ class UssdDialerService : Service() {
                     )
                 )
                 transactionRepository.resetRetriesForTransactionId(transaction.id)
+                if(settingsRepository.processingMode.value == ProcessingMode.ADVANCED) {
+                    ussdStepsRepository.clearSteps()
+                    ussdSessionManager.resetSession()
+                }
+
             } catch (e: Exception) {
                 Log.e(TAG, e.message, e)
             }
