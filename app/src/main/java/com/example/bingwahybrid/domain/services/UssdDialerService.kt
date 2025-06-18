@@ -69,7 +69,7 @@ import java.util.concurrent.PriorityBlockingQueue
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
-private const val TRANSACTION_TIMEOUT_MS = 15000L // 15 seconds timeout for transactions
+private const val TRANSACTION_TIMEOUT_MS = 40000L // 40 seconds timeout for transactions
 
 class UssdDialerService : Service() {
 

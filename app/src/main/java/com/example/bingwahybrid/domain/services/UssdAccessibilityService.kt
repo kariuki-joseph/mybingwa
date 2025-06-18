@@ -46,7 +46,7 @@ class UssdAccessibilityService : AccessibilityService() {
     private var ussdTimeoutJob: Job? = null
 
     companion object {
-        private const val SESSION_TIMEOUT = 7000L
+        private const val SESSION_TIMEOUT = 10000L
         private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back","got it", "done")
     }
 
