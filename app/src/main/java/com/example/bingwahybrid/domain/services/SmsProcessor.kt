@@ -22,7 +22,7 @@ import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
-import com.example.bingwahybrid.domain.usecase.customer.EnqueueSaveContactWorkUseCase
+import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import com.example.bingwahybrid.domain.utils.getSmsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,7 +43,7 @@ class SmsProcessor @Inject constructor(
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val balanceRepository: BalanceRepository,
-    private val enqueueSaveContactWorkUseCase: EnqueueSaveContactWorkUseCase,
+    private val saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int) {
@@ -66,7 +66,7 @@ class SmsProcessor @Inject constructor(
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
-                enqueueSaveContactWorkUseCase(customer.phone)
+                saveContactToPhoneBookUseCase(customer.phone)
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
                     if (offer != null) {
