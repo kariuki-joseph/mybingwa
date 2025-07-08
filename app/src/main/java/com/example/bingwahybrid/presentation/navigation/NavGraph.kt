@@ -47,6 +47,7 @@ import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionsScreen
 import com.example.bingwahybrid.presentation.ui.screens.blacklist.BlackListScreen
+import com.example.bingwahybrid.presentation.ui.screens.subscriptions.RedeemCouponScreen
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import java.util.UUID
 
@@ -249,6 +250,11 @@ fun NavGraph(
         }
         composable(Route.AuthorizedSenders.name) {
             AuthorizedSendersScreen(navController = navController)
+        }
+        composable(Route.RedeemCoupon.name) {
+            RedeemCouponScreen(
+                navController = navController
+            )
         }
     }
 }

@@ -91,7 +91,7 @@ fun MySubscriptionScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
             if (isLoadingSubscriptionPlans) {
                 Row(
@@ -140,7 +140,8 @@ fun MySubscriptionScreen(
                         chosenPackage?.let {
                             navController?.navigate(Route.PayWithAirtime.name)
                         }
-                    }
+                    },
+                    onRedeemCoupon = { navController?.navigate(Route.RedeemCoupon.name) }
                 )
             }
         }
@@ -155,6 +156,7 @@ fun MySubscriptionScreenContent(
     selectedPlan: SubscriptionPackage?,
     onSelectPlan: (SubscriptionPackage) -> Unit,
     onContinue: () -> Unit,
+    onRedeemCoupon: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
@@ -236,7 +238,22 @@ fun MySubscriptionScreenContent(
                     )
                 }
             }
-
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            TextButton(onClick = { onRedeemCoupon() }) {
+                Text(
+                    text = "Have a promo code? Redeem here",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
         }
     }
 }
@@ -288,6 +305,7 @@ private fun MySubscriptionScreenPreview() {
         plans = subscriptionPackages,
         selectedPlan = subscriptionPackages[1],
         onSelectPlan = {},
-        onContinue = {}
+        onContinue = {},
+        onRedeemCoupon = {}
     )
 }

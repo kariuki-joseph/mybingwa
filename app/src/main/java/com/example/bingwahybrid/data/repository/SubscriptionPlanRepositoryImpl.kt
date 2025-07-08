@@ -9,6 +9,7 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
+import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
@@ -16,12 +17,14 @@ import com.example.bingwahybrid.domain.model.AccountHealth
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.isExpired
+import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "SubscriptionPlanRepositoryImpl"
@@ -175,4 +178,33 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun redeemCoupon(couponCode: String, featureCode: String): RedeemCouponResult {
+        val request = RedeemCouponRequest(couponCode, featureCode)
+        val response = apiService.redeemCoupon(request)
+        if (!response.isSuccessful) {
+            val errorMessage = response.errorBody()?.toApiError()?.message
+            throw Exception(errorMessage ?: "Error redeeming coupon")
+        }
+
+        return response.body()?.data ?: throw Exception("Empty response from redeem coupon API")
+    }
+
+    override suspend fun incrementSubscriptionLimit(type: SubscriptionType, limit: Long) {
+        val entity = subscriptionPlanDao.getByType(type.name)
+        if (entity != null) {
+            val updatedEntity = entity.copy(limit = entity.limit + limit)
+            subscriptionPlanDao.updatePlan(updatedEntity)
+        } else {
+            // Insert a new plan if none exists
+            val newEntity = SubscriptionPlanEntity(
+                type = type.name,
+                subscriptionPackageId = UUID.randomUUID(),
+                limit = limit
+            )
+            subscriptionPlanDao.upsert(newEntity)
+        }
+
+        val updatedPlans = subscriptionPlanDao.getAllPlans().map { it.toDomain() }
+        _activePlansFlow.emit(updatedPlans)
+    }
 }
