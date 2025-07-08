@@ -68,7 +68,7 @@ class UssdAccessibilityService : AccessibilityService() {
                 } else {
                     val currentStep = ussdStepsRepository.pollStep()!!
                     enterText(event, currentStep)
-                    clickButton(event, "SEND") // "Send" for session proceeding smoothly
+                    clickButton(event, "SEND")
                     startTimeoutWatcher()
                 }
                 return
@@ -85,49 +85,43 @@ class UssdAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
-    private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
-        // Try to get text from the event itself first
+    private fun collectAllTexts(event: AccessibilityEvent): List<String> {
         val eventTexts = event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }
-        
-        // Also try to get text from the current root window
+
         val rootNode = rootInActiveWindow
         val rootTexts = mutableListOf<String>()
         if (rootNode != null) {
             val rootNodes = mutableListOf<AccessibilityNodeInfo>()
             extractNodes(rootNodes, rootNode)
-            
             rootNodes.forEach { node ->
                 val nodeText = node.text?.toString()?.trim()
                 val contentDesc = node.contentDescription?.toString()?.trim()
                 val hint = node.hintText?.toString()?.trim()
-                
                 if (!nodeText.isNullOrEmpty()) rootTexts.add(nodeText)
                 if (!contentDesc.isNullOrEmpty()) rootTexts.add(contentDesc)
                 if (!hint.isNullOrEmpty()) rootTexts.add(hint)
             }
         }
-        
-        // Get text from event source nodes
+
         val nodes = getNodes(event)
         val nodeTexts = mutableListOf<String>()
-        
         nodes.forEach { node ->
             val nodeText = node.text?.toString()?.trim()
             val contentDesc = node.contentDescription?.toString()?.trim()
             val hint = node.hintText?.toString()?.trim()
-            
             if (!nodeText.isNullOrEmpty()) nodeTexts.add(nodeText)
             if (!contentDesc.isNullOrEmpty()) nodeTexts.add(contentDesc)
             if (!hint.isNullOrEmpty()) nodeTexts.add(hint)
         }
-        
-        // Combine all text sources
-        val allTexts = (eventTexts + rootTexts + nodeTexts).filter { it.isNotEmpty() }.distinct()
-        
-        // Check if any of the button texts are present in the dialog
+
+        return (eventTexts + rootTexts + nodeTexts).filter { it.isNotEmpty() }.distinct()
+    }
+
+    private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
+        val allTexts = collectAllTexts(event)
         return allTexts.any { text ->
             val lowerText = text.lowercase(Locale.getDefault())
-            BUTTON_TEXTS.any { buttonText -> lowerText.contains(buttonText) }
+            BUTTON_TEXTS.any { buttonText ->  buttonText == lowerText }
         }
     }
 
@@ -238,66 +232,12 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun getFinalResponse(event: AccessibilityEvent): String {
-        // Try to get text from the event itself first
-        val eventTexts = event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }
-
-        // Also try to get text from the current root window
-        val rootNode = rootInActiveWindow
-        val rootTexts = mutableListOf<String>()
-        if (rootNode != null) {
-            val rootNodes = mutableListOf<AccessibilityNodeInfo>()
-            extractNodes(rootNodes, rootNode)
-            
-            rootNodes.forEach { node ->
-                val nodeText = node.text?.toString()?.trim()
-                val contentDesc = node.contentDescription?.toString()?.trim()
-                val hint = node.hintText?.toString()?.trim()
-                
-                if (!nodeText.isNullOrEmpty()) rootTexts.add(nodeText)
-                if (!contentDesc.isNullOrEmpty()) rootTexts.add(contentDesc)
-                if (!hint.isNullOrEmpty()) rootTexts.add(hint)
-            }
+        val combinedTexts = collectAllTexts(event)
+        val responseTexts = combinedTexts.filterNot { text ->
+            val lowerText = text.lowercase(Locale.getDefault()).trim()
+            BUTTON_TEXTS.any { buttonText -> lowerText == buttonText }
         }
-
-        // Get text from event source nodes
-        val nodes = getNodes(event)
-//        Log.d(TAG, "Total nodes found: ${nodes.size}")
-        
-        // Collect all text content from all nodes including different text properties
-        val allTexts = mutableListOf<String>()
-        
-        nodes.forEachIndexed { index, node ->
-            val nodeText = node.text?.toString()?.trim()
-            val contentDesc = node.contentDescription?.toString()?.trim()
-            val hint = node.hintText?.toString()?.trim()
-            
-            if (!nodeText.isNullOrEmpty()) {
-                allTexts.add(nodeText)
-            }
-            if (!contentDesc.isNullOrEmpty()) {
-                allTexts.add(contentDesc)
-            }
-            if (!hint.isNullOrEmpty()) {
-                allTexts.add(hint)
-            }
-            
-            // Log node details for debugging
-//            Log.d(TAG, "Node $index - className: ${node.className}, isClickable: ${node.isClickable}, isEditable: ${node.isEditable}")
-        }
-        
-        // Combine all text sources
-        val combinedTexts = (eventTexts + rootTexts + allTexts).filter { it.isNotEmpty() }.distinct()
-
-        // Filter out button texts and get the main response content
-        val responseTexts = combinedTexts.filter { text ->
-            val lowerText = text.lowercase(Locale.getDefault())
-            !BUTTON_TEXTS.any { buttonText -> lowerText.contains(buttonText) }
-        }
-
-        // Join all response texts with spaces to create a complete response
-        val finalResponse = responseTexts.joinToString(" ").trim()
-        
-        return finalResponse
+        return responseTexts.joinToString(" ").trim()
     }
 
     override fun onServiceConnected() {

@@ -82,8 +82,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.customer.EnqueueSaveContactWorkUseCase
-import com.example.bingwahybrid.domain.usecase.customer.SaveContactUseCase
+import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
 import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
@@ -138,7 +137,7 @@ object DomainModule {
         appControl: AppControl,
         updateTransactionUseCase: UpdateTransactionUseCase,
         balanceRepository: BalanceRepository,
-        enqueueSaveContactWorkUseCase: EnqueueSaveContactWorkUseCase,
+        saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
         retryTransactionUseCase: RetryTransactionUseCase,
     ): SmsProcessor {
         return SmsProcessor(
@@ -153,7 +152,7 @@ object DomainModule {
             appControl,
             updateTransactionUseCase,
             balanceRepository,
-            enqueueSaveContactWorkUseCase,
+            saveContactToPhoneBookUseCase,
             retryTransactionUseCase
         )
     }
@@ -672,16 +671,12 @@ object DomainModule {
     }
 
     @Provides
-    fun provideSaveContactUseCas(
+    @Singleton
+    fun provideSaveContactToPhoneBookUseCase(
+        customerRepository: CustomerRepository,
+        settingsRepository: SettingsRepository,
         @ApplicationContext context: Context,
-    ): SaveContactUseCase {
-        return SaveContactUseCase(context)
-    }
-
-    @Provides
-    fun provideEnqueueSaveContactWorkUseCase(
-        @ApplicationContext context: Context,
-    ): EnqueueSaveContactWorkUseCase {
-        return EnqueueSaveContactWorkUseCase(context)
+    ): SaveContactToPhoneBookUseCase {
+        return SaveContactToPhoneBookUseCase(customerRepository, settingsRepository, context)
     }
 }

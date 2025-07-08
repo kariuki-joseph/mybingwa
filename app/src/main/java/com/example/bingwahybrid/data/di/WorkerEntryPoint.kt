@@ -20,7 +20,6 @@ import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.customer.SaveContactUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -48,5 +47,4 @@ interface WorkerEntryPoint {
     fun accountHealthRepository(): AccountHealthRepository
     fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
     fun customerRepository(): CustomerRepository
-    fun saveContactUseCase(): SaveContactUseCase
 }
