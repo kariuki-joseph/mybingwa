@@ -13,6 +13,8 @@ import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
+import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
 import com.example.bingwahybrid.data.remote.api.response.AccountHealthResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
 import com.example.bingwahybrid.data.remote.api.response.ApiAgent
@@ -154,4 +156,9 @@ interface ApiService {
     suspend fun checkAccountHealth(
         @Body request: AccountHealthRequest
     ): retrofit2.Response<ApiResponse<AccountHealthResponse>>
+
+    @POST("coupons/redeem")
+    suspend fun redeemCoupon(
+        @Body request: RedeemCouponRequest
+    ): retrofit2.Response<ApiResponse<RedeemCouponResult>>
 }

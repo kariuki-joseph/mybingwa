@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import java.security.Key
 
 @Composable
 fun ValidatedTextField(
@@ -22,6 +23,7 @@ fun ValidatedTextField(
     errorMessage: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     modifier: Modifier = Modifier,
+    capitalize: Boolean = false
 ) {
     Column(modifier = modifier) {
         OutlinedTextField(
@@ -30,7 +32,7 @@ fun ValidatedTextField(
             label = { Text(label) },
             keyboardOptions = KeyboardOptions(
                 keyboardType = keyboardType,
-                capitalization = if (keyboardType == KeyboardType.Email) KeyboardCapitalization.None else KeyboardCapitalization.Sentences
+                capitalization = if (capitalize) KeyboardCapitalization.Characters else if(keyboardType == KeyboardType.Email) KeyboardCapitalization.None else KeyboardCapitalization.Sentences
             ),
             isError = isError,
             modifier = Modifier.fillMaxWidth(),

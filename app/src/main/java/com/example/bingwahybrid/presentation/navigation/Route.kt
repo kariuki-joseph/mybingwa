@@ -37,5 +37,6 @@ sealed class Route(val name: String, val title: String) {
     data object AccessibilityInfo: Route("accessibility-info", "Accessibility Service Required")
     data object BlackList: Route("blacklist", "Blacklist Customers")
     data object AuthorizedSenders: Route("authorized-senders", "Authorized Senders")
-    
+
+    data object RedeemCoupon: Route("redeem-coupon", "Redeem Coupon")
 }
