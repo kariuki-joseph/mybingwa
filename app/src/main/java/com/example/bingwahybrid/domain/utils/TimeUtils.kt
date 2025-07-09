@@ -140,3 +140,15 @@ fun formatTo12Hours(time24Hour: String?): String {
     val time = LocalTime.parse(time24Hour, DateTimeFormatter.ofPattern("HH:mm"))
     return time.format(DateTimeFormatter.ofPattern("hh:mm a"))
 }
+
+fun formatDurationMillis(durationMillis: Long): String {
+    val totalMinutes = durationMillis / 60000
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 && minutes > 0 -> "$hours hour${if (hours > 1) "s" else ""} and $minutes minute${if (minutes > 1) "s" else ""}"
+        hours > 0 -> "$hours hour${if (hours > 1) "s" else ""}"
+        minutes > 0 -> "$minutes minute${if (minutes > 1) "s" else ""}"
+        else -> "less than a minute"
+    }
+}

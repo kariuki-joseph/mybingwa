@@ -21,8 +21,8 @@ class RedeemCouponViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
-    private val _success = MutableStateFlow<RedeemCouponResult?>(null)
-    val success: StateFlow<RedeemCouponResult?> = _success
+    private val _redeemCouponResult = MutableStateFlow<RedeemCouponResult?>(null)
+    val redeemCouponResult: StateFlow<RedeemCouponResult?> = _redeemCouponResult
 
     fun redeemCoupon(couponCode: String, featureCode: String) {
         _loading.value = true
@@ -30,7 +30,7 @@ class RedeemCouponViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val result = subscriptionPlanRepository.redeemCoupon(couponCode, featureCode)
-                _success.value = result
+                _redeemCouponResult.value = result
                 _loading.value = false
                 // If successful, add durationHours to the unlimited subscription(s)
                 val hours = result.durationHours

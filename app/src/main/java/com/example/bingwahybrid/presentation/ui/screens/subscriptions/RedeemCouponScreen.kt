@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens.subscriptions
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
@@ -10,11 +9,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.bingwahybrid.presentation.theme.spacing
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.ValidatedTextField
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -26,8 +22,8 @@ import androidx.navigation.NavHostController
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.presentation.viewmodel.RedeemCouponViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
+import com.example.bingwahybrid.domain.utils.formatDurationMillis
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.PaymentSuccessDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,13 +38,13 @@ fun RedeemCouponScreen(
     val isButtonEnabled = couponCode.isNotBlank() && !isError
     val scope = rememberCoroutineScope()
     val loading by viewModel.loading.collectAsState()
-    val success by viewModel.success.collectAsState()
+    val redeemCouponResult by viewModel.redeemCouponResult.collectAsState()
     val error by viewModel.error.collectAsState()
     var showSuccessDialog by remember { mutableStateOf(false) }
 
     // Show dialog when coupon is redeemed
-    LaunchedEffect(success) {
-        showSuccessDialog = success?.name != null
+    LaunchedEffect(redeemCouponResult) {
+        showSuccessDialog = redeemCouponResult?.name != null
     }
     // Show error message if needed
     LaunchedEffect(error) {
@@ -125,10 +121,15 @@ fun RedeemCouponScreen(
     }
 
     if (showSuccessDialog) {
+        val addedMillis = ((redeemCouponResult?.durationHours ?: 0.0) * 60 * 60 * 1000).toLong()
+        val addedDuration = formatDurationMillis(addedMillis)
         PaymentSuccessDialog(
-            message = "You have successfully redeemed ${success?.name ?: ""}",
+            message = "You have successfully redeemed ${redeemCouponResult?.name ?: ""}. Your subscription has been extended by $addedDuration",
             onDismiss = { showSuccessDialog = false },
-            onFinishClick = { showSuccessDialog = false }
+            onFinishClick = {
+                showSuccessDialog = false
+                navController?.popBackStack(Route.Home.name, true)
+            }
         )
     }
 }
