@@ -128,7 +128,7 @@ fun RedeemCouponScreen(
             onDismiss = { showSuccessDialog = false },
             onFinishClick = {
                 showSuccessDialog = false
-                navController?.popBackStack(Route.Home.name, true)
+                navController?.popBackStack(Route.Home.name, false)
             }
         )
     }
