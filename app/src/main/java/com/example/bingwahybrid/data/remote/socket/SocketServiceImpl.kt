@@ -104,6 +104,11 @@ class SocketServiceImpl(
 
                 socket = IO.socket(serverUrl, options)
 
+                // Add this for logging all events
+                socket.onAnyIncoming { args ->
+                    Log.d(TAG, "Socket event: ${args[0]}, args: ${args.joinToString()}")
+                }
+
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
                     if (appControl.appState.value == AppState.STATE_STOPPED) {
@@ -167,13 +172,13 @@ class SocketServiceImpl(
     }
 
     override fun on(event: String, listener: (List<Any>) -> Unit) {
-        if (!eventListeners.containsKey(event)) {
-            eventListeners[event] = listener
-            if (::socket.isInitialized && socket.connected()) {
-                socket.on(event) { args ->
-                    listener(args.toList())
-                }
+        if (::socket.isInitialized) {
+            socket.on(event) { args ->
+                listener(args.toList())
             }
+        } else {
+            // Optionally, queue the registration or log a warning
+            Log.w(TAG, "Socket not initialized when registering listener for $event")
         }
     }
 
@@ -343,6 +348,30 @@ class SocketServiceImpl(
             }
         }
 
+        // New: Sync offers command
+        socket.on("command.offers.sync") { args ->
+            if (args.isNotEmpty()) {
+                // Retrieve all offers
+                socketScope.launch {
+                    val offers = offerRepository.getAllOffers()
+
+                    val offersJsonArray = JSONArray().apply {
+                        offers.forEach { offer ->
+                            put(offer.toJson())
+                        }
+                    }
+
+                    // Send acknowledgement with offers as JSON array
+                    val response = JSONObject().apply {
+                        put("connectId", connectId)
+                        put("agentId", agent?.id.toString())
+                        put("offers", offersJsonArray)
+                    }
+                    socket.emit("command.offers.sync_ack", response)
+                }
+            }
+        }
+
         // Update offer
         socket.on("task.offers.update") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
@@ -389,9 +418,54 @@ class SocketServiceImpl(
             }
         }
 
+        // New: Update offer command
+        socket.on("command.offers.update") { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                val json = args[0] as JSONObject
+                val offerString = json.optString("offer")
+                val offerJson = try {
+                    JSONObject(offerString)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing offer JSON: ${e.message}", e)
+                    null
+                }
+
+                if (offerJson != null) {
+                    socketScope.launch {
+                        try {
+                            // First get existing offer
+                            val offerId = UUID.fromString(offerJson.getString("id"))
+                            val existingOffer = offerRepository.getOfferById(offerId)
+
+                            if (existingOffer != null) {
+                                // Parse new offer data but copy missing fields from existing offer
+                                val newOffer = Offer.fromJson(offerJson)
+                                val updatedOffer = newOffer.copy(
+                                    isSiteLinked = existingOffer.isSiteLinked,
+                                    autoReschedule = existingOffer.autoReschedule,
+                                    tag = existingOffer.tag
+                                )
+
+                                val savedOffer = offerRepository.updateOffer(updatedOffer)
+                                val response = JSONObject().apply {
+                                    put("connectId", connectId)
+                                    put("agentId", agent?.id.toString())
+                                    put("offer", savedOffer.toJson())
+                                }
+                                socket.emit("command.offers.update_ack", response)
+                            } else {
+                                Log.e(TAG, "Offer with ID $offerId not found")
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error updating offer: ${e.message}", e)
+                        }
+                    }
+                }
+            }
+        }
+
 
         // new portal events
 
     }
 }
-

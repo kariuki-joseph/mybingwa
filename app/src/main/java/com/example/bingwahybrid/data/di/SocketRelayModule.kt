@@ -1,7 +1,9 @@
 package com.example.bingwahybrid.data.di
 
+import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.portal.OfferRelay
 import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
 import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
@@ -10,6 +12,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
+import javax.inject.Provider
 import javax.inject.Singleton
 
 @Module
@@ -21,8 +24,13 @@ object SocketRelayModule {
     fun provideTransactionRelay(
         settingsRepository: SettingsRepository,
         transactionRepository: TransactionRepository,
+        retryTransactionUseCaseProvider: Provider<RetryTransactionUseCase>,
     ): TransactionRelay {
-        return TransactionRelay(settingsRepository, transactionRepository )
+        return TransactionRelay(
+            settingsRepository,
+            transactionRepository,
+            retryTransactionUseCaseProvider
+        )
     }
 
     @Provides
@@ -33,8 +41,10 @@ object SocketRelayModule {
 
     @Provides
     @Singleton
-    fun provideOfferRelay(): OfferRelay {
-        return OfferRelay()
+    fun provideOfferRelay(
+        offerRepository: OfferRepository,
+    ): OfferRelay {
+        return OfferRelay(offerRepository)
     }
 
     @Provides

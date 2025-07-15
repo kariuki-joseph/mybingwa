@@ -1,67 +1,98 @@
-    package com.example.bingwahybrid.domain.usecase.portal
+package com.example.bingwahybrid.domain.usecase.portal
 
-    import com.example.bingwahybrid.domain.enums.AppSetting
-    import com.example.bingwahybrid.domain.repository.SettingsRepository
-    import com.example.bingwahybrid.domain.repository.TransactionRepository
-    import com.example.bingwahybrid.domain.services.SocketService
-    import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
-    import org.json.JSONObject
+import android.util.Log
+import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import java.util.UUID
+import javax.inject.Provider
 
-    private const val TAG = "TransactionRelay"
-    class TransactionRelay(
-        private val settingsRepository: SettingsRepository,
-        private val transactionRepository: TransactionRepository,
-    ) : SocketRelay {
-        private var socketService: SocketService? = null
+private const val TAG = "TransactionRelay"
 
-        suspend fun send(event: TransactionEvent) {
+class TransactionRelay(
+    private val settingsRepository: SettingsRepository,
+    private val transactionRepository: TransactionRepository,
+    private val retryTransactionUseCaseProvider: Provider<RetryTransactionUseCase>,
+) : SocketRelay {
+    private var socketService: SocketService? = null
+    private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-            when (event) {
-                is TransactionEvent.New -> {
-                    val isPortalSettingsActive =
-                        settingsRepository.getSetting(AppSetting.HYBRID_PORTAL_ACTIVE).toBoolean()
-                    val isPortalSubscriptionActive = true
+    suspend fun send(event: TransactionEvent) {
 
-                    if (isPortalSettingsActive && isPortalSubscriptionActive) {
-                        socketService?.sendMessage(event.eventName, event.transaction.toJson())
-                    }
-                }
+        when (event) {
+            is TransactionEvent.New -> {
+                val isPortalSettingsActive =
+                    settingsRepository.getSetting(AppSetting.HYBRID_PORTAL_ACTIVE).toBoolean()
+                val isPortalSubscriptionActive = true
 
-                is TransactionEvent.Deleted -> {
-                    socketService?.sendMessage(event.eventName, event.transactionId)
-                }
-
-                is TransactionEvent.Rescheduled -> {
-                    val payload = JSONObject().apply {
-                        put("id", event.transactionId)
-                        put("time", event.newTime)
-                        put("offerId", event.offerId)
-                    }
-                    socketService?.sendMessage(event.eventName, payload)
-                }
-
-                is TransactionEvent.StatusChanged -> {
-                    val payload = JSONObject().apply {
-                        put("id", event.transactionId)
-                        put("status", event.status.name)
-                        put("message", event.message)
-                    }
-                    socketService?.sendMessage(event.eventName, payload)
+                if (isPortalSettingsActive && isPortalSubscriptionActive) {
+                    socketService?.sendMessage(event.eventName, event.transaction.toJson())
                 }
             }
-        }
 
-        override fun setup(socketService: SocketService) {
-            this.socketService = socketService
-        }
-
-        override fun registerListeners() {
-            socketService?.on("transaction.received.ack") { args ->
-                val message = args.firstOrNull() as? String ?: return@on
+            is TransactionEvent.Deleted -> {
+                socketService?.sendMessage(event.eventName, event.transactionId)
             }
-        }
 
-        override fun unregisterListeners() {
-            socketService?.off("transaction.received.ack")
+            is TransactionEvent.Rescheduled -> {
+                val payload = JSONObject().apply {
+                    put("id", event.transactionId)
+                    put("time", event.newTime)
+                    put("offerId", event.offerId)
+                }
+                socketService?.sendMessage(event.eventName, payload)
+            }
+
+            is TransactionEvent.StatusChanged -> {
+                val payload = JSONObject().apply {
+                    put("id", event.transactionId)
+                    put("status", event.status.name)
+                    put("message", event.message)
+                }
+                socketService?.sendMessage(event.eventName, payload)
+            }
         }
     }
+
+    override fun setup(socketService: SocketService) {
+        this.socketService = socketService
+    }
+
+    override fun registerListeners() {
+        socketService?.on("transaction.retry") { args ->
+            coroutineScope.launch {
+                handleRetryTransaction(args)
+            }
+        }
+    }
+
+    override fun unregisterListeners() {
+        socketService?.off("transaction.received.ack")
+    }
+
+    private suspend fun handleRetryTransaction(args: List<Any>) {
+        val transactionIdStr: String = args.getOrNull<String>() ?: run {
+            Log.d(TAG, "Could not get transaction ID")
+            return
+        }
+
+        val transactionId = UUID.fromString(transactionIdStr)
+
+        try {
+            val transaction = transactionRepository.getTransactionById(transactionId)
+            if (transaction != null) {
+                retryTransactionUseCaseProvider.get()(transaction)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error retrying transaction: $e")
+        }
+    }
+}
