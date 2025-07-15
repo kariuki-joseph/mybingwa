@@ -6,6 +6,8 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
+import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
 import javax.inject.Inject
 
 private const val TAG = "RescheduleTransactionUseCase"
@@ -15,6 +17,7 @@ class RescheduleTransactionUseCase @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val transactionRepository: TransactionRepository,
+    private val transactionRelay: TransactionRelay
 ) {
     suspend operator fun invoke(
         originalTransaction: Transaction,
@@ -36,6 +39,10 @@ class RescheduleTransactionUseCase @Inject constructor(
             createTransactionUseCase(scheduledTransaction)
             transactionRepository.ongoingTransactions.remove(scheduledTransaction.id)
             dialUssdUseCase(scheduledTransaction, time)
+
+            val event = TransactionEvent.Rescheduled(originalTransaction.id, time, offerId = newOffer?.id)
+            transactionRelay.send(event)
+
         } catch (e: Exception) {
             Log.d(TAG, e.message, e)
             throw e

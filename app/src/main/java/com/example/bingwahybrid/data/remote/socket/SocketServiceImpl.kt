@@ -14,6 +14,7 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
@@ -40,6 +41,7 @@ class SocketServiceImpl(
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
     private val offerRepository: OfferRepository,
+    private val socketRelays: Set<SocketRelay>
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -52,6 +54,8 @@ class SocketServiceImpl(
 
     init {
         observeAppState()
+
+        socketRelays.forEach { it.setup(this) }
     }
 
     override fun connect() {
@@ -110,6 +114,7 @@ class SocketServiceImpl(
                     _isConnected.value = true
                     setupMessageHandlers()
                     setupHybridConnectHandlers()
+                    socketRelays.forEach { it.registerListeners() }
                 }
 
                 socket.on(Socket.EVENT_DISCONNECT) {
@@ -147,6 +152,7 @@ class SocketServiceImpl(
 
     override fun disconnect() {
         if (::socket.isInitialized) {
+            socketRelays.forEach { it.unregisterListeners() }
             socket.off()
             socket.disconnect()
             socket.close()
@@ -382,6 +388,10 @@ class SocketServiceImpl(
                 }
             }
         }
+
+
+        // new portal events
+
     }
 }
 

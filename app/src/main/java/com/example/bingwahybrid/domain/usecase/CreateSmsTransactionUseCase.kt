@@ -10,6 +10,7 @@ import com.example.bingwahybrid.domain.model.SmsMessage
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.utils.getSmsType
 import java.util.UUID
 import javax.inject.Inject

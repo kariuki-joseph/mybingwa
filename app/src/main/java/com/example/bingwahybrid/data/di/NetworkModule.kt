@@ -12,10 +12,10 @@ import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
 import dagger.Provides
@@ -87,7 +87,8 @@ object NetworkModule {
         appControl: AppControl,
         balanceRepository: BalanceRepository,
         statisticsRepository: StatisticsRepository,
-        offerRepository: OfferRepository
+        offerRepository: OfferRepository,
+        socketRelays: Set<@JvmSuppressWildcards SocketRelay>
     ): SocketService {
         return SocketServiceImpl(
             BASE_URL,
@@ -97,7 +98,8 @@ object NetworkModule {
             appControl,
             balanceRepository,
             statisticsRepository,
-            offerRepository
+            offerRepository,
+            socketRelays
         )
     }
 

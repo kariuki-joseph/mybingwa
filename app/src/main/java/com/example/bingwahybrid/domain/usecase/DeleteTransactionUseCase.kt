@@ -6,6 +6,8 @@ import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
+import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
@@ -15,6 +17,7 @@ private const val TAG = "DeleteTransactionUseCase"
 class DeleteTransactionUseCase @Inject constructor(
     private val context: Context,
     private val transactionRepository: TransactionRepository,
+    private val transactionRelay: TransactionRelay
 ) {
     suspend operator fun invoke(transactionId: UUID, softDelete: Boolean = true) {
         try {
@@ -37,6 +40,10 @@ class DeleteTransactionUseCase @Inject constructor(
             transactionRepository.deleteTransaction(transactionId, softDelete)
             transactionRepository.transactionQueue.removeIf { it.id == transactionId }
             cancelScheduledTransactionWork(transactionId)
+
+
+            val deleteEvent = TransactionEvent.Deleted(transactionId)
+            transactionRelay.send(deleteEvent)
 
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())

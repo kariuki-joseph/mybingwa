@@ -26,6 +26,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
+import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -46,7 +47,7 @@ class DialUssdUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val accessibilityRepository: AccessibilityRepository,
     private val deviceSettingsRepository: DeviceSettingsRepository,
-    private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
+    private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
