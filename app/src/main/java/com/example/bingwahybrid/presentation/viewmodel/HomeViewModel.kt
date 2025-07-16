@@ -30,7 +30,6 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.services.interfaces.AppStateProvider
 import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
@@ -127,7 +126,12 @@ class HomeViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
-    val balanceLoadingState: StateFlow<LoadingState> = balanceRepository.getLoadingState()
+    val balanceLoadingState: StateFlow<LoadingState> = balanceRepository.loadingState
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = LoadingState.Idle
+        )
 
     val airtimeUsedToday: StateFlow<Double> = statisticsRepository.getAirtimeUsedToday()
         .map {
@@ -371,7 +375,7 @@ class HomeViewModel @Inject constructor(
             is UpdateState.UpdateRequired -> {
                 val updateRequired = updateState.value as UpdateState.UpdateRequired
                 val apkUrl = updateRequired.apkUrl
-                
+
                 if (apkUrl.isBlank()) {
                     // Offline scenario - show message to connect to internet
                     val versionText = if (updateRequired.versionCode == "Latest") {
@@ -379,10 +383,11 @@ class HomeViewModel @Inject constructor(
                     } else {
                         "version ${updateRequired.versionCode}"
                     }
-                    _snackbarMessage.value = "Please connect to the internet to download the update. $versionText is available."
+                    _snackbarMessage.value =
+                        "Please connect to the internet to download the update. $versionText is available."
                     return
                 }
-                
+
                 appUpdateRepository.downloadAndInstall(apkUrl)
             }
 
@@ -405,7 +410,11 @@ class HomeViewModel @Inject constructor(
 
     fun refreshBalance() {
         viewModelScope.launch {
-            balanceRepository.refreshAirtimeBalance()
+            try {
+                balanceRepository.refreshAirtimeBalance()
+            } catch (e: Exception) {
+
+            }
         }
     }
 
