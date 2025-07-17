@@ -15,6 +15,7 @@ import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
+import com.example.bingwahybrid.domain.utils.DeviceUtils
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
@@ -92,7 +93,8 @@ class SocketServiceImpl(
                 val options = IO.Options().apply {
                     auth = mapOf(
                         "userId" to agent?.id.toString(),
-                        "connectId" to connectId.orEmpty()
+                        "connectId" to connectId.orEmpty(),
+                        "deviceModel" to DeviceUtils.getDeviceModel()
                     )
 
                     reconnection = true

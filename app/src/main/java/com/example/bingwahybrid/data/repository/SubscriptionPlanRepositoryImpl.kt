@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 import javax.inject.Inject
+import com.example.bingwahybrid.domain.utils.DeviceUtils
 
 private const val TAG = "SubscriptionPlanRepositoryImpl"
 
@@ -111,7 +112,7 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val appVersion = Constants.APP_VERSION
             val osVersion = Build.VERSION.RELEASE
-            val deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}"
+            val deviceModel = DeviceUtils.getDeviceModel()
 
             val subscriptionRequest = SubscriptionRequest(
                 packageId = subscriptionPackage.id.toString(),

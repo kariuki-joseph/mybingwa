@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.utils.DeviceUtils
 
 object AccountHealthHelper {
 
@@ -21,7 +22,7 @@ object AccountHealthHelper {
             connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID),
             appVersion = getAppVersion(),
             osVersion = Build.VERSION.RELEASE,
-            deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
+            deviceModel = DeviceUtils.getDeviceModel(),
             localTime = System.currentTimeMillis(),
             unlimitedSubscriptionLimit = unlimited?.limit ?: 0L,
             limitedSubscriptionLimit = limited?.limit ?: 0L

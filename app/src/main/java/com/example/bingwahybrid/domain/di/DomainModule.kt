@@ -86,7 +86,6 @@ import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUs
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
-import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
@@ -490,12 +489,6 @@ object DomainModule {
     @Singleton
     fun provideGetSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionPackageUseCase {
         return GetSubscriptionPackageUseCase(subscriptionPackageRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideObserveMessagesUseCase(socketService: SocketService): ObserveWebsocketMessages {
-        return ObserveWebsocketMessages(socketService)
     }
 
     @Provides
