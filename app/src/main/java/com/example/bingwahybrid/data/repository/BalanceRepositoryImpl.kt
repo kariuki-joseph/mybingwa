@@ -135,7 +135,7 @@ class BalanceRepositoryImpl @Inject constructor(
                         }
                         _loadingState.emit(LoadingState.Success(balance ?: ""))
                     } else {
-                        _loadingState.emit(LoadingState.Failure("Failed to fetch balance"))
+                        _loadingState.emit(LoadingState.Failure(message))
                         if (!result.isCompleted) result.completeExceptionally(Exception("Failed to fetch balance"))
                     }
                     airtimeBalanceCheckJob?.cancel()

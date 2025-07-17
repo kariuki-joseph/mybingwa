@@ -48,11 +48,15 @@ class AirtimeRelay @Inject constructor(
                 put("balance", balance)
             }
 
-            Log.d(TAG, "Airtime Balance: $balance")
-
             socketService?.sendMessage("airtime_balance.sync.ack", response)
         } catch (e: Exception) {
-            Log.e(TAG, "Error syncing airtime balance: ${e.message}", e)
+            // use existing balance
+
+            val response = JSONObject().apply {
+                put("balance", balanceRepository.getAirtimeBalance().value)
+            }
+            socketService?.sendMessage("airtime_balance.sync.ack", response)
+
         }
     }
 
