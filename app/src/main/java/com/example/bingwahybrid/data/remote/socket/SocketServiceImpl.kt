@@ -119,12 +119,15 @@ class SocketServiceImpl(
                     _isConnected.value = true
                     setupMessageHandlers()
                     setupHybridConnectHandlers()
+
+                    socketRelays.forEach { it.unregisterListeners() }
                     socketRelays.forEach { it.registerListeners() }
                 }
 
                 socket.on(Socket.EVENT_DISCONNECT) {
                     Log.d(TAG, "Socket disconnected")
                     _isConnected.value = false
+                    socketRelays.forEach { it.unregisterListeners() }
                 }
 
                 socket.connect()
@@ -183,6 +186,7 @@ class SocketServiceImpl(
     }
 
     override fun off(event: String) {
+        socket.off(event)
         eventListeners.remove(event)
     }
 

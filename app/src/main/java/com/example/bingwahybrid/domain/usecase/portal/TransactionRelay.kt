@@ -73,6 +73,7 @@ class TransactionRelay(
                 handleRetryTransaction(args)
             }
         }
+
         socketService?.on("transactions.sync") { args ->
             coroutineScope.launch {
                 handleTransactionsSync(args)
@@ -81,7 +82,8 @@ class TransactionRelay(
     }
 
     override fun unregisterListeners() {
-        socketService?.off("transaction.received.ack")
+        socketService?.off("transaction.retry")
+        socketService?.off("transactions.sync")
     }
 
     private suspend fun handleRetryTransaction(args: List<Any>) {
