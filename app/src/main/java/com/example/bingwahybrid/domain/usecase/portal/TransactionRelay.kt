@@ -10,6 +10,7 @@ import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.UUID
@@ -72,6 +73,11 @@ class TransactionRelay(
                 handleRetryTransaction(args)
             }
         }
+        socketService?.on("transactions.sync") { args ->
+            coroutineScope.launch {
+                handleTransactionsSync(args)
+            }
+        }
     }
 
     override fun unregisterListeners() {
@@ -93,6 +99,41 @@ class TransactionRelay(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error retrying transaction: $e")
+        }
+    }
+
+    private suspend fun handleTransactionsSync(args: List<Any>) {
+        val params = args.getOrNull<JSONObject>()
+        val offset = params?.optInt("offset", 0) ?: 0
+        val limit = params?.optInt("limit", 70) ?: 70
+        
+        // Fetch only the batch defined by offset & limit
+        val batch = transactionRepository.getTransactionsPaged(offset, limit)
+        val total = batch.size
+
+        if (total == 0) {
+            // Send empty acknowledgement
+            val payload = JSONObject().apply {
+                put("transaction", JSONObject.NULL)
+                put("current", 0)
+                put("total", 0)
+            }
+
+            socketService?.sendMessage("transactions.sync.ack", payload)
+            return
+        }
+
+        for ((index, transaction) in batch.withIndex()) {
+            val current = index + 1
+            val payload = JSONObject().apply {
+                put("transaction", transaction.toJson())
+                put("current", current)
+                put("total", total)
+            }
+
+            socketService?.sendMessage("transactions.sync.ack", payload)
+
+            delay(300)
         }
     }
 }

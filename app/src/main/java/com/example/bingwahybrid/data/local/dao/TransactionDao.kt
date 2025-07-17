@@ -156,4 +156,7 @@ interface TransactionDao {
         startTime: Long,
         endTime: Long
     ): List<TransactionEntity>
+
+    @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
+    fun getTransactionsPaged(offset: Int, limit: Int): List<TransactionEntity>
 }
