@@ -4,11 +4,14 @@ import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.portal.OfferRelay
 import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
 import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.usecase.portal.AirtimeRelay
+import com.example.bingwahybrid.domain.usecase.portal.KpiRelay
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -68,4 +71,24 @@ object SocketRelayModule {
     fun bindAirtimeRelayAsSocketRelay(
         airtimeRelay: AirtimeRelay
     ): SocketRelay = airtimeRelay
+
+    @Provides
+    @Singleton
+    fun provideKpiRelay(
+        transactionRepository: TransactionRepository,
+        subscriptionPlanRepository: SubscriptionPlanRepository,
+        agentCommissionRepository: AgentCommissionRepository
+    ): KpiRelay {
+        return KpiRelay(
+            transactionRepository,
+            subscriptionPlanRepository,
+            agentCommissionRepository
+        )
+    }
+
+    @Provides
+    @IntoSet
+    fun bindKpiRelayAsSocketRelay(
+        kpiRelay: KpiRelay
+    ): SocketRelay = kpiRelay
 }
