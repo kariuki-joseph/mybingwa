@@ -72,8 +72,12 @@ class OfferRelay @Inject constructor(
     }
 
     private suspend fun handleUpdateOffer(args: List<Any>) {
-        val offerJson = args.getOrNull<JSONObject>() ?: run {
-            Log.e(TAG, "offerJson is missing or not a JSONObject")
+        val payload = args.getOrNull<JSONObject>() ?: run {
+            return
+        }
+
+        val offerJson = payload.optJSONObject("offer") ?: run {
+            Log.e(TAG, "Key 'offer' missing in JSONObject")
             return
         }
 
