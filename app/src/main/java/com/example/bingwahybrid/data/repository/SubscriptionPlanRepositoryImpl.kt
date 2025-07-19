@@ -197,10 +197,12 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             subscriptionPlanDao.updatePlan(updatedEntity)
         } else {
             // Insert a new plan if none exists
+            val newLimit: Long = System.currentTimeMillis()+limit
+
             val newEntity = SubscriptionPlanEntity(
                 type = type.name,
                 subscriptionPackageId = UUID.randomUUID(),
-                limit = limit
+                limit = newLimit
             )
             subscriptionPlanDao.upsert(newEntity)
         }
