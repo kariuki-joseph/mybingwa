@@ -12,6 +12,8 @@ import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
 import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.usecase.portal.AirtimeRelay
 import com.example.bingwahybrid.domain.usecase.portal.KpiRelay
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.portal.AppRelay
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -91,4 +93,18 @@ object SocketRelayModule {
     fun bindKpiRelayAsSocketRelay(
         kpiRelay: KpiRelay
     ): SocketRelay = kpiRelay
+
+    @Provides
+    @Singleton
+    fun provideAppRelay(
+        appControl: AppControl
+    ): AppRelay {
+        return AppRelay(appControl)
+    }
+
+    @Provides
+    @IntoSet
+    fun bindAppRelayAsSocketRelay(
+        appRelay: AppRelay
+    ): SocketRelay = appRelay
 }

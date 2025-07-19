@@ -30,6 +30,7 @@ class TransactionRelay(
 
         when (event) {
             is TransactionEvent.New -> {
+
                 val isPortalSettingsActive =
                     settingsRepository.getSetting(AppSetting.HYBRID_PORTAL_ACTIVE).toBoolean()
                 val isPortalSubscriptionActive = true
