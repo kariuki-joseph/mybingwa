@@ -24,7 +24,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -42,7 +41,7 @@ class SocketServiceImpl(
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
     private val offerRepository: OfferRepository,
-    private val socketRelays: Set<SocketRelay>
+    private val socketRelays: Set<SocketRelay>,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -54,8 +53,6 @@ class SocketServiceImpl(
     private var connectId: String? = null
 
     init {
-        observeAppState()
-
         socketRelays.forEach { it.setup(this) }
     }
 
@@ -65,10 +62,6 @@ class SocketServiceImpl(
                 if (_isConnected.value || (::socket.isInitialized && socket.connected())) {
                     Log.d(TAG, "Socket is already connected or connecting")
                     return@launch
-                }
-
-                if (appControl.appState.value == AppState.STATE_STOPPED) {
-                    throw Exception("App is stopped. Cannot connect")
                 }
 
                 agent = authRepository.getLoggedInAgent()
@@ -113,12 +106,8 @@ class SocketServiceImpl(
 
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
-                    if (appControl.appState.value == AppState.STATE_STOPPED) {
-                        disconnect()
-                        return@on
-                    }
 
-                    _isConnected.value = true
+                    _isConnected.value = socket.connected()
                     setupMessageHandlers()
                     setupHybridConnectHandlers()
 
@@ -127,35 +116,13 @@ class SocketServiceImpl(
                 }
 
                 socket.on(Socket.EVENT_DISCONNECT) {
-                    Log.d(TAG, "Socket disconnected")
-                    _isConnected.value = false
+                    _isConnected.value = socket.connected()
                     socketRelays.forEach { it.unregisterListeners() }
                 }
 
                 socket.connect()
             } catch (e: Exception) {
                 Log.e(TAG, "Socket connection error: ${e.message}", e)
-            }
-        }
-    }
-
-
-    private fun observeAppState() {
-        socketScope.launch {
-            combine(appControl.appState, _isConnected) { state, isConnected ->
-                state to isConnected
-            }.collect { (state, isConnected) ->
-                when (state) {
-                    AppState.STATE_STOPPED -> {
-                        if (isConnected) {
-                            disconnect()
-                        }
-                    }
-
-                    AppState.STATE_RUNNING -> {}
-
-                    else -> {}
-                }
             }
         }
     }

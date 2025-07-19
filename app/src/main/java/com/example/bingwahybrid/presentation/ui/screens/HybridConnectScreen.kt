@@ -72,7 +72,6 @@ fun HybridConnectScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val connectionStatusProgress by viewModel.connectionStatusProgress.collectAsState()
-    val appState by viewModel.appState.collectAsState()
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -105,7 +104,6 @@ fun HybridConnectScreen(
                 .padding(horizontal = 16.dp)
         ) {
             HybridConnectScreenContent(
-                appState = appState,
                 connectId = connectId,
                 isLoading = isLoading,
                 isGenerating = isGenerating,
@@ -121,7 +119,6 @@ fun HybridConnectScreen(
 @Composable
 fun HybridConnectScreenContent(
     modifier: Modifier = Modifier.fillMaxSize(),
-    appState: AppState,
     connectId: String? = null,
     isLoading: Boolean = false,
     isGenerating: Boolean = false,
@@ -146,7 +143,7 @@ fun HybridConnectScreenContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if(isOnline) "Connected" else "Disconnected",
+                text = if(isOnline) "Connected" else "connected",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -164,7 +161,6 @@ fun HybridConnectScreenContent(
                     )
                 } else {
                     Switch(
-                        enabled = appState != AppState.STATE_STOPPED,
                         checked = isOnline,
                         onCheckedChange = { onOnlineStatusToggle(isOnline) },
                         modifier = Modifier
@@ -302,7 +298,6 @@ private fun Dot(
 @Composable
 private fun HybridConnectScreenPreview() {
     HybridConnectScreenContent(
-        appState = AppState.STATE_STOPPED,
         connectId = "BHC-ZX5Y2",
         isLoading = false,
         connectionStatusProgress = true,

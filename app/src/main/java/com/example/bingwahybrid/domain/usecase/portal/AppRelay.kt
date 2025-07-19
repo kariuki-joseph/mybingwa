@@ -75,11 +75,7 @@ class AppRelay @Inject constructor(
                 AppState.STATE_STOPPED -> appControl.stopApp()
             }
 
-            val currentState = appControl.appState.value
-            val ack = JSONObject().apply {
-                put("state", currentState)
-            }
-            socketService?.sendMessage("app_state.set.ack", ack)
+            send(AppEvent.Sync)
         } catch (e: IllegalArgumentException) {
             Log.e("AppRelay", "Invalid app state: $stateString", e)
         }
