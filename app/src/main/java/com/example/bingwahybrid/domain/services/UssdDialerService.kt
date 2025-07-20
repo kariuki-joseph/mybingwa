@@ -121,7 +121,12 @@ class UssdDialerService : Service() {
             CHANNEL_ID,
             "Bingwa Hybrid Dialer Service",
             NotificationManager.IMPORTANCE_DEFAULT
-        )
+        ).apply {
+            enableVibration(false)
+            setSound(null, null)
+            enableLights(false)
+        }
+
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)
     }
@@ -480,22 +485,24 @@ class UssdDialerService : Service() {
 
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
-                transaction.offer?.let { offer -> 
+                transaction.offer?.let { offer ->
                     if (!offer.autoReschedule) return@launch
-                    
-                    val rescheduleDateTime = if (offer.settings[OfferSettingKey.RESCHEDULE_TIME] != null) {
-                        // Parse the reschedule time and always set it for tomorrow
-                        val time = LocalTime.parse(
-                            offer.settings[OfferSettingKey.RESCHEDULE_TIME],
-                            DateTimeFormatter.ofPattern("HH:mm")
-                        )
-                        LocalDateTime.of(
-                            LocalDate.now().plusDays(1),
-                            time
-                        )
-                    } else {
-                        LocalDateTime.now().withHour(0).withMinute(1).withSecond(0).withNano(0).plusDays(1)
-                    }
+
+                    val rescheduleDateTime =
+                        if (offer.settings[OfferSettingKey.RESCHEDULE_TIME] != null) {
+                            // Parse the reschedule time and always set it for tomorrow
+                            val time = LocalTime.parse(
+                                offer.settings[OfferSettingKey.RESCHEDULE_TIME],
+                                DateTimeFormatter.ofPattern("HH:mm")
+                            )
+                            LocalDateTime.of(
+                                LocalDate.now().plusDays(1),
+                                time
+                            )
+                        } else {
+                            LocalDateTime.now().withHour(0).withMinute(1).withSecond(0).withNano(0)
+                                .plusDays(1)
+                        }
 
                     val rescheduleMillis = rescheduleDateTime
                         .atZone(ZoneId.systemDefault())
@@ -548,7 +555,7 @@ class UssdDialerService : Service() {
                     )
                 )
                 transactionRepository.resetRetriesForTransactionId(transaction.id)
-                if(settingsRepository.processingMode.value == ProcessingMode.ADVANCED) {
+                if (settingsRepository.processingMode.value == ProcessingMode.ADVANCED) {
                     ussdStepsRepository.clearSteps()
                     ussdSessionManager.resetSession()
                 }
