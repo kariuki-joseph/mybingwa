@@ -88,13 +88,13 @@ class TransactionRelay(
     }
 
     private suspend fun handleRetryTransaction(args: List<Any>) {
-        val transactionIdStr: String = args.getOrNull<String>() ?: run {
+        val params = args.getOrNull<JSONObject>()
+        val transactionIdStr = params?.optString("transactionId")
+        if (transactionIdStr == null) {
             Log.d(TAG, "Could not get transaction ID")
             return
         }
-
         val transactionId = UUID.fromString(transactionIdStr)
-
         try {
             val transaction = transactionRepository.getTransactionById(transactionId)
             if (transaction != null) {
