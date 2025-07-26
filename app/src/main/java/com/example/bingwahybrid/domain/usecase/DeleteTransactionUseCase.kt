@@ -41,7 +41,6 @@ class DeleteTransactionUseCase @Inject constructor(
             transactionRepository.transactionQueue.removeIf { it.id == transactionId }
             cancelScheduledTransactionWork(transactionId)
 
-
             val deleteEvent = TransactionEvent.Deleted(transactionId)
             transactionRelay.send(deleteEvent)
 

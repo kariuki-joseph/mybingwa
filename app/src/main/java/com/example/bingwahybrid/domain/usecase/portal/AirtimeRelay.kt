@@ -2,10 +2,12 @@ package com.example.bingwahybrid.domain.usecase.portal
 
 import android.util.Log
 import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import javax.inject.Inject
@@ -13,7 +15,8 @@ import javax.inject.Inject
 private const val TAG = "AirtimeRelay"
 
 class AirtimeRelay @Inject constructor(
-    private val balanceRepository: BalanceRepository
+    private val balanceRepository: BalanceRepository,
+    private val statisticsRepository: StatisticsRepository
 ) : SocketRelay {
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -60,10 +63,9 @@ class AirtimeRelay @Inject constructor(
         }
     }
 
-    private fun handleAirtimeUsedSync() {
-        Log.d(TAG, "Received airtime_used.sync from server")
+    private suspend fun handleAirtimeUsedSync() {
         try {
-            val used = balanceRepository.getTotalTransactedToday().value
+            val used = statisticsRepository.getAirtimeUsedToday().first()
             val response = JSONObject().apply {
                 put("used", used)
             }

@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.portal.OfferRelay
 import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
@@ -13,6 +14,7 @@ import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.usecase.portal.AirtimeRelay
 import com.example.bingwahybrid.domain.usecase.portal.KpiRelay
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.portal.AppRelay
 import dagger.Module
 import dagger.Provides
@@ -32,11 +34,13 @@ object SocketRelayModule {
         settingsRepository: SettingsRepository,
         transactionRepository: TransactionRepository,
         retryTransactionUseCaseProvider: Provider<RetryTransactionUseCase>,
+        deleteTransactionUseCaseProvider: Provider<DeleteTransactionUseCase>
     ): TransactionRelay {
         return TransactionRelay(
             settingsRepository,
             transactionRepository,
-            retryTransactionUseCaseProvider
+            retryTransactionUseCaseProvider,
+            deleteTransactionUseCaseProvider
         )
     }
 
@@ -63,9 +67,10 @@ object SocketRelayModule {
     @Provides
     @Singleton
     fun provideAirtimeRelay(
-        balanceRepository: BalanceRepository
+        balanceRepository: BalanceRepository,
+        statisticsRepository: StatisticsRepository
     ): AirtimeRelay {
-        return AirtimeRelay(balanceRepository)
+        return AirtimeRelay(balanceRepository, statisticsRepository)
     }
 
     @Provides

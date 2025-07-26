@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.usecase.portal
 
+import android.util.Log
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -10,16 +11,16 @@ import com.example.bingwahybrid.domain.usecase.portal.events.KpiEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import org.json.JSONObject
 import javax.inject.Inject
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.Date
-import com.example.bingwahybrid.domain.utils.last7DaysRange
 
+private const val TAG = "KpiRelay"
 class KpiRelay @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
@@ -30,6 +31,7 @@ class KpiRelay @Inject constructor(
 
     override fun setup(socketService: SocketService) {
         this.socketService = socketService
+        startSyncOnChange()
     }
 
     override fun registerListeners() {
@@ -50,9 +52,25 @@ class KpiRelay @Inject constructor(
         }
     }
 
+    private fun startSyncOnChange() {
+        combine(
+            transactionRepository.getSuccessCount(),
+            transactionRepository.getFailedCount()
+        ) { success, failed ->
+            success to failed
+        }
+            .distinctUntilChanged()
+            .onEach {
+                Log.d(TAG, "KPI change detected: success=${it.first}, failed=${it.second}")
+                handleKpiSync()
+            }
+            .launchIn(coroutineScope)
+    }
+
     private suspend fun handleKpiSync() {
         val successCount = transactionRepository.getSuccessCount().first()
         val failedCount = transactionRepository.getFailedCount().first()
+        Log.d(TAG, "Syncing KPIS: successCount=$successCount, failedCount=$failedCount")
 
         val plans = subscriptionPlanRepository.getAllPlans()
         val limitedTokens = plans.filter { it.type == SubscriptionType.LIMITED && !it.isExpired() }
@@ -75,6 +93,4 @@ class KpiRelay @Inject constructor(
 
         socketService?.sendMessage("kpis.sync.ack", payload)
     }
-
-
-} 
+}

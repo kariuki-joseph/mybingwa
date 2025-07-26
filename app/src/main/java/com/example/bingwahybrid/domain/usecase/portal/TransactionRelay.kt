@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
 import kotlinx.coroutines.CoroutineScope
@@ -22,9 +23,11 @@ class TransactionRelay(
     private val settingsRepository: SettingsRepository,
     private val transactionRepository: TransactionRepository,
     private val retryTransactionUseCaseProvider: Provider<RetryTransactionUseCase>,
+    private val deleteTransactionUseCaseProvider: Provider<DeleteTransactionUseCase>,
 ) : SocketRelay {
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val deleteTransactionUseCase get() = deleteTransactionUseCaseProvider.get()
 
     suspend fun send(event: TransactionEvent) {
 
@@ -79,6 +82,10 @@ class TransactionRelay(
             coroutineScope.launch {
                 handleTransactionsSync(args)
             }
+        }
+
+        socketService?.on("transaction.delete") { args ->
+            coroutineScope.launch { handleTransactionDelete(args) }
         }
     }
 
@@ -139,4 +146,23 @@ class TransactionRelay(
             delay(300)
         }
     }
+
+    private suspend fun handleTransactionDelete(args: List<Any>) {
+        val params = args.getOrNull<JSONObject>()
+        val transactionIdStr = params?.optString("transactionId")
+        if (transactionIdStr == null) {
+            Log.d(TAG, "Could not get transaction ID from server delete request")
+            return
+        }
+
+        val transactionId = UUID.fromString(transactionIdStr)
+
+        try {
+            deleteTransactionUseCase(transactionId, softDelete = false)
+            Log.d(TAG, "Transaction $transactionId deleted via server command.")
+        } catch (e: Exception) {
+            Log.e(TAG, "Error handling server-initiated delete: $e")
+        }
+    }
+
 }
