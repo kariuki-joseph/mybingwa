@@ -19,3 +19,36 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Retrofit
+-keep class retrofit2.** { *; }
+-keep interface retrofit2.** { *; }
+
+# OkHttp
+-keep class okhttp3.** { *; }
+-keep interface okhttp3.** { *; }
+
+# Keep annotations used by Retrofit
+-keepattributes RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations
+
+# If using Gson
+-keep class com.google.gson.** { *; }
+-keepattributes Signature
+
+# For Kotlin data classes
+-keepclassmembers class * {
+    <init>(...);
+}
+
+# --- BouncyCastle (used by OkHttp) ---
+-dontwarn org.bouncycastle.**
+-keep class org.bouncycastle.** { *; }
+
+# --- Conscrypt (used by OkHttp) ---
+-dontwarn org.conscrypt.**
+-keep class org.conscrypt.** { *; }
+
+# --- OpenJSSE (used by OkHttp) ---
+-dontwarn org.openjsse.**
+-keep class org.openjsse.** { *; }
+

@@ -59,10 +59,10 @@ class SmsProcessingService : Service() {
 
     private val appRunningNotificationDelay: Long = 1000 * 60 * 3
     private val handler = Handler(Looper.getMainLooper())
-    private var messageIndex = 0
     
     // Track the number of messages to read, starting from 1 and increasing up to 10
     private var messagesToRead = 1
+    private var messageIndex = 0
     private val maxMessagesToRead = 10
 
     private val notificationRunnable = object : Runnable {
@@ -143,6 +143,7 @@ class SmsProcessingService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacks(notificationRunnable)
+        messagesToRead = 1
     }
 
     private fun createNotificationChannel() {

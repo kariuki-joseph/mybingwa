@@ -28,7 +28,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val databaseInitializer: DatabaseInitializer,
-    private val accessibilityRepository: AccessibilityRepository
+    private val accessibilityRepository: AccessibilityRepository,
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -82,29 +82,52 @@ class SettingsViewModel @Inject constructor(
 
     fun updateSetting(setting: AppSetting, isChecked: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
-            val updatedSettings = _settings.value.toMutableMap()
-            // toggle for USSD
-            if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && isChecked) {
-                settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false.toString())
-                updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_2] = false
-            } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && isChecked) {
-                settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false.toString())
-                updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_1] = false
-            }
+            try {
+                val updatedSettings = _settings.value.toMutableMap()
+                // toggle for USSD
+                if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && isChecked) {
+                    settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_2, false.toString())
+                    updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_2] = false
+                } else if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && isChecked) {
+                    settingsRepository.saveSetting(AppSetting.DIAL_USSD_VIA_SIM_1, false.toString())
+                    updatedSettings[AppSetting.DIAL_USSD_VIA_SIM_1] = false
+                }
 
-            // toggle for SMS
-            if (setting == AppSetting.SEND_SMS_VIA_SIM_1 && isChecked) {
-                settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_2, false.toString())
-                updatedSettings[AppSetting.SEND_SMS_VIA_SIM_2] = false
-            } else if (setting == AppSetting.SEND_SMS_VIA_SIM_2 && isChecked) {
-                settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, false.toString())
-                updatedSettings[AppSetting.SEND_SMS_VIA_SIM_1] = false
-            }
+                // toggle for SMS
+                if (setting == AppSetting.SEND_SMS_VIA_SIM_1 && isChecked) {
+                    settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_2, false.toString())
+                    updatedSettings[AppSetting.SEND_SMS_VIA_SIM_2] = false
+                } else if (setting == AppSetting.SEND_SMS_VIA_SIM_2 && isChecked) {
+                    settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, false.toString())
+                    updatedSettings[AppSetting.SEND_SMS_VIA_SIM_1] = false
+                }
 
-            updatedSettings[setting] = isChecked
-            settingsRepository.saveSetting(setting, isChecked.toString())
-            _settings.value = updatedSettings
+                // Special middleware for Hybrid Portal activation
+                if (setting == AppSetting.HYBRID_PORTAL_ACTIVE && isChecked) {
+                    val canEnable = attemptEnableHybridPortal()
+                    if (!canEnable) {
+                        return@launch
+                    }
+                }
+
+                updatedSettings[setting] = isChecked
+                settingsRepository.saveSetting(setting, isChecked.toString())
+                _settings.value = updatedSettings
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
         }
+    }
+
+    private suspend fun attemptEnableHybridPortal(): Boolean {
+        val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
+        if(connectId.isEmpty()){
+            throw Exception("Please generate a Connect ID before using this feature")
+        }
+
+        val hasPaid = true // Placeholder, replace with real check
+        return hasPaid
     }
 
     fun setUssdSimCard(simCard: SimCard) {

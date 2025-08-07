@@ -23,6 +23,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 
 private const val TAG = "BalanceRepositoryImpl"
 
@@ -42,8 +50,10 @@ class BalanceRepositoryImpl @Inject constructor(
     private val _totalTransactedToday = MutableStateFlow("0.00")
     override fun getTotalTransactedToday(): StateFlow<String> = _totalTransactedToday.asStateFlow()
 
-    private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
-    override fun getLoadingState(): StateFlow<LoadingState> = _loadingState.asStateFlow()
+    private val _loadingState = MutableSharedFlow<LoadingState>(replay = 0)
+    override val loadingState: Flow<LoadingState> = _loadingState
+
+    private val refreshMutex = Mutex()
 
     override suspend fun parseAndUpdateAirtimeBalance(balanceText: String) {
         val balance = extractAirtimeBalance(balanceText)
@@ -63,9 +73,23 @@ class BalanceRepositoryImpl @Inject constructor(
         refreshAmountTransactedToday()
     }
 
-    override suspend fun refreshAirtimeBalance() {
+    override suspend fun refreshAirtimeBalance(): String {
+        // Try to acquire the mutex without suspending; if locked, return/throw
+        val acquired = refreshMutex.tryLock()
+        if (!acquired) {
+            throw Exception("Airtime balance refresh is already in progress")
+        }
+        // Launch a timeout to unlock the mutex after 5 seconds
+        val unlockJob = applicationScope.launch {
+            kotlinx.coroutines.delay(5000L)
+            if (refreshMutex.isLocked) {
+                refreshMutex.unlock()
+                Log.w(TAG, "refreshMutex unlocked by timeout")
+            }
+        }
+        val result = CompletableDeferred<String>()
         try {
-            this.refreshAmountTransactedToday()
+            refreshAmountTransactedToday()
             val agent = authRepository.getLoggedInAgent()
             val customer = getOrCreateCustomerUseCase(
                 agent.phoneNumber,
@@ -88,38 +112,46 @@ class BalanceRepositoryImpl @Inject constructor(
                 type = TransactionType.AIRTIME_BALANCE_CHECK,
             )
 
-            _loadingState.value = LoadingState.Loading
-            
-            // Create a timeout job that will reset the state after 30 seconds
+            _loadingState.emit(LoadingState.Loading)
+
             val timeoutJob = applicationScope.launch {
                 kotlinx.coroutines.delay(30000) // 30 seconds
                 airtimeBalanceCheckJob?.cancel()
-                _loadingState.value = LoadingState.Idle
+                if (!result.isCompleted) result.completeExceptionally(Exception("Timeout"))
+                _loadingState.emit(LoadingState.Idle)
             }
 
             airtimeBalanceCheckJob = observeTransactionStatusUseCase(transaction.id)
                 .onEach { (success, message) ->
                     timeoutJob.cancel()
-                    
                     if (success) {
                         val balance = extractAirtimeBalance(message)
-
                         balance?.let { bal ->
                             settingsRepository.saveSetting(AppSetting.STATS_AIRTIME_BALANCE, bal)
                             _airtimeBalance.value = bal
+                            if (!result.isCompleted) result.complete(bal)
+                        } ?: run {
+                            if (!result.isCompleted) result.completeExceptionally(Exception("No balance found"))
                         }
-
-                        _loadingState.value = LoadingState.Success(balance ?: "")
+                        _loadingState.emit(LoadingState.Success(balance ?: ""))
                     } else {
-                        _loadingState.value = LoadingState.Failure("Failed to fetch balance")
+                        _loadingState.emit(LoadingState.Failure(message))
+                        if (!result.isCompleted) result.completeExceptionally(Exception("Failed to fetch balance"))
                     }
-
                     airtimeBalanceCheckJob?.cancel()
                 }.launchIn(applicationScope)
 
             dialUssdUseCase(transaction)
+            return result.await()
         } catch (e: Exception) {
-            _loadingState.value = LoadingState.Idle
+            _loadingState.emit(LoadingState.Idle)
+            if (!result.isCompleted) result.completeExceptionally(e)
+            throw e
+        } finally {
+            if (refreshMutex.isLocked) {
+                refreshMutex.unlock()
+            }
+            unlockJob.cancel()
         }
     }
 

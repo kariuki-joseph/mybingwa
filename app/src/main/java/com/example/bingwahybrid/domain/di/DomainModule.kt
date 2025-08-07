@@ -84,8 +84,8 @@ import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
+import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
-import com.example.bingwahybrid.domain.usecase.socket.ObserveWebsocketMessages
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
@@ -139,6 +139,7 @@ object DomainModule {
         balanceRepository: BalanceRepository,
         saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
         retryTransactionUseCase: RetryTransactionUseCase,
+        transactionRelay: TransactionRelay,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -153,7 +154,8 @@ object DomainModule {
             updateTransactionUseCase,
             balanceRepository,
             saveContactToPhoneBookUseCase,
-            retryTransactionUseCase
+            retryTransactionUseCase,
+            transactionRelay
         )
     }
 
@@ -287,7 +289,7 @@ object DomainModule {
             settingsRepository,
             accessibilityRepository,
             deviceSettingsRepository,
-            sendAutoReplyMessageUseCase
+            sendAutoReplyMessageUseCase,
         )
     }
 
@@ -330,10 +332,12 @@ object DomainModule {
     fun provideCreateTransactionUseCase(
         transactionRepository: TransactionRepository,
         customerRepository: CustomerRepository,
+        transactionRelay: TransactionRelay
     ): CreateTransactionUseCase {
         return CreateTransactionUseCase(
             transactionRepository,
             customerRepository,
+            transactionRelay
         )
     }
 
@@ -412,10 +416,11 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideDeleteTransactionUseCase(
-        transactionRepository: TransactionRepository,
         @ApplicationContext context: Context,
+        transactionRepository: TransactionRepository,
+        transactionRelay: TransactionRelay,
     ): DeleteTransactionUseCase {
-        return DeleteTransactionUseCase(context, transactionRepository)
+        return DeleteTransactionUseCase(context, transactionRepository, transactionRelay)
     }
 
     @Provides
@@ -429,8 +434,13 @@ object DomainModule {
     fun provideUpdateTransactionUseCase(
         transactionRepository: TransactionRepository,
         statisticsRepository: StatisticsRepository,
+        transactionRelay: TransactionRelay,
     ): UpdateTransactionUseCase {
-        return UpdateTransactionUseCase(transactionRepository, statisticsRepository)
+        return UpdateTransactionUseCase(
+            transactionRepository,
+            statisticsRepository,
+            transactionRelay
+        )
     }
 
     @Provides
@@ -479,12 +489,6 @@ object DomainModule {
     @Singleton
     fun provideGetSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionPackageUseCase {
         return GetSubscriptionPackageUseCase(subscriptionPackageRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideObserveMessagesUseCase(socketService: SocketService): ObserveWebsocketMessages {
-        return ObserveWebsocketMessages(socketService)
     }
 
     @Provides
@@ -582,12 +586,14 @@ object DomainModule {
         deleteTransactionUseCase: DeleteTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         transactionRepository: TransactionRepository,
+        transactionRelay: TransactionRelay
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
             deleteTransactionUseCase,
             dialUssdUseCase,
-            transactionRepository
+            transactionRepository,
+            transactionRelay
         )
     }
 

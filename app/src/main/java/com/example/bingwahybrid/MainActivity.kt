@@ -31,6 +31,7 @@ import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
+import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
@@ -58,6 +59,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var accessibilityRepository: AccessibilityRepository
 
+    @Inject
+    lateinit var socketService: SocketService
+
     // Register the ActivityResultLauncher for requesting permissions
     private val requestPermissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -77,6 +81,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         requestBatterOptimizationExemption()
+        
+        socketService.connect()
 
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)

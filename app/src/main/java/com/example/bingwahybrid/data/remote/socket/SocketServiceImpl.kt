@@ -14,6 +14,8 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
+import com.example.bingwahybrid.domain.utils.DeviceUtils
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
@@ -22,7 +24,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -40,6 +41,7 @@ class SocketServiceImpl(
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
     private val offerRepository: OfferRepository,
+    private val socketRelays: Set<SocketRelay>,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -51,7 +53,7 @@ class SocketServiceImpl(
     private var connectId: String? = null
 
     init {
-        observeAppState()
+        socketRelays.forEach { it.setup(this) }
     }
 
     override fun connect() {
@@ -60,10 +62,6 @@ class SocketServiceImpl(
                 if (_isConnected.value || (::socket.isInitialized && socket.connected())) {
                     Log.d(TAG, "Socket is already connected or connecting")
                     return@launch
-                }
-
-                if (appControl.appState.value == AppState.STATE_STOPPED) {
-                    throw Exception("App is stopped. Cannot connect")
                 }
 
                 agent = authRepository.getLoggedInAgent()
@@ -88,7 +86,8 @@ class SocketServiceImpl(
                 val options = IO.Options().apply {
                     auth = mapOf(
                         "userId" to agent?.id.toString(),
-                        "connectId" to connectId.orEmpty()
+                        "connectId" to connectId.orEmpty(),
+                        "deviceModel" to DeviceUtils.getDeviceModel()
                     )
 
                     reconnection = true
@@ -100,21 +99,25 @@ class SocketServiceImpl(
 
                 socket = IO.socket(serverUrl, options)
 
+                // Add this for logging all events
+                socket.onAnyIncoming { args ->
+                    Log.d(TAG, "Socket event: ${args[0]}, args: ${args.joinToString()}")
+                }
+
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket connected")
-                    if (appControl.appState.value == AppState.STATE_STOPPED) {
-                        disconnect()
-                        return@on
-                    }
 
-                    _isConnected.value = true
+                    _isConnected.value = socket.connected()
                     setupMessageHandlers()
                     setupHybridConnectHandlers()
+
+                    socketRelays.forEach { it.unregisterListeners() }
+                    socketRelays.forEach { it.registerListeners() }
                 }
 
                 socket.on(Socket.EVENT_DISCONNECT) {
-                    Log.d(TAG, "Socket disconnected")
-                    _isConnected.value = false
+                    _isConnected.value = socket.connected()
+                    socketRelays.forEach { it.unregisterListeners() }
                 }
 
                 socket.connect()
@@ -124,29 +127,9 @@ class SocketServiceImpl(
         }
     }
 
-
-    private fun observeAppState() {
-        socketScope.launch {
-            combine(appControl.appState, _isConnected) { state, isConnected ->
-                state to isConnected
-            }.collect { (state, isConnected) ->
-                when (state) {
-                    AppState.STATE_STOPPED -> {
-                        if (isConnected) {
-                            disconnect()
-                        }
-                    }
-
-                    AppState.STATE_RUNNING -> {}
-
-                    else -> {}
-                }
-            }
-        }
-    }
-
     override fun disconnect() {
         if (::socket.isInitialized) {
+            socketRelays.forEach { it.unregisterListeners() }
             socket.off()
             socket.disconnect()
             socket.close()
@@ -161,17 +144,18 @@ class SocketServiceImpl(
     }
 
     override fun on(event: String, listener: (List<Any>) -> Unit) {
-        if (!eventListeners.containsKey(event)) {
-            eventListeners[event] = listener
-            if (::socket.isInitialized && socket.connected()) {
-                socket.on(event) { args ->
-                    listener(args.toList())
-                }
+        if (::socket.isInitialized) {
+            socket.on(event) { args ->
+                listener(args.toList())
             }
+        } else {
+            // Optionally, queue the registration or log a warning
+            Log.w(TAG, "Socket not initialized when registering listener for $event")
         }
     }
 
     override fun off(event: String) {
+        socket.off(event)
         eventListeners.remove(event)
     }
 
@@ -337,6 +321,30 @@ class SocketServiceImpl(
             }
         }
 
+        // New: Sync offers command
+        socket.on("command.offers.sync") { args ->
+            if (args.isNotEmpty()) {
+                // Retrieve all offers
+                socketScope.launch {
+                    val offers = offerRepository.getAllOffers()
+
+                    val offersJsonArray = JSONArray().apply {
+                        offers.forEach { offer ->
+                            put(offer.toJson())
+                        }
+                    }
+
+                    // Send acknowledgement with offers as JSON array
+                    val response = JSONObject().apply {
+                        put("connectId", connectId)
+                        put("agentId", agent?.id.toString())
+                        put("offers", offersJsonArray)
+                    }
+                    socket.emit("command.offers.sync_ack", response)
+                }
+            }
+        }
+
         // Update offer
         socket.on("task.offers.update") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
@@ -382,6 +390,55 @@ class SocketServiceImpl(
                 }
             }
         }
+
+        // New: Update offer command
+        socket.on("command.offers.update") { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                val json = args[0] as JSONObject
+                val offerString = json.optString("offer")
+                val offerJson = try {
+                    JSONObject(offerString)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error parsing offer JSON: ${e.message}", e)
+                    null
+                }
+
+                if (offerJson != null) {
+                    socketScope.launch {
+                        try {
+                            // First get existing offer
+                            val offerId = UUID.fromString(offerJson.getString("id"))
+                            val existingOffer = offerRepository.getOfferById(offerId)
+
+                            if (existingOffer != null) {
+                                // Parse new offer data but copy missing fields from existing offer
+                                val newOffer = Offer.fromJson(offerJson)
+                                val updatedOffer = newOffer.copy(
+                                    isSiteLinked = existingOffer.isSiteLinked,
+                                    autoReschedule = existingOffer.autoReschedule,
+                                    tag = existingOffer.tag
+                                )
+
+                                val savedOffer = offerRepository.updateOffer(updatedOffer)
+                                val response = JSONObject().apply {
+                                    put("connectId", connectId)
+                                    put("agentId", agent?.id.toString())
+                                    put("offer", savedOffer.toJson())
+                                }
+                                socket.emit("command.offers.update_ack", response)
+                            } else {
+                                Log.e(TAG, "Offer with ID $offerId not found")
+                            }
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error updating offer: ${e.message}", e)
+                        }
+                    }
+                }
+            }
+        }
+
+
+        // new portal events
+
     }
 }
-

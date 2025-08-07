@@ -6,6 +6,8 @@ import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
+import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
 import javax.inject.Inject
 
 private const val TAG = "UpdateTransactionUC"
@@ -13,6 +15,7 @@ private const val TAG = "UpdateTransactionUC"
 class UpdateTransactionUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val statisticsRepository: StatisticsRepository,
+    private val transactionRelay: TransactionRelay,
 ) {
     suspend operator fun invoke(
         updatedTransaction: Transaction,
@@ -35,6 +38,13 @@ class UpdateTransactionUseCase @Inject constructor(
                     }
                 }
             }
+
+            val event = TransactionEvent.StatusChanged(
+                transactionId = updatedTransaction.id,
+                status = updatedTransaction.status,
+                message = updatedTransaction.responseMessage
+            )
+            transactionRelay.send(event)
 
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)

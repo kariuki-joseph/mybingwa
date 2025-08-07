@@ -78,4 +78,7 @@ interface TransactionRepository {
     fun getFailedCount(): Flow<Int>
 
     fun cleanupTransactions()
+
+    // New: For paged/batched access to non-deleted transactions
+    suspend fun getTransactionsPaged(offset: Int, limit: Int): List<Transaction>
 }

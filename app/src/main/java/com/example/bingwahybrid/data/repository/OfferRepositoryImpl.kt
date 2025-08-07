@@ -119,5 +119,14 @@ class OfferRepositoryImpl @Inject constructor(
             isActive = true
         )
     }
+
+    override suspend fun deleteOfferById(offerId: UUID) {
+        try {
+            offerSettingRepository.deleteSettingsForOffer(offerId)
+            offerDao.deleteOfferById(offerId)
+        }catch (e: Exception){
+            throw e
+        }
+    }
 }
 

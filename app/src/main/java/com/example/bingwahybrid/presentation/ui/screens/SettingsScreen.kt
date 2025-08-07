@@ -293,12 +293,11 @@ fun SettingsScreenContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable { openAuthorizedSenders() }
-                    .padding(vertical = 8.dp, horizontal = 2.dp)
+                    .padding(vertical = 4.dp, horizontal = 2.dp)
             ) {
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                        .fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(
@@ -367,6 +366,39 @@ fun SettingsScreenContent(
                         modifier = Modifier.padding(start = 8.dp)
                     )
                 }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        SectionTitle("Hybrid Portal")
+        SettingItem {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = "Hybrid Portal",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = "View and manage transactions remotely",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                Switch(
+                    checked = settings[AppSetting.HYBRID_PORTAL_ACTIVE] ?: false,
+                    onCheckedChange = { onSettingChange(AppSetting.HYBRID_PORTAL_ACTIVE, it) },
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .scale(.8f),
+                )
             }
         }
 

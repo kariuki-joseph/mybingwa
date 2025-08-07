@@ -434,4 +434,15 @@ class TransactionRepositoryImpl(
             transactionQueue.clear()
         }
     }
+
+    override suspend fun getTransactionsPaged(offset: Int, limit: Int): List<Transaction> {
+        val entities = transactionDao.getTransactionsPaged(offset, limit)
+        return kotlinx.coroutines.coroutineScope {
+            entities.map { entity ->
+                val customerDeferred = async { customerRepository.getCustomerById(entity.customerId) }
+                val offerDeferred = async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                entity.toDomain(customerDeferred.await(), offerDeferred.await())
+            }
+        }
+    }
 }

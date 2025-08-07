@@ -1,0 +1,96 @@
+package com.example.bingwahybrid.domain.usecase.portal
+
+import android.util.Log
+import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.model.isExpired
+import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.usecase.portal.events.KpiEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+import javax.inject.Inject
+
+private const val TAG = "KpiRelay"
+class KpiRelay @Inject constructor(
+    private val transactionRepository: TransactionRepository,
+    private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val agentCommissionRepository: AgentCommissionRepository,
+) : SocketRelay {
+    private var socketService: SocketService? = null
+    private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    override fun setup(socketService: SocketService) {
+        this.socketService = socketService
+        startSyncOnChange()
+    }
+
+    override fun registerListeners() {
+        socketService?.on("kpis.sync") {
+            coroutineScope.launch {
+                handleKpiSync()
+            }
+        }
+    }
+
+    override fun unregisterListeners() {
+        socketService?.off("kpis.sync")
+    }
+
+    suspend fun send(event: KpiEvent) {
+        when (event) {
+            is KpiEvent.Sync -> handleKpiSync()
+        }
+    }
+
+    private fun startSyncOnChange() {
+        combine(
+            transactionRepository.getSuccessCount(),
+            transactionRepository.getFailedCount()
+        ) { success, failed ->
+            success to failed
+        }
+            .distinctUntilChanged()
+            .onEach {
+                Log.d(TAG, "KPI change detected: success=${it.first}, failed=${it.second}")
+                handleKpiSync()
+            }
+            .launchIn(coroutineScope)
+    }
+
+    private suspend fun handleKpiSync() {
+        val successCount = transactionRepository.getSuccessCount().first()
+        val failedCount = transactionRepository.getFailedCount().first()
+        Log.d(TAG, "Syncing KPIS: successCount=$successCount, failedCount=$failedCount")
+
+        val plans = subscriptionPlanRepository.getAllPlans()
+        val limitedTokens = plans.filter { it.type == SubscriptionType.LIMITED && !it.isExpired() }
+            .sumOf { it.limit }
+
+        val unlimitedTokenExpiry =
+            plans.filter { it.type == SubscriptionType.UNLIMITED && !it.isExpired() }
+                .maxOfOrNull { it.limit } ?: 0L
+
+        val kpiPayload = JSONObject().apply {
+            put("successCount", successCount)
+            put("failedCount", failedCount)
+            put("limitedTokens", limitedTokens)
+            put("unlimitedTokensExpiry", unlimitedTokenExpiry)
+        }
+
+        val payload = JSONObject().apply {
+            put("kpis", kpiPayload)
+        }
+
+        socketService?.sendMessage("kpis.sync.ack", payload)
+    }
+}

@@ -17,21 +17,11 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 5
-        versionName = "2.3.7"
+        versionName = "2.3.8"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
-        }
-    }
-
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
         }
     }
     compileOptions {
@@ -59,6 +49,25 @@ android {
         }
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("keystore/bingwa-hybrid-release.jks")
+            storePassword = project.property("HYBRID_KEYSTORE_PASSWORD").toString()
+            keyAlias = project.property("HYBRID_KEYSTORE_ALIAS").toString()
+            keyPassword = project.property("HYBRID_KEY_PASSWORD").toString()
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = true
+            signingConfig = signingConfigs.getByName("release")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
 }
 
 dependencies {
