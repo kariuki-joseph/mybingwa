@@ -31,7 +31,7 @@ class DefaultMessageExtractor : MessageExtractor {
     }
 
     private fun extractPhoneNumber(message: String): String {
-        return extractWithRegex(message, "(\\d{10})", 0) ?: "Unknown"
+        return extractWithRegex(message, "(\\d{10})", 0) ?: ""
     }
 
     private fun extractAmount(message: String): Int {

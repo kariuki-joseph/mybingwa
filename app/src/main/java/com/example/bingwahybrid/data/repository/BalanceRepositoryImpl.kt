@@ -31,6 +31,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 
 private const val TAG = "BalanceRepositoryImpl"
 
@@ -81,12 +82,13 @@ class BalanceRepositoryImpl @Inject constructor(
         }
         // Launch a timeout to unlock the mutex after 5 seconds
         val unlockJob = applicationScope.launch {
-            kotlinx.coroutines.delay(5000L)
+            delay(5000L)
             if (refreshMutex.isLocked) {
                 refreshMutex.unlock()
                 Log.w(TAG, "refreshMutex unlocked by timeout")
             }
         }
+
         val result = CompletableDeferred<String>()
         try {
             refreshAmountTransactedToday()
@@ -115,7 +117,7 @@ class BalanceRepositoryImpl @Inject constructor(
             _loadingState.emit(LoadingState.Loading)
 
             val timeoutJob = applicationScope.launch {
-                kotlinx.coroutines.delay(30000) // 30 seconds
+                delay(30000) // 30 seconds
                 airtimeBalanceCheckJob?.cancel()
                 if (!result.isCompleted) result.completeExceptionally(Exception("Timeout"))
                 _loadingState.emit(LoadingState.Idle)

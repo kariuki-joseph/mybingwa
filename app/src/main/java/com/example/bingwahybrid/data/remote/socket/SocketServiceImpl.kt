@@ -164,20 +164,23 @@ class SocketServiceImpl(
 
         socket.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
-                val json = args[0] as JSONObject
-                val message = json.optString("message", "")
-                val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
+                try {
+                    val json = args[0] as JSONObject
+                    val message = json.optString("message", "")
+                    val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
 
-                // Send ACK immediately
-                val response = JSONObject().apply {
-                    put("mpesaCode", mpesaCode)
-                    put("agentId", agent?.id.toString())
-                    put("agentName", agent?.firstName)
+                    // Send ACK immediately
+                    val response = JSONObject().apply {
+                        put("mpesaCode", mpesaCode)
+                        put("agentId", agent?.id.toString())
+                        put("agentName", agent?.firstName)
+                    }
+
+                    socket.emit(SocketEvent.EVENT_ACK_MESSAGE.name, response)
+
+                    newMessageCallback?.invoke(message)
+                } catch (_: Exception) {
                 }
-
-                socket.emit(SocketEvent.EVENT_ACK_MESSAGE.name, response)
-
-                newMessageCallback?.invoke(message)
             }
         }
     }
@@ -262,18 +265,22 @@ class SocketServiceImpl(
         // Get airtime balance
         socket.on("task.airtime_balance.get") { args ->
             if (args.isNotEmpty()) {
-                // Retrieve airtime balance
                 socketScope.launch {
-                    balanceRepository.refreshAirtimeBalance()
-                    val airtimeBalance = balanceRepository.getAirtimeBalance().value
-                    Log.d(TAG, "Airtime balance retrieved: $airtimeBalance")
-                    // Send acknowledgement with balance
-                    val response = JSONObject().apply {
-                        put("connectId", connectId)
-                        put("agentId", agent?.id.toString())
-                        put("balance", airtimeBalance.toString())
+                    try {
+                        balanceRepository.refreshAirtimeBalance()
+                        val airtimeBalance = balanceRepository.getAirtimeBalance().value
+                        Log.d(TAG, "Airtime balance retrieved: $airtimeBalance")
+                        // Send acknowledgement with balance
+                        val response = JSONObject().apply {
+                            put("connectId", connectId)
+                            put("agentId", agent?.id.toString())
+                            put("balance", airtimeBalance)
+                        }
+
+                        socket.emit("task.airtime_balance.get_ack", response)
+                    } catch (_: Exception) {
+
                     }
-                    socket.emit("task.airtime_balance.get_ack", response)
                 }
             }
         }

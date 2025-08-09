@@ -66,6 +66,10 @@ class SmsProcessor @Inject constructor(
                 }
 
                 val sms = extractMessageDetailsUseCase(message)
+                if(sms.senderPhone.isEmpty()){
+                    throw Exception("Cannot process message: sender phone is empty")
+                }
+
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = getOfferByPriceUseCase(sms.amount)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
