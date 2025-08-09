@@ -14,6 +14,10 @@ class DefaultMessageExtractor : MessageExtractor {
         val phoneNumber = extractPhoneNumber(message)
         val amount = extractAmount(message)
         val time = extractTime(message)
+        Log.d(
+            "DefaultMessageExtractor",
+            "Extracted details: $senderName, $phoneNumber, $amount, $time"
+        )
         return MpesaMessage(mpesaCode, senderName, phoneNumber, amount, message, time = time)
     }
 
@@ -27,7 +31,7 @@ class DefaultMessageExtractor : MessageExtractor {
     }
 
     private fun extractPhoneNumber(message: String): String {
-        return extractWithRegex(message, "(\\d{10})", 0) ?: throw Exception("Could not extract phone number")
+        return extractWithRegex(message, "(\\d{10})", 0) ?: ""
     }
 
     private fun extractAmount(message: String): Int {
