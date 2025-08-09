@@ -27,6 +27,9 @@
 # OkHttp
 -keep class okhttp3.** { *; }
 -keep interface okhttp3.** { *; }
+-keepclassmembers,allowobfuscation interface * {
+    @retrofit2.http.* <methods>;
+}
 
 # Keep annotations used by Retrofit
 -keepattributes RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations
