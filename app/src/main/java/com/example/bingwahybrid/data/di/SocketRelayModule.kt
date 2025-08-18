@@ -102,9 +102,10 @@ object SocketRelayModule {
     @Provides
     @Singleton
     fun provideAppRelay(
-        appControl: AppControl
+        appControl: AppControl,
+        settingsRepository: SettingsRepository
     ): AppRelay {
-        return AppRelay(appControl)
+        return AppRelay(appControl, settingsRepository)
     }
 
     @Provides
