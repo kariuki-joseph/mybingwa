@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
@@ -31,7 +32,7 @@ import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
@@ -59,9 +60,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var accessibilityRepository: AccessibilityRepository
 
-    @Inject
-    lateinit var socketService: SocketService
-
     // Register the ActivityResultLauncher for requesting permissions
     private val requestPermissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -81,9 +79,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         requestBatterOptimizationExemption()
-        
-        socketService.connect()
 
+        connectToSocketService()
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
         SubscriptionUpdateWorkerManager.scheduleSubscriptionUpdateWorker(this)
@@ -210,5 +207,13 @@ class MainActivity : ComponentActivity() {
             }
         }
         return false
+    }
+
+    private fun connectToSocketService() {
+        val intent = Intent(this, SocketForegroundService::class.java).apply {
+            action = SocketForegroundService.ACTION_CONNECT
+        }
+
+        ContextCompat.startForegroundService(this, intent)
     }
 }

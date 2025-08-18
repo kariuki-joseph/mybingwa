@@ -1,6 +1,9 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.content.Context
+import android.content.Intent
 import android.util.Log
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
@@ -8,7 +11,9 @@ import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,9 +24,10 @@ private const val TAG = "HybridConnectViewModel"
 
 @HiltViewModel
 class HybridConnectViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val socketService: SocketService,
     private val settingsRepository: SettingsRepository,
-    private val hybridConnectRepository: HybridConnectRepository,
+    private val hybridConnectRepository: HybridConnectRepository
 ) : ViewModel() {
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
@@ -33,7 +39,7 @@ class HybridConnectViewModel @Inject constructor(
     val connectId: StateFlow<String?> = _connectId.asStateFlow()
 
     val isOnline: StateFlow<Boolean> = socketService.isConnected
-    
+
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
@@ -96,13 +102,16 @@ class HybridConnectViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _connectionStatusProgress.value = true
-                if (prevStatus) {
-                    Log.d(TAG, "Attempting to disconnect...")
-                    socketService.disconnect()
+                val action = if (prevStatus) {
+                    SocketForegroundService.ACTION_DISCONNECT
                 } else {
-                    Log.d(TAG, "Attempting to connect...")
-                    socketService.connect()
+                    SocketForegroundService.ACTION_CONNECT
                 }
+                val intent = Intent(context, SocketForegroundService::class.java).apply {
+                    this.action = action
+                }
+
+                ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             }
