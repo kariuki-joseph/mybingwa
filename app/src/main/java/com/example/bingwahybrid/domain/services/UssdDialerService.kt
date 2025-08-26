@@ -15,6 +15,7 @@ import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.work.ListenableWorker.Result
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
@@ -68,7 +69,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
-import androidx.core.net.toUri
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
@@ -162,62 +162,67 @@ class UssdDialerService : Service() {
 
         serviceScope.launch {
             while (isActive) {
-                if (appControl.appState.value != AppState.STATE_RUNNING) {
-                    delay(1000)
-                    continue
-                }
+                val nextTransaction = transactionQueue.peek()
 
-                val transaction = transactionQueue.poll()
-                if (transaction != null) {
-                    hasShownStandByMode = false
-
-                    withContext(Dispatchers.IO) {
-                        try {
-                            // Lock the mutex before starting the transaction
-                            mutex.lock()
-                            showNotification("Processing", "Processing transaction")
-                            // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
-                            try {
-                                withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
-                                    // Process the transaction without locking the mutex again
-                                    processTransaction(transaction)
-                                    lastProcessedTransactionTime = System.currentTimeMillis()
-                                } ?: run {
-                                    // This block executes if the timeout was reached
-                                    handleTransactionTimeout(transaction)
-                                }
-                            } finally {
-                                // Always unlock the mutex, even if there's a timeout or exception
-                                if (mutex.isLocked) {
-                                    mutex.unlock()
-                                }
-                            }
-                        } catch (e: Exception) {
-                            updateTransactionUseCase(
-                                transaction.copy(
-                                    responseMessage = "Failed: ${e.message ?: "Unknown error"}",
-                                    status = TransactionStatus.FAILED
-                                )
-                            )
-
-                            // Ensure mutex is unlocked in case of exceptions
-                            if (mutex.isLocked) {
-                                mutex.unlock()
-                            }
-                        }
-                    }
-                } else {
+                if (nextTransaction == null) {
                     if (!hasShownStandByMode) {
                         showNotification(
                             "StandBy Mode",
                             "All transactions have been processed",
                             time = lastProcessedTransactionTime
                         )
-
                         hasShownStandByMode = true
                     }
 
-                    delay(900) // Prevents busy looping
+                    delay(900)
+                    continue
+                }
+
+
+                if (nextTransaction.type != TransactionType.QUICK_DIAL &&
+                    appControl.appState.value != AppState.STATE_RUNNING
+                ) {
+                    delay(1000)
+                    continue
+                }
+
+                val transaction = transactionQueue.poll() ?: continue
+
+                hasShownStandByMode = false
+                withContext(Dispatchers.IO) {
+                    try {
+                        // Lock the mutex before starting the transaction
+                        mutex.lock()
+                        showNotification("Processing", "Processing transaction")
+                        // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
+                        try {
+                            withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
+                                // Process the transaction without locking the mutex again
+                                processTransaction(transaction)
+                                lastProcessedTransactionTime = System.currentTimeMillis()
+                            } ?: run {
+                                // This block executes if the timeout was reached
+                                handleTransactionTimeout(transaction)
+                            }
+                        } finally {
+                            // Always unlock the mutex, even if there's a timeout or exception
+                            if (mutex.isLocked) {
+                                mutex.unlock()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        updateTransactionUseCase(
+                            transaction.copy(
+                                responseMessage = "Failed: ${e.message ?: "Unknown error"}",
+                                status = TransactionStatus.FAILED
+                            )
+                        )
+
+                        // Ensure mutex is unlocked in case of exceptions
+                        if (mutex.isLocked) {
+                            mutex.unlock()
+                        }
+                    }
                 }
             }
         }
