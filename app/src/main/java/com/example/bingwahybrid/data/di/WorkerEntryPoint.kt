@@ -11,6 +11,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
@@ -47,4 +48,5 @@ interface WorkerEntryPoint {
     fun accountHealthRepository(): AccountHealthRepository
     fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
     fun customerRepository(): CustomerRepository
+    fun getAppControl(): AppControl
 }
