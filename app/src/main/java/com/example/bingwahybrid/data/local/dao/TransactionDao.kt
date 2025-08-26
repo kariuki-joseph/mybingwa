@@ -54,7 +54,7 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE customerId = :customerId AND deletedAt IS NULL")
     suspend fun getTransactionsByCustomerId(customerId: Int): List<TransactionEntity>
 
-    @Query("SELECT * FROM transactions WHERE time BETWEEN :startTime AND :endTime AND deletedAt IS NULL")
+    @Query("SELECT * FROM transactions WHERE createdAt BETWEEN :startTime AND :endTime AND deletedAt IS NULL")
     suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE reschedule_parentTransactionId = :transactionId AND deletedAt IS NULL ORDER BY reschedule_time ASC")
@@ -147,9 +147,9 @@ interface TransactionDao {
     @Query("""
         SELECT * FROM transactions 
         WHERE status = :status 
-        AND time BETWEEN :startTime AND :endTime 
+        AND createdAt BETWEEN :startTime AND :endTime 
         AND deletedAt IS NULL 
-        ORDER BY time ASC
+        ORDER BY createdAt ASC
     """)
     suspend fun getTransactionsByStatusInTimeRange(
         status: TransactionStatus,

@@ -406,12 +406,12 @@ class TransactionRepositoryImpl(
     ): List<Transaction> {
         try {
             val currentTime = System.currentTimeMillis()
-            val endTime = currentTime + (days * 24 * 60 * 60 * 1000) // Convert days to milliseconds
+            val startTime = currentTime - (days * 24 * 60 * 60 * 1000) // Convert days to milliseconds
             
             val transactions = transactionDao.getTransactionsByStatusInTimeRange(
                 status = status,
-                startTime = currentTime,
-                endTime = endTime
+                startTime = startTime,
+                endTime = currentTime
             )
 
             return transactions.map { entity ->
