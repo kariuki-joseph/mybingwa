@@ -26,7 +26,6 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.UssdDialerService
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
-import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
 import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -47,7 +46,7 @@ class DialUssdUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val accessibilityRepository: AccessibilityRepository,
     private val deviceSettingsRepository: DeviceSettingsRepository,
-    private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
+    private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
@@ -74,7 +73,6 @@ class DialUssdUseCase @Inject constructor(
             }
 
             checkIfShouldUpdateTokens(transaction)
-
 
             val delay = maxOf(0, time - System.currentTimeMillis())
             val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
@@ -106,10 +104,11 @@ class DialUssdUseCase @Inject constructor(
 
                 verifyAutomaticDateAndTimeEnabled()
 
-                if (!isServiceRunning()) {
+                if (!UssdDialerService.isRunning) {
                     val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
                 }
+
             } else {
                 val inputData = Data.Builder()
                     .putString(ScheduleTransactionWorker.TRANSACTION_ID, transaction.id.toString())

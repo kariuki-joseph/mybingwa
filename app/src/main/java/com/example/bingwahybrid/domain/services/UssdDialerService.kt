@@ -15,9 +15,11 @@ import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.work.ListenableWorker.Result
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
+import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.enums.OfferType
@@ -30,6 +32,7 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
@@ -54,6 +57,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
@@ -73,6 +77,11 @@ private const val TRANSACTION_TIMEOUT_MS = 40000L // 40 seconds timeout for tran
 
 class UssdDialerService : Service() {
 
+    companion object {
+        @Volatile
+        var isRunning = false
+    }
+
     private lateinit var transactionRepository: TransactionRepository
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var getTransactionUseCase: GetTransactionUseCase
@@ -85,6 +94,7 @@ class UssdDialerService : Service() {
     private lateinit var ussdSessionManager: UssdSessionManager
     private lateinit var ussdStepsRepository: UssdStepsRepository
     private lateinit var rescheduleTransactionUseCase: RescheduleTransactionUseCase
+    private lateinit var appControl: AppControl
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -95,10 +105,16 @@ class UssdDialerService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        Log.d(TAG, "UssdDialer Service Created")
+        isRunning = true
+        initializeDependencies()
+        createNotificationChannel()
+        processQueue()
+    }
 
+    private fun initializeDependencies() {
         val entryPoint =
             EntryPointAccessors.fromApplication(applicationContext, WorkerEntryPoint::class.java)
+
         transactionRepository = entryPoint.transactionRepository()
         settingsRepository = entryPoint.settingsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
@@ -111,9 +127,7 @@ class UssdDialerService : Service() {
         ussdSessionManager = entryPoint.ussdSessionManager()
         ussdStepsRepository = entryPoint.ussdStepsRepository()
         rescheduleTransactionUseCase = entryPoint.rescheduleTransactionUseCase()
-
-        createNotificationChannel()
-        processQueue()
+        appControl = entryPoint.getAppControl()
     }
 
     private fun createNotificationChannel() {
@@ -147,58 +161,68 @@ class UssdDialerService : Service() {
         isProcessingQueue = true
 
         serviceScope.launch {
-            while (true) {
-                val transaction = transactionQueue.poll()
-                if (transaction != null) {
-                    hasShownStandByMode = false
+            while (isActive) {
+                val nextTransaction = transactionQueue.peek()
 
-                    withContext(Dispatchers.IO) {
-                        try {
-                            // Lock the mutex before starting the transaction
-                            mutex.lock()
-                            showNotification("Processing", "Processing transaction")
-                            // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
-                            try {
-                                withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
-                                    // Process the transaction without locking the mutex again
-                                    processTransaction(transaction)
-                                    lastProcessedTransactionTime = System.currentTimeMillis()
-                                } ?: run {
-                                    // This block executes if the timeout was reached
-                                    handleTransactionTimeout(transaction)
-                                }
-                            } finally {
-                                // Always unlock the mutex, even if there's a timeout or exception
-                                if (mutex.isLocked) {
-                                    mutex.unlock()
-                                }
-                            }
-                        } catch (e: Exception) {
-                            updateTransactionUseCase(
-                                transaction.copy(
-                                    responseMessage = "Failed: ${e.message ?: "Unknown error"}",
-                                    status = TransactionStatus.FAILED
-                                )
-                            )
-
-                            // Ensure mutex is unlocked in case of exceptions
-                            if (mutex.isLocked) {
-                                mutex.unlock()
-                            }
-                        }
-                    }
-                } else {
+                if (nextTransaction == null) {
                     if (!hasShownStandByMode) {
                         showNotification(
                             "StandBy Mode",
                             "All transactions have been processed",
                             time = lastProcessedTransactionTime
                         )
-
                         hasShownStandByMode = true
                     }
 
-                    delay(900) // Prevents busy looping
+                    delay(900)
+                    continue
+                }
+
+
+                if (nextTransaction.type != TransactionType.QUICK_DIAL &&
+                    appControl.appState.value != AppState.STATE_RUNNING
+                ) {
+                    delay(1000)
+                    continue
+                }
+
+                val transaction = transactionQueue.poll() ?: continue
+
+                hasShownStandByMode = false
+                withContext(Dispatchers.IO) {
+                    try {
+                        // Lock the mutex before starting the transaction
+                        mutex.lock()
+                        showNotification("Processing", "Processing transaction")
+                        // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
+                        try {
+                            withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
+                                // Process the transaction without locking the mutex again
+                                processTransaction(transaction)
+                                lastProcessedTransactionTime = System.currentTimeMillis()
+                            } ?: run {
+                                // This block executes if the timeout was reached
+                                handleTransactionTimeout(transaction)
+                            }
+                        } finally {
+                            // Always unlock the mutex, even if there's a timeout or exception
+                            if (mutex.isLocked) {
+                                mutex.unlock()
+                            }
+                        }
+                    } catch (e: Exception) {
+                        updateTransactionUseCase(
+                            transaction.copy(
+                                responseMessage = "Failed: ${e.message ?: "Unknown error"}",
+                                status = TransactionStatus.FAILED
+                            )
+                        )
+
+                        // Ensure mutex is unlocked in case of exceptions
+                        if (mutex.isLocked) {
+                            mutex.unlock()
+                        }
+                    }
                 }
             }
         }
@@ -302,14 +326,15 @@ class UssdDialerService : Service() {
         val res = CompletableFuture<Result>()
         val tm = applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
-        val callback = CustomUssdResponseCallback(transaction,
+        val callback = CustomUssdResponseCallback(
+            transaction,
             onSuccess = { trans, response ->
                 onUssdSuccess(trans, response)
                 res.complete(Result.success())
             },
             onFailure = { trans, failureCode, response ->
                 if (UssdUtils.isInsufficientAirtimeResponse(response)) {
-                    onUssdFailure(trans, failureCode, response)
+                    onUssdFailure(trans, response)
                     res.complete(Result.failure())
                     return@CustomUssdResponseCallback
                 }
@@ -325,7 +350,6 @@ class UssdDialerService : Service() {
     }
 
     private fun onUssdSuccess(transaction: Transaction, response: String) {
-        Log.d(TAG, "USSD Success with response : $response")
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 updateTransactionUseCase(
@@ -343,7 +367,7 @@ class UssdDialerService : Service() {
         }
     }
 
-    private fun onUssdFailure(transaction: Transaction, failureCode: Int, response: String) {
+    private fun onUssdFailure(transaction: Transaction, response: String) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 updateTransactionUseCase(
@@ -384,7 +408,7 @@ class UssdDialerService : Service() {
                 }
 
                 else -> {
-                    onUssdFailure(transaction, 0, response)
+                    onUssdFailure(transaction, response)
                     false
                 }
             }
@@ -394,6 +418,8 @@ class UssdDialerService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
+        isRunning = false
+        isProcessingQueue = false
         Log.d(TAG, "Service Destroyed")
     }
 
@@ -437,7 +463,7 @@ class UssdDialerService : Service() {
         ussdSessionManager.resetSession()
 
         val ussdIntent = Intent(Intent.ACTION_CALL).apply {
-            data = Uri.parse("tel:$encodedFirstStep")
+            data = "tel:$encodedFirstStep".toUri()
             putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", phoneAccountHandle)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }

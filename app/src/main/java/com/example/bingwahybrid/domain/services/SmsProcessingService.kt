@@ -28,6 +28,8 @@ private const val TAG = "SmsProcessingService"
 class SmsProcessingService : Service() {
     companion object {
         const val CHANNEL_ID = "BingwaHybridServiceChannel"
+        @Volatile
+        var isRunning = false
     }
 
     @Inject
@@ -76,6 +78,7 @@ class SmsProcessingService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         messagesToRead = 1
         createNotificationChannel()
         
@@ -142,6 +145,7 @@ class SmsProcessingService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
         handler.removeCallbacks(notificationRunnable)
         messagesToRead = 1
     }

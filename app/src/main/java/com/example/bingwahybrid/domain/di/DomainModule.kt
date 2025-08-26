@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.di
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
+import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -24,7 +25,6 @@ import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
-import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
@@ -332,7 +332,7 @@ object DomainModule {
     fun provideCreateTransactionUseCase(
         transactionRepository: TransactionRepository,
         customerRepository: CustomerRepository,
-        transactionRelay: TransactionRelay
+        transactionRelay: TransactionRelay,
     ): CreateTransactionUseCase {
         return CreateTransactionUseCase(
             transactionRepository,
@@ -586,7 +586,7 @@ object DomainModule {
         deleteTransactionUseCase: DeleteTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         transactionRepository: TransactionRepository,
-        transactionRelay: TransactionRelay
+        transactionRelay: TransactionRelay,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             createTransactionUseCase,
@@ -636,20 +636,12 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideAppControl(
-        @ApplicationContext context: Context,
         settingsRepository: SettingsRepository,
         validateStartupUseCase: ValidateStartupUseCase,
-        dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
-        dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
-        transactionRepository: TransactionRepository,
     ): AppControl {
         return DefaultAppControl(
-            context,
             settingsRepository,
-            validateStartupUseCase,
-            dialSkippedTransactionsUseCase,
-            dialPausedTransactionsUseCase,
-            transactionRepository
+            validateStartupUseCase
         )
     }
 
@@ -685,4 +677,24 @@ object DomainModule {
     ): SaveContactToPhoneBookUseCase {
         return SaveContactToPhoneBookUseCase(customerRepository, settingsRepository, context)
     }
+
+
+    @Provides
+    @Singleton
+    fun provideAppLifecycleManager(
+        @ApplicationContext context: Context,
+        appControl: AppControl,
+        transactionRepository: TransactionRepository,
+        dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
+        dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
+    ): AppLifecycleManager {
+        return AppLifecycleManager(
+            context,
+            appControl,
+            transactionRepository,
+            dialSkippedTransactionsUseCase,
+            dialPausedTransactionsUseCase,
+        )
+    }
+
 }

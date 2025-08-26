@@ -15,11 +15,17 @@ class DialSkippedTransactionsUseCase @Inject constructor(
     suspend operator fun invoke() {
         try {
             val ongoingTransactions: Set<UUID> = transactionRepository.ongoingTransactions
-            
+
             val pendingTransactions = transactionRepository.getTransactionsByStatusWithinDays(
                 status = TransactionStatus.SCHEDULED,
                 days = 2
             )
+
+            val pendingProcessedTransactions =
+                transactionRepository.getTransactionsByStatusWithinDays(
+                    status = TransactionStatus.PROCESSING,
+                    days = 2
+                )
 
             val transactionsToDial = pendingTransactions
                 .filterNot { it.id in ongoingTransactions }
@@ -28,6 +34,12 @@ class DialSkippedTransactionsUseCase @Inject constructor(
 
             for (transaction in transactionsToDial) {
                 dialUssdUseCase(transaction)
+            }
+
+            for (transaction in pendingProcessedTransactions) {
+                if (transaction.id !in ongoingTransactions) {
+                    dialUssdUseCase(transaction)
+                }
             }
 
         } catch (e: Exception) {
