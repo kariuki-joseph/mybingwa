@@ -26,11 +26,10 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
-import com.example.bingwahybrid.data.local.database.AppDatabase
+import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
@@ -47,18 +46,14 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
-
-    @Inject
-    lateinit var database: AppDatabase
-
-    @Inject
-    lateinit var smsListener: SmsProcessor
-
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
     @Inject
     lateinit var accessibilityRepository: AccessibilityRepository
+
+    @Inject
+    lateinit var appLifecycleManager: AppLifecycleManager
 
     // Register the ActivityResultLauncher for requesting permissions
     private val requestPermissionsLauncher =
@@ -80,6 +75,7 @@ class MainActivity : ComponentActivity() {
 
         requestBatterOptimizationExemption()
 
+        appLifecycleManager.start()
         connectToSocketService()
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
