@@ -28,7 +28,7 @@ class AppRelay @Inject constructor(
     override fun registerListeners() {
         socketService?.on("app.status") { args ->
             coroutineScope.launch {
-                handleAppStatusQuery(args)
+                handleAppStatusQuery()
             }
         }
 
@@ -74,8 +74,7 @@ class AppRelay @Inject constructor(
         send(AppEvent.Sync)
     }
 
-    private suspend fun handleAppStatusQuery(args: List<Any>) {
-
+    private suspend fun handleAppStatusQuery() {
         val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val appState = appControl.appState.value
         val responsePayload = JSONObject().apply {

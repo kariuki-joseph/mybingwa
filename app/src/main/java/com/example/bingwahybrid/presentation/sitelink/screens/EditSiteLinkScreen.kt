@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.sitelink.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +49,7 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.viewmodel.SiteLinkViewModel
+import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

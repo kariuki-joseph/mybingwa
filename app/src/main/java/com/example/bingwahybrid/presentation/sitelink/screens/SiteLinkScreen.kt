@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.sitelink.screens
 
 import android.content.Context
 import android.content.Intent
@@ -51,7 +51,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SiteLinkOfferItem
-import com.example.bingwahybrid.presentation.viewmodel.SiteLinkViewModel
+import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
 import kotlinx.coroutines.delay
 import java.util.UUID
 
@@ -272,12 +272,12 @@ fun SiteLinkScreenContent(
 
 private fun openCustomShareSheet(context: Context, link: String) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
+        Intent.setType = "text/plain"
         putExtra(Intent.EXTRA_TEXT, link)
     }
 
     val clipboardIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
+        Intent.setType = "text/plain"
         putExtra(Intent.EXTRA_TEXT, link)
         putExtra(Intent.EXTRA_TITLE, "Copy to Clipboard")
     }
