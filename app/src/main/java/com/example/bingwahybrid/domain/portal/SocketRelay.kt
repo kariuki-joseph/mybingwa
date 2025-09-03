@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase.portal
+package com.example.bingwahybrid.domain.portal
 
 import com.example.bingwahybrid.domain.services.SocketService
 

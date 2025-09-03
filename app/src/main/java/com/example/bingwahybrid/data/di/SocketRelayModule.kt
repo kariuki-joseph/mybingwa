@@ -1,21 +1,21 @@
 package com.example.bingwahybrid.data.di
 
-import com.example.bingwahybrid.domain.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.portal.AirtimeRelay
+import com.example.bingwahybrid.domain.portal.AppRelay
+import com.example.bingwahybrid.domain.portal.KpiRelay
+import com.example.bingwahybrid.domain.portal.OfferRelay
+import com.example.bingwahybrid.domain.portal.SocketRelay
+import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.portal.OfferRelay
-import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
-import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
-import com.example.bingwahybrid.domain.usecase.portal.AirtimeRelay
-import com.example.bingwahybrid.domain.usecase.portal.KpiRelay
+import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.portal.AppRelay
+import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -34,7 +34,7 @@ object SocketRelayModule {
         settingsRepository: SettingsRepository,
         transactionRepository: TransactionRepository,
         retryTransactionUseCaseProvider: Provider<RetryTransactionUseCase>,
-        deleteTransactionUseCaseProvider: Provider<DeleteTransactionUseCase>
+        deleteTransactionUseCaseProvider: Provider<DeleteTransactionUseCase>,
     ): TransactionRelay {
         return TransactionRelay(
             settingsRepository,
@@ -54,8 +54,12 @@ object SocketRelayModule {
     @Singleton
     fun provideOfferRelay(
         offerRepository: OfferRepository,
+        settingsRepository: SettingsRepository,
     ): OfferRelay {
-        return OfferRelay(offerRepository)
+        return OfferRelay(
+            offerRepository,
+            settingsRepository
+        )
     }
 
     @Provides
@@ -68,15 +72,19 @@ object SocketRelayModule {
     @Singleton
     fun provideAirtimeRelay(
         balanceRepository: BalanceRepository,
-        statisticsRepository: StatisticsRepository
+        statisticsRepository: StatisticsRepository,
+        settingsRepository: SettingsRepository,
     ): AirtimeRelay {
-        return AirtimeRelay(balanceRepository, statisticsRepository)
+        return AirtimeRelay(
+            balanceRepository, statisticsRepository,
+            settingsRepository,
+        )
     }
 
     @Provides
     @IntoSet
     fun bindAirtimeRelayAsSocketRelay(
-        airtimeRelay: AirtimeRelay
+        airtimeRelay: AirtimeRelay,
     ): SocketRelay = airtimeRelay
 
     @Provides
@@ -84,26 +92,28 @@ object SocketRelayModule {
     fun provideKpiRelay(
         transactionRepository: TransactionRepository,
         subscriptionPlanRepository: SubscriptionPlanRepository,
-        agentCommissionRepository: AgentCommissionRepository
+        agentCommissionRepository: AgentCommissionRepository,
+        settingsRepository: SettingsRepository,
     ): KpiRelay {
         return KpiRelay(
             transactionRepository,
             subscriptionPlanRepository,
-            agentCommissionRepository
+            agentCommissionRepository,
+            settingsRepository
         )
     }
 
     @Provides
     @IntoSet
     fun bindKpiRelayAsSocketRelay(
-        kpiRelay: KpiRelay
+        kpiRelay: KpiRelay,
     ): SocketRelay = kpiRelay
 
     @Provides
     @Singleton
     fun provideAppRelay(
         appControl: AppControl,
-        settingsRepository: SettingsRepository
+        settingsRepository: SettingsRepository,
     ): AppRelay {
         return AppRelay(appControl, settingsRepository)
     }
@@ -111,6 +121,6 @@ object SocketRelayModule {
     @Provides
     @IntoSet
     fun bindAppRelayAsSocketRelay(
-        appRelay: AppRelay
+        appRelay: AppRelay,
     ): SocketRelay = appRelay
 }

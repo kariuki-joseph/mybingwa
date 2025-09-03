@@ -44,32 +44,41 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
+import com.example.bingwahybrid.domain.devices.model.Device
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.model.SiteLink
+import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
+import com.example.bingwahybrid.domain.sitelink.model.SiteLink
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
-import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.ui.components.SiteLinkOfferItem
+import com.example.bingwahybrid.presentation.sitelink.screens.components.SiteLinkOfferItem
 import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import kotlinx.coroutines.delay
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SiteLinkScreen(
+    modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: SiteLinkViewModel = hiltViewModel(),
-    modifier: Modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
 ) {
     val scope = rememberCoroutineScope()
-    val siteLink by viewModel.siteLink.collectAsState()
+    val siteLink by viewModel.mySiteLink.collectAsState()
     val offers by viewModel.offers.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isSiteLinkActive by viewModel.isSiteLinkActive.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
+    val isSiteLinkLoading by viewModel.isSiteLinkLoading.collectAsState()
     val loadingStates by viewModel.loadingStates.collectAsState()
+    val availableDevices by viewModel.availableDevices.collectAsState()
+    val offerDevices by viewModel.offerDevices.collectAsState()
+    val deviceSelectionLoadingStates by viewModel.deviceSelectionLoadingStates.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadAllSiteLinkData()
+    }
 
     LaunchedEffect(successMessage) {
         successMessage?.let {
@@ -96,44 +105,61 @@ fun SiteLinkScreen(
     }) { paddingValues ->
         Column(
             modifier = modifier
+                .fillMaxWidth()
                 .padding(paddingValues)
-                .fillMaxHeight()
+                .padding(horizontal = 16.dp)
         ) {
-            if (siteLink == null) {
-                Text(
-                    text = "Let your customers purchase offers online via Bingwa SiteLink. It is via this SiteLink that they can even buy for another number",
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                CustomButton(
-                    primary = false,
-                    modifier = Modifier.align(
-                        Alignment.End
-                    ),
-                    onClick = {
-                        navController.navigate(Route.CreateSiteLink.name)
-                    },
+            if (isSiteLinkLoading) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text("Get Started")
+                    CircularProgressIndicator()
                 }
-            }
+            } else {
+                if (siteLink == null) {
+                    Text(
+                        text = "Let your customers easily buy offers online with BingwaHybrid SiteLink, including purchases for other numbers.",
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    CustomButton(
+                        primary = false,
+                        modifier = Modifier.align(Alignment.End),
+                        onClick = {
+                            navController.navigate(Route.CreateSiteLink.name)
+                        },
+                    ) {
+                        Text("Get Started")
+                    }
+                }
 
-            siteLink?.let { siteLink ->
-                SiteLinkScreenContent(siteLink = siteLink,
-                    isSiteLinkActive = isSiteLinkActive,
-                    onSiteLinkActiveStatusChanged = { viewModel.onSiteLinkActiveStatusChanged(it) },
-                    offers = offers,
-                    isLoading = isLoading,
-                    loadingStates = loadingStates,
-                    onToggleSync = { offer, isLinked ->
-                        if (isLinked) {
+                siteLink?.let { siteLink ->
+                    SiteLinkScreenContent(
+                        siteLink = siteLink,
+                        isSiteLinkActive = isSiteLinkActive,
+                        onSiteLinkActiveStatusChanged = {
+                            viewModel.onSiteLinkActiveStatusChanged(
+                                it
+                            )
+                        },
+                        offers = offers,
+                        isLoading = isLoading,
+                        loadingStates = loadingStates,
+                        deviceSelectionLoadingStates = deviceSelectionLoadingStates,
+                        availableDevices = availableDevices,
+                        offerDevices = offerDevices,
+                        onDeleteSiteLinkOffer = { offer ->
                             viewModel.removeSiteLinkOffer(offer)
-                        } else {
-                            viewModel.addSiteLinkOffer(offer)
+                        },
+                        onEditSiteLink = { navController.navigate(Route.EditSiteLink.name) },
+                        onRelayDeviceChanged = { offerId, device ->
+                            viewModel.updateOfferRelayDevice(offerId, device)
                         }
-                    },
-                    onEditSiteLink = { navController.navigate(Route.EditSiteLink.name) }
-                )
+                    )
+                }
             }
         }
     }
@@ -146,8 +172,12 @@ fun SiteLinkScreenContent(
     isSiteLinkActive: Boolean,
     isLoading: Boolean = false,
     loadingStates: Map<UUID, Boolean> = emptyMap(),
+    deviceSelectionLoadingStates: Map<UUID, Boolean> = emptyMap(),
+    availableDevices: List<Device> = emptyList(),
+    offerDevices: Map<UUID, Device?> = emptyMap(),
     onSiteLinkActiveStatusChanged: (Boolean) -> Unit,
-    onToggleSync: (Offer, Boolean) -> Unit,
+    onDeleteSiteLinkOffer: (Offer) -> Unit,
+    onRelayDeviceChanged: (offerId: UUID, device: Device?) -> Unit = { _, _ -> },
     onEditSiteLink: (siteLink: SiteLink) -> Unit,
 ) {
     val context = LocalContext.current
@@ -262,8 +292,14 @@ fun SiteLinkScreenContent(
             items(offers) { offer ->
                 SiteLinkOfferItem(
                     offer = offer,
+                    device = offerDevices[offer.id],
+                    availableDevices = availableDevices,
                     isLoading = loadingStates[offer.id] ?: false,
-                    onToggleSync = { isChecked -> onToggleSync(offer, isChecked) })
+                    isDeviceSelectionLoading = deviceSelectionLoadingStates,
+                    onDeleteSiteLinkOffer = onDeleteSiteLinkOffer,
+                    onDeviceSelected = { onRelayDeviceChanged(offer.id, it) }
+                )
+
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
@@ -272,12 +308,12 @@ fun SiteLinkScreenContent(
 
 private fun openCustomShareSheet(context: Context, link: String) {
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
-        Intent.setType = "text/plain"
+        type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, link)
     }
 
     val clipboardIntent = Intent(Intent.ACTION_SEND).apply {
-        Intent.setType = "text/plain"
+        type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, link)
         putExtra(Intent.EXTRA_TITLE, "Copy to Clipboard")
     }
@@ -299,19 +335,16 @@ private fun SiteLinkScreenPreview() {
     val siteLink = SiteLink(
         id = "2ab3cd4f",
         siteName = "Mwirigi Enterprises",
-        url = "https://bingwa.co.ke/sites/f4d3a72b",
+        url = "https://bingwahybrid.com/Mwirigi",
         accountType = SiteLinkAccountType.TILL,
         accountNumber = "1287"
     )
-    SiteLinkScreenContent(siteLink = siteLink,
+    SiteLinkScreenContent(
+        siteLink = siteLink,
         offers = emptyList(),
         isSiteLinkActive = false,
-        onSiteLinkActiveStatusChanged = { _ ->
-
-        },
-        onToggleSync = { _, _ ->
-
-        },
+        onSiteLinkActiveStatusChanged = { },
+        onDeleteSiteLinkOffer = { },
         onEditSiteLink = { }
     )
 }

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens.blacklist
+package com.example.bingwahybrid.presentation.blacklist
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,7 +44,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.presentation.ui.components.SearchBox
-import com.example.bingwahybrid.presentation.ui.screens.blacklist.viewmodel.BlackListViewModel
+import com.example.bingwahybrid.presentation.blacklist.viewmodel.BlackListViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -163,7 +164,7 @@ fun CustomerItem(
             Text(text = customer.phone, style = MaterialTheme.typography.bodySmall)
         }
         if (!isBlacklisted) {
-            androidx.compose.material3.FilledTonalButton(
+            FilledTonalButton(
                 onClick = { onBlacklist(customer) },
                 modifier = Modifier.padding(start = 8.dp)
             ) {

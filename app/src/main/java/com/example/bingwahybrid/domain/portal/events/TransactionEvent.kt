@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase.portal.events
+package com.example.bingwahybrid.domain.portal.events
 
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction

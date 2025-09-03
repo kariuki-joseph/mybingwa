@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens.blacklist.viewmodel
+package com.example.bingwahybrid.presentation.blacklist.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

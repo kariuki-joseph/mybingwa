@@ -7,7 +7,7 @@ import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import java.util.UUID
 

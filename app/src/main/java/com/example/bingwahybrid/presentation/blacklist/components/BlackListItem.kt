@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens.blacklist.components
+package com.example.bingwahybrid.presentation.blacklist.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier

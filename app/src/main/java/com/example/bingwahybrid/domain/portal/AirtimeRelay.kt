@@ -1,7 +1,9 @@
-package com.example.bingwahybrid.domain.usecase.portal
+package com.example.bingwahybrid.domain.portal
 
 import android.util.Log
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import kotlinx.coroutines.CoroutineScope
@@ -16,7 +18,8 @@ private const val TAG = "AirtimeRelay"
 
 class AirtimeRelay @Inject constructor(
     private val balanceRepository: BalanceRepository,
-    private val statisticsRepository: StatisticsRepository
+    private val statisticsRepository: StatisticsRepository,
+    private val settingsRepository: SettingsRepository
 ) : SocketRelay {
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -46,27 +49,33 @@ class AirtimeRelay @Inject constructor(
     private suspend fun handleAirtimeBalanceSync() {
         try {
             val balance = balanceRepository.refreshAirtimeBalance()
+            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
             val response = JSONObject().apply {
+                put("device", currentConnectId)
                 put("balance", balance)
             }
 
             socketService?.sendMessage("airtime_balance.sync.ack", response)
         } catch (e: Exception) {
             // use existing balance
+            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
             val response = JSONObject().apply {
+                put("device", currentConnectId)
                 put("balance", balanceRepository.getAirtimeBalance().value)
             }
             socketService?.sendMessage("airtime_balance.sync.ack", response)
-
         }
     }
 
     private suspend fun handleAirtimeUsedSync() {
         try {
             val used = statisticsRepository.getAirtimeUsedToday().first()
+            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
             val response = JSONObject().apply {
+                put("device", currentConnectId)
                 put("used", used)
             }
             socketService?.sendMessage("airtime_used.sync.ack", response)

@@ -1,10 +1,12 @@
-package com.example.bingwahybrid.domain.usecase.portal
+package com.example.bingwahybrid.domain.portal
 
 import android.util.Log
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
-import com.example.bingwahybrid.domain.usecase.portal.events.OfferEvent
+import com.example.bingwahybrid.domain.portal.events.OfferEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -23,6 +25,7 @@ inline fun <reified T> List<Any>.getOrNull(index: Int = 0): T? {
 
 class OfferRelay @Inject constructor(
     private val offerRepository: OfferRepository,
+    private val settingsRepository: SettingsRepository,
 ) : SocketRelay {
     private var socketService: SocketService? = null;
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -58,6 +61,8 @@ class OfferRelay @Inject constructor(
     private suspend fun handleSyncOffers() {
         Log.d(TAG, "Syncing offers...")
         val offers = offerRepository.getAllOffers()
+        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
         val offersJsonArray = JSONArray().apply {
             offers.forEach { offer ->
                 put(offer.toJson())
@@ -65,6 +70,7 @@ class OfferRelay @Inject constructor(
         }
 
         val response = JSONObject().apply {
+            put("device", currentConnectId)
             put("offers", offersJsonArray)
         }
 
@@ -84,7 +90,10 @@ class OfferRelay @Inject constructor(
         try {
             val offer = Offer.fromJson(offerJson)
             val updatedOffer = offerRepository.updateOffer(offer)
+            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
             val response = JSONObject().apply {
+                put("device", currentConnectId)
                 put("offer", updatedOffer.toJson())
             }
 
@@ -102,7 +111,10 @@ class OfferRelay @Inject constructor(
         try {
             val offerId = UUID.fromString(offerIdString)
             offerRepository.deleteOfferById(offerId)
+            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
             val response = JSONObject().apply {
+                put("device", currentConnectId)
                 put("offerId", offerId.toString())
                 put("success", "true")
             }
@@ -119,4 +131,3 @@ class OfferRelay @Inject constructor(
         socketService?.off("offer.delete")
     }
 }
-

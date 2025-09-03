@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase.portal
+package com.example.bingwahybrid.domain.portal
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
@@ -7,7 +7,7 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,25 +30,32 @@ class TransactionRelay(
     private val deleteTransactionUseCase get() = deleteTransactionUseCaseProvider.get()
 
     suspend fun send(event: TransactionEvent) {
+        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
         when (event) {
             is TransactionEvent.New -> {
-
                 val isPortalSettingsActive =
                     settingsRepository.getSetting(AppSetting.HYBRID_PORTAL_ACTIVE).toBoolean()
                 val isPortalSubscriptionActive = true
 
                 if (isPortalSettingsActive && isPortalSubscriptionActive) {
-                    socketService?.sendMessage(event.eventName, event.transaction.toJson())
+                    val payload = event.transaction.toJson()
+                    payload.put("device", currentConnectId)
+                    socketService?.sendMessage(event.eventName, payload)
                 }
             }
 
             is TransactionEvent.Deleted -> {
-                socketService?.sendMessage(event.eventName, event.transactionId)
+                val payload = JSONObject().apply {
+                    put("device", currentConnectId)
+                    put("id", event.transactionId)
+                }
+                socketService?.sendMessage(event.eventName, payload)
             }
 
             is TransactionEvent.Rescheduled -> {
                 val payload = JSONObject().apply {
+                    put("device", currentConnectId)
                     put("id", event.transactionId)
                     put("time", event.newTime)
                     put("offerId", event.offerId)
@@ -58,6 +65,7 @@ class TransactionRelay(
 
             is TransactionEvent.StatusChanged -> {
                 val payload = JSONObject().apply {
+                    put("device", currentConnectId)
                     put("id", event.transactionId)
                     put("status", event.status.name)
                     put("message", event.message)
@@ -116,6 +124,7 @@ class TransactionRelay(
         val params = args.getOrNull<JSONObject>()
         val offset = params?.optInt("offset", 0) ?: 0
         val limit = params?.optInt("limit", 70) ?: 70
+        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         
         // Fetch only the batch defined by offset & limit
         val batch = transactionRepository.getTransactionsPaged(offset, limit)
@@ -124,6 +133,7 @@ class TransactionRelay(
         if (total == 0) {
             // Send empty acknowledgement
             val payload = JSONObject().apply {
+                put("device", currentConnectId)
                 put("transaction", JSONObject.NULL)
                 put("current", 0)
                 put("total", 0)
@@ -136,6 +146,7 @@ class TransactionRelay(
         for ((index, transaction) in batch.withIndex()) {
             val current = index + 1
             val payload = JSONObject().apply {
+                put("device", currentConnectId)
                 put("transaction", transaction.toJson())
                 put("current", current)
                 put("total", total)

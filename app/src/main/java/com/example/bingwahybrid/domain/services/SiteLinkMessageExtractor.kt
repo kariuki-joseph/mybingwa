@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.services
 
-import com.example.bingwahybrid.domain.model.SiteLinkMessage
+import com.example.bingwahybrid.domain.sitelink.model.SiteLinkMessage
 import com.example.bingwahybrid.domain.model.SmsMessage
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 

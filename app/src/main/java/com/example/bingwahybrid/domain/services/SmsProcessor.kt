@@ -23,8 +23,8 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
-import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
-import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.domain.utils.getSmsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

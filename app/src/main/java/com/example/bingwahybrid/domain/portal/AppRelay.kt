@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase.portal
+package com.example.bingwahybrid.domain.portal
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.portal.events.AppEvent
+import com.example.bingwahybrid.domain.portal.events.AppEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -60,12 +60,16 @@ class AppRelay @Inject constructor(
     fun send(event: AppEvent) {
         when (event) {
             is AppEvent.Sync -> {
-                val currentState = appControl.appState.value
+                coroutineScope.launch {
+                    val currentState = appControl.appState.value
+                    val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
-                val payload = JSONObject().apply {
-                    put("state", currentState)
+                    val payload = JSONObject().apply {
+                        put("device", currentConnectId)
+                        put("state", currentState)
+                    }
+                    socketService?.sendMessage(event.eventName, payload)
                 }
-                socketService?.sendMessage(event.eventName, payload)
             }
         }
     }
@@ -75,10 +79,10 @@ class AppRelay @Inject constructor(
     }
 
     private suspend fun handleAppStatusQuery() {
-        val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val appState = appControl.appState.value
         val responsePayload = JSONObject().apply {
-            put("connectId", connectId)
+            put("device", currentConnectId)
             put("appState", appState.name)
             put("isConnected", socketService?.isConnected?.value ?: false)
         }
@@ -97,9 +101,14 @@ class AppRelay @Inject constructor(
                 AppState.STATE_STOPPED -> appControl.stopApp()
             }
 
-            send(AppEvent.Sync)
+            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+            val response = JSONObject().apply {
+                put("state", state.name)
+                put("device", currentConnectId)
+            }
+            socketService?.sendMessage("app_state.set.ack", response)
         } catch (e: IllegalArgumentException) {
-            Log.e("AppRelay", "Invalid app state: $stateString", e)
+            Log.e("AppRelay", "Invalid app state: $stateString")
         }
     }
 }

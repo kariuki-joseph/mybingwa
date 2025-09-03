@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens.subscriptions
+package com.example.bingwahybrid.presentation.subscriptions
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons

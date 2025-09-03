@@ -1,10 +1,9 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.sitelink.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -37,14 +36,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
+import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.utils.SnackbarManager
-import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -64,6 +64,9 @@ fun CreateSiteLinkScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val siteLinkGenerationSuccess by viewModel.siteLinkGenerationSuccess.collectAsState()
+    val username by viewModel.username.collectAsState()
+    val isCheckingUsername by viewModel.isCheckingUsername.collectAsState()
+    val isUsernameAvailable by viewModel.isUsernameAvailable.collectAsState()
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -110,16 +113,20 @@ fun CreateSiteLinkScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp)
                 .imePadding()
         ) {
             CreateSiteLinkScreenContent(
                 isLoading = isLoading,
                 siteName = siteName,
                 accountNumber = accountNumber,
+                username = username,
+                isCheckingUsername = isCheckingUsername,
+                isUsernameAvailable = isUsernameAvailable,
                 onSiteNameChanged = { name -> viewModel.onSiteNameChanged(name) },
                 onAccountNumberChanged = { acc -> viewModel.onAccountNumberChanged(acc) },
                 onAccountTypeChanged = { acc -> viewModel.onAccountTypeChanged(acc) },
+                onUsernameChanged = { viewModel.onUsernameChanged(it) },
                 onRequestSiteLink = { viewModel.requestSiteLink() },
             )
         }
@@ -131,9 +138,13 @@ fun CreateSiteLinkScreenContent(
     isLoading: Boolean,
     siteName: String,
     accountNumber: String,
+    username: String,
+    isCheckingUsername: Boolean,
+    isUsernameAvailable: Boolean?,
     onSiteNameChanged: (String) -> Unit,
     onAccountNumberChanged: (String) -> Unit,
     onAccountTypeChanged: (SiteLinkAccountType) -> Unit,
+    onUsernameChanged: (String) -> Unit,
     onRequestSiteLink: () -> Unit = {},
 ) {
     var accountType by remember { mutableStateOf(SiteLinkAccountType.TILL) }
@@ -153,7 +164,57 @@ fun CreateSiteLinkScreenContent(
             singleLine = true,
             maxLines = 1
         )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "https://bingwahybrid.com/$username",
+            style = MaterialTheme.typography.bodyMedium.copy(
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = TextDecoration.Underline
+            )
+        )
         Spacer(modifier = Modifier.height(8.dp))
+        // Username field with availability checker
+        OutlinedTextField(
+            value = username,
+            onValueChange = {
+                val sanitized = it.replace(" ", "")
+                onUsernameChanged(sanitized)
+            },
+            label = { Text("Username") },
+            modifier = Modifier.fillMaxWidth(),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                keyboardType = KeyboardType.Text
+            ),
+            supportingText = {
+                when {
+                    isCheckingUsername -> {
+                        Text("Checking username availability...")
+                    }
+
+                    username.length < 3 -> {
+                        Text("Username must be at least 3 characters")
+                    }
+
+                    isUsernameAvailable == true -> {
+                        Text(
+                            "Username is available",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+
+                    isUsernameAvailable == false -> {
+                        Text(
+                            "Username is already taken",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            },
+            isError = username.isNotEmpty() && isUsernameAvailable == false
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
         Text("Account Type")
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -180,7 +241,7 @@ fun CreateSiteLinkScreenContent(
             })
             Spacer(modifier = Modifier.weight(1f))
         }
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         OutlinedTextField(
             value = accountNumber,
             onValueChange = { onAccountNumberChanged(it) },
@@ -191,14 +252,15 @@ fun CreateSiteLinkScreenContent(
             maxLines = 1
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
         CustomButton(
             onClick = onRequestSiteLink,
+            enabled = !isLoading && (isUsernameAvailable == true || username.isEmpty()),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = if (!isLoading) "Generate" else "Generating...",
+                text = if (!isLoading) "Create" else "Creating...",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -215,9 +277,13 @@ private fun CreateSiteLinkScreenPreview() {
         isLoading = false,
         siteName = "",
         accountNumber = "12654",
+        username = "",
+        isCheckingUsername = false,
+        isUsernameAvailable = null,
         onSiteNameChanged = {},
         onAccountNumberChanged = {},
         onAccountTypeChanged = {},
+        onUsernameChanged = {},
         onRequestSiteLink = {},
     )
 }

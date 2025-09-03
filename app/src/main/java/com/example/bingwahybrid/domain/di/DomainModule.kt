@@ -13,10 +13,10 @@ import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
-import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
@@ -36,8 +36,8 @@ import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
-import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
-import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkUseCase
+import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
@@ -51,9 +51,9 @@ import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
-import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
+import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetSiteLinkUseCase
+import com.example.bingwahybrid.domain.sitelink.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.GetSubscriptionPlansUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
@@ -69,7 +69,7 @@ import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
-import com.example.bingwahybrid.domain.usecase.RequestSiteLinkUseCase
+import com.example.bingwahybrid.domain.sitelink.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
@@ -77,15 +77,15 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateAgentUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateSiteLinkUseCase
+import com.example.bingwahybrid.domain.sitelink.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
-import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
-import com.example.bingwahybrid.domain.usecase.sitelink.SyncSiteLinkOffersUseCase
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.sitelink.usecase.SyncSiteLinkOffersUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
@@ -603,7 +603,7 @@ object DomainModule {
         siteLinkRepository: SiteLinkRepository,
         offerRepository: OfferRepository,
     ): DeleteSiteLinkUseCase {
-        return DeleteSiteLinkUseCase(siteLinkRepository, offerRepository)
+        return DeleteSiteLinkUseCase(siteLinkRepository)
     }
 
     @Provides
@@ -696,5 +696,4 @@ object DomainModule {
             dialPausedTransactionsUseCase,
         )
     }
-
 }

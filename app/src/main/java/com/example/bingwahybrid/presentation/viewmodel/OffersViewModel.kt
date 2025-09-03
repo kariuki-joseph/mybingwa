@@ -2,14 +2,13 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
-import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
-import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
+import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
 import com.example.bingwahybrid.presentation.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel

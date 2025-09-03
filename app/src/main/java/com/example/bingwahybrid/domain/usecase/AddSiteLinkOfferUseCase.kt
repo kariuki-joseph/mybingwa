@@ -2,8 +2,8 @@ package com.example.bingwahybrid.domain.usecase
 
 import android.util.Log
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.SiteLinkRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import javax.inject.Inject
 
 private const val TAG = "AddSiteLinkOfferUseCase"
