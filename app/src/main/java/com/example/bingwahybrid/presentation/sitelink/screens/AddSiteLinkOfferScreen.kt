@@ -32,7 +32,6 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.presentation.sitelink.screens.components.LocalOfferItem
 import com.example.bingwahybrid.presentation.sitelink.viewmodel.AddSiteLinkOfferViewModel
-import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
 import com.example.bingwahybrid.presentation.ui.components.OfferScreenFilterChips
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,19 +40,14 @@ fun AddSiteLinkOfferScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: AddSiteLinkOfferViewModel = hiltViewModel(),
-    siteLinkViewModel: SiteLinkViewModel = hiltViewModel(),
 ) {
-    val siteLinkOffers by siteLinkViewModel.offers.collectAsState()
     val offers by viewModel.filteredOffers.collectAsState()
-    val availableOffers = offers.filter { offer ->
-        siteLinkOffers.none { it.id == offer.id }
-    }
     val selectedOfferType by viewModel.selectedOfferType.collectAsState()
-    val loadingStates by siteLinkViewModel.loadingStates.collectAsState()
-    val isSiteLinkLoading by siteLinkViewModel.isSiteLinkLoading.collectAsState()
+    val loadingStates by viewModel.loadingStates.collectAsState()
+    val isSiteLinkLoading by viewModel.isSiteLinkLoading.collectAsState()
 
     LaunchedEffect(Unit) {
-        siteLinkViewModel.loadAllSiteLinkData()
+        viewModel.loadOnlineOffers()
     }
 
     Column {
@@ -99,12 +93,12 @@ fun AddSiteLinkOfferScreen(
                         }
                     }
                 } else {
-                    items(availableOffers) { offer ->
+                    items(offers) { offer ->
                         LocalOfferItem(
                             offer = offer,
                             isAddingToSiteLink = loadingStates[offer.id] == true,
                             onAddToSiteLink = {
-                                siteLinkViewModel.addOfferToSiteLink(it)
+                                viewModel.addOfferToSiteLink(it)
                             }
                         )
                         Spacer(modifier = Modifier.height(8.dp))

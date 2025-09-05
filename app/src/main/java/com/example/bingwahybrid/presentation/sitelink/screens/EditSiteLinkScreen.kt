@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -77,12 +76,12 @@ fun EditSiteLinkScreen(
     val updateSuccess by viewModel.updateSuccess.collectAsState()
     val isUsernameAvailable by viewModel.isUsernameAvailable.collectAsState()
     val isCheckingUsername by viewModel.isCheckingUsername.collectAsState()
+    val isSiteLinkLoading by viewModel.isSiteLinkLoading.collectAsState()
 
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.getAndFillSiteLinkDetails()
-        viewModel.loadAllSiteLinkData()
     }
 
     LaunchedEffect(errorMessage) {
@@ -149,6 +148,7 @@ fun EditSiteLinkScreen(
         ) {
             EditSiteLinkScreenContent(
                 isLoading = isLoading,
+                isSiteLinkLoading = isSiteLinkLoading,
                 siteName = siteName,
                 accountNumber = accountNumber,
                 accountType = accountType,
@@ -181,6 +181,7 @@ fun EditSiteLinkScreen(
 @Composable
 fun EditSiteLinkScreenContent(
     isLoading: Boolean,
+    isSiteLinkLoading: Boolean = false,
     siteName: String,
     accountNumber: String,
     accountType: SiteLinkAccountType = SiteLinkAccountType.TILL,
@@ -195,6 +196,23 @@ fun EditSiteLinkScreenContent(
     onDeleteSiteLinkClick: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
+    if (isSiteLinkLoading) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(24.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+        return
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -273,7 +291,10 @@ fun EditSiteLinkScreenContent(
                 onClick = {
                     onAccountTypeChanged(SiteLinkAccountType.TILL)
                 })
-            Text("Till", modifier = Modifier.clickable {})
+
+            Text("Till", modifier = Modifier.clickable {
+                onAccountTypeChanged(SiteLinkAccountType.TILL)
+            })
             Spacer(modifier = Modifier.weight(2f))
 
             RadioButton(selected = accountType == SiteLinkAccountType.MPESA, onClick = {

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.RemoveCircleOutline
 import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -53,7 +54,7 @@ fun SiteLinkOfferItem(
             .fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(8.dp)
+            modifier = Modifier.padding(4.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +100,7 @@ fun SiteLinkOfferItem(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
                         )
-                        Box(modifier = Modifier.size(40.dp)) {
+                        Box(modifier = Modifier.size(28.dp)) {
                             if (isLoading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier
@@ -112,14 +113,15 @@ fun SiteLinkOfferItem(
                                     modifier = Modifier.align(Alignment.Center)
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Outlined.Delete,
+                                        imageVector = Icons.Outlined.RemoveCircleOutline,
                                         contentDescription = "Delete Offer",
-                                        tint = MaterialTheme.colorScheme.error
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                     )
                                 }
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +175,7 @@ private fun DeviceSelector(
                 text = if (currentDevice != null) "${currentDevice.name ?: currentDevice.deviceModel} (${currentDevice.connectId})" else "Select Device",
                 modifier = Modifier.clickable { expanded = true },
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    color = if(currentDevice == null) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else  MaterialTheme.colorScheme.primary
                 )
             )
 

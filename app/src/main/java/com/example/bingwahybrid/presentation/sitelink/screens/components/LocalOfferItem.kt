@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.sitelink.screens.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,13 +10,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,7 +85,9 @@ fun LocalOfferItem(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         )
-
+                        TextButton(
+                            onClick = { onAddToSiteLink(offer) }
+                        ) {
                         if (isAddingToSiteLink) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(20.dp),
@@ -93,14 +95,14 @@ fun LocalOfferItem(
                                 color = MaterialTheme.colorScheme.primary
                             )
                         } else {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Add to Site Link",
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .clickable { onAddToSiteLink(offer) },
-                                tint = MaterialTheme.colorScheme.primary
-                            )
+                                Icon(
+                                    imageVector = Icons.Outlined.AddCircleOutline,
+                                    contentDescription = "Add to Site Link",
+                                    modifier = Modifier
+                                        .size(24.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
                         }
                     }
                 }

@@ -3,7 +3,6 @@ package com.example.bingwahybrid.presentation.sitelink.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.devices.model.Device
-import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.repository.PaymentRepository
@@ -38,13 +37,11 @@ class SiteLinkViewModel @Inject constructor(
     private val getSiteLinkUseCase: GetSiteLinkUseCase,
     private val requestSiteLinkUseCase: RequestSiteLinkUseCase,
     private val getOffersUseCase: GetOffersUseCase,
-    private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
     private val activateSiteLinkUseCase: ActivateSiteLinkUseCase,
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val deleteSiteLinkUseCase: DeleteSiteLinkUseCase,
     private val paymentRepository: PaymentRepository,
-    private val syncSiteLinkOffersUseCase: SyncSiteLinkOffersUseCase,
     private val siteLinkRepository: SiteLinkRepository,
 ) : ViewModel() {
     val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
@@ -267,7 +264,9 @@ class SiteLinkViewModel @Inject constructor(
     fun getAndFillSiteLinkDetails() {
         viewModelScope.launch {
             try {
+                _isSiteLinkLoading.value = true
                 val siteLink = mySiteLink.value ?: siteLinkRepository.getMySiteLink() ?: return@launch
+                _mySiteLink.value = siteLink
                 _siteName.value = siteLink.siteName
                 _accountNumber.value = siteLink.accountNumber
                 _accountType.value = siteLink.accountType
@@ -275,6 +274,8 @@ class SiteLinkViewModel @Inject constructor(
                 _isSiteLinkActive.value = siteLink.isActive
             } catch (e: Exception) {
                 _errorMessage.value = e.message ?: "Failed to load SiteLink details"
+            } finally {
+                _isSiteLinkLoading.value = false
             }
         }
     }
@@ -411,29 +412,6 @@ class SiteLinkViewModel @Inject constructor(
                 _isDeleting.value = false
                 _deleteSuccess.value = false
                 _errorMessage.value = e.message ?: "Failed to delete SiteLink"
-            }
-        }
-    }
-
-    fun addOfferToSiteLink(offer: Offer) {
-        viewModelScope.launch {
-            _loadingStates.value = _loadingStates.value.toMutableMap().apply {
-                this[offer.id] = true
-            }
-
-            try {
-                withContext(Dispatchers.IO) {
-                    addSiteLinkOfferUseCase(offer)
-                    getOffersUseCase(remote = true)
-                }
-                _successMessage.value = "Offer added successfully"
-            } catch (e: Exception) {
-                _isLoading.value = false
-                _errorMessage.value = e.message
-            } finally {
-                _loadingStates.value = _loadingStates.value.toMutableMap().apply {
-                    this[offer.id] = false
-                }
             }
         }
     }

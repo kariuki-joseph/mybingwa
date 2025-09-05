@@ -21,6 +21,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -36,11 +38,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,6 +65,7 @@ import com.example.bingwahybrid.presentation.sitelink.screens.components.SiteLin
 import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -189,6 +197,10 @@ fun SiteLinkScreenContent(
     onEditSiteLink: (siteLink: SiteLink) -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val clipboardManager = LocalClipboardManager.current
+    var isCopied by remember { mutableStateOf(false) }
+
     Column {
         Column {
             Box(
@@ -236,8 +248,35 @@ fun SiteLinkScreenContent(
                             ),
                             modifier = Modifier.clickable { openInBrowser(context, siteLink.url) }
                         )
+                    }
 
-                        Spacer(modifier = Modifier.weight(1F))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            modifier = Modifier
+                                .padding(start = 5.dp)
+                                .size(24.dp),
+                            onClick = {
+                                clipboardManager.setText(AnnotatedString(siteLink.url))
+                                isCopied = true
+                                scope.launch {
+                                    delay(2000)
+                                    isCopied = false
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
+                                contentDescription = if (isCopied) "Copied" else "Copy",
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
 
                         IconButton(onClick = { openCustomShareSheet(context, siteLink.url) }) {
                             Icon(
@@ -247,6 +286,8 @@ fun SiteLinkScreenContent(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
+                        
+                        Spacer(modifier = Modifier.width(4.dp))
 
                         IconButton(
                             onClick = { openInBrowser(context, siteLink.url) }) {
@@ -323,18 +364,26 @@ fun SiteLinkScreenContent(
         Spacer(modifier = Modifier.height(8.dp))
 
         LazyColumn {
-            items(offers) { offer ->
-                SiteLinkOfferItem(
-                    offer = offer,
-                    device = offerDevices[offer.id],
-                    availableDevices = availableDevices,
-                    isLoading = loadingStates[offer.id] ?: false,
-                    isDeviceSelectionLoading = deviceSelectionLoadingStates,
-                    onDeleteSiteLinkOffer = onDeleteSiteLinkOffer,
-                    onDeviceSelected = { onRelayDeviceChanged(offer.id, it) }
-                )
+            if (offers.isEmpty()) {
+                item {
+                    SiteLinkOffersEmptyState(
+                        onAddSiteLinkOffers = onAddSiteLinkOffers
+                    )
+                }
+            } else {
+                items(offers) { offer ->
+                    SiteLinkOfferItem(
+                        offer = offer,
+                        device = offerDevices[offer.id],
+                        availableDevices = availableDevices,
+                        isLoading = loadingStates[offer.id] ?: false,
+                        isDeviceSelectionLoading = deviceSelectionLoadingStates,
+                        onDeleteSiteLinkOffer = onDeleteSiteLinkOffer,
+                        onDeviceSelected = { onRelayDeviceChanged(offer.id, it) }
+                    )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
             }
         }
     }
@@ -361,6 +410,40 @@ private fun openCustomShareSheet(context: Context, link: String) {
 fun openInBrowser(context: Context, link: String) {
     val browserIntent = Intent(Intent.ACTION_VIEW, link.toUri())
     context.startActivity(browserIntent)
+}
+
+@Composable
+private fun SiteLinkOffersEmptyState(
+    modifier: Modifier = Modifier,
+    onAddSiteLinkOffers: () -> Unit = {},
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 32.dp, horizontal = 16.dp)
+            .then(modifier),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "You do not have any SiteLink offers yet.",
+            style = MaterialTheme.typography.bodyLarge.copy(
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            )
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+        TextButton(
+            onClick = onAddSiteLinkOffers,
+        ) {
+            Icon(
+                imageVector = Icons.Default.Add,
+                contentDescription = "Add",
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text("Add Offers")
+        }
+    }
 }
 
 @Preview(showBackground = true)
