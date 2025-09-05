@@ -12,6 +12,7 @@ sealed class Route(val name: String, val title: String) {
     data object Home : Route("home", "Home")
     data object Offers : Route("offers", "Offers")
     data object AddOffer : Route("offers/new", "Add Offer")
+    data object AddSiteLinkOffer: Route("offers/new/sitelink", "Add SiteLink Offer")
     data object EditOffer : Route("offers/edit/{offerId}", "Edit Offer")
     data object Settings : Route("settings", "Settings")
     data object TransactionDetails : Route("transactions/{transactionId}?hasScheduledTransactions={hasScheduledTransactions}", "Transaction Details")

@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.sitelink.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.devices.model.Device
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.repository.PaymentRepository
@@ -414,7 +415,7 @@ class SiteLinkViewModel @Inject constructor(
         }
     }
 
-    fun addSiteLinkOffer(offer: Offer) {
+    fun addOfferToSiteLink(offer: Offer) {
         viewModelScope.launch {
             _loadingStates.value = _loadingStates.value.toMutableMap().apply {
                 this[offer.id] = true
@@ -423,7 +424,7 @@ class SiteLinkViewModel @Inject constructor(
             try {
                 withContext(Dispatchers.IO) {
                     addSiteLinkOfferUseCase(offer)
-                    getOffersUseCase()
+                    getOffersUseCase(remote = true)
                 }
                 _successMessage.value = "Offer added successfully"
             } catch (e: Exception) {
@@ -446,7 +447,7 @@ class SiteLinkViewModel @Inject constructor(
             try {
                 withContext(Dispatchers.IO) {
                     deleteSiteLinkOfferUseCase(offer)
-                    getOffersUseCase()
+                    getOffersUseCase(remote = true)
                 }
                 _successMessage.value = "Offer removed successfully"
 

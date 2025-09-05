@@ -10,10 +10,8 @@ import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferSettingRepository
 import com.example.bingwahybrid.domain.utils.Constants
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 
@@ -24,8 +22,13 @@ class OfferRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
     private val offerSettingRepository: OfferSettingRepository,
 ) : OfferRepository {
-    private val _offers = MutableStateFlow<List<Offer>>(emptyList())
-    override val offers: StateFlow<List<Offer>> = _offers.asStateFlow()
+    override val offers: Flow<List<Offer>> = offerDao.getOffersFlow().map { offerEntities ->
+        offerEntities.map { it.toDomain() }.map { offer ->
+            val settings = offerSettingRepository.getSettingsForOffer(offer.id)
+                .associate { it.key to it.value }
+            offer.copy(settings = settings)
+        }
+    }
 
     override suspend fun addOffer(offer: Offer) {
         offerDao.insert(offer.toEntity())
@@ -34,8 +37,6 @@ class OfferRepositoryImpl @Inject constructor(
         offer.settings.forEach { (key, value) ->
             offerSettingRepository.updateSetting(offer.id, key, value)
         }
-
-        _offers.update { currentOffers -> currentOffers + offer }
     }
 
     override suspend fun getOfferByPrice(price: Int): Offer? {
@@ -70,10 +71,8 @@ class OfferRepositoryImpl @Inject constructor(
                 offer.copy(settings = settings)
             }
 
-            _offers.value = offersWithSettings
             return offersWithSettings
         } catch (e: Exception) {
-            _offers.value = emptyList()
             throw e
         }
     }
@@ -90,8 +89,7 @@ class OfferRepositoryImpl @Inject constructor(
             val apiOffers = apiResponse?.data ?: emptyList()
             val offers = apiOffers.map { it.toDomain() }
             return offers
-        } catch (e: Exception) {
-            _offers.value = emptyList()
+        } catch (_: Exception) {
             return emptyList()
         }
     }
@@ -100,7 +98,6 @@ class OfferRepositoryImpl @Inject constructor(
         // Delete settings first (will be cascaded by Room due to foreign key constraint)
         offerSettingRepository.deleteSettingsForOffer(offer.id)
         offerDao.deleteOfferById(offer.id)
-        _offers.update { currentOffers -> currentOffers.filter { it.id != offer.id } }
     }
 
     override suspend fun updateOffer(updatedOffer: Offer): Offer {
@@ -122,11 +119,6 @@ class OfferRepositoryImpl @Inject constructor(
             offerSettingRepository.updateSetting(updatedOffer.id, key, value)
         }
 
-        _offers.update { currentOffers ->
-            currentOffers.map { if (it.id == updatedOffer.id) updatedOffer else it }
-        }
-
-        // Return the updated offer with all settings
         return getOfferById(updatedOffer.id) ?: updatedOffer
     }
 

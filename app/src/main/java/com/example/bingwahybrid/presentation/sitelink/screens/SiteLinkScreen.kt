@@ -3,6 +3,8 @@ package com.example.bingwahybrid.presentation.sitelink.screens
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,11 +14,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -154,6 +158,9 @@ fun SiteLinkScreen(
                         onDeleteSiteLinkOffer = { offer ->
                             viewModel.removeSiteLinkOffer(offer)
                         },
+                        onAddSiteLinkOffers = {
+                            navController.navigate(Route.AddSiteLinkOffer.name)
+                        },
                         onEditSiteLink = { navController.navigate(Route.EditSiteLink.name) },
                         onRelayDeviceChanged = { offerId, device ->
                             viewModel.updateOfferRelayDevice(offerId, device)
@@ -177,6 +184,7 @@ fun SiteLinkScreenContent(
     offerDevices: Map<UUID, Device?> = emptyMap(),
     onSiteLinkActiveStatusChanged: (Boolean) -> Unit,
     onDeleteSiteLinkOffer: (Offer) -> Unit,
+    onAddSiteLinkOffers: () -> Unit = {},
     onRelayDeviceChanged: (offerId: UUID, device: Device?) -> Unit = { _, _ -> },
     onEditSiteLink: (siteLink: SiteLink) -> Unit,
 ) {
@@ -225,8 +233,10 @@ fun SiteLinkScreenContent(
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.primary,
                                 textDecoration = TextDecoration.Underline
-                            )
+                            ),
+                            modifier = Modifier.clickable { openInBrowser(context, siteLink.url) }
                         )
+
                         Spacer(modifier = Modifier.weight(1F))
 
                         IconButton(onClick = { openCustomShareSheet(context, siteLink.url) }) {
@@ -286,8 +296,32 @@ fun SiteLinkScreenContent(
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        Text("SiteLink Offers")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "SiteLink Offers",
+                style = MaterialTheme.typography.titleMedium,
+            )
+            TextButton(
+                onClick = onAddSiteLinkOffers
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add",
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("Add Offers")
+            }
+        }
+
         Spacer(modifier = Modifier.height(8.dp))
+
         LazyColumn {
             items(offers) { offer ->
                 SiteLinkOfferItem(

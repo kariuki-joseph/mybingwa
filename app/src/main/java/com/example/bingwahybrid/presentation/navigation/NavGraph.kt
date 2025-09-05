@@ -47,6 +47,7 @@ import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionsScreen
 import com.example.bingwahybrid.presentation.blacklist.BlackListScreen
+import com.example.bingwahybrid.presentation.sitelink.screens.AddSiteLinkOfferScreen
 import com.example.bingwahybrid.presentation.subscriptions.RedeemCouponScreen
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import java.util.UUID
@@ -141,6 +142,12 @@ fun NavGraph(
                 } catch (e: IllegalArgumentException) {
                     null
                 },
+                navController = navController
+            )
+        }
+
+        composable(Route.AddSiteLinkOffer.name){
+            AddSiteLinkOfferScreen(
                 navController = navController
             )
         }
@@ -258,4 +265,3 @@ fun NavGraph(
         }
     }
 }
-

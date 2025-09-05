@@ -8,15 +8,16 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
-import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.UUID
@@ -25,12 +26,12 @@ import javax.inject.Inject
 @HiltViewModel
 class AddAutoRenewTransactionViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
-    private val observeOffersUseCase: ObserveOffersUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
-    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+    private val offerRepository: OfferRepository
 ) : ViewModel() {
-    val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
+    val offers: StateFlow<List<Offer>> = offerRepository.offers.stateIn(viewModelScope,
+        SharingStarted.WhileSubscribed(500), emptyList())
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
@@ -43,16 +44,6 @@ class AddAutoRenewTransactionViewModel @Inject constructor(
 
     private var renewCount = 0
     private var renewInterval = RenewInterval.DAY
-
-    init {
-        loadOffers()
-    }
-
-    private fun loadOffers() {
-        viewModelScope.launch {
-            observeOffersUseCase.refreshOffers()
-        }
-    }
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null

@@ -10,6 +10,8 @@ import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.model.BingwaSokoniCommissionMessage
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
@@ -23,12 +25,11 @@ import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
-import com.example.bingwahybrid.domain.portal.TransactionRelay
-import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.domain.utils.getSmsType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessor"
@@ -47,9 +48,9 @@ class SmsProcessor @Inject constructor(
     private val balanceRepository: BalanceRepository,
     private val saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val transactionRelay: TransactionRelay
+    private val transactionRelay: TransactionRelay,
 ) {
-    fun processMessage(message: String, sender: String, simSlot: Int) {
+    fun processMessage(message: String, sender: String, simSlot: Int, transactionId: UUID? = null) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 validateMessageUseCase(message, sender, simSlot)
@@ -66,7 +67,7 @@ class SmsProcessor @Inject constructor(
                 }
 
                 val sms = extractMessageDetailsUseCase(message)
-                if(sms.senderPhone.isEmpty()){
+                if (sms.senderPhone.isEmpty()) {
                     throw Exception("Cannot process message: sender phone is empty")
                 }
 

@@ -62,7 +62,6 @@ import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
@@ -172,12 +171,6 @@ object DomainModule {
     @Singleton
     fun provideAddOfferUseCase(offerRepository: OfferRepository): AddOfferUseCase {
         return AddOfferUseCase(offerRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideObserveOffersUseCase(offerRepository: OfferRepository): ObserveOffersUseCase {
-        return ObserveOffersUseCase(offerRepository)
     }
 
     @Provides
@@ -600,8 +593,7 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideDeleteSiteLinkUseCase(
-        siteLinkRepository: SiteLinkRepository,
-        offerRepository: OfferRepository,
+        siteLinkRepository: SiteLinkRepository
     ): DeleteSiteLinkUseCase {
         return DeleteSiteLinkUseCase(siteLinkRepository)
     }

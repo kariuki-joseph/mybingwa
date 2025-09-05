@@ -1,11 +1,12 @@
 package com.example.bingwahybrid.domain.offers.repository
 
 import com.example.bingwahybrid.domain.model.Offer
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 
 interface OfferRepository {
-    val offers: StateFlow<List<Offer>>
+    val offers: Flow<List<Offer>>
 
     suspend fun addOffer(offer: Offer)
 
