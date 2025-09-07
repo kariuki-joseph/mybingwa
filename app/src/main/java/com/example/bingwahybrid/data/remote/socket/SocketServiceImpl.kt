@@ -215,6 +215,14 @@ class SocketServiceImpl(
         newSiteLinkMessageCallback = listener
     }
 
+    override fun cleanup(){
+        disconnect()
+        agent = null
+        eventListeners.clear()
+        newMessageCallback = null
+        newSiteLinkMessageCallback = null
+    }
+
     private fun invokeListener(event: String, data: List<Any>) {
         eventListeners[event]?.invoke(data)
     }

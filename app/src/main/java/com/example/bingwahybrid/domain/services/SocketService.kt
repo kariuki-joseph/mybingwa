@@ -11,4 +11,5 @@ interface SocketService {
     fun off(event: String)
     fun setOnNewMessageListener(listener: (message: String) -> Unit)
     fun setOnNewSiteLinkMessageListener(listener: (transactionId: String, message: String) -> Unit)
+    fun cleanup()
 }
