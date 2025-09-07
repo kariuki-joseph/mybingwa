@@ -6,15 +6,15 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.portal.SocketRelay
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
-import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -49,6 +49,8 @@ class SocketServiceImpl(
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
     private val socketScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var newMessageCallback: ((message: String) -> Unit)? = null
+    private var newSiteLinkMessageCallback: ((transactionId: String, message: String) -> Unit)? =
+        null
     private var agent: Agent? = null
     private var connectId: String? = null
 
@@ -161,6 +163,7 @@ class SocketServiceImpl(
 
     private fun setupMessageHandlers() {
         socket.off(SocketEvent.EVENT_NEW_MESSAGE.name)
+        socket.off("sitelink.transaction")
 
         socket.on(SocketEvent.EVENT_NEW_MESSAGE.name) { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
@@ -183,10 +186,41 @@ class SocketServiceImpl(
                 }
             }
         }
+
+        socket.on("sitelink.transaction") { args ->
+            if (args.isNotEmpty() && args[0] is JSONObject) {
+                try {
+                    val json = args[0] as JSONObject
+                    val transactionId = json.optString("transactionId", "")
+                    val message = json.optString("message", "")
+
+                    val ack = JSONObject().apply {
+                        put("transactionId", transactionId)
+                    }
+
+                    socket.emit("sitelink.transaction.ack", ack)
+
+                    newSiteLinkMessageCallback?.invoke(transactionId, message)
+                } catch (_: Exception) {
+                }
+            }
+        }
     }
 
     override fun setOnNewMessageListener(listener: (message: String) -> Unit) {
         newMessageCallback = listener
+    }
+
+    override fun setOnNewSiteLinkMessageListener(listener: (String, String) -> Unit) {
+        newSiteLinkMessageCallback = listener
+    }
+
+    override fun cleanup(){
+        disconnect()
+        agent = null
+        eventListeners.clear()
+        newMessageCallback = null
+        newSiteLinkMessageCallback = null
     }
 
     private fun invokeListener(event: String, data: List<Any>) {
@@ -443,9 +477,5 @@ class SocketServiceImpl(
                 }
             }
         }
-
-
-        // new portal events
-
     }
 }

@@ -9,13 +9,13 @@ import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
-import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
-import com.example.bingwahybrid.domain.usecase.portal.SocketRelay
+import com.example.bingwahybrid.domain.portal.SocketRelay
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module
 import dagger.Provides

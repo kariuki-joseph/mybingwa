@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.OfferEntity
+import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
 @Dao
@@ -17,6 +18,9 @@ interface OfferDao {
 
     @Query("SELECT * FROM offers")
     suspend fun getAllOffers(): List<OfferEntity>
+
+    @Query("SELECT * FROM offers")
+    fun getOffersFlow(): Flow<List<OfferEntity>>
 
     @Query("SELECT * FROM offers WHERE price = :price")
     suspend fun getOfferByPrice(price: Int): OfferEntity?

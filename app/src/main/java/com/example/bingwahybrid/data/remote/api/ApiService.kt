@@ -1,16 +1,18 @@
 package com.example.bingwahybrid.data.remote.api
 
+import com.example.bingwahybrid.data.devices.response.DeviceResponse
+import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
-import com.example.bingwahybrid.data.remote.api.request.SiteLinkRequest
+import com.example.bingwahybrid.data.sitelink.requests.CreateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.remote.api.request.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkOfferRequest
+import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
@@ -25,11 +27,12 @@ import com.example.bingwahybrid.data.remote.api.response.LatestAppVersionRespons
 import com.example.bingwahybrid.data.remote.api.response.ResendOtpResponse
 import com.example.bingwahybrid.data.remote.api.response.SignInResponse
 import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
-import com.example.bingwahybrid.data.remote.api.response.SiteLinkDetailsResponse
-import com.example.bingwahybrid.data.remote.api.response.SiteLinkResponse
+import com.example.bingwahybrid.data.sitelink.response.SiteLinkDetailsResponse
+import com.example.bingwahybrid.data.sitelink.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
+import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -72,22 +75,6 @@ interface ApiService {
     @GET("rates")
     suspend fun getCommissionRates(): retrofit2.Response<ApiResponse<List<CommissionRateResponse>>>
 
-    @POST("sitelink")
-    suspend fun requestSiteLink(
-        @Body siteLinkRequest: SiteLinkRequest,
-    ): retrofit2.Response<ApiResponse<SiteLinkResponse>>
-
-    @DELETE("sitelink/{siteLinkId}")
-    suspend fun deleteSiteLink(
-        @Path("siteLinkId") siteLinkId: String
-    ): retrofit2.Response<ApiResponse<Unit>>
-
-    @PUT("sitelink/{siteLinkId}")
-    suspend fun updateSiteLink(
-        @Path("siteLinkId") sitLinkId: String,
-        @Body request: UpdateSiteLinkRequest
-    ): retrofit2.Response<ApiResponse<Unit>>
-
     @DELETE("offers/{offerId}")
     suspend fun deleteSiteLinkOffer(
         @Path("offerId") offerId: String
@@ -103,6 +90,9 @@ interface ApiService {
     suspend fun addSiteLinkOffer(
         @Body request: AddSiteLinkOfferRequest
     ): retrofit2.Response<ApiResponse<Unit>>
+
+    @GET("me/offers")
+    suspend fun getMyOffers(): retrofit2.Response<ApiResponse<List<ApiOffer>>>
 
     @GET("packages")
     suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>
@@ -123,6 +113,23 @@ interface ApiService {
         @Body request: UpdateProfileRequest
     ): retrofit2.Response<ApiResponse<Unit>>
 
+    // ==== SITELINK ==== //
+    @POST("sitelink")
+    suspend fun createSiteLink(
+        @Body createSiteLinkRequest: CreateSiteLinkRequest,
+    ): retrofit2.Response<ApiResponse<SiteLinkResponse>>
+
+    @DELETE("sitelink/{siteLinkId}")
+    suspend fun deleteSiteLink(
+        @Path("siteLinkId") siteLinkId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @PUT("sitelink/{siteLinkId}")
+    suspend fun updateSiteLink(
+        @Path("siteLinkId") sitLinkId: String,
+        @Body request: UpdateSiteLinkRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
+
     @POST("sitelink/{linkId}/activate")
     suspend fun activateSiteLink(
         @Path("linkId") linkId: String
@@ -138,6 +145,14 @@ interface ApiService {
        @Path("linkId") linkId: String
     ): retrofit2.Response<ApiResponse<SiteLinkDetailsResponse>>
 
+    @GET("sitelink/username/{username}/check")
+    suspend fun checkUsernameAvailability(
+        @Path("username") username: String
+    ): retrofit2.Response<ApiResponse<UsernameAvailabilityResponse>>
+
+    @GET("me/sitelink")
+    suspend fun getMySiteLink(): retrofit2.Response<ApiResponse<SiteLinkResponse>>
+    // ==== ADMIN PHONE NUMBERS ==== //
     @GET("subscriptionNumbers")
     suspend fun getSubscriptionNumbers(
         @Query("isNew") isNew: Boolean = true
@@ -161,4 +176,18 @@ interface ApiService {
     suspend fun redeemCoupon(
         @Body request: RedeemCouponRequest
     ): retrofit2.Response<ApiResponse<RedeemCouponResult>>
+
+    @GET("devices/agent/{agentId}")
+    suspend fun getAgentDevices(
+        @Path("agentId") agentId: String
+    ): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
+
+    @PUT("offers/{offerId}/relay-device")
+    suspend fun updateOfferRelayDevice(
+        @Path("offerId") offerId: String,
+        @Query("deviceId") deviceId: String?
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @GET("me/devices")
+    suspend fun getMyDevices(): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
 }

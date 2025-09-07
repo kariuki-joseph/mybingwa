@@ -29,9 +29,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Phone
-import androidx.compose.material.icons.filled.Inbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.OfferItem
@@ -61,17 +63,17 @@ import com.example.bingwahybrid.presentation.ui.components.OfferScreenFilterChip
 import com.example.bingwahybrid.presentation.viewmodel.OffersViewModel
 
 
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OffersScreen(
-    navController: NavHostController,
-    viewModel: OffersViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
         .padding(horizontal = 16.dp, vertical = 8.dp),
+    navController: NavHostController,
+    viewModel: OffersViewModel = hiltViewModel(),
 ) {
     val offers by viewModel.filteredOffers.collectAsState()
     val selectedOfferType by viewModel.selectedOfferType.collectAsState()
+    val offersLoadingState by viewModel.offersLoadingState.collectAsState()
 
     var isFabExpanded by remember { mutableStateOf(false) }
     val rotationAngle by animateFloatAsState(if (isFabExpanded) 45f else 0f, label = "")
@@ -81,11 +83,12 @@ fun OffersScreen(
             .fillMaxSize()
     ) {
         Column {
-            TopAppBar(title = {
-                Text(
-                    "My Offers"
-                )
-            },
+            TopAppBar(
+                title = {
+                    Text(
+                        "My Offers"
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
@@ -96,7 +99,7 @@ fun OffersScreen(
                 selectedOfferType = selectedOfferType
             )
             Spacer(modifier = Modifier.height(8.dp))
-            
+
             if (offers.isEmpty()) {
                 EmptyOffersState(
                     selectedOfferType = selectedOfferType,
@@ -108,17 +111,35 @@ fun OffersScreen(
                         .fillMaxWidth()
                         .weight(1f)
                 ) {
-                    items(offers) { offer ->
-                        OfferItem(
-                            offer = offer,
-                            onEditClick = {
-                                navController.navigate(Route.EditOffer.name.replace("{offerId}", offer.id.toString()))
-                            },
-                            onToggleActive = { toggledOffer, isActive ->
-                                viewModel.toggleOfferActive(toggledOffer, isActive)
+                    if (offersLoadingState == LoadingState.Loading) {
+                        item {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .align(Alignment.Center)
+                                )
                             }
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                        }
+                    } else {
+                        items(offers) { offer ->
+                            OfferItem(
+                                offer = offer,
+                                onEditClick = {
+                                    navController.navigate(
+                                        Route.EditOffer.name.replace(
+                                            "{offerId}",
+                                            offer.id.toString()
+                                        )
+                                    )
+                                },
+                                onToggleActive = { toggledOffer, isActive ->
+                                    viewModel.toggleOfferActive(toggledOffer, isActive)
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
                     }
 
                     item {
@@ -297,7 +318,7 @@ fun OffersScreen(
 @Composable
 private fun EmptyOffersState(
     selectedOfferType: OfferType,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
@@ -305,7 +326,7 @@ private fun EmptyOffersState(
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-    Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(32.dp))
         Icon(
             imageVector = Icons.Default.Inbox,
             contentDescription = "Empty Offers",

@@ -8,16 +8,18 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveOffersUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.UUID
@@ -26,13 +28,16 @@ import javax.inject.Inject
 @HiltViewModel
 class RescheduleTransactionViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
-    private val observeOffersUseCase: ObserveOffersUseCase,
     private val getTransactionUseCase: GetTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
+    private val offerRepository: OfferRepository,
 ) : ViewModel() {
-    val offers: StateFlow<List<Offer>> = observeOffersUseCase.offers
+    val offers: StateFlow<List<Offer>> = offerRepository.offers.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000), emptyList()
+    )
 
     private val _transaction: MutableStateFlow<Transaction?> = MutableStateFlow(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
@@ -44,16 +49,6 @@ class RescheduleTransactionViewModel @Inject constructor(
     val rescheduleSuccess: StateFlow<Boolean> = _rescheduleSuccess.asStateFlow()
     private var renewCount = 0
     private var renewInterval = RenewInterval.DAY
-
-    init {
-        loadOffers()
-    }
-
-    private fun loadOffers() {
-        viewModelScope.launch {
-            observeOffersUseCase.refreshOffers()
-        }
-    }
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
@@ -99,7 +94,11 @@ class RescheduleTransactionViewModel @Inject constructor(
         if (!isAutoRenew) {
             viewModelScope.launch {
                 try {
-                    rescheduleTransactionUseCase(originalTransaction, newOffer= newOffer, time = time)
+                    rescheduleTransactionUseCase(
+                        originalTransaction,
+                        newOffer = newOffer,
+                        time = time
+                    )
                     _rescheduleSuccess.value = true
                     _snackbarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {

@@ -1,8 +1,9 @@
 package com.example.bingwahybrid.data.local.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
-import com.example.bingwahybrid.domain.enums.SiteLinkAccountType
+import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 
 @Entity(
     tableName = "site_link"
@@ -13,5 +14,7 @@ data class SiteLinkEntity(
     val accountType: SiteLinkAccountType,
     val accountNumber: String,
     val siteLinkURL: String,
-    val isActive: Boolean
+    @ColumnInfo(defaultValue = "0")
+    val isActive: Boolean,
+    val username: String? = null
 )

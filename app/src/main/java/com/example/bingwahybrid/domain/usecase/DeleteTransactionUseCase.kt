@@ -6,8 +6,8 @@ import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
-import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject

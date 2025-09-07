@@ -18,12 +18,12 @@ import com.example.bingwahybrid.presentation.ui.screens.AuthorizedSendersScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
-import com.example.bingwahybrid.presentation.ui.screens.CreateSiteLinkScreen
+import com.example.bingwahybrid.presentation.sitelink.screens.CreateSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
-import com.example.bingwahybrid.presentation.ui.screens.EditSiteLinkScreen
+import com.example.bingwahybrid.presentation.sitelink.screens.EditSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.ui.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
@@ -42,12 +42,13 @@ import com.example.bingwahybrid.presentation.ui.screens.RescheduleTransactionScr
 import com.example.bingwahybrid.presentation.ui.screens.ResetPasswordScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
-import com.example.bingwahybrid.presentation.ui.screens.SiteLinkScreen
+import com.example.bingwahybrid.presentation.sitelink.screens.SiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.presentation.ui.screens.TransactionsScreen
-import com.example.bingwahybrid.presentation.ui.screens.blacklist.BlackListScreen
-import com.example.bingwahybrid.presentation.ui.screens.subscriptions.RedeemCouponScreen
+import com.example.bingwahybrid.presentation.blacklist.BlackListScreen
+import com.example.bingwahybrid.presentation.sitelink.screens.AddSiteLinkOfferScreen
+import com.example.bingwahybrid.presentation.subscriptions.RedeemCouponScreen
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import java.util.UUID
 
@@ -141,6 +142,12 @@ fun NavGraph(
                 } catch (e: IllegalArgumentException) {
                     null
                 },
+                navController = navController
+            )
+        }
+
+        composable(Route.AddSiteLinkOffer.name){
+            AddSiteLinkOfferScreen(
                 navController = navController
             )
         }
@@ -258,4 +265,3 @@ fun NavGraph(
         }
     }
 }
-

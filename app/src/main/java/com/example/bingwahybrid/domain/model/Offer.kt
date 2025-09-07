@@ -16,7 +16,8 @@ data class Offer(
     val isSiteLinked: Boolean = false,
     val autoReschedule: Boolean = true,
     val isActive: Boolean = true,
-    val settings: Map<OfferSettingKey, String> = emptyMap()
+    val settings: Map<OfferSettingKey, String> = emptyMap(),
+    val relayDevice: String? = null
 ) {
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -29,7 +30,8 @@ data class Offer(
             put("isSiteLinked", isSiteLinked)
             put("autoReschedule", autoReschedule)
             put("isActive", isActive)
-            
+            put("relayDevice", relayDevice ?: JSONObject.NULL)
+
             // Convert settings map to JSON
             val settingsJson = JSONObject()
             settings.forEach { (key, value) ->

@@ -2,23 +2,27 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.OfferSettingKey
+import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.model.Offer
-import com.example.bingwahybrid.domain.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
-import com.example.bingwahybrid.domain.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
-import com.example.bingwahybrid.domain.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
 import com.example.bingwahybrid.presentation.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
@@ -27,13 +31,31 @@ private const val TAG = "OffersViewModel"
 
 @HiltViewModel
 class OffersViewModel @Inject constructor(
-    private val getOffersUseCase: GetOffersUseCase,
     private val getOfferByPriceUseCase: GetOfferByPriceUseCase,
     private val addOffersUseCase: AddOfferUseCase,
     private val offerRepository: OfferRepository,
     private val sharedOffersRepository: SharedOffersRepository,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
 ) : ViewModel() {
+    private val _offersLoadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
+    val offersLoadingState: StateFlow<LoadingState> = _offersLoadingState.asStateFlow()
+
+    private val allOffers = offerRepository.offers
+        .onStart { _offersLoadingState.value = LoadingState.Loading }
+        .map { offers ->
+            _offersLoadingState.value = LoadingState.Success("Loaded ${offers.size} offers")
+            offers
+        }
+        .catch { e ->
+            _offersLoadingState.value = LoadingState.Failure(e.message ?: "Unknown error")
+            emit(emptyList())
+        }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            emptyList()
+        )
+
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage
 
@@ -61,18 +83,11 @@ class OffersViewModel @Inject constructor(
     val deleteSuccess: StateFlow<Boolean> = _deleteSuccess.asStateFlow()
 
     init {
-        getAllOffers()
         observeFilteredOffers()
     }
 
-    private fun getAllOffers() {
-        viewModelScope.launch {
-            getOffersUseCase()
-        }
-    }
-
     private fun observeFilteredOffers() {
-        combine(getOffersUseCase.offers, selectedOfferType) { offers, offerType ->
+        combine(allOffers, selectedOfferType) { offers, offerType ->
             filterOffers(offers, offerType)
         }.onEach { filtered ->
             _filteredOffers.value = filtered

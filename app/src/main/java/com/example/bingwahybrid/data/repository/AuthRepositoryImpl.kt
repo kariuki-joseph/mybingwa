@@ -109,8 +109,9 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun logoutUser(agent: Agent) {
+    override suspend fun logoutUser() {
         try {
+            val agent = getLoggedInAgent()
             agentDao.deleteAgent(agent.toEntity())
             _agent.value = null
         } catch (e: Exception) {

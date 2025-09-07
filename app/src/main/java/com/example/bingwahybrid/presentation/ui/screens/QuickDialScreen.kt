@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -174,7 +173,7 @@ private fun UssdResponseDialog(
                             .size(54.dp)
                             .align(Alignment.CenterHorizontally)
                             .clip(CircleShape)
-                            .background(if(isUssdDialSuccess) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer),
+                            .background(if (isUssdDialSuccess) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer),
                         contentAlignment = Alignment.Center
                     ) {
                         if (isUssdDialSuccess) {
@@ -230,21 +229,24 @@ fun QuickDialScreenContent(
     onOfferChanged: (Offer) -> Unit,
     onDial: () -> Unit,
 ) {
-    Log.d("QuickDialScreenContent", "QuickDialScreenContent: ${offers.size}")
     Column(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
     ) {
         OutlinedTextField(
             value = customerPhone,
-            onValueChange = { onCustomerPhoneChanged(it) },
+            onValueChange = {
+                val sanitized = it.replace(" ", "")
+                onCustomerPhoneChanged(sanitized)
+            },
             label = { Text("Customer Phone") },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
             modifier = Modifier
                 .fillMaxWidth(),
             trailingIcon = {
                 IconButton(
-                    onClick = { onDial() },
+                    onClick = onDial,
+                    enabled = !isDialing,
                     modifier = Modifier
                         .padding(8.dp)
                         .background(
@@ -258,13 +260,11 @@ fun QuickDialScreenContent(
                             color = MaterialTheme.colorScheme.primary
                         )
                     } else {
-                        IconButton(onClick = onDial) {
-                            Icon(
-                                imageVector = Icons.Filled.Phone,
-                                contentDescription = "Dial",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Filled.Phone,
+                            contentDescription = "Dial",
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
                     }
                 }
             }

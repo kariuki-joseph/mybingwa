@@ -1,10 +1,11 @@
 package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.data.local.entity.OfferEntity
-import com.example.bingwahybrid.data.remote.api.response.OfferRemote
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.data.offers.response.ApiOffer
+import com.example.bingwahybrid.data.sitelink.response.OfferRemote
 import com.example.bingwahybrid.domain.enums.OfferTag
 import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.model.Offer
 import java.util.UUID
 
 fun OfferEntity.toDomain(): Offer {
@@ -35,13 +36,32 @@ fun Offer.toEntity(): OfferEntity {
     )
 }
 
+fun ApiOffer.toDomain(): Offer {
+    return Offer(
+        id = UUID.fromString(this.id),
+        name = this.name,
+        ussdCode = this.ussdCode,
+        price = this.price,
+        type = this.type,
+        tag = this.tag,
+        autoReschedule = this.autoReschedule,
+        isActive = this.isActive,
+        settings = this.settings,
+        relayDevice = this.relayDevice
+    )
+}
+
 fun OfferRemote.toDomain(): Offer {
     return Offer(
         id = UUID.fromString(this.id),
         name = this.name,
         ussdCode = this.ussdCode,
         price = this.price,
-        type = OfferType.valueOf(this.type),
-        tag = this.tag?.let { OfferTag.valueOf(it) },
+        type = this.type,
+        tag = this.tag,
+        autoReschedule = this.autoReschedule,
+        isActive = this.isActive,
+        settings = this.settings,
+        relayDevice = this.relayDevice
     )
-} 
+}

@@ -5,8 +5,8 @@ import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.portal.TransactionRelay
-import com.example.bingwahybrid.domain.usecase.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import javax.inject.Inject
 
 private const val TAG = "CreateTransactionUseCase"

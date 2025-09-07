@@ -20,6 +20,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessingService"
@@ -28,6 +29,7 @@ private const val TAG = "SmsProcessingService"
 class SmsProcessingService : Service() {
     companion object {
         const val CHANNEL_ID = "BingwaHybridServiceChannel"
+
         @Volatile
         var isRunning = false
     }
@@ -61,7 +63,7 @@ class SmsProcessingService : Service() {
 
     private val appRunningNotificationDelay: Long = 1000 * 60 * 3
     private val handler = Handler(Looper.getMainLooper())
-    
+
     // Track the number of messages to read, starting from 1 and increasing up to 10
     private var messagesToRead = 1
     private var messageIndex = 0
@@ -81,10 +83,11 @@ class SmsProcessingService : Service() {
         isRunning = true
         messagesToRead = 1
         createNotificationChannel()
-        
+
         showNotification("Bingwa Hybrid", "Bingwa Hybrid is ON!")
-        
+
         processWebsocketMessages()
+        processSiteLinkMessages()
         handler.post(notificationRunnable)
     }
 
@@ -101,7 +104,7 @@ class SmsProcessingService : Service() {
                 readMpesaMessagesUseCase(messagesToRead).forEach { msg ->
                     smsProcessor.processMessage(msg.message, msg.sender, msg.simSlot)
                 }
-                
+
                 // Increment the number of messages to read for next time (up to maxMessagesToRead)
                 if (messagesToRead < maxMessagesToRead) {
                     messagesToRead++
@@ -175,6 +178,31 @@ class SmsProcessingService : Service() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "processWebsocketMessages", e)
+            }
+        }
+    }
+
+    private fun processSiteLinkMessages() {
+        serviceScope.launch {
+            try {
+                socketService.setOnNewSiteLinkMessageListener { transactionId: String, message: String ->
+                    serviceScope.launch {
+                        try {
+                            val details = extractMessageDetailsUseCase(message)
+
+                            smsProcessor.processMessage(
+                                message = details.message,
+                                sender = SmsSender.SITELINK,
+                                simSlot = 1,
+                                transactionId = UUID.fromString(transactionId)
+                            )
+                        } catch (e: Exception) {
+                            Log.e(TAG,  "Error processing SiteLink message: ${e.toString()}")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "processSiteLinkMessages", e)
             }
         }
     }

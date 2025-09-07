@@ -59,7 +59,7 @@ import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -77,6 +77,7 @@ import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
         ),
         AutoMigration(from = 11, to = 12), // Add Offer Settings
         AutoMigration(from = 12, to = 13), // Add lastSynced to TransactionEntity
+        AutoMigration(from = 13, to = 14) // Add username to SiteLinkEntity
     ]
 )
 
