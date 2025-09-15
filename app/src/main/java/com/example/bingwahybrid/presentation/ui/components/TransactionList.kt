@@ -16,10 +16,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import java.util.UUID
 
@@ -96,8 +96,7 @@ private fun TransactionListPreview() {
                 name = "Discount 20%",
                 ussdCode = "*123#",
                 price = 100,
-                type = OfferType.DATA,
-                isSiteLinked = false
+                type = OfferType.DATA
             ),
         ),
         Transaction(
@@ -119,8 +118,7 @@ private fun TransactionListPreview() {
                 name = "Cashback Offer",
                 ussdCode = "*456#",
                 price = 200,
-                type = OfferType.DATA,
-                isSiteLinked = true
+                type = OfferType.DATA
             )
         )
     )

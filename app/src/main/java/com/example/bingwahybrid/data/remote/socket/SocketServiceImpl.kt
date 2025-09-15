@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.SocketRelay
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -215,7 +215,7 @@ class SocketServiceImpl(
         newSiteLinkMessageCallback = listener
     }
 
-    override fun cleanup(){
+    override fun cleanup() {
         disconnect()
         agent = null
         eventListeners.clear()
@@ -409,7 +409,6 @@ class SocketServiceImpl(
                                 // Parse new offer data but copy missing fields from existing offer
                                 val newOffer = Offer.fromJson(offerJson)
                                 val updatedOffer = newOffer.copy(
-                                    isSiteLinked = existingOffer.isSiteLinked,
                                     autoReschedule = existingOffer.autoReschedule,
                                     tag = existingOffer.tag
                                 )
@@ -455,7 +454,6 @@ class SocketServiceImpl(
                                 // Parse new offer data but copy missing fields from existing offer
                                 val newOffer = Offer.fromJson(offerJson)
                                 val updatedOffer = newOffer.copy(
-                                    isSiteLinked = existingOffer.isSiteLinked,
                                     autoReschedule = existingOffer.autoReschedule,
                                     tag = existingOffer.tag
                                 )

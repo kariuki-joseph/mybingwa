@@ -13,8 +13,8 @@ import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.data.local.dao.OfferDao
-import com.example.bingwahybrid.data.local.dao.OfferSettingDao
+import com.example.bingwahybrid.data.offers.dao.OfferDao
+import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao

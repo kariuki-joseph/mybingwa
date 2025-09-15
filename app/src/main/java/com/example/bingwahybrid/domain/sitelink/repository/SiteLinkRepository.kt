@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.sitelink.repository
 
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.sitelink.model.SiteLink
 import com.example.bingwahybrid.domain.devices.model.Device

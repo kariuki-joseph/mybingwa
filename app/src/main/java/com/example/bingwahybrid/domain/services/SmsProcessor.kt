@@ -3,13 +3,14 @@ package com.example.bingwahybrid.domain.services
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.SmsType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.model.BingwaSokoniCommissionMessage
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.domain.repository.BalanceRepository
@@ -18,7 +19,6 @@ import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
@@ -38,7 +38,7 @@ class SmsProcessor @Inject constructor(
     private val validateMessageUseCase: ValidateMessageUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-    private val getOfferByPriceUseCase: GetOfferByPriceUseCase,
+    private val offerRepository: OfferRepository,
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
@@ -72,7 +72,7 @@ class SmsProcessor @Inject constructor(
                 }
 
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
-                val offer = getOfferByPriceUseCase(sms.amount)
+                val offer = offerRepository.getOfferByPrice(sms.amount)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
                 saveContactToPhoneBookUseCase(customer.phone)
 

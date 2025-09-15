@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.offers.repository
 
 import com.example.bingwahybrid.domain.enums.OfferSettingKey
-import com.example.bingwahybrid.domain.model.OfferSetting
+import com.example.bingwahybrid.domain.offers.model.OfferSetting
 import java.util.UUID
 
 interface OfferSettingRepository {

@@ -3,7 +3,7 @@ package com.example.bingwahybrid.data.mappers
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 
 fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {

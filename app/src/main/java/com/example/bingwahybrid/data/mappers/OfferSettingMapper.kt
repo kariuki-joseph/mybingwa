@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.data.mappers
 
-import com.example.bingwahybrid.data.local.entity.OfferSettingEntity
-import com.example.bingwahybrid.domain.model.OfferSetting
+import com.example.bingwahybrid.data.offers.entity.OfferSettingEntity
+import com.example.bingwahybrid.domain.offers.model.OfferSetting
 
 fun OfferSettingEntity.toDomain(): OfferSetting {
     return OfferSetting(

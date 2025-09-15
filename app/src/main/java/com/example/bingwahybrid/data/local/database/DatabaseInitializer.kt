@@ -2,10 +2,10 @@ package com.example.bingwahybrid.data.local.database
 
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.enums.OfferTag
-import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.offers.enums.OfferTag
+import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.model.AutoReply
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository

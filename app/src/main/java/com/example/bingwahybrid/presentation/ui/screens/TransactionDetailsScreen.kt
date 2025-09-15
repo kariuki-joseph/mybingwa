@@ -41,11 +41,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.enums.LoadingState
-import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.SnackbarManager

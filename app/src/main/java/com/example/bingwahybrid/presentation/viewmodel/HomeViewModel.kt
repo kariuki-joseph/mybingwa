@@ -9,7 +9,7 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.model.AgentCommission
+import com.example.bingwahybrid.domain.statistics.model.AgentCommission
 import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
@@ -30,7 +30,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
+import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel

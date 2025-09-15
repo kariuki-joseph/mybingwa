@@ -15,7 +15,7 @@ import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
+import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase

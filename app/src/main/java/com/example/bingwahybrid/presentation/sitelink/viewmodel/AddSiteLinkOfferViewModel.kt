@@ -2,11 +2,11 @@ package com.example.bingwahybrid.presentation.sitelink.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
-import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
+import com.example.bingwahybrid.domain.offers.usecase.AddSiteLinkOfferUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

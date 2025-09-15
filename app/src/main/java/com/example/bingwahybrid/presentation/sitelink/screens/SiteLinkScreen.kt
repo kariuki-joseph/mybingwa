@@ -56,7 +56,7 @@ import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.devices.model.Device
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.sitelink.model.SiteLink
 import com.example.bingwahybrid.domain.utils.SnackbarManager

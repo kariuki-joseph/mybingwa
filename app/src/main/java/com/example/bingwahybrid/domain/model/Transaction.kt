@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.model
 import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import org.json.JSONObject
 import java.util.UUID
 

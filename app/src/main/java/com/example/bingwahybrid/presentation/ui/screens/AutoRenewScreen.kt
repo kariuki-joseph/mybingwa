@@ -27,12 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.LoadingState
-import com.example.bingwahybrid.domain.enums.OfferType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
 import com.example.bingwahybrid.presentation.viewmodel.AutoRenewViewModel
@@ -96,15 +95,15 @@ private fun AutoRenewScreenContent(
     Box(
         modifier = Modifier.fillMaxSize()
     ) {
-        if(loadingState == LoadingState.Loading){
+        if (loadingState == LoadingState.Loading) {
             Spacer(modifier = Modifier.height(16.dp))
             CircularProgressIndicator(
                 modifier = Modifier.align(Alignment.Center)
             )
-            
+
             return
         }
-        
+
         if (transactions.isEmpty()) {
             Text(
                 text = "Looks like you don’t have any auto-renewals yet. Tap the + button to set one up",
@@ -161,8 +160,7 @@ private fun AutoRenewScreenPreview() {
                 name = "Discount 20%",
                 ussdCode = "*123#",
                 price = 100,
-                type = OfferType.DATA,
-                isSiteLinked = false
+                type = OfferType.DATA
             ),
         ),
         Transaction(
@@ -184,8 +182,7 @@ private fun AutoRenewScreenPreview() {
                 name = "Cashback Offer",
                 ussdCode = "*456#",
                 price = 200,
-                type = OfferType.DATA,
-                isSiteLinked = true
+                type = OfferType.DATA
             )
         ),
     )

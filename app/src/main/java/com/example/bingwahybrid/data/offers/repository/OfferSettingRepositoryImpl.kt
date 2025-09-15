@@ -1,10 +1,10 @@
 package com.example.bingwahybrid.data.offers.repository
 
-import com.example.bingwahybrid.data.local.dao.OfferSettingDao
+import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.OfferSettingKey
-import com.example.bingwahybrid.domain.model.OfferSetting
+import com.example.bingwahybrid.domain.offers.model.OfferSetting
 import com.example.bingwahybrid.domain.offers.repository.OfferSettingRepository
 import java.util.UUID
 import javax.inject.Inject

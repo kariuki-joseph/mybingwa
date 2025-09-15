@@ -2,11 +2,11 @@ package com.example.bingwahybrid.domain.portal
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.portal.events.OfferEvent
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
-import com.example.bingwahybrid.domain.portal.events.OfferEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,7 +59,6 @@ class OfferRelay @Inject constructor(
     }
 
     private suspend fun handleSyncOffers() {
-        Log.d(TAG, "Syncing offers...")
         val offers = offerRepository.getAllOffers()
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 

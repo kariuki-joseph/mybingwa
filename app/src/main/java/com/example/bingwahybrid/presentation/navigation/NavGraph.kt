@@ -21,7 +21,7 @@ import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
 import com.example.bingwahybrid.presentation.sitelink.screens.CreateSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
-import com.example.bingwahybrid.presentation.ui.screens.EditOfferScreen
+import com.example.bingwahybrid.presentation.offers.screens.AddOrEditOfferScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.sitelink.screens.EditSiteLinkScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
@@ -29,7 +29,7 @@ import com.example.bingwahybrid.presentation.ui.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
-import com.example.bingwahybrid.presentation.ui.screens.OffersScreen
+import com.example.bingwahybrid.presentation.offers.screens.OffersScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
@@ -136,7 +136,7 @@ fun NavGraph(
 
         composable(Route.EditOffer.name) {
             val offerId = it.arguments?.getString("offerId")
-            EditOfferScreen(
+            AddOrEditOfferScreen(
                 offerId = try {
                     offerId?.let { id -> UUID.fromString(id) }
                 } catch (e: IllegalArgumentException) {

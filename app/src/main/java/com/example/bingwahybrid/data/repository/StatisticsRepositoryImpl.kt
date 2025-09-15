@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.data.repository
 
-import com.example.bingwahybrid.data.local.dao.StatisticsDao
-import com.example.bingwahybrid.data.local.entity.StatisticsEntity
-import com.example.bingwahybrid.domain.enums.StatisticsType
+import com.example.bingwahybrid.data.statistics.dao.StatisticsDao
+import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
+import com.example.bingwahybrid.domain.statistics.enums.StatisticsType
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.utils.todayRange
 import kotlinx.coroutines.flow.Flow

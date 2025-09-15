@@ -1,12 +1,12 @@
 package com.example.bingwahybrid.data.offers.repository
 
-import com.example.bingwahybrid.data.local.dao.OfferDao
+import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferSettingRepository
 import com.example.bingwahybrid.domain.utils.Constants

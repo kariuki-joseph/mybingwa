@@ -14,14 +14,13 @@ import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.data.local.dao.OfferDao
-import com.example.bingwahybrid.data.local.dao.OfferSettingDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
-import com.example.bingwahybrid.data.local.dao.StatisticsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
 import com.example.bingwahybrid.data.local.entity.AccountHealthEntity
 import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -30,15 +29,17 @@ import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
 import com.example.bingwahybrid.data.local.entity.CommissionRateEntity
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
 import com.example.bingwahybrid.data.local.entity.EnhancedAutoReplyEntity
-import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
-import com.example.bingwahybrid.data.local.entity.StatisticsEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
-import com.example.bingwahybrid.data.local.entity.OfferSettingEntity
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
+import com.example.bingwahybrid.data.offers.dao.OfferDao
+import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
+import com.example.bingwahybrid.data.offers.entity.OfferEntity
+import com.example.bingwahybrid.data.offers.entity.OfferSettingEntity
+import com.example.bingwahybrid.data.statistics.dao.StatisticsDao
+import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
 
 @Database(
     entities = [
@@ -59,7 +60,7 @@ import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 14,
+    version = 15,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -77,7 +78,12 @@ import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
         ),
         AutoMigration(from = 11, to = 12), // Add Offer Settings
         AutoMigration(from = 12, to = 13), // Add lastSynced to TransactionEntity
-        AutoMigration(from = 13, to = 14) // Add username to SiteLinkEntity
+        AutoMigration(from = 13, to = 14), // Add username to SiteLinkEntity
+        AutoMigration(
+            from = 14,
+            to = 15,
+            spec = MIGRATION_14_15::class,
+        ), // Add autoRetry and numberOfRetries to OfferEntity
     ]
 )
 
