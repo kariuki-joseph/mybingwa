@@ -15,6 +15,7 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -85,11 +86,18 @@ class SocketServiceImpl(
                     socket.close()
                 }
 
+                val clientType = Constants.CLIENT_TYPE
+                val clientVersion = Constants.APP_VERSION
+                val accessToken = settingsRepository.getAccessToken()
+
                 val options = IO.Options().apply {
                     auth = mapOf(
-                        "userId" to agent?.id.toString(),
+                        "clientType" to clientType,
+                        "clientVersion" to clientVersion,
+                        "deviceModel" to DeviceUtils.getDeviceModel(),
                         "connectId" to connectId.orEmpty(),
-                        "deviceModel" to DeviceUtils.getDeviceModel()
+                        "userId" to agent?.id.toString(),
+                        "token" to accessToken,
                     )
 
                     reconnection = true
