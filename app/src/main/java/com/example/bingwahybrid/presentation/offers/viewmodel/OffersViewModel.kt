@@ -9,7 +9,7 @@ import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.SharedOffersRepository
 import com.example.bingwahybrid.domain.offers.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
-import com.example.bingwahybrid.presentation.dto.OfferDetails
+import com.example.bingwahybrid.presentation.offers.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -121,8 +121,7 @@ class OffersViewModel @Inject constructor(
                 price = offer.price.toString(),
                 type = offer.type,
                 autoReschedule = offer.autoReschedule,
-                isActive = offer.isActive,
-                settings = offer.settings
+                isActive = offer.isActive
             )
         }
     }
@@ -139,7 +138,6 @@ class OffersViewModel @Inject constructor(
             price = _offerDetails.value.price.toIntOrNull() ?: 0,
             type = getOfferTypeToAdd(),
             isActive = _offerDetails.value.isActive,
-            settings = _offerDetails.value.settings
         )
 
         viewModelScope.launch {
@@ -171,7 +169,6 @@ class OffersViewModel @Inject constructor(
                     type = _offerDetails.value.type,
                     autoReschedule = _offerDetails.value.autoReschedule,
                     isActive = _offerDetails.value.isActive,
-                    settings = _offerDetails.value.settings
                 )
 
                 try {

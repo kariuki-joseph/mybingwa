@@ -6,7 +6,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

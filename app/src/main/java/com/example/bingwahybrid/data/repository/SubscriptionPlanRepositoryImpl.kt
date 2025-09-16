@@ -175,7 +175,6 @@ class SubscriptionPlanRepositoryImpl @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error while syncing subscription plan: ", e)
-            throw e
         }
     }
 

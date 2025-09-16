@@ -30,7 +30,7 @@ import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.services.UssdAccessibilityService
+import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager

@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.data.local.entity
 
-import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -44,7 +43,8 @@ data class TransactionEntity(
     var responseMessage: String = "",
     var status: TransactionStatus = TransactionStatus.SCHEDULED,
     val type: TransactionType = TransactionType.TILL,
-    val retries: Int = 0,
+    val internalRetries: Int?,
+    val externalRetries: Int?,
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Long? = null,
     @Embedded(prefix = "reschedule_") val rescheduleInfo: RescheduleInfoEntity?,

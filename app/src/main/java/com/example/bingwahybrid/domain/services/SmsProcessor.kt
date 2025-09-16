@@ -16,7 +16,7 @@ import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase

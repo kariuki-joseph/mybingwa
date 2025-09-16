@@ -12,8 +12,8 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase

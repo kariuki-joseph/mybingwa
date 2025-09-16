@@ -24,7 +24,6 @@ import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.offers.repository.OfferRepositoryImpl
-import com.example.bingwahybrid.data.offers.repository.OfferSettingRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
 import com.example.bingwahybrid.data.repository.AccountHealthRepositoryImpl
@@ -45,7 +44,6 @@ import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
 import com.example.bingwahybrid.data.sitelink.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.offers.repository.OfferSettingRepository
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -63,7 +61,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
@@ -197,9 +195,8 @@ object AppModule {
     fun provideOfferRepository(
         db: AppDatabase,
         apiService: ApiService,
-        offerSettingRepository: OfferSettingRepository,
     ): OfferRepository {
-        return OfferRepositoryImpl(db.offerDao(), apiService, offerSettingRepository)
+        return OfferRepositoryImpl(db.offerDao(), apiService)
     }
 
     @Provides
@@ -359,14 +356,6 @@ object AppModule {
         authorizedSenderDao: AuthorizedSenderDao,
     ): AuthorizedSenderRepository {
         return AuthorizedSenderRepositoryImpl(authorizedSenderDao)
-    }
-
-    @Singleton
-    @Provides
-    fun provideOfferSettingRepository(
-        offerSettingDao: OfferSettingDao,
-    ): OfferSettingRepository {
-        return OfferSettingRepositoryImpl(offerSettingDao)
     }
 
     @Singleton

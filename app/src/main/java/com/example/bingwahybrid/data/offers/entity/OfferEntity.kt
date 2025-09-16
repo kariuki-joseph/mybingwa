@@ -13,19 +13,33 @@ data class OfferEntity(
     var name: String,
     var ussdCode: String,
     var price: Int,
+
     @ColumnInfo(defaultValue = "VOICE")
     var type: OfferType,
+
     val tag: OfferTag? = null,
+
     @ColumnInfo(defaultValue = "1")
     val autoReschedule: Boolean = true,
+
+    @ColumnInfo(defaultValue = "NULL")
+    val autoRescheduleRunTime: String?,
+
     @ColumnInfo(defaultValue = "1")
     val isActive: Boolean = true,
+
+    @ColumnInfo(defaultValue = "0")
+    val autoRetryConnectionProblems: Boolean = false,
+
     @ColumnInfo(defaultValue = "0")
     val autoRetry: Boolean = false,
+
     @ColumnInfo(defaultValue = "0")
     val numberOfRetries: Int = 0,
+
     @ColumnInfo(defaultValue = "1")
     val retryIntervalMins: Int = 1,
-    @ColumnInfo(defaultValue = "0")
-    val ussdTimeoutMillis: Long = 40_000L,
+
+    @ColumnInfo(defaultValue = "NULL")
+    val ussdTimeoutMillis: Long?,
 )

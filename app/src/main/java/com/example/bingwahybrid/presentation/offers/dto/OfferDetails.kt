@@ -1,6 +1,5 @@
-package com.example.bingwahybrid.presentation.dto
+package com.example.bingwahybrid.presentation.offers.dto
 
-import com.example.bingwahybrid.domain.enums.OfferSettingKey
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 
 data class OfferDetails(
@@ -10,5 +9,4 @@ data class OfferDetails(
     val type: OfferType = OfferType.DATA,
     val autoReschedule: Boolean = false,
     val isActive: Boolean = true,
-    val settings: Map<OfferSettingKey, String> = emptyMap()
 )

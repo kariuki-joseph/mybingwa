@@ -15,10 +15,12 @@ fun OfferEntity.toDomain(): Offer {
         type = this.type,
         tag = this.tag,
         autoReschedule = this.autoReschedule,
+        autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01 AM",
+        autoRetryConnectionProblems = this.autoRetryConnectionProblems,
         autoRetry = this.autoRetry,
         numberOfRetries = this.numberOfRetries,
         retryIntervalMins = this.retryIntervalMins,
-        ussdTimeoutMillis = this.ussdTimeoutMillis,
+        ussdTimeoutMillis = this.ussdTimeoutMillis ?: 40_000L,
         isActive = this.isActive
     )
 }
@@ -32,6 +34,8 @@ fun Offer.toEntity(): OfferEntity {
         type = this.type,
         tag = this.tag,
         autoReschedule = this.autoReschedule,
+        autoRescheduleRunTime = this.autoRescheduleRunTime,
+        autoRetryConnectionProblems = this.autoRetryConnectionProblems,
         autoRetry = this.autoRetry,
         numberOfRetries = this.numberOfRetries,
         retryIntervalMins = this.retryIntervalMins,
@@ -50,7 +54,6 @@ fun ApiOffer.toDomain(): Offer {
         tag = this.tag,
         autoReschedule = this.autoReschedule,
         isActive = this.isActive,
-        settings = this.settings,
         relayDevice = this.relayDevice
     )
 }
@@ -65,7 +68,6 @@ fun OfferRemote.toDomain(): Offer {
         tag = this.tag,
         autoReschedule = this.autoReschedule,
         isActive = this.isActive,
-        settings = this.settings,
         relayDevice = this.relayDevice
     )
 }

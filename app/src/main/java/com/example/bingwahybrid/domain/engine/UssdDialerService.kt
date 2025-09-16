@@ -1,11 +1,10 @@
-package com.example.bingwahybrid.domain.services
+package com.example.bingwahybrid.domain.engine
 
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Handler
@@ -21,21 +20,20 @@ import com.example.bingwahybrid.R
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.enums.OfferSettingKey
-import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
-import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
+import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
@@ -73,7 +71,6 @@ import java.util.concurrent.PriorityBlockingQueue
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
-private const val TRANSACTION_TIMEOUT_MS = 40000L // 40 seconds timeout for transactions
 
 class UssdDialerService : Service() {
 
@@ -196,7 +193,7 @@ class UssdDialerService : Service() {
                         showNotification("Processing", "Processing transaction")
                         // Use withTimeoutOrNull in a separate scope to avoid issues with mutex cancellation
                         try {
-                            withTimeoutOrNull(TRANSACTION_TIMEOUT_MS) {
+                            withTimeoutOrNull(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
                                 // Process the transaction without locking the mutex again
                                 processTransaction(transaction)
                                 lastProcessedTransactionTime = System.currentTimeMillis()
@@ -241,13 +238,13 @@ class UssdDialerService : Service() {
         val maxRetryCountSms = 1
 
         val maxRetriesReached =
-            (transaction.offer?.type == OfferType.SMS && transaction.retries >= maxRetryCountSms) ||
-                    (transaction.retries >= maxRetryCount)
+            (transaction.offer?.type == OfferType.SMS && transaction.internalRetries >= maxRetryCountSms) ||
+                    (transaction.internalRetries >= maxRetryCount)
 
         if (maxRetriesReached) {
             updateTransactionUseCase(
                 transaction.copy(
-                    responseMessage = "Failed after ${transaction.retries} retries: ${transaction.responseMessage}",
+                    responseMessage = "Failed after ${transaction.internalRetries} retries: ${transaction.responseMessage}",
                     status = TransactionStatus.FAILED
                 )
             )
@@ -324,7 +321,7 @@ class UssdDialerService : Service() {
         subscriptionId: Int,
     ): CompletableFuture<Result> {
         val res = CompletableFuture<Result>()
-        val tm = applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        val tm = applicationContext.getSystemService(TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
         val callback = CustomUssdResponseCallback(
             transaction,
@@ -440,7 +437,7 @@ class UssdDialerService : Service() {
     }
 
     private fun retryTransaction(transaction: Transaction) {
-        transaction.retries++
+        transaction.internalRetries++
         transactionQueue.put(transaction)
     }
 
@@ -467,6 +464,7 @@ class UssdDialerService : Service() {
             putExtra("android.telecom.extra.PHONE_ACCOUNT_HANDLE", phoneAccountHandle)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
+
         applicationContext.startActivity(ussdIntent)
         return ussdSessionManager.waitForCompletion()
     }
@@ -509,38 +507,35 @@ class UssdDialerService : Service() {
             return
         }
 
+        val offer: Offer = transaction.offer ?: return
+
         serviceScope.launch {
             if (isAlreadyRecommendedResponse(ussdResponse)) {
-                transaction.offer?.let { offer ->
-                    if (!offer.autoReschedule) return@launch
+                if (!offer.autoReschedule) return@launch
 
-                    val rescheduleDateTime =
-                        if (offer.settings[OfferSettingKey.RESCHEDULE_TIME] != null) {
-                            // Parse the reschedule time and always set it for tomorrow
-                            val time = LocalTime.parse(
-                                offer.settings[OfferSettingKey.RESCHEDULE_TIME],
-                                DateTimeFormatter.ofPattern("HH:mm")
-                            )
-                            LocalDateTime.of(
-                                LocalDate.now().plusDays(1),
-                                time
-                            )
-                        } else {
-                            LocalDateTime.now().withHour(0).withMinute(1).withSecond(0).withNano(0)
-                                .plusDays(1)
-                        }
+                val rescheduleDateTime =
+                    run {
+                        // Parse the reschedule time and always set it for tomorrow
+                        val time = LocalTime.parse(
+                            offer.autoRescheduleRunTime,
+                            DateTimeFormatter.ofPattern("HH:mm")
+                        )
+                        LocalDateTime.of(
+                            LocalDate.now().plusDays(1),
+                            time
+                        )
+                    }
 
-                    val rescheduleMillis = rescheduleDateTime
-                        .atZone(ZoneId.systemDefault())
-                        .toInstant()
-                        .toEpochMilli()
+                val rescheduleMillis = rescheduleDateTime
+                    .atZone(ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
 
-                    rescheduleTransactionUseCase(
-                        transaction,
-                        time = rescheduleMillis,
-                        reason = "Rescheduled. Customer has already been recommended this offer today"
-                    )
-                }
+                rescheduleTransactionUseCase(
+                    transaction,
+                    time = rescheduleMillis,
+                    reason = "Rescheduled. Customer has already been recommended this offer today"
+                )
             }
 
             if (isConnectionProblemResponse(ussdResponse)) {

@@ -19,7 +19,8 @@ data class Transaction(
     val offer: Offer?,
     val recommendedSimForDialing: Int? = null,
     val type: TransactionType = TransactionType.TILL,
-    var retries: Int = 0,
+    var internalRetries: Int = 0,
+    var externalRetries: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Long? = null,
     val rescheduleInfo: RescheduleInfo? = null,
@@ -77,7 +78,7 @@ data class Transaction(
             put("offerId", offer?.id?.toString() ?: JSONObject.NULL)
             put("recommendedSimForDialing", recommendedSimForDialing ?: JSONObject.NULL)
             put("type", type.name)
-            put("retries", retries)
+            put("retries", internalRetries)
             put("createdAt", createdAt)
             put("deletedAt", deletedAt ?: JSONObject.NULL)
             put("rescheduleInfo", rescheduleInfo?.toJson() ?: JSONObject.NULL)

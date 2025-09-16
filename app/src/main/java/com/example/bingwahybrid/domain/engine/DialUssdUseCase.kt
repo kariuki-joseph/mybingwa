@@ -1,7 +1,6 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.engine
 
 import android.app.Activity
-import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
@@ -24,7 +23,9 @@ import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.services.UssdDialerService
+import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
+import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerBlackListedException
 import com.example.bingwahybrid.domain.utils.Responses
 import com.example.bingwahybrid.domain.workers.ScheduleTransactionWorker
@@ -178,13 +179,6 @@ class DialUssdUseCase @Inject constructor(
         }
     }
 
-    private fun isServiceRunning(): Boolean {
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        return activityManager.getRunningServices(Integer.MAX_VALUE).any {
-            it.service.className == UssdDialerService::class.java.name
-        }
-    }
-
     private suspend fun verifyAutomaticDateAndTimeEnabled() {
         if (!deviceSettingsRepository.isAutoTimeEnabled()) {
             transactionRepository.transactionQueue.forEach { queuedTransaction ->
@@ -245,4 +239,3 @@ class DialUssdUseCase @Inject constructor(
         }
     }
 }
-

@@ -6,6 +6,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATOIN_16_17
 import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
@@ -19,8 +22,6 @@ import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
 import com.example.bingwahybrid.data.local.entity.AccountHealthEntity
 import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -60,7 +61,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 15,
+    version = 17,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -84,6 +85,15 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             to = 15,
             spec = MIGRATION_14_15::class,
         ), // Add autoRetry and numberOfRetries to OfferEntity
+        AutoMigration(
+            from = 15,
+            to = 16
+        ), // Add AutoRetry connection problems directly to entity
+        AutoMigration(
+            from = 16,
+            to = 17,
+            spec = MIGRATOIN_16_17::class
+        )
     ]
 )
 

@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.domain.di
 
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.usecase.LoginCoordinator
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import dagger.Module
@@ -17,7 +16,6 @@ object CoordinatorModule {
     @Singleton
     fun provideLoginCoordinator(
         loginUserUseCase: LoginUserUseCase,
-        siteLinkRepository: SiteLinkRepository,
         paymentRepository: PaymentRepository
     ): LoginCoordinator {
         return LoginCoordinator(

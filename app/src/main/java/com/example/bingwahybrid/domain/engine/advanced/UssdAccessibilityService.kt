@@ -1,11 +1,9 @@
-package com.example.bingwahybrid.domain.services
+package com.example.bingwahybrid.domain.engine.advanced
 
 import android.accessibilityservice.AccessibilityService
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import android.os.Bundle
-import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.example.bingwahybrid.domain.enums.ProcessingMode
@@ -152,7 +150,7 @@ class UssdAccessibilityService : AccessibilityService() {
             if (node.isEditable && node.isFocusable && node.isEnabled) {
                 if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
                     val clipboardManager =
-                        getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                     clipboardManager.setPrimaryClip(ClipData.newPlainText("text", text))
                     node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                 }
