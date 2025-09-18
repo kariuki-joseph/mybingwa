@@ -38,8 +38,8 @@ import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import com.example.bingwahybrid.domain.utils.CustomUssdResponseCallback
-import com.example.bingwahybrid.domain.utils.UssdUtils
+import com.example.bingwahybrid.domain.engine.utils.CustomUssdResponseCallback
+import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
@@ -47,6 +47,7 @@ import com.example.bingwahybrid.domain.utils.isOkoaJahaziFailureResponse
 import com.example.bingwahybrid.domain.utils.isSQLResponseError
 import com.example.bingwahybrid.domain.utils.isServiceUnavailableResponse
 import com.example.bingwahybrid.domain.utils.isTryAgainLaterResponse
+import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -67,11 +68,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.PriorityBlockingQueue
+import javax.inject.Inject
 
 private const val TAG = "UssdDialerService"
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
 private const val NOTIFICATION_ID = 2
 
+@AndroidEntryPoint
 class UssdDialerService : Service() {
 
     companion object {
@@ -82,7 +85,8 @@ class UssdDialerService : Service() {
     private lateinit var transactionRepository: TransactionRepository
     private lateinit var settingsRepository: SettingsRepository
     private lateinit var getTransactionUseCase: GetTransactionUseCase
-    private lateinit var updateTransactionUseCase: UpdateTransactionUseCase
+    @Inject
+    lateinit var updateTransactionUseCase: UpdateTransactionUseCase
     private lateinit var incrementAgentCommissionUseCase: IncrementAgentCommissionUseCase
     private lateinit var sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase
     private lateinit var transactionQueue: PriorityBlockingQueue<Transaction>
@@ -115,7 +119,6 @@ class UssdDialerService : Service() {
         transactionRepository = entryPoint.transactionRepository()
         settingsRepository = entryPoint.settingsRepository()
         getTransactionUseCase = entryPoint.getTransactionUseCase()
-        updateTransactionUseCase = entryPoint.getUpdateTransactionUseCase()
         incrementAgentCommissionUseCase = entryPoint.incrementAgentCommissionUseCase()
         sendAutoReplyMessageUseCase = entryPoint.sendAutoReplyMessageUseCase()
         transactionQueue = entryPoint.transactionRepository().transactionQueue
@@ -185,6 +188,7 @@ class UssdDialerService : Service() {
 
                 val transaction = transactionQueue.poll() ?: continue
 
+                Log.d(TAG, "Processing transaction using the old one ID: ${transaction.id}")
                 hasShownStandByMode = false
                 withContext(Dispatchers.IO) {
                     try {
@@ -248,7 +252,7 @@ class UssdDialerService : Service() {
                     status = TransactionStatus.FAILED
                 )
             )
-            transactionRepository.resetRetriesForTransactionId(transaction.id)
+            transactionRepository.resetInternalRetriesForTransactionId(transaction.id)
             return
         }
 
@@ -374,7 +378,7 @@ class UssdDialerService : Service() {
                     )
                 )
 
-                transactionRepository.resetRetriesForTransactionId(transaction.id)
+                transactionRepository.resetInternalRetriesForTransactionId(transaction.id)
 
                 rescheduleTransactionIfNeeded(transaction, response)
 
@@ -575,7 +579,7 @@ class UssdDialerService : Service() {
                         status = TransactionStatus.FAILED
                     )
                 )
-                transactionRepository.resetRetriesForTransactionId(transaction.id)
+                transactionRepository.resetInternalRetriesForTransactionId(transaction.id)
                 if (settingsRepository.processingMode.value == ProcessingMode.ADVANCED) {
                     ussdStepsRepository.clearSteps()
                     ussdSessionManager.resetSession()

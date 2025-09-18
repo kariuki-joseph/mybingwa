@@ -62,7 +62,9 @@ interface TransactionRepository {
 
     suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean = true)
 
-    suspend fun resetRetriesForTransactionId(transactionId: UUID, external: Boolean = true)
+    suspend fun resetInternalRetriesForTransactionId(transactionId: UUID)
+
+    suspend fun resetExternalRetriesForTransactionId(transactionId: UUID)
 
     fun searchTransaction(searchQuery: String): Flow<List<Transaction>>
 

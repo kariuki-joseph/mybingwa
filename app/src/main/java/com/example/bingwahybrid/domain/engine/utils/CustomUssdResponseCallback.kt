@@ -1,8 +1,9 @@
-package com.example.bingwahybrid.domain.utils
+package com.example.bingwahybrid.domain.engine.utils
 
 import android.annotation.SuppressLint
 import android.telephony.TelephonyManager
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 
 @SuppressLint("NewApi")
 class CustomUssdResponseCallback(
@@ -16,7 +17,7 @@ class CustomUssdResponseCallback(
         response: CharSequence,
     ) {
         val responseText = response.toString()
-        if (UssdUtils.isSuccessfulResponse(responseText)) {
+        if (UssdUtils.Companion.isSuccessfulResponse(responseText)) {
             onSuccess(transaction, responseText)
         } else {
             onFailure(transaction, -1, responseText)

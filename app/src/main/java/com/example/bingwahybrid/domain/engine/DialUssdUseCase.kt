@@ -105,8 +105,8 @@ class DialUssdUseCase @Inject constructor(
 
                 verifyAutomaticDateAndTimeEnabled()
 
-                if (!UssdDialerService.isRunning) {
-                    val intent = Intent(context, UssdDialerService::class.java)
+                if (!NewUssdDialerService.isRunning) {
+                    val intent = Intent(context, NewUssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
                 }
 

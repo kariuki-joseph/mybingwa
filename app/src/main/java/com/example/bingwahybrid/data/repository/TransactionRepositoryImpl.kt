@@ -326,16 +326,18 @@ class TransactionRepositoryImpl(
         transactionDao.incrementInternalRetries(transactionId)
     }
 
-    override suspend fun resetRetriesForTransactionId(transactionId: UUID, external: Boolean) {
+    override suspend fun resetExternalRetriesForTransactionId(transactionId: UUID) {
         try {
-            if (external) {
-                transactionDao.resetExternalRetriesForTransaction(transactionId)
-                return
-            }
+            transactionDao.resetExternalRetriesForTransaction(transactionId)
+        } catch (e: Exception) {
+            throw e
+        }
+    }
 
+    override suspend fun resetInternalRetriesForTransactionId(transactionId: UUID) {
+        try {
             transactionDao.resetInternalRetriesForTransaction(transactionId)
         } catch (e: Exception) {
-            Log.e(TAG, "resetRetriesForTransaction", e)
             throw e
         }
     }

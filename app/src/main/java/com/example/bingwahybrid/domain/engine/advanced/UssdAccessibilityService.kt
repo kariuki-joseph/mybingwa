@@ -12,7 +12,7 @@ import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
-import com.example.bingwahybrid.domain.utils.UssdUtils
+import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

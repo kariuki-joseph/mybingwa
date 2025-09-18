@@ -44,6 +44,7 @@ class UpdateTransactionUseCase @Inject constructor(
                 status = updatedTransaction.status,
                 message = updatedTransaction.responseMessage
             )
+
             transactionRelay.send(event)
 
         } catch (e: Exception) {

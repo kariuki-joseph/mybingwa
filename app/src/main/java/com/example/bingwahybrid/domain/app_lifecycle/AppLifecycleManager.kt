@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.app_lifecycle
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.ContextCompat
-import com.example.bingwahybrid.domain.engine.UssdDialerService
+import com.example.bingwahybrid.domain.engine.NewUssdDialerService
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SmsProcessingService
@@ -53,16 +53,16 @@ class AppLifecycleManager @Inject constructor(
 
 
     private fun startUssdDialerService() {
-        if(UssdDialerService.isRunning){
+        if(NewUssdDialerService.isRunning){
             return
         }
 
-        val dialerServiceIntent = Intent(context, UssdDialerService::class.java)
+        val dialerServiceIntent = Intent(context, NewUssdDialerService::class.java)
         ContextCompat.startForegroundService(context, dialerServiceIntent)
     }
 
     private fun stopUssdDialerService() {
-        val dialerServiceIntent = Intent(context, UssdDialerService::class.java)
+        val dialerServiceIntent = Intent(context, NewUssdDialerService::class.java)
         context.stopService(dialerServiceIntent)
     }
 
