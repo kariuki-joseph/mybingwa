@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.offers.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.offers.model.Offer
@@ -76,6 +75,11 @@ class OfferSettingsViewModel @Inject constructor(
     }
 
     fun updateAutoRetry(enabled: Boolean) {
+        // turn off auto-retry connection problems if auto-retry is disabled
+        if (!enabled && _uiState.value.autoRetryConnectionProblems) {
+            _uiState.update { it.copy(autoRetryConnectionProblems = false) }
+        }
+        
         _uiState.update { it.copy(autoRetry = enabled) }
         updateOffer()
     }
@@ -91,6 +95,11 @@ class OfferSettingsViewModel @Inject constructor(
     }
 
     fun updateAutoRetryConnectionProblems(enabled: Boolean) {
+        // turn on auto-retry if not enabled
+        if (enabled && !_uiState.value.autoRetry) {
+            _uiState.update { it.copy(autoRetry = true) }
+        }
+
         _uiState.update { it.copy(autoRetryConnectionProblems = enabled) }
         updateOffer()
     }

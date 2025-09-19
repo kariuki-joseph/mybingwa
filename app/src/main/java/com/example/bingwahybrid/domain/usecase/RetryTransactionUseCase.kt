@@ -26,7 +26,12 @@ class RetryTransactionUseCase @Inject constructor(
 
             transactionRepository.ongoingTransactions.remove(transaction.id)
             transactionRepository.transactionQueue.remove(transaction)
-            val updatedTransaction = transaction.copy(status = TransactionStatus.SCHEDULED)
+            val updatedTransaction = transaction.copy(
+                status = TransactionStatus.SCHEDULED,
+                internalRetries = 0,
+                externalRetries = 0
+            )
+
             updateTransactionUseCase(updatedTransaction)
             cancelScheduledTransactionWork(transaction.id)
             dialUssdUseCase(updatedTransaction)

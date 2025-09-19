@@ -258,30 +258,33 @@ class TransactionRepositoryImpl(
         transactionId: UUID,
         status: TransactionStatus?,
         responseMessage: String?,
+        internalRetries: Int?,
+        externalRetries: Int?,
     ) {
         try {
-            if (status != null) transactionDao.updateTransactionStatus(transactionId, status)
-            if (responseMessage != null) transactionDao.updateTransactionResponse(
-                transactionId,
-                responseMessage
-            )
+            status?.let { transactionDao.updateTransactionStatus(transactionId, it) }
+            responseMessage?.let { transactionDao.updateTransactionResponse(transactionId, it) }
+            internalRetries?.let { transactionDao.updateInternalRetries(transactionId, it) }
+            externalRetries?.let { transactionDao.updateExternalRetries(transactionId, it) }
 
             updateLiveTransaction(transactionId, status, responseMessage)
 
-
             _transactions.update { oldState ->
                 TreeMap(oldState).apply {
-                    entries.find { it.value.id == transactionId }
-                        ?.let { (key, oldTransaction) ->
-                            val updatedTransaction = oldTransaction.copy(
+                    entries.find { it.value.id == transactionId }?.let { (key, oldTransaction) ->
+                        put(
+                            key,
+                            oldTransaction.copy(
                                 status = status ?: oldTransaction.status,
-                                responseMessage = responseMessage
-                                    ?: oldTransaction.responseMessage
+                                responseMessage = responseMessage ?: oldTransaction.responseMessage,
+                                internalRetries = internalRetries ?: oldTransaction.internalRetries,
+                                externalRetries = externalRetries ?: oldTransaction.externalRetries
                             )
-                            put(key, updatedTransaction)
-                        }
+                        )
+                    }
                 }
             }
+
         } catch (e: Exception) {
             Log.e(TAG, "updateTransactionFields", e)
             throw e

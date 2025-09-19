@@ -150,7 +150,7 @@ fun OfferSettingsScreen(
                 // USSD Timeout
                 CollapsibleSection(
                     title = "USSD Timeout",
-                    subtitle = "Set timeout for USSD requests to avoid hanging sessions",
+                    subtitle = "Set a higher timeout when in low network coverage areas",
                     initiallyExpanded = true
                 ) {
                     Incrementer(

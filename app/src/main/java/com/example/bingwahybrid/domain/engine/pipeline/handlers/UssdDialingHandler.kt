@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
-import android.util.Log
 import androidx.core.net.toUri
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
@@ -45,25 +44,33 @@ class UssdDialingHandler @Inject constructor(
         transaction: Transaction,
         chain: HandlerChain,
     ): Transaction? {
+
+        if (transaction.status != TransactionStatus.PROCESSING) {
+            return transaction
+        }
+
         val ussdCode = formatUssdUseCase(
             transaction.offer?.ussdCode ?: "",
             transaction.customer.phone,
             transaction.amount
         )
 
-        return if (transaction.type in setOf(
-                TransactionType.AIRTIME_BALANCE_CHECK,
-                TransactionType.SUBSCRIPTION_RENEWAL
-            )
-        ) {
-            handleExpressMode(transaction, ussdCode)
-        } else {
-            when (settingsRepository.processingMode.value) {
-                ProcessingMode.ADVANCED -> handleAdvancedMode(transaction, ussdCode)
-                else -> handleExpressMode(transaction, ussdCode)
-            }
+        val expressModeTransactions = setOf(
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.SUBSCRIPTION_RENEWAL
+        )
+
+        if (transaction.type in expressModeTransactions) {
+            return handleExpressMode(transaction, ussdCode)
+        }
+
+        return when (settingsRepository.processingMode.value) {
+            ProcessingMode.EXPRESS -> handleExpressMode(transaction, ussdCode)
+            ProcessingMode.ADVANCED -> handleAdvancedMode(transaction, ussdCode)
+            else -> handleAdvancedMode(transaction, ussdCode)
         }
     }
+
 
     @SuppressLint("MissingPermission", "NewApi")
     private suspend fun handleExpressMode(
@@ -84,8 +91,7 @@ class UssdDialingHandler @Inject constructor(
                         responseMessage = response
                     )
 
-                    Log.d(TAG, "USSD Success: $response")
-                    if (cont.isActive) cont.resume(updated) // return updated transaction
+                    if (cont.isActive) cont.resume(updated)
                 },
                 onFailure = { trans, _, response ->
                     val updated = trans.copy(
@@ -93,19 +99,13 @@ class UssdDialingHandler @Inject constructor(
                         responseMessage = response
                     )
 
-                    Log.d(TAG, "USSD Failure: $response")
-                    if (cont.isActive) cont.resume(updated) // return updated transaction
+                    if (cont.isActive) cont.resume(updated)
                 }
             )
 
             simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
 
-            cont.invokeOnCancellation {
-                Log.d(
-                    TAG,
-                    "Express mode coroutine was cancelled for transaction: ${transaction.id}"
-                )
-            }
+            cont.invokeOnCancellation {}
         }
     }
 
@@ -121,18 +121,14 @@ class UssdDialingHandler @Inject constructor(
                 transaction.copy(
                     status = TransactionStatus.SUCCESS,
                     responseMessage = sessionState.response
-                ).also {
-                    Log.d(TAG, "USSD Success: ${sessionState.response}")
-                }
+                )
             }
 
             is UssdSessionState.Failure -> {
                 transaction.copy(
                     status = TransactionStatus.FAILED,
                     responseMessage = sessionState.reason
-                ).also {
-                    Log.d(TAG, "USSD Failure: ${sessionState.reason}")
-                }
+                )
             }
 
             else -> transaction

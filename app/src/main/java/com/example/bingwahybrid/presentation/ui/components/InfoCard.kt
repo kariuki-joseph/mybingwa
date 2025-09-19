@@ -1,13 +1,17 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowOverflow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
@@ -21,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,18 +40,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
@@ -55,10 +62,22 @@ fun InfoCard(
     isRetrying: Boolean,
     onReschedule: (transaction: Transaction) -> Unit = {},
     onDelete: (transaction: Transaction) -> Unit = {},
+    onTapOffer: (offer: Offer) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
-    var isCopied by remember { mutableStateOf(false) }
+
+    var isPhoneCopied by remember { mutableStateOf(false) }
+    var isUssdCopied by remember { mutableStateOf(false) }
+
+    fun copyToClipboard(value: String, setFlag: (Boolean) -> Unit) {
+        clipboardManager.setText(AnnotatedString(value))
+        setFlag(true)
+        scope.launch {
+            delay(2000)
+            setFlag(false)
+        }
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -69,8 +88,10 @@ fun InfoCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp) // 👈 more height between rows
         ) {
+            // Phone row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -84,17 +105,12 @@ fun InfoCard(
                         .padding(start = 5.dp)
                         .size(24.dp),
                     onClick = {
-                        clipboardManager.setText(AnnotatedString(transaction.customer.phone))
-                        isCopied = true
-                        scope.launch {
-                            delay(2000)
-                            isCopied = false
-                        }
+                        copyToClipboard(transaction.customer.phone) { isPhoneCopied = it }
                     }
                 ) {
                     Icon(
-                        imageVector = if (isCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
-                        contentDescription = if (isCopied) "Copied" else "Copy",
+                        imageVector = if (isPhoneCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
+                        contentDescription = if (isPhoneCopied) "Copied" else "Copy",
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -107,25 +123,73 @@ fun InfoCard(
                     )
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 2.dp, horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
+                FlowRow(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    maxItemsInEachRow = Int.MAX_VALUE,
+                    maxLines = Int.MAX_VALUE,
+                    overflow = FlowRowOverflow.Clip
                 ) {
                     transaction.offer?.let { offer ->
-                        Text(text = "${offer.name} ", style = MaterialTheme.typography.bodySmall)
                         Text(
-                            text = "(${offer.ussdCode})",
+                            text = offer.name,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.clickable { onTapOffer(offer) }
+                        )
+
+                        Text(
+                            text = "(",
                             style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 11.sp
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        )
+
+                        Text(
+                            text = offer.ussdCode,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        )
+
+                        IconButton(
+                            modifier = Modifier.size(20.dp),
+                            onClick = {
+                                val ussdCode = FormatUssdUseCase().invoke(
+                                    offer.ussdCode,
+                                    transaction.customer.phone,
+                                    transaction.amount
+                                )
+                                copyToClipboard(ussdCode) { isUssdCopied = it }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isUssdCopied) Icons.Filled.Check else Icons.Default.ContentCopy,
+                                contentDescription = if (isUssdCopied) "Copied" else "Copy",
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+
+                        Text(
+                            text = ")",
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.sp,
+                                color = MaterialTheme.colorScheme.secondary
                             )
                         )
                     }
                 }
 
+                // Amount stays aligned to the end of the row
                 Text(
                     text = "Ksh. ${transaction.amount}",
                     style = MaterialTheme.typography.titleSmall.copy(
@@ -134,6 +198,8 @@ fun InfoCard(
                 )
             }
 
+
+            // Response (if not scheduled/unmatched/processing)
             when (transaction.status) {
                 TransactionStatus.UNMATCHED, TransactionStatus.SCHEDULED, TransactionStatus.PROCESSING -> {
                     // Hide response
@@ -141,12 +207,10 @@ fun InfoCard(
 
                 else -> {
                     if (!transaction.isAutoRenewalParentTransaction()) {
-                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Response",
                             style = MaterialTheme.typography.titleMedium
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = transaction.responseMessage,
                             style = MaterialTheme.typography.bodySmall.copy(
@@ -156,18 +220,18 @@ fun InfoCard(
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(8.dp))
+
+            // Mpesa message
             Text(
                 text = "Mpesa Message",
                 style = MaterialTheme.typography.titleMedium
             )
-            Spacer(modifier = Modifier.height(8.dp))
-
             Text(
                 text = transaction.mpesaMessage,
                 style = MaterialTheme.typography.bodySmall
             )
-            Spacer(modifier = Modifier.height(16.dp))
+
+            // Action buttons row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -205,10 +269,7 @@ fun ActionButtons(
         IconButton(
             onClick = onReschedule,
             modifier = Modifier.size(24.dp),
-            enabled = when {
-                transaction.isAutoRenewalParentTransaction() -> false
-                else -> true
-            }
+            enabled = !transaction.isAutoRenewalParentTransaction()
         ) {
             Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
         }
@@ -263,5 +324,6 @@ private fun InfoCardPreview() {
         isRetrying = false,
         onRetry = {},
         onReschedule = {},
-        onDelete = {})
+        onDelete = {}
+    )
 }

@@ -166,4 +166,10 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
     fun getTransactionsPaged(offset: Int, limit: Int): List<TransactionEntity>
+
+    @Query("UPDATE transactions SET internalRetries = :retries WHERE id = :transactionId")
+    suspend fun updateInternalRetries(transactionId: UUID, retries: Int)
+
+    @Query("UPDATE transactions SET externalRetries = :retries WHERE id = :transactionId")
+    suspend fun updateExternalRetries(transactionId: UUID, retries: Int)
 }

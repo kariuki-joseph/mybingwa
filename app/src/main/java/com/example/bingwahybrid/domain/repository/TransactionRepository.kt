@@ -54,6 +54,8 @@ interface TransactionRepository {
         transactionId: UUID,
         status: TransactionStatus? = null,
         responseMessage: String? = null,
+        internalRetries: Int? = null,
+        externalRetries: Int? = null,
     )
 
     suspend fun deleteTransaction(id: UUID, softDelete: Boolean = true)

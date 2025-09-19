@@ -76,9 +76,9 @@ class DialUssdUseCase @Inject constructor(
             checkIfShouldUpdateTokens(transaction)
 
             val delay = maxOf(0, time - System.currentTimeMillis())
-            val oneMinuteInMillis = TimeUnit.MINUTES.toMillis(1)
+            val thirtySeconds = TimeUnit.SECONDS.toMillis(30)
 
-            if (delay in 0..oneMinuteInMillis) {
+            if (delay in 0..thirtySeconds) {
                 transactionRepository.addLiveTransaction(transaction)
                 validateCustomerNotBlackListed(transaction.customer, transaction)
                 validateOfferIsActive(transaction.offer, transaction)
@@ -105,8 +105,8 @@ class DialUssdUseCase @Inject constructor(
 
                 verifyAutomaticDateAndTimeEnabled()
 
-                if (!NewUssdDialerService.isRunning) {
-                    val intent = Intent(context, NewUssdDialerService::class.java)
+                if (!UssdDialerService.isRunning) {
+                    val intent = Intent(context, UssdDialerService::class.java)
                     ContextCompat.startForegroundService(context, intent)
                 }
 

@@ -2,30 +2,39 @@ package com.example.bingwahybrid.domain.engine.pipeline.handlers
 
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
+import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import javax.inject.Inject
 
 class TimeoutHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
-    private val transactionRepository: TransactionRepository,
+    private val settingsRepository: SettingsRepository,
+    private val ussdStepsRepository: UssdStepsRepository,
+    private val ussdSessionManager: UssdSessionManager,
 ) : TransactionHandler {
     override suspend fun handle(transaction: Transaction, chain: HandlerChain): Transaction? {
         val updated = transaction.copy(
             status = TransactionStatus.FAILED,
-            internalRetries = 0,
             responseMessage = "Failed: Transaction timed out"
         )
 
-        // Mark as failed due to timeout
         updateTransactionUseCase(updated)
 
-        // Reset retries
-        transactionRepository.resetInternalRetriesForTransactionId(transaction.id)
+        when (settingsRepository.processingMode.value) {
+            ProcessingMode.ADVANCED -> {
+                ussdStepsRepository.clearSteps()
+                ussdSessionManager.resetSession()
+            }
 
-        // pass the updated transaction to the next handler in the chain
+            else -> {
+            }
+        }
+
         return updated
     }
 }

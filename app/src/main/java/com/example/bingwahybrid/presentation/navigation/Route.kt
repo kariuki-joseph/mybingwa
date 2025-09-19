@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.presentation.navigation
 
+import java.util.UUID
+
 sealed class Route(val name: String, val title: String) {
     data object SplashScreen : Route("splash-screen", "Splash Screen")
     data object OnboardingScreen1 : Route("onboarding-screen-1", "Onboarding Screen")
@@ -12,6 +14,7 @@ sealed class Route(val name: String, val title: String) {
     data object Home : Route("home", "Home")
     data object Offers : Route("offers", "Offers") {
         fun settings(offerId: String) = "offers/settings/$offerId"
+        fun details(offerId: UUID) = "offers/edit/$offerId"
     }
     data object AddSiteLinkOffer : Route("offers/new/sitelink", "Add SiteLink Offer")
     data object EditOffer : Route("offers/edit/{offerId}", "Edit Offer")

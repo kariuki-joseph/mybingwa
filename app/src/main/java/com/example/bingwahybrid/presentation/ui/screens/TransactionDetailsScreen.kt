@@ -41,13 +41,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.enums.LoadingState
-import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -122,6 +122,7 @@ fun TransactionDetailsScreen(
                         modifier = Modifier.padding(16.dp)
                     )
                 }
+
                 is LoadingState.Failure -> {
                     Text(
                         text = "Failed to load transaction: ${(transactionLoadingState as LoadingState.Failure).error}",
@@ -129,6 +130,7 @@ fun TransactionDetailsScreen(
                         modifier = Modifier.padding(8.dp)
                     )
                 }
+
                 is LoadingState.Success, LoadingState.Idle -> {
                     transaction?.let { transaction ->
                         TransactionDetailsScreenContent(
@@ -149,6 +151,11 @@ fun TransactionDetailsScreen(
                             onViewTransaction = {
                                 navController.navigate("transactions/${it.id}")
                             },
+                            onTapOffer = {
+                                navController.navigate(
+                                    Route.Offers.details(it.id)
+                                )
+                            }
                         )
                     }
                 }
@@ -196,6 +203,7 @@ fun TransactionDetailsScreenContent(
     onDelete: () -> Unit,
     onReschedule: (Transaction) -> Unit,
     onViewTransaction: (Transaction) -> Unit,
+    onTapOffer: (Offer) -> Unit = {},
 ) {
     Column {
         InfoCard(
@@ -203,7 +211,8 @@ fun TransactionDetailsScreenContent(
             isRetrying = isRetrying,
             onRetry = onRetry,
             onDelete = { onDelete() },
-            onReschedule = { onReschedule(transaction) }
+            onReschedule = { onReschedule(transaction) },
+            onTapOffer = onTapOffer
         )
 
         transaction.rescheduleInfo?.takeIf {
@@ -225,7 +234,15 @@ fun TransactionDetailsScreenContent(
 private fun RescheduleText(time: Long) {
     Spacer(modifier = Modifier.height(16.dp))
     Text(buildAnnotatedString {
-        append("Rescheduled to ")
+        withStyle(
+            style = SpanStyle(
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+        ) {
+            append("Rescheduled to ")
+        }
+
         withStyle(
             style = SpanStyle(
                 fontSize = 12.sp,

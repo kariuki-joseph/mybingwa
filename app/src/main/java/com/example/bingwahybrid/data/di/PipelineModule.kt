@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.di
 
 import android.content.Context
+import androidx.room.Update
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionPipeline
 import com.example.bingwahybrid.domain.engine.pipeline.chains.FailureChain
@@ -9,10 +10,8 @@ import com.example.bingwahybrid.domain.engine.pipeline.chains.TimeoutChain
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.AgentCommissionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.AutoReplyHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.BranchingHandler
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.ExternalRetryHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.PreDialHandler
-import com.example.bingwahybrid.domain.engine.pipeline.handlers.RescheduleHandler
-import com.example.bingwahybrid.domain.engine.pipeline.handlers.ResetRetriesHandler
-import com.example.bingwahybrid.domain.engine.pipeline.handlers.RetryHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.TimeoutHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.UpdateTransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.UssdDialingHandler
@@ -42,9 +41,8 @@ object PipelineModule {
     @Singleton
     fun providePreDialHandler(
         updateTransactionUseCase: UpdateTransactionUseCase,
-        settingsRepository: SettingsRepository,
     ): PreDialHandler =
-        PreDialHandler(updateTransactionUseCase, settingsRepository)
+        PreDialHandler(updateTransactionUseCase)
 
     @Provides
     @Singleton
@@ -109,30 +107,23 @@ object PipelineModule {
     // ----------- Failure Chain -----------
     @Provides
     @Singleton
-    fun provideRescheduleHandler(
+    fun provideExternalRetryHandler(
         rescheduleTransactionUseCase: RescheduleTransactionUseCase,
-    ): RescheduleHandler = RescheduleHandler(rescheduleTransactionUseCase)
+        updateTransactionUseCase: UpdateTransactionUseCase
+    ): ExternalRetryHandler = ExternalRetryHandler(rescheduleTransactionUseCase, updateTransactionUseCase)
 
-
-    @Provides
-    @Singleton
-    fun provideResetRetriesHandler(
-        transactionRepository: TransactionRepository,
-    ): ResetRetriesHandler = ResetRetriesHandler(transactionRepository)
 
     @Provides
     @Singleton
     fun provideFailureChain(
         updateTransactionHandler: UpdateTransactionHandler,
-        rescheduleHandler: RescheduleHandler,
+        externalRetryHandler: ExternalRetryHandler,
         autoReplyHandler: AutoReplyHandler,
-        resetRetriesHandler: ResetRetriesHandler,
     ): FailureChain =
         FailureChain(
             updateTransactionHandler,
-            rescheduleHandler,
-            autoReplyHandler,
-            resetRetriesHandler
+            externalRetryHandler,
+            autoReplyHandler
         )
     // ----------- Timeout Chain -----------
 
@@ -140,24 +131,25 @@ object PipelineModule {
     @Singleton
     fun provideTimeoutHandler(
         updateTransactionUseCase: UpdateTransactionUseCase,
-        transactionRepository: TransactionRepository,
+        settingsRepository: SettingsRepository,
+        ussdStepsRepository: UssdStepsRepository,
+        ussdSessionManager: UssdSessionManager,
     ): TimeoutHandler =
-        TimeoutHandler(updateTransactionUseCase, transactionRepository)
+        TimeoutHandler(
+            updateTransactionUseCase,
+            settingsRepository,
+            ussdStepsRepository,
+            ussdSessionManager
+        )
 
     @Provides
     @Singleton
     fun provideTimeoutChain(
         timeoutHandler: TimeoutHandler,
-        rescheduleHandler: RescheduleHandler,
+        externalRetryHandler: ExternalRetryHandler,
         autoReplyHandler: AutoReplyHandler,
-    ): TimeoutChain = TimeoutChain(timeoutHandler, rescheduleHandler, autoReplyHandler)
+    ): TimeoutChain = TimeoutChain(timeoutHandler, externalRetryHandler, autoReplyHandler)
 
-
-    @Provides
-    @Singleton
-    fun provideRetryHandler(
-        transactionRepository: TransactionRepository,
-    ): RetryHandler = RetryHandler(transactionRepository)
 
     @Singleton
     @Provides

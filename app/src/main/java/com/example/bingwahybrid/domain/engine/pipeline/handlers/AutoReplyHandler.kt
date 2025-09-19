@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.domain.engine.pipeline.handlers
 
-import android.util.Log
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.enums.AutoReplyType
@@ -17,13 +16,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-private const val TAG = "AutoReplyHandler"
 class AutoReplyHandler @Inject constructor(
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
 ) : TransactionHandler {
 
     override suspend fun handle(transaction: Transaction, chain: HandlerChain): Transaction? {
-        Log.d(TAG, "AutoReply handler invoked for transaction ${transaction.id}")
         withContext(Dispatchers.IO) {
             try {
                 val type = determineAutoReplyType(transaction)
@@ -32,8 +29,7 @@ class AutoReplyHandler @Inject constructor(
                     sendAutoReplyMessageUseCase(transaction, it)
                 }
 
-            } catch (e: Exception) {
-                Log.e("SendAutoReplyHandler", "Error sending auto-reply: ${e.message}", e)
+            } catch (_: Exception) {
             }
         }
 
@@ -48,20 +44,12 @@ class AutoReplyHandler @Inject constructor(
                 val response = transaction.responseMessage
 
                 when {
-                    // Customer already recommended → send ALREADY_RECOMMENDED
                     isAlreadyRecommendedResponse(response) -> AutoReplyType.ALREADY_RECOMMENDED
-
-                    // SQL/system retry errors → still FAILED reply to customer
                     isSQLResponseError(response) -> AutoReplyType.FAILED
-
-                    // Okoa Jahazi (debt/loan issues) → still FAILED
                     isOkoaJahaziFailureResponse(response) -> AutoReplyType.FAILED
-
-                    // Service/network issues → still FAILED reply
                     isConnectionProblemResponse(response) -> AutoReplyType.FAILED
                     isServiceUnavailableResponse(response) -> AutoReplyType.FAILED
                     isTryAgainLaterResponse(response) -> AutoReplyType.FAILED
-
                     else -> AutoReplyType.FAILED
                 }
             }
@@ -70,7 +58,7 @@ class AutoReplyHandler @Inject constructor(
             TransactionStatus.BLOCKED -> AutoReplyType.CUSTOMER_BLOCKED
             TransactionStatus.UNMATCHED -> AutoReplyType.OFFER_UNAVAILABLE
 
-            else -> null // No auto-reply for PROCESSING or other intermediate states
+            else -> null
         }
     }
 }
