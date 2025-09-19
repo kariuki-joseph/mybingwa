@@ -19,20 +19,21 @@ data class OfferEntity(
 
     val tag: OfferTag? = null,
 
-    @ColumnInfo(defaultValue = "1")
-    val autoReschedule: Boolean = true,
-
-    @ColumnInfo(defaultValue = "NULL")
-    val autoRescheduleRunTime: String?,
 
     @ColumnInfo(defaultValue = "1")
     val isActive: Boolean = true,
 
-    @ColumnInfo(defaultValue = "1")
-    val autoRetryConnectionProblems: Boolean = true,
+    @ColumnInfo(defaultValue = "NULL")
+    val autoReschedule: Boolean?,
 
-    @ColumnInfo(defaultValue = "0")
-    val autoRetry: Boolean = false,
+    @ColumnInfo(defaultValue = "NULL")
+    val autoRescheduleRunTime: String?,
+
+    @ColumnInfo(defaultValue = "NULL")
+    val autoRetryConnectionProblems: Boolean?,
+
+    @ColumnInfo(defaultValue = "NULL")
+    val autoRetry: Boolean?,
 
     @ColumnInfo(defaultValue = "NULL")
     val numberOfRetries: Int?,

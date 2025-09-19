@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -36,7 +37,7 @@ fun OfferItem(
         onClick = { onEditClick(offer) },
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(vertical = 8.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -44,8 +45,10 @@ fun OfferItem(
         Box {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(
-                    horizontal = 8.dp
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                    horizontal = 16.dp
                 )
             ) {
                 Icon(
@@ -54,8 +57,11 @@ fun OfferItem(
                     modifier = Modifier.size(24.dp),
                     tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
                 )
+
+                Spacer(modifier = Modifier.width(16.dp))
+
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(vertical = 8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
