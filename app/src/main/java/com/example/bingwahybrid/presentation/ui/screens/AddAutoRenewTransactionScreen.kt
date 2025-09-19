@@ -55,9 +55,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.enums.OfferType
+import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.RenewInterval
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SingleLineTextField

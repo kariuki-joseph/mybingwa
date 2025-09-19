@@ -4,9 +4,9 @@ import android.util.Log
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
-import com.example.bingwahybrid.domain.enums.OfferTag
-import com.example.bingwahybrid.domain.model.AgentCommission
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.enums.OfferTag
+import com.example.bingwahybrid.domain.statistics.model.AgentCommission
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.flow.MutableStateFlow

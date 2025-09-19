@@ -3,7 +3,7 @@ package com.example.bingwahybrid.presentation.sitelink.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.devices.model.Device
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
@@ -13,10 +13,8 @@ import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCa
 import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.RequestSiteLinkUseCase
-import com.example.bingwahybrid.domain.sitelink.usecase.SyncSiteLinkOffersUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
-import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job

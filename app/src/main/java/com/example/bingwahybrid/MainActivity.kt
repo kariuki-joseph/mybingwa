@@ -30,7 +30,7 @@ import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.services.UssdAccessibilityService
+import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
@@ -43,6 +43,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import androidx.core.net.toUri
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -176,7 +177,7 @@ class MainActivity : ComponentActivity() {
         val pm = getSystemService(PowerManager::class.java)
         if (!pm.isIgnoringBatteryOptimizations(packageName)) {
             val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
-            intent.data = Uri.parse("package:$packageName")
+            intent.data = "package:$packageName".toUri()
             startActivity(intent)
         }
     }

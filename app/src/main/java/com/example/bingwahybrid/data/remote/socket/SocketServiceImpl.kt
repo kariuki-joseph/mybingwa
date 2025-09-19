@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.SocketRelay
 import com.example.bingwahybrid.domain.repository.AuthRepository
@@ -15,6 +15,7 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import io.socket.client.IO
 import io.socket.client.Socket
@@ -85,11 +86,18 @@ class SocketServiceImpl(
                     socket.close()
                 }
 
+                val clientType = Constants.CLIENT_TYPE
+                val clientVersion = Constants.APP_VERSION
+                val accessToken = settingsRepository.getAccessToken()
+
                 val options = IO.Options().apply {
                     auth = mapOf(
-                        "userId" to agent?.id.toString(),
+                        "clientType" to clientType,
+                        "clientVersion" to clientVersion,
+                        "deviceModel" to DeviceUtils.getDeviceModel(),
                         "connectId" to connectId.orEmpty(),
-                        "deviceModel" to DeviceUtils.getDeviceModel()
+                        "userId" to agent?.id.toString(),
+                        "token" to accessToken,
                     )
 
                     reconnection = true
@@ -215,7 +223,7 @@ class SocketServiceImpl(
         newSiteLinkMessageCallback = listener
     }
 
-    override fun cleanup(){
+    override fun cleanup() {
         disconnect()
         agent = null
         eventListeners.clear()
@@ -409,7 +417,6 @@ class SocketServiceImpl(
                                 // Parse new offer data but copy missing fields from existing offer
                                 val newOffer = Offer.fromJson(offerJson)
                                 val updatedOffer = newOffer.copy(
-                                    isSiteLinked = existingOffer.isSiteLinked,
                                     autoReschedule = existingOffer.autoReschedule,
                                     tag = existingOffer.tag
                                 )
@@ -455,7 +462,6 @@ class SocketServiceImpl(
                                 // Parse new offer data but copy missing fields from existing offer
                                 val newOffer = Offer.fromJson(offerJson)
                                 val updatedOffer = newOffer.copy(
-                                    isSiteLinked = existingOffer.isSiteLinked,
                                     autoReschedule = existingOffer.autoReschedule,
                                     tag = existingOffer.tag
                                 )

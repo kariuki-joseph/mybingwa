@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.domain.offers.usecase
 
-import android.util.Log
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +17,6 @@ class GetOffersUseCase @Inject constructor(
         if (remote) {
             val onlineOffers = offerRepository.getMyOnlineOffers()
             _offers.value = onlineOffers
-            Log.d("GetOffersUseCase", "Online Offers: $onlineOffers")
             return offers
         }
 

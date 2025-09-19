@@ -24,7 +24,9 @@ class UpdateTransactionUseCase @Inject constructor(
             transactionRepository.updateTransactionFields(
                 updatedTransaction.id,
                 status = updatedTransaction.status,
-                responseMessage = updatedTransaction.responseMessage
+                responseMessage = updatedTransaction.responseMessage,
+                internalRetries = updatedTransaction.internalRetries,
+                externalRetries = updatedTransaction.externalRetries
             )
 
             if (updatedTransaction.status == TransactionStatus.SUCCESS) {
@@ -44,6 +46,7 @@ class UpdateTransactionUseCase @Inject constructor(
                 status = updatedTransaction.status,
                 message = updatedTransaction.responseMessage
             )
+
             transactionRelay.send(event)
 
         } catch (e: Exception) {

@@ -6,7 +6,6 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
-import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import kotlinx.coroutines.flow.Flow
@@ -88,11 +87,17 @@ interface TransactionDao {
     )
     suspend fun getLastTransactionForCustomer(customerId: Int): TransactionEntity?
 
-    @Query("UPDATE transactions SET retries = retries + 1 WHERE id = :transactionId")
-    suspend fun incrementRetries(transactionId: UUID)
+    @Query("UPDATE transactions SET internalRetries = internalRetries + 1 WHERE id = :transactionId")
+    suspend fun incrementInternalRetries(transactionId: UUID)
 
-    @Query("UPDATE transactions SET retries = 0 WHERE id = :transactionId")
-    suspend fun resetRetriesForTransactionId(transactionId: UUID)
+    @Query("UPDATE transactions SET externalRetries = externalRetries + 1 WHERE id = :transactionId")
+    suspend fun incrementExternalRetries(transactionId: UUID)
+
+    @Query("UPDATE transactions SET internalRetries = 0 WHERE id = :transactionId")
+    suspend fun resetInternalRetriesForTransaction(transactionId: UUID)
+
+    @Query("UPDATE transactions SET externalRetries = 0 WHERE id = :transactionId")
+    suspend fun resetExternalRetriesForTransaction(transactionId: UUID)
 
     @Query("SELECT * FROM transactions WHERE status = :transactionStatus AND deletedAt IS NULL")
     suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<TransactionEntity>
@@ -144,19 +149,27 @@ interface TransactionDao {
         status: TransactionStatus = TransactionStatus.RESCHEDULED,
     ): Flow<List<TransactionEntity>>
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM transactions 
         WHERE status = :status 
         AND createdAt BETWEEN :startTime AND :endTime 
         AND deletedAt IS NULL 
         ORDER BY createdAt ASC
-    """)
+    """
+    )
     suspend fun getTransactionsByStatusInTimeRange(
         status: TransactionStatus,
         startTime: Long,
-        endTime: Long
+        endTime: Long,
     ): List<TransactionEntity>
 
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
     fun getTransactionsPaged(offset: Int, limit: Int): List<TransactionEntity>
+
+    @Query("UPDATE transactions SET internalRetries = :retries WHERE id = :transactionId")
+    suspend fun updateInternalRetries(transactionId: UUID, retries: Int)
+
+    @Query("UPDATE transactions SET externalRetries = :retries WHERE id = :transactionId")
+    suspend fun updateExternalRetries(transactionId: UUID, retries: Int)
 }

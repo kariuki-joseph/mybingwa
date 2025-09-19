@@ -3,8 +3,8 @@ package com.example.bingwahybrid.data.mappers
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.model.Offer
 
 fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
     return Transaction(
@@ -19,7 +19,8 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         offer = offer,
         recommendedSimForDialing = this.recommendedSimForDialing,
         type = this.type,
-        retries = this.retries,
+        internalRetries = this.internalRetries ?: 0,
+        externalRetries = this.externalRetries ?: 0,
         createdAt = this.createdAt,
         deletedAt = this.deletedAt,
         rescheduleInfo = this.rescheduleInfo?.toDomain(),
@@ -36,11 +37,12 @@ fun Transaction.toEntity(): TransactionEntity {
         mpesaMessage = this.mpesaMessage,
         responseMessage = this.responseMessage,
         customerId = this.customer.id,
-        offerId = if (this.type == TransactionType.SUBSCRIPTION_RENEWAL) null else this.offer?.id ,
+        offerId = if (this.type == TransactionType.SUBSCRIPTION_RENEWAL) null else this.offer?.id,
         recommendedSimForDialing = this.recommendedSimForDialing,
         status = this.status,
         type = this.type,
-        retries = this.retries,
+        internalRetries = this.internalRetries,
+        externalRetries = this.externalRetries,
         createdAt = this.createdAt,
         deletedAt = this.deletedAt,
         rescheduleInfo = this.rescheduleInfo?.toEntity(),

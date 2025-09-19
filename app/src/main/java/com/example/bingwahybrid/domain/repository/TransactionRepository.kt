@@ -29,7 +29,7 @@ interface TransactionRepository {
         status: TransactionStatus? = null,
         type: TransactionType? = null,
         startDate: Long? = null,
-        endDate: Long? = null
+        endDate: Long? = null,
     ): Flow<PagingData<Transaction>>
 
     fun addLiveTransaction(transaction: Transaction)
@@ -54,15 +54,19 @@ interface TransactionRepository {
         transactionId: UUID,
         status: TransactionStatus? = null,
         responseMessage: String? = null,
+        internalRetries: Int? = null,
+        externalRetries: Int? = null,
     )
 
     suspend fun deleteTransaction(id: UUID, softDelete: Boolean = true)
 
     suspend fun getLastTransactionForCustomer(customer: Customer): Transaction?
 
-    suspend fun incrementRetriesForTransaction(transactionId: UUID)
+    suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean = true)
 
-    suspend fun resetRetriesForTransactionId(transactionId: UUID)
+    suspend fun resetInternalRetriesForTransactionId(transactionId: UUID)
+
+    suspend fun resetExternalRetriesForTransactionId(transactionId: UUID)
 
     fun searchTransaction(searchQuery: String): Flow<List<Transaction>>
 
@@ -70,7 +74,7 @@ interface TransactionRepository {
 
     suspend fun getTransactionsByStatusWithinDays(
         status: TransactionStatus,
-        days: Int = 2
+        days: Int = 2,
     ): List<Transaction>
 
     fun getSuccessCount(): Flow<Int>

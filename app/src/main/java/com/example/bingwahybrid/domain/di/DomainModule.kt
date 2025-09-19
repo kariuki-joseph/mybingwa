@@ -5,6 +5,8 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.usecase.AddOfferUseCase
+import com.example.bingwahybrid.domain.offers.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -28,7 +30,7 @@ import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
-import com.example.bingwahybrid.domain.services.UssdAccessibilityService
+import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
@@ -36,11 +38,8 @@ import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCa
 import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.RequestSiteLinkUseCase
-import com.example.bingwahybrid.domain.sitelink.usecase.SyncSiteLinkOffersUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
-import com.example.bingwahybrid.domain.usecase.AddOfferUseCase
-import com.example.bingwahybrid.domain.usecase.AddSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
@@ -48,23 +47,22 @@ import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.DialUssdUseCase
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
-import com.example.bingwahybrid.domain.usecase.FormatUssdUseCase
+import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
-import com.example.bingwahybrid.domain.usecase.GetCommissionForDatesUseCase
+import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetOfferByPriceUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetSubscriptionPlansUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
-import com.example.bingwahybrid.domain.usecase.IncrementAgentCommissionUseCase
-import com.example.bingwahybrid.domain.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
+import com.example.bingwahybrid.domain.statistics.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
@@ -129,7 +127,7 @@ object DomainModule {
         validateMessageUseCase: ValidateMessageUseCase,
         getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
         extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-        getOfferByPriceUseCase: GetOfferByPriceUseCase,
+        offerRepository: OfferRepository,
         createTransactionUseCase: CreateSmsTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
@@ -145,7 +143,7 @@ object DomainModule {
             validateMessageUseCase,
             getOrCreateCustomerUseCase,
             extractMessageDetailsUseCase,
-            getOfferByPriceUseCase,
+            offerRepository,
             createTransactionUseCase,
             dialUssdUseCase,
             sendAutoReplyMessageUseCase,
@@ -303,13 +301,6 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetOfferByPriceUseCase(offerRepository: OfferRepository): GetOfferByPriceUseCase {
-        return GetOfferByPriceUseCase(offerRepository)
-    }
-
-
-    @Provides
-    @Singleton
     fun providePermissionHandlerUseCase(@ApplicationContext context: Context): PermissionHandlerUseCase {
         return PermissionHandlerUseCase(context)
     }
@@ -461,18 +452,16 @@ object DomainModule {
     @Singleton
     fun provideAddSiteLinkOfferUseCase(
         siteLinkRepository: SiteLinkRepository,
-        offerRepository: OfferRepository,
     ): AddSiteLinkOfferUseCase {
-        return AddSiteLinkOfferUseCase(siteLinkRepository, offerRepository)
+        return AddSiteLinkOfferUseCase(siteLinkRepository)
     }
 
     @Provides
     @Singleton
     fun provideDeleteSiteLinkOfferUseCase(
         siteLinkRepository: SiteLinkRepository,
-        offerRepository: OfferRepository,
     ): DeleteSiteLinkOfferUseCase {
-        return DeleteSiteLinkOfferUseCase(siteLinkRepository, offerRepository)
+        return DeleteSiteLinkOfferUseCase(siteLinkRepository)
     }
 
     @Provides
@@ -605,15 +594,6 @@ object DomainModule {
         siteLinkRepository: SiteLinkRepository,
     ): DeleteSiteLinkUseCase {
         return DeleteSiteLinkUseCase(siteLinkRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideSyncSiteLinkOffersUseCase(
-        siteLinkRepository: SiteLinkRepository,
-        offerRepository: OfferRepository,
-    ): SyncSiteLinkOffersUseCase {
-        return SyncSiteLinkOffersUseCase(siteLinkRepository, offerRepository)
     }
 
     @Provides

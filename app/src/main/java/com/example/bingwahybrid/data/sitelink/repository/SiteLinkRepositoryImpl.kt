@@ -11,7 +11,7 @@ import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.sitelink.requests.CreateSiteLinkRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.domain.devices.model.Device
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.sitelink.model.SiteLink
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository

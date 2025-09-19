@@ -6,6 +6,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATOIN_16_17
 import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
@@ -14,11 +17,8 @@ import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.data.local.dao.OfferDao
-import com.example.bingwahybrid.data.local.dao.OfferSettingDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
-import com.example.bingwahybrid.data.local.dao.StatisticsDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
@@ -30,15 +30,17 @@ import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
 import com.example.bingwahybrid.data.local.entity.CommissionRateEntity
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
 import com.example.bingwahybrid.data.local.entity.EnhancedAutoReplyEntity
-import com.example.bingwahybrid.data.local.entity.OfferEntity
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
-import com.example.bingwahybrid.data.local.entity.StatisticsEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
-import com.example.bingwahybrid.data.local.entity.OfferSettingEntity
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
+import com.example.bingwahybrid.data.offers.dao.OfferDao
+import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
+import com.example.bingwahybrid.data.offers.entity.OfferEntity
+import com.example.bingwahybrid.data.offers.entity.OfferSettingEntity
+import com.example.bingwahybrid.data.statistics.dao.StatisticsDao
+import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
 
 @Database(
     entities = [
@@ -59,7 +61,7 @@ import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 14,
+    version = 19,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -77,7 +79,29 @@ import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
         ),
         AutoMigration(from = 11, to = 12), // Add Offer Settings
         AutoMigration(from = 12, to = 13), // Add lastSynced to TransactionEntity
-        AutoMigration(from = 13, to = 14) // Add username to SiteLinkEntity
+        AutoMigration(from = 13, to = 14), // Add username to SiteLinkEntity
+        AutoMigration(
+            from = 14,
+            to = 15,
+            spec = MIGRATION_14_15::class,
+        ), // Add autoRetry and numberOfRetries to OfferEntity
+        AutoMigration(
+            from = 15,
+            to = 16
+        ), // Add AutoRetry connection problems directly to entity
+        AutoMigration(
+            from = 16,
+            to = 17,
+            spec = MIGRATOIN_16_17::class
+        ),
+        AutoMigration(
+            from = 17,
+            to = 18
+        ), // make nullable number of auto-retries nullable in the entity
+        AutoMigration(
+            from = 18,
+            to = 19
+        ), // make most fields in OfferEntity nullable
     ]
 )
 

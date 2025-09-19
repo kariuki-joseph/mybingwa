@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.repository
 
-import com.example.bingwahybrid.domain.model.AgentCommission
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.statistics.model.AgentCommission
+import com.example.bingwahybrid.domain.offers.model.Offer
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 

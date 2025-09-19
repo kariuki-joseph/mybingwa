@@ -1,11 +1,9 @@
 package com.example.bingwahybrid.data.mappers
 
-import com.example.bingwahybrid.data.local.entity.OfferEntity
+import com.example.bingwahybrid.data.offers.entity.OfferEntity
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.sitelink.response.OfferRemote
-import com.example.bingwahybrid.domain.enums.OfferTag
-import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.model.Offer
+import com.example.bingwahybrid.domain.offers.model.Offer
 import java.util.UUID
 
 fun OfferEntity.toDomain(): Offer {
@@ -16,8 +14,13 @@ fun OfferEntity.toDomain(): Offer {
         price = this.price,
         type = this.type,
         tag = this.tag,
-        isSiteLinked = this.isSiteLinked,
-        autoReschedule = this.autoReschedule,
+        autoReschedule = this.autoReschedule ?: false,
+        autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01 AM",
+        autoRetryConnectionProblems = this.autoRetryConnectionProblems ?: true,
+        autoRetry = this.autoRetry ?: true,
+        numberOfRetries = this.numberOfRetries ?: 1,
+        retryIntervalMins = this.retryIntervalMins ?: 2,
+        ussdTimeoutMillis = this.ussdTimeoutMillis ?: 40_000L,
         isActive = this.isActive
     )
 }
@@ -30,8 +33,13 @@ fun Offer.toEntity(): OfferEntity {
         price = this.price,
         type = this.type,
         tag = this.tag,
-        isSiteLinked = this.isSiteLinked,
         autoReschedule = this.autoReschedule,
+        autoRescheduleRunTime = this.autoRescheduleRunTime,
+        autoRetryConnectionProblems = this.autoRetryConnectionProblems,
+        autoRetry = this.autoRetry,
+        numberOfRetries = this.numberOfRetries,
+        retryIntervalMins = this.retryIntervalMins,
+        ussdTimeoutMillis = this.ussdTimeoutMillis,
         isActive = this.isActive
     )
 }
@@ -46,7 +54,6 @@ fun ApiOffer.toDomain(): Offer {
         tag = this.tag,
         autoReschedule = this.autoReschedule,
         isActive = this.isActive,
-        settings = this.settings,
         relayDevice = this.relayDevice
     )
 }
@@ -61,7 +68,6 @@ fun OfferRemote.toDomain(): Offer {
         tag = this.tag,
         autoReschedule = this.autoReschedule,
         isActive = this.isActive,
-        settings = this.settings,
         relayDevice = this.relayDevice
     )
 }

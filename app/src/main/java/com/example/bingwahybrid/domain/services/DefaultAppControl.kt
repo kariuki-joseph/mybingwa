@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.services
 
+import com.example.bingwahybrid.domain.engine.UssdDialerService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository

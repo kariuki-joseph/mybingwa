@@ -1,0 +1,66 @@
+package com.example.bingwahybrid.domain.offers.model
+
+import com.example.bingwahybrid.domain.offers.enums.OfferTag
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import org.json.JSONObject
+import java.util.UUID
+
+data class Offer(
+    val id: UUID,
+    val name: String,
+    val ussdCode: String,
+    val price: Int,
+    val type: OfferType,
+    val tag: OfferTag? = null,
+    val autoReschedule: Boolean = false,
+    val autoRescheduleRunTime: String = "00:01",
+    val isActive: Boolean = true,
+    val autoRetryConnectionProblems: Boolean = true,
+    val autoRetry: Boolean = true,
+    val numberOfRetries: Int = 1,
+    val retryIntervalMins: Int = 2,
+    val ussdTimeoutMillis: Long = 40_000L,
+    val relayDevice: String? = null,
+) {
+    fun toJson(): JSONObject {
+        return JSONObject().apply {
+            put("id", id.toString())
+            put("name", name)
+            put("ussdCode", ussdCode)
+            put("price", price)
+            put("type", type.name)
+            put("tag", tag?.name ?: JSONObject.NULL)
+            put("autoReschedule", autoReschedule)
+            put("autoSchedulesRunTime", autoRescheduleRunTime)
+            put("autoRetryConnectionProblems", autoRetryConnectionProblems)
+            put("autoRetry", autoRetry)
+            put("numberOfRetries", numberOfRetries)
+            put("retryIntervalMins", retryIntervalMins)
+            put("ussdTimeoutMillis", ussdTimeoutMillis)
+            put("isActive", isActive)
+            put("relayDevice", relayDevice ?: JSONObject.NULL)
+        }
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject): Offer {
+            return Offer(
+                id = UUID.fromString(json.getString("id")),
+                name = json.getString("name"),
+                ussdCode = json.getString("ussdCode"),
+                price = json.getInt("price"),
+                type = OfferType.valueOf(json.getString("type")),
+                tag = if (json.isNull("tag")) null else OfferTag.valueOf(json.getString("tag")),
+                autoReschedule = json.optBoolean("autoReschedule", false),
+                autoRescheduleRunTime = json.optString("autoSchedulesRunTime", "00:01 AM"),
+                autoRetryConnectionProblems = json.optBoolean("autoRetryConnectionProblems", false),
+                autoRetry = json.optBoolean("autoRetry", false),
+                numberOfRetries = json.optInt("numberOfRetries", 0),
+                retryIntervalMins = json.optInt("retryIntervalMins", 1),
+                ussdTimeoutMillis = json.optLong("ussdTimeoutMillis", 40_000L),
+                isActive = json.optBoolean("isActive", false),
+                relayDevice = if (json.isNull("relayDevice")) null else json.getString("relayDevice"),
+            )
+        }
+    }
+}

@@ -1,0 +1,15 @@
+package com.example.bingwahybrid.domain.engine.pipeline.chains
+
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.AgentCommissionHandler
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.AutoReplyHandler
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.UpdateTransactionHandler
+import javax.inject.Inject
+
+class SuccessChain @Inject constructor(
+    updateTransactionHandler: UpdateTransactionHandler,
+    autoReplyHandler: AutoReplyHandler,
+    agentCommissionHandler: AgentCommissionHandler,
+) : HandlerChain(
+    sequentialHandlers = listOf(updateTransactionHandler),
+    parallelHandlers = listOf(autoReplyHandler, agentCommissionHandler)
+)

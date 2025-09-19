@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.usecase
 import android.content.Context
 import android.util.Log
 import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
@@ -25,7 +26,12 @@ class RetryTransactionUseCase @Inject constructor(
 
             transactionRepository.ongoingTransactions.remove(transaction.id)
             transactionRepository.transactionQueue.remove(transaction)
-            val updatedTransaction = transaction.copy(status = TransactionStatus.SCHEDULED)
+            val updatedTransaction = transaction.copy(
+                status = TransactionStatus.SCHEDULED,
+                internalRetries = 0,
+                externalRetries = 0
+            )
+
             updateTransactionUseCase(updatedTransaction)
             cancelScheduledTransactionWork(transaction.id)
             dialUssdUseCase(updatedTransaction)

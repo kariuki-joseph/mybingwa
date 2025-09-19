@@ -1,9 +1,9 @@
 package com.example.bingwahybrid.data.sitelink.response
 
 import com.example.bingwahybrid.domain.enums.OfferSettingKey
-import com.example.bingwahybrid.domain.enums.OfferTag
-import com.example.bingwahybrid.domain.enums.OfferType
-import com.example.bingwahybrid.domain.model.OfferSetting
+import com.example.bingwahybrid.domain.offers.enums.OfferTag
+import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.OfferSetting
 import com.google.gson.annotations.SerializedName
 
 data class SiteLinkDetailsResponse(

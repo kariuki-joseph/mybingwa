@@ -12,8 +12,8 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.utils.todayRange
 import kotlinx.coroutines.CoroutineScope
@@ -258,30 +258,33 @@ class TransactionRepositoryImpl(
         transactionId: UUID,
         status: TransactionStatus?,
         responseMessage: String?,
+        internalRetries: Int?,
+        externalRetries: Int?,
     ) {
         try {
-            if (status != null) transactionDao.updateTransactionStatus(transactionId, status)
-            if (responseMessage != null) transactionDao.updateTransactionResponse(
-                transactionId,
-                responseMessage
-            )
+            status?.let { transactionDao.updateTransactionStatus(transactionId, it) }
+            responseMessage?.let { transactionDao.updateTransactionResponse(transactionId, it) }
+            internalRetries?.let { transactionDao.updateInternalRetries(transactionId, it) }
+            externalRetries?.let { transactionDao.updateExternalRetries(transactionId, it) }
 
             updateLiveTransaction(transactionId, status, responseMessage)
 
-
             _transactions.update { oldState ->
                 TreeMap(oldState).apply {
-                    entries.find { it.value.id == transactionId }
-                        ?.let { (key, oldTransaction) ->
-                            val updatedTransaction = oldTransaction.copy(
+                    entries.find { it.value.id == transactionId }?.let { (key, oldTransaction) ->
+                        put(
+                            key,
+                            oldTransaction.copy(
                                 status = status ?: oldTransaction.status,
-                                responseMessage = responseMessage
-                                    ?: oldTransaction.responseMessage
+                                responseMessage = responseMessage ?: oldTransaction.responseMessage,
+                                internalRetries = internalRetries ?: oldTransaction.internalRetries,
+                                externalRetries = externalRetries ?: oldTransaction.externalRetries
                             )
-                            put(key, updatedTransaction)
-                        }
+                        )
+                    }
                 }
             }
+
         } catch (e: Exception) {
             Log.e(TAG, "updateTransactionFields", e)
             throw e
@@ -317,15 +320,27 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun incrementRetriesForTransaction(transactionId: UUID) {
-        transactionDao.incrementRetries(transactionId)
+    override suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean) {
+        if (external) {
+            transactionDao.incrementExternalRetries(transactionId)
+            return
+        }
+
+        transactionDao.incrementInternalRetries(transactionId)
     }
 
-    override suspend fun resetRetriesForTransactionId(transactionId: UUID) {
+    override suspend fun resetExternalRetriesForTransactionId(transactionId: UUID) {
         try {
-            transactionDao.resetRetriesForTransactionId(transactionId)
+            transactionDao.resetExternalRetriesForTransaction(transactionId)
         } catch (e: Exception) {
-            Log.e(TAG, "resetRetriesForTransaction", e)
+            throw e
+        }
+    }
+
+    override suspend fun resetInternalRetriesForTransactionId(transactionId: UUID) {
+        try {
+            transactionDao.resetInternalRetriesForTransaction(transactionId)
+        } catch (e: Exception) {
             throw e
         }
     }
@@ -400,14 +415,17 @@ class TransactionRepositoryImpl(
             Log.e(TAG, e.message, e)
             throw e
         }
-    }    override suspend fun getTransactionsByStatusWithinDays(
+    }
+
+    override suspend fun getTransactionsByStatusWithinDays(
         status: TransactionStatus,
-        days: Int
+        days: Int,
     ): List<Transaction> {
         try {
             val currentTime = System.currentTimeMillis()
-            val startTime = currentTime - (days * 24 * 60 * 60 * 1000) // Convert days to milliseconds
-            
+            val startTime =
+                currentTime - (days * 24 * 60 * 60 * 1000) // Convert days to milliseconds
+
             val transactions = transactionDao.getTransactionsByStatusInTimeRange(
                 status = status,
                 startTime = startTime,
@@ -439,8 +457,10 @@ class TransactionRepositoryImpl(
         val entities = transactionDao.getTransactionsPaged(offset, limit)
         return kotlinx.coroutines.coroutineScope {
             entities.map { entity ->
-                val customerDeferred = async { customerRepository.getCustomerById(entity.customerId) }
-                val offerDeferred = async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                val customerDeferred =
+                    async { customerRepository.getCustomerById(entity.customerId) }
+                val offerDeferred =
+                    async { entity.offerId?.let { offerRepository.getOfferById(it) } }
                 entity.toDomain(customerDeferred.await(), offerDeferred.await())
             }
         }
