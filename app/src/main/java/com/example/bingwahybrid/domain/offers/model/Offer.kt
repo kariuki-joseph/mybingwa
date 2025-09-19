@@ -18,7 +18,7 @@ data class Offer(
     val autoRetryConnectionProblems: Boolean = false,
     val autoRetry: Boolean = false,
     val numberOfRetries: Int = 1,
-    val retryIntervalMins: Int = 1,
+    val retryIntervalMins: Int = 2,
     val ussdTimeoutMillis: Long = 40_000L,
     val relayDevice: String? = null,
 ) {

@@ -28,17 +28,17 @@ data class OfferEntity(
     @ColumnInfo(defaultValue = "1")
     val isActive: Boolean = true,
 
-    @ColumnInfo(defaultValue = "0")
-    val autoRetryConnectionProblems: Boolean = false,
+    @ColumnInfo(defaultValue = "1")
+    val autoRetryConnectionProblems: Boolean = true,
 
     @ColumnInfo(defaultValue = "0")
     val autoRetry: Boolean = false,
 
-    @ColumnInfo(defaultValue = "0")
-    val numberOfRetries: Int = 0,
+    @ColumnInfo(defaultValue = "NULL")
+    val numberOfRetries: Int?,
 
-    @ColumnInfo(defaultValue = "1")
-    val retryIntervalMins: Int = 1,
+    @ColumnInfo(defaultValue = "NULL")
+    val retryIntervalMins: Int?,
 
     @ColumnInfo(defaultValue = "NULL")
     val ussdTimeoutMillis: Long?,

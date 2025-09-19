@@ -18,8 +18,8 @@ fun OfferEntity.toDomain(): Offer {
         autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01 AM",
         autoRetryConnectionProblems = this.autoRetryConnectionProblems,
         autoRetry = this.autoRetry,
-        numberOfRetries = this.numberOfRetries,
-        retryIntervalMins = this.retryIntervalMins,
+        numberOfRetries = this.numberOfRetries ?: 1,
+        retryIntervalMins = this.retryIntervalMins ?: 2,
         ussdTimeoutMillis = this.ussdTimeoutMillis ?: 40_000L,
         isActive = this.isActive
     )

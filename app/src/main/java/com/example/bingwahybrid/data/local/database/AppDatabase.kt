@@ -61,7 +61,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 17,
+    version = 18,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -93,7 +93,11 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             from = 16,
             to = 17,
             spec = MIGRATOIN_16_17::class
-        )
+        ),
+        AutoMigration(
+            from = 17,
+            to = 18
+        ), // make nullable number of auto-retries nullable in the entity
     ]
 )
 
