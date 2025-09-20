@@ -39,11 +39,7 @@ class ExternalRetryHandler @Inject constructor(
 
         val offer = transaction.offer ?: return transaction
 
-        if (isBlockedDataOffer(transaction, transaction.responseMessage)) {
-            return transaction.copy(status = TransactionStatus.FAILED)
-        }
-
-        if (isBlockedSmsOffer(transaction, transaction.responseMessage)) {
+        if (isNonRetriableResponse( transaction.responseMessage)) {
             return transaction.copy(status = TransactionStatus.FAILED)
         }
 
@@ -133,6 +129,7 @@ class ExternalRetryHandler @Inject constructor(
 
         // default retry
         val retryTime = getTimeAfterMinutes(offer.retryIntervalMins)
+
         return rescheduleTransactionUseCase(
             incremented,
             time = retryTime,
@@ -140,11 +137,7 @@ class ExternalRetryHandler @Inject constructor(
         )
     }
 
-    private fun isBlockedDataOffer(trans: Transaction, response: String): Boolean {
-        return isAlreadyRecommendedResponse(response) || isOkoaJahaziFailureResponse(response)
-    }
-
-    private fun isBlockedSmsOffer(trans: Transaction, response: String): Boolean {
-        return isSQLResponseError(response)
+    private fun isNonRetriableResponse(response: String): Boolean {
+        return isOkoaJahaziFailureResponse(response) || isSQLResponseError(response)
     }
 }
