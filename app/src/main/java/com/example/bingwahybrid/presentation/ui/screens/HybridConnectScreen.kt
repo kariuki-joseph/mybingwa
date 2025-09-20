@@ -143,7 +143,7 @@ fun HybridConnectScreenContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if(isOnline) "Connected" else "connected",
+                text = if(isOnline) "Connected" else "Disconnected",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -161,6 +161,7 @@ fun HybridConnectScreenContent(
                     )
                 } else {
                     Switch(
+                        enabled = connectId != null,
                         checked = isOnline,
                         onCheckedChange = { onOnlineStatusToggle(isOnline) },
                         modifier = Modifier
@@ -240,11 +241,11 @@ fun HybridConnectScreenContent(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "Connect multiple devices with Hybrid Connect. For best performance, make sure this device is connectd to a WiFI network",
+                        text = "Connect multiple devices with Hybrid Connect. For best performance, make sure this device is connected to WiFI or WiFI Hotspot.",
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(64.dp))
                 CustomButton(
                     onClick = onGenerateConnectId,
                     modifier = Modifier.fillMaxWidth()
@@ -253,7 +254,7 @@ fun HybridConnectScreenContent(
                         CircularProgressIndicator()
                     } else {
                         Text(
-                            "Generate Conect ID",
+                            "Generate Connect ID",
                             style = MaterialTheme.typography.labelLarge.copy(
                                 fontWeight = FontWeight.Bold
                             )
@@ -298,7 +299,7 @@ private fun Dot(
 @Composable
 private fun HybridConnectScreenPreview() {
     HybridConnectScreenContent(
-        connectId = "BHC-ZX5Y2",
+        connectId = null,
         isLoading = false,
         connectionStatusProgress = true,
         onGenerateConnectId = {},

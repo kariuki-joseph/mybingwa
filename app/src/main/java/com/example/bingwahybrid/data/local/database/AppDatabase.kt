@@ -6,9 +6,6 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
-import com.example.bingwahybrid.data.local.database.migrations.MIGRATOIN_16_17
 import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
@@ -22,6 +19,10 @@ import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_19_20
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
+import com.example.bingwahybrid.data.local.database.migrations.MIGRATOIN_16_17
 import com.example.bingwahybrid.data.local.entity.AccountHealthEntity
 import com.example.bingwahybrid.data.local.entity.AgentCommissionEntity
 import com.example.bingwahybrid.data.local.entity.AgentEntity
@@ -61,7 +62,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 19,
+    version = 20,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -102,6 +103,11 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             from = 18,
             to = 19
         ), // make most fields in OfferEntity nullable
+        AutoMigration(
+            from = 19,
+            to = 20,
+            spec = MIGRATION_19_20::class
+        ), // fix: update defaults for offers
     ]
 )
 

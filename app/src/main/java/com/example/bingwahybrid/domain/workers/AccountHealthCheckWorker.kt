@@ -70,6 +70,7 @@ class AccountHealthCheckWorker @Inject constructor(
 
                 when (accountHealth.healthStatus) {
                     AccountHealthStatus.SUSPENDED -> {
+                        subscriptionPlanRepository.clearSubscriptions()
                         logoutUserUseCase()
                     }
 

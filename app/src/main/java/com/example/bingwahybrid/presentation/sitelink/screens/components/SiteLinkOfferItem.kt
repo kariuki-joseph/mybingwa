@@ -155,7 +155,7 @@ private fun DeviceSelector(
         Icon(
             imageVector = Icons.Outlined.Smartphone,
             contentDescription = "Relay Device",
-            tint = MaterialTheme.colorScheme.primary,
+            tint =  if(currentDevice == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp)
         )
 
@@ -174,7 +174,7 @@ private fun DeviceSelector(
                 text = if (currentDevice != null) "${currentDevice.name ?: currentDevice.deviceModel} (${currentDevice.connectId})" else "Select Device",
                 modifier = Modifier.clickable { expanded = true },
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = if(currentDevice == null) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f) else  MaterialTheme.colorScheme.primary
+                    color = if(currentDevice == null) MaterialTheme.colorScheme.error else  MaterialTheme.colorScheme.primary
                 )
             )
 

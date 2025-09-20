@@ -15,12 +15,12 @@ fun OfferEntity.toDomain(): Offer {
         type = this.type,
         tag = this.tag,
         autoReschedule = this.autoReschedule ?: false,
-        autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01 AM",
-        autoRetryConnectionProblems = this.autoRetryConnectionProblems ?: true,
-        autoRetry = this.autoRetry ?: true,
-        numberOfRetries = this.numberOfRetries ?: 1,
-        retryIntervalMins = this.retryIntervalMins ?: 2,
-        ussdTimeoutMillis = this.ussdTimeoutMillis ?: 40_000L,
+        autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01",
+        autoRetryConnectionProblems = this.autoRetryConnectionProblems,
+        autoRetry = this.autoRetry,
+        numberOfRetries = this.numberOfRetries,
+        retryIntervalMins = this.retryIntervalMins,
+        ussdTimeoutMillis = this.ussdTimeoutMillis,
         isActive = this.isActive
     )
 }
