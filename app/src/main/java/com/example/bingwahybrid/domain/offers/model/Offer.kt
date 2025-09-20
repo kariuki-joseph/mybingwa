@@ -52,7 +52,7 @@ data class Offer(
                 type = OfferType.valueOf(json.getString("type")),
                 tag = if (json.isNull("tag")) null else OfferTag.valueOf(json.getString("tag")),
                 autoReschedule = json.optBoolean("autoReschedule", false),
-                autoRescheduleRunTime = json.optString("autoSchedulesRunTime", "00:01 AM"),
+                autoRescheduleRunTime = json.optString("autoSchedulesRunTime", "00:01"),
                 autoRetryConnectionProblems = json.optBoolean("autoRetryConnectionProblems", false),
                 autoRetry = json.optBoolean("autoRetry", false),
                 numberOfRetries = json.optInt("numberOfRetries", 0),

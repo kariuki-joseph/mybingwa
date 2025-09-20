@@ -23,24 +23,24 @@ data class OfferEntity(
     @ColumnInfo(defaultValue = "1")
     val isActive: Boolean = true,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val autoReschedule: Boolean?,
+    @ColumnInfo(defaultValue = "0")
+    val autoReschedule: Boolean? = false,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val autoRescheduleRunTime: String?,
+    @ColumnInfo(defaultValue = "'00:01'")
+    val autoRescheduleRunTime: String? = null,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val autoRetryConnectionProblems: Boolean?,
+    @ColumnInfo(defaultValue = "1")
+    val autoRetryConnectionProblems: Boolean = true,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val autoRetry: Boolean?,
+    @ColumnInfo(defaultValue = "1")
+    val autoRetry: Boolean = true,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val numberOfRetries: Int?,
+    @ColumnInfo(defaultValue = "1")
+    val numberOfRetries: Int = 1,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val retryIntervalMins: Int?,
+    @ColumnInfo(defaultValue = "2")
+    val retryIntervalMins: Int = 2,
 
-    @ColumnInfo(defaultValue = "NULL")
-    val ussdTimeoutMillis: Long?,
+    @ColumnInfo(defaultValue = "60000")
+    val ussdTimeoutMillis: Long = 60_000L,
 )
