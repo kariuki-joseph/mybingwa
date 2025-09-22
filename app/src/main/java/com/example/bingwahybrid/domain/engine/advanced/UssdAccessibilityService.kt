@@ -17,7 +17,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
@@ -41,10 +40,7 @@ class UssdAccessibilityService : AccessibilityService() {
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
-    private var ussdTimeoutJob: Job? = null
-
     companion object {
-        private const val SESSION_TIMEOUT = 10000L
         private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back","got it", "done")
     }
 
@@ -67,7 +63,6 @@ class UssdAccessibilityService : AccessibilityService() {
                     val currentStep = ussdStepsRepository.pollStep()!!
                     enterText(event, currentStep)
                     clickButton(event, "SEND")
-                    startTimeoutWatcher()
                 }
                 return
             }
@@ -246,21 +241,10 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun completeSession(finalResponse: String) {
-        ussdTimeoutJob?.cancel()
-        dismissCurrentDialog()
         if (UssdUtils.isSuccessfulResponse(finalResponse)) {
             sessionManager.completeSession(UssdSessionState.Success(finalResponse))
         } else {
             sessionManager.completeSession(UssdSessionState.Failure(finalResponse))
-        }
-    }
-
-    private fun startTimeoutWatcher() {
-        ussdTimeoutJob?.cancel()
-        ussdTimeoutJob = CoroutineScope(Dispatchers.IO).launch {
-            delay(SESSION_TIMEOUT)
-            dismissCurrentDialog()
-            sessionManager.completeSession(UssdSessionState.Failure("Ussd Session Timed Out!"))
         }
     }
 

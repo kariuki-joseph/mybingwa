@@ -31,7 +31,7 @@ class TillMessageExtractor : MessageExtractor {
         return extractWithRegex(message, "(\\d{12})", 0)?.takeLast(9)?.let { "0$it" } ?: "Unknown"
     }
 
-    private fun extractAmount(message: String): Int {
+private fun extractAmount(message: String): Int {
         // Adjust the regex to match numbers with optional commas and two decimal places
         val regex = "Ksh([\\d,]+\\.\\d{2})"
         val extractedAmount = extractWithRegex(message, regex, 1)
@@ -51,7 +51,7 @@ class TillMessageExtractor : MessageExtractor {
     }
 
     private fun extractWithRegex(message: String, pattern: String, group: Int): String? {
-        val regex = pattern.toRegex()
+        val regex = pattern.toRegex(RegexOption.IGNORE_CASE)
         return regex.find(message)?.groups?.get(group)?.value
     }
 

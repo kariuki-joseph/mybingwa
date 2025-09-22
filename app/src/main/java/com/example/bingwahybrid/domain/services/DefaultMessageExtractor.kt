@@ -55,7 +55,7 @@ class DefaultMessageExtractor : MessageExtractor {
 
 
     private fun extractWithRegex(message: String, pattern: String, group: Int): String? {
-        val regex = pattern.toRegex()
+        val regex = pattern.toRegex(RegexOption.IGNORE_CASE)
         return regex.find(message)?.groups?.get(group)?.value
     }
 }
