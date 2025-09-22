@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.io.File
+import java.net.UnknownHostException
 import javax.inject.Inject
 
 private const val TAG = "AppUpdateRepositoryImpl"
@@ -75,7 +76,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
                             )
                         }
                     }
-                } ?: run { 
+                } ?: run {
                     // API returned empty response, fallback to local check
                     checkForUpdatesLocally()
                 }
@@ -83,10 +84,10 @@ class AppUpdateRepositoryImpl @Inject constructor(
                 // API call failed, fallback to local check
                 checkForUpdatesLocally()
             }
-        } catch (e: Exception) {
-            // Network or other exception, fallback to local check
-            Log.w(TAG, "API check failed: ${e.message}, falling back to local check")
+        } catch(e: UnknownHostException){
             checkForUpdatesLocally()
+        } catch (e: Exception) {
+            _updateState.value = UpdateState.Error("${e.message}")
         }
     }
 
@@ -94,7 +95,7 @@ class AppUpdateRepositoryImpl @Inject constructor(
         try {
             // Check if we have a stored update requirement
             val isUpdateRequired = settingsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
-            
+
             if (isUpdateRequired) {
                 // Show update required based on stored setting
                 _updateState.value = UpdateState.UpdateRequired(
