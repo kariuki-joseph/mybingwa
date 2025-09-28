@@ -10,6 +10,7 @@ import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
 import javax.inject.Inject
 
 private const val TAG = "InternalRetryHandler"
@@ -28,6 +29,10 @@ class InternalRetryHandler @Inject constructor(
 
         // non-retriable response codes should not be retried
         if (isNonRetriableResponse(transaction.responseMessage)) {
+            return context
+        }
+
+        if(isInsufficientBalanceResponse(transaction.responseMessage)){
             return context
         }
 

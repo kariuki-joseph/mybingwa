@@ -12,15 +12,14 @@ fun isAlreadyRecommendedResponse(responseMessage: String): Boolean {
 }
 
 fun isInsufficientBalanceResponse(responseMessage: String): Boolean {
-    return responseMessage.contains("insufficient account balance", ignoreCase = true)
+    return responseMessage.contains("insufficient airtime", ignoreCase = true) ||
+            responseMessage.contains("insufficient account balance", ignoreCase = true) ||
+            responseMessage.contains("insufficient balance", ignoreCase = true) ||
+            responseMessage.contains("not enough airtime", ignoreCase = true)
 }
 
 fun isConnectionProblemResponse(responseMessage: String): Boolean {
     return responseMessage.contains("Connection problem", ignoreCase = true)
-}
-
-fun isServiceUnavailableResponse(responseMessage: String): Boolean {
-    return Regex("Service.*Unavailable", RegexOption.IGNORE_CASE).containsMatchIn(responseMessage)
 }
 
 

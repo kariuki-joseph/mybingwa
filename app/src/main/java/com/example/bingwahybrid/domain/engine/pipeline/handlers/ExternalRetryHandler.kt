@@ -48,7 +48,6 @@ class ExternalRetryHandler @Inject constructor(
             return context.copy(transaction = updated, stopPipeline = true)
         }
 
-
         if (!offer.autoRetry) return context
 
         val incrementedTransaction = transaction.copy(externalRetries = transaction.externalRetries + 1)
