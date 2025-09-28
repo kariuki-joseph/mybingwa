@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Inbox
@@ -402,6 +403,8 @@ private fun TransactionPagingList(
     onLongPress: (Transaction) -> Unit = {},
     onSelectToggle: (Transaction) -> Unit = {},
 ) {
+    val listState = rememberLazyListState()
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -435,7 +438,8 @@ private fun TransactionPagingList(
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        state = listState,
                     ) {
                         items(
                             count = pagedTransactions.itemCount,
