@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.engine.pipeline.chains
 
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
+import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -11,7 +12,12 @@ open class HandlerChain(
     private val parallelHandlers: List<TransactionHandler>,
 ) {
     suspend fun proceed(transaction: Transaction?): Transaction? {
-        var current = transaction ?: return null
+        val initialContext = transaction?.let { TransactionContext(it) } ?: return null
+        return proceed(initialContext)?.transaction
+    }
+
+    suspend fun proceed(context: TransactionContext): TransactionContext? {
+        var current = context
 
         for (handler in sequentialHandlers) {
             current = handler.handle(current, this) ?: return null

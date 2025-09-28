@@ -1,18 +1,23 @@
 package com.example.bingwahybrid.data.di
 
 import android.content.Context
-import androidx.room.Update
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionPipeline
+import com.example.bingwahybrid.domain.engine.pipeline.chains.AlreadyRecommendedChain
+import com.example.bingwahybrid.domain.engine.pipeline.chains.ExternalRetryChain
 import com.example.bingwahybrid.domain.engine.pipeline.chains.FailureChain
+import com.example.bingwahybrid.domain.engine.pipeline.chains.InternalRetryChain
 import com.example.bingwahybrid.domain.engine.pipeline.chains.SuccessChain
 import com.example.bingwahybrid.domain.engine.pipeline.chains.TimeoutChain
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.AgentCommissionHandler
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.AlreadyRecommendedHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.AutoReplyHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.BranchingHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.ExternalRetryHandler
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.InternalRetryHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.PreDialHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.TimeoutHandler
+import com.example.bingwahybrid.domain.engine.pipeline.handlers.TransactionStatusClassifier
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.UpdateTransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.UssdDialingHandler
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -40,9 +45,8 @@ object PipelineModule {
     @Provides
     @Singleton
     fun providePreDialHandler(
-        updateTransactionUseCase: UpdateTransactionUseCase,
-    ): PreDialHandler =
-        PreDialHandler(updateTransactionUseCase)
+        updateTransactionUseCase: UpdateTransactionUseCase, formatUssdUseCase: FormatUssdUseCase
+    ): PreDialHandler = PreDialHandler(updateTransactionUseCase, formatUssdUseCase)
 
     @Provides
     @Singleton
@@ -50,14 +54,12 @@ object PipelineModule {
         @ApplicationContext context: Context,
         settingsRepository: SettingsRepository,
         subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
-        formatUssdUseCase: FormatUssdUseCase,
         ussdSessionManager: UssdSessionManager,
         ussdStepsRepository: UssdStepsRepository,
     ): UssdDialingHandler = UssdDialingHandler(
         context = context,
         settingsRepository = settingsRepository,
         subscriptionIdFetcher = subscriptionIdFetcher,
-        formatUssdUseCase = formatUssdUseCase,
         ussdSessionManager = ussdSessionManager,
         ussdStepsRepository = ussdStepsRepository
     )
@@ -67,16 +69,17 @@ object PipelineModule {
     fun provideTransactionPipeline(
         preDialHandler: PreDialHandler,
         ussdDialingHandler: UssdDialingHandler,
+        transactionStatusClassifier: TransactionStatusClassifier,
         branchingHandler: BranchingHandler,
-    ): TransactionPipeline =
-        TransactionPipeline(preDialHandler, ussdDialingHandler, branchingHandler)
+    ): TransactionPipeline = TransactionPipeline(
+        preDialHandler, ussdDialingHandler, transactionStatusClassifier, branchingHandler
+    )
 
     @Provides
     @Singleton
     fun provideUpdateTransactionHandler(
         updateTransactionUseCase: UpdateTransactionUseCase,
     ): UpdateTransactionHandler = UpdateTransactionHandler(updateTransactionUseCase)
-
     // ----------- Success Chain -----------
 
     @Provides
@@ -91,41 +94,57 @@ object PipelineModule {
         sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
     ): AutoReplyHandler = AutoReplyHandler(sendAutoReplyMessageUseCase)
 
+
     @Provides
     @Singleton
     fun provideSuccessChain(
         updateTransactionHandler: UpdateTransactionHandler,
         successAutoReplyHandler: AutoReplyHandler,
         agentCommissionHandler: AgentCommissionHandler,
-    ): SuccessChain =
-        SuccessChain(
-            updateTransactionHandler,
-            successAutoReplyHandler,
-            agentCommissionHandler
-        )
+    ): SuccessChain = SuccessChain(
+        updateTransactionHandler, successAutoReplyHandler, agentCommissionHandler
+    )
 
     // ----------- Failure Chain -----------
+
+    @Provides
+    @Singleton
+    fun provideInternalRetryHandler(
+        transactionRepository: TransactionRepository,
+        settingsRepository: SettingsRepository
+    ): InternalRetryHandler = InternalRetryHandler(transactionRepository, settingsRepository)
+
     @Provides
     @Singleton
     fun provideExternalRetryHandler(
         rescheduleTransactionUseCase: RescheduleTransactionUseCase,
         updateTransactionUseCase: UpdateTransactionUseCase
-    ): ExternalRetryHandler = ExternalRetryHandler(rescheduleTransactionUseCase, updateTransactionUseCase)
+    ): ExternalRetryHandler =
+        ExternalRetryHandler(rescheduleTransactionUseCase, updateTransactionUseCase)
 
 
     @Provides
     @Singleton
     fun provideFailureChain(
         updateTransactionHandler: UpdateTransactionHandler,
+        autoReplyHandler: AutoReplyHandler,
+    ): FailureChain = FailureChain(
+        updateTransactionHandler, autoReplyHandler
+    )
+    // ----------- Timeout Chain -----------
+
+    @Provides
+    @Singleton
+    fun provideInternalRetryChain(
+        internalRetryHandler: InternalRetryHandler,
+    ): InternalRetryChain = InternalRetryChain(internalRetryHandler)
+
+    @Provides
+    @Singleton
+    fun provideExternalRetryChain(
         externalRetryHandler: ExternalRetryHandler,
         autoReplyHandler: AutoReplyHandler,
-    ): FailureChain =
-        FailureChain(
-            updateTransactionHandler,
-            externalRetryHandler,
-            autoReplyHandler
-        )
-    // ----------- Timeout Chain -----------
+    ): ExternalRetryChain = ExternalRetryChain(externalRetryHandler, autoReplyHandler)
 
     @Provides
     @Singleton
@@ -134,13 +153,9 @@ object PipelineModule {
         settingsRepository: SettingsRepository,
         ussdStepsRepository: UssdStepsRepository,
         ussdSessionManager: UssdSessionManager,
-    ): TimeoutHandler =
-        TimeoutHandler(
-            updateTransactionUseCase,
-            settingsRepository,
-            ussdStepsRepository,
-            ussdSessionManager
-        )
+    ): TimeoutHandler = TimeoutHandler(
+        updateTransactionUseCase, settingsRepository, ussdStepsRepository, ussdSessionManager
+    )
 
     @Provides
     @Singleton
@@ -150,14 +165,41 @@ object PipelineModule {
         autoReplyHandler: AutoReplyHandler,
     ): TimeoutChain = TimeoutChain(timeoutHandler, externalRetryHandler, autoReplyHandler)
 
+    @Provides
+    @Singleton
+    fun provideAlreadyRecommendedChain(
+        alreadyRecommendedHandler: AlreadyRecommendedHandler,
+        autoReplyHandler: AutoReplyHandler,
+    ): AlreadyRecommendedChain =
+        AlreadyRecommendedChain(alreadyRecommendedHandler, autoReplyHandler)
 
     @Singleton
     @Provides
     fun provideBranchingHandler(
         successChain: SuccessChain,
         failureChain: FailureChain,
+        internalRetryChain: InternalRetryChain,
+        externalRetryChain: ExternalRetryChain,
+        alreadyRecommendedChain: AlreadyRecommendedChain,
     ): BranchingHandler = BranchingHandler(
         successChain = successChain,
-        failureChain = failureChain
+        failureChain = failureChain,
+        internalRetryChain = internalRetryChain,
+        externalRetryChain = externalRetryChain,
+        alreadyRecommendedChain = alreadyRecommendedChain
     )
+
+    @Provides
+    @Singleton
+    fun provideTransactionStatusClassifier(): TransactionStatusClassifier =
+        TransactionStatusClassifier()
+
+
+    @Provides
+    @Singleton
+    fun provideAlreadyRecommendedHandler(
+        rescheduleTransactionUseCase: RescheduleTransactionUseCase,
+        updateTransactionUseCase: UpdateTransactionUseCase
+    ): AlreadyRecommendedHandler =
+        AlreadyRecommendedHandler(rescheduleTransactionUseCase, updateTransactionUseCase)
 }

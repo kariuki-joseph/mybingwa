@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.usecase
 
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.isTerminal
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -29,14 +30,7 @@ class ObserveTransactionStatusUseCase @Inject constructor(
                 hasChanged = true
             }
 
-            val terminalStates = setOf(
-                TransactionStatus.SUCCESS,
-                TransactionStatus.FAILED,
-                TransactionStatus.BLOCKED,
-                TransactionStatus.FAILED_OFFER_DEACTIVATED
-            )
-
-            if (hasChanged && transaction.status in terminalStates) {
+            if (hasChanged && transaction.status.isTerminal()) {
                 emit(
                     Pair(
                         transaction.status == TransactionStatus.SUCCESS,

@@ -2,7 +2,7 @@ package com.example.bingwahybrid.domain.engine.pipeline.handlers
 
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
-import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import javax.inject.Inject
 
@@ -12,8 +12,8 @@ class UpdateTransactionHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
 ) : TransactionHandler {
 
-    override suspend fun handle(transaction: Transaction, chain: HandlerChain): Transaction? {
-        updateTransactionUseCase(transaction)
-        return transaction
+    override suspend fun handle(context: TransactionContext, chain: HandlerChain): TransactionContext? {
+        updateTransactionUseCase(context.transaction)
+        return context
     }
 }

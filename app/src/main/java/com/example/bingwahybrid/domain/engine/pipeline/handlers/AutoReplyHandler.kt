@@ -5,59 +5,53 @@ import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
-import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
-import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
-import com.example.bingwahybrid.domain.utils.isOkoaJahaziFailureResponse
-import com.example.bingwahybrid.domain.utils.isSQLResponseError
-import com.example.bingwahybrid.domain.utils.isServiceUnavailableResponse
-import com.example.bingwahybrid.domain.utils.isTryAgainLaterResponse
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class AutoReplyHandler @Inject constructor(
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
 ) : TransactionHandler {
+    private val scope = CoroutineScope(Dispatchers.IO)
 
-    override suspend fun handle(transaction: Transaction, chain: HandlerChain): Transaction? {
-        withContext(Dispatchers.IO) {
+    override suspend fun handle(
+        context: TransactionContext,
+        chain: HandlerChain
+    ): TransactionContext? {
+        if (!context.shouldSendAutoReply) return context
+
+        val autoReplyType = context.autoReplyType ?: withContext(Dispatchers.IO) {
             try {
-                val type = determineAutoReplyType(transaction)
-
-                type?.let {
-                    sendAutoReplyMessageUseCase(transaction, it)
-                }
-
+                determineAutoReplyType(context.transaction)
             } catch (_: Exception) {
+                null
             }
         }
 
-        return transaction
+        autoReplyType?.let {
+            scope.launch {
+                try {
+                    sendAutoReplyMessageUseCase(context.transaction, it)
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        return context.copy(autoReplyType = autoReplyType)
     }
 
     private fun determineAutoReplyType(transaction: Transaction): AutoReplyType? {
         return when (transaction.status) {
             TransactionStatus.SUCCESS -> AutoReplyType.SUCCESS
-
-            TransactionStatus.FAILED -> {
-                val response = transaction.responseMessage
-
-                when {
-                    isAlreadyRecommendedResponse(response) -> AutoReplyType.ALREADY_RECOMMENDED
-                    isSQLResponseError(response) -> AutoReplyType.FAILED
-                    isOkoaJahaziFailureResponse(response) -> AutoReplyType.FAILED
-                    isConnectionProblemResponse(response) -> AutoReplyType.FAILED
-                    isServiceUnavailableResponse(response) -> AutoReplyType.FAILED
-                    isTryAgainLaterResponse(response) -> AutoReplyType.FAILED
-                    else -> AutoReplyType.FAILED
-                }
-            }
-
+            TransactionStatus.FAILED_ALREADY_RECOMMENDED -> AutoReplyType.ALREADY_RECOMMENDED
+            TransactionStatus.FAILED -> AutoReplyType.FAILED
             TransactionStatus.PAUSED -> AutoReplyType.APP_PAUSED
             TransactionStatus.BLOCKED -> AutoReplyType.CUSTOMER_BLOCKED
             TransactionStatus.UNMATCHED -> AutoReplyType.OFFER_UNAVAILABLE
-
             else -> null
         }
     }

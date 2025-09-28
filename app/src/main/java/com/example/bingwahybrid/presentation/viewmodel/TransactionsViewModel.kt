@@ -8,6 +8,7 @@ import androidx.paging.cachedIn
 import androidx.paging.filter
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.enums.isFailed
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
@@ -90,14 +91,13 @@ class TransactionsViewModel @Inject constructor(
     val pagedTransactions: Flow<PagingData<Transaction>> =
         combine(_selectedChip, _selectedDurationFilterChip) { chip, duration ->
             val (startDate, endDate) = getDurationRange(duration)
-            val status = when (chip) {
-                is FilterChipState.Failed -> TransactionStatus.FAILED
-                is FilterChipState.Successful -> TransactionStatus.SUCCESS
-                is FilterChipState.Unmatched -> TransactionStatus.UNMATCHED
-                is FilterChipState.Scheduled -> TransactionStatus.RESCHEDULED
-                is FilterChipState.Pending -> TransactionStatus.SCHEDULED
-                is FilterChipState.SiteLink -> null
-                else -> null
+            val statusList = when (chip) {
+                is FilterChipState.Failed -> TransactionStatus.entries.filter { it.isFailed() }
+                is FilterChipState.Successful -> listOf(TransactionStatus.SUCCESS)
+                is FilterChipState.Unmatched -> listOf(TransactionStatus.UNMATCHED)
+                is FilterChipState.Scheduled -> listOf(TransactionStatus.RESCHEDULED)
+                is FilterChipState.Pending -> listOf(TransactionStatus.SCHEDULED)
+                else -> emptyList()
             }
 
             val type = when (chip) {
@@ -106,14 +106,14 @@ class TransactionsViewModel @Inject constructor(
             }
 
             if (chip is FilterChipState.Pending) {
-                transactionRepository.getPagedTransactions(status, type, startDate, endDate)
+                transactionRepository.getPagedTransactions(statusList, type, startDate, endDate)
                     .map { pagingData ->
                         pagingData.filter { transaction ->
                             !transactionRepository.transactionQueue.contains(transaction)
                         }
                     }
             } else {
-                transactionRepository.getPagedTransactions(status, type, startDate, endDate)
+                transactionRepository.getPagedTransactions(statusList, type, startDate, endDate)
             }
         }.flatMapLatest { it }.cachedIn(viewModelScope)
 
@@ -147,8 +147,11 @@ class TransactionsViewModel @Inject constructor(
     fun setSelectedChip(chip: FilterChipState) {
         _selectedChip.value = chip
         when (chip) {
-            is FilterChipState.Live, is FilterChipState.Scheduled -> _selectedDurationFilterChip.value = null
-            else -> if (_selectedDurationFilterChip.value == null) _selectedDurationFilterChip.value = DurationFilter.Today
+            is FilterChipState.Live, is FilterChipState.Scheduled -> _selectedDurationFilterChip.value =
+                null
+
+            else -> if (_selectedDurationFilterChip.value == null) _selectedDurationFilterChip.value =
+                DurationFilter.Today
         }
     }
 

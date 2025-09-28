@@ -26,7 +26,7 @@ interface TransactionRepository {
     fun refreshTransactions()
 
     fun getPagedTransactions(
-        status: TransactionStatus? = null,
+        statuses: List<TransactionStatus> = emptyList(),
         type: TransactionType? = null,
         startDate: Long? = null,
         endDate: Long? = null,

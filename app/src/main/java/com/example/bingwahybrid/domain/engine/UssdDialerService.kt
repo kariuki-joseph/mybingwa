@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionPipeline
@@ -22,13 +21,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import java.util.concurrent.PriorityBlockingQueue
 import javax.inject.Inject
 
@@ -73,9 +73,7 @@ class UssdDialerService : Service() {
 
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Bingwa Hybrid Dialer Service",
-            NotificationManager.IMPORTANCE_DEFAULT
+            CHANNEL_ID, "Bingwa Hybrid Dialer Service", NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
             enableVibration(false)
             setSound(null, null)
@@ -87,13 +85,10 @@ class UssdDialerService : Service() {
     }
 
     private fun showNotification(title: String, content: String, time: Long? = null) {
-        val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(title)
-            .setContentText(content)
-            .setWhen(time ?: System.currentTimeMillis())
-            .setShowWhen(true)
-            .setSmallIcon(R.drawable.logo)
-            .build()
+        val notification: Notification =
+            NotificationCompat.Builder(this, CHANNEL_ID).setContentTitle(title)
+                .setContentText(content).setWhen(time ?: System.currentTimeMillis())
+                .setShowWhen(true).setSmallIcon(R.drawable.logo).build()
         startForeground(NOTIFICATION_ID, notification)
     }
 
@@ -121,9 +116,7 @@ class UssdDialerService : Service() {
                     continue
                 }
 
-                if (nextTransaction.type != TransactionType.QUICK_DIAL &&
-                    appControl.appState.value != AppState.STATE_RUNNING
-                ) {
+                if (appControl.appState.value != AppState.STATE_RUNNING && nextTransaction.type !in allowedWhenNotRunning) {
                     delay(1000)
                     continue
                 }
@@ -134,11 +127,11 @@ class UssdDialerService : Service() {
                     try {
                         mutex.lock()
                         showNotification("Processing", "Processing transaction")
-                        withTimeoutOrNull(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
+                        withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
                             transactionPipeline.execute(transaction)
-                        } ?: run {
-                            timeoutChain.proceed(transaction)
                         }
+                    } catch (_: TimeoutCancellationException) {
+                        timeoutChain.proceed(transaction)
                     } catch (e: Exception) {
                         failureChain.proceed(
                             transaction.copy(
@@ -150,12 +143,19 @@ class UssdDialerService : Service() {
                         if (mutex.isLocked) {
                             mutex.unlock()
                         }
+
                         lastProcessedTransactionTime = System.currentTimeMillis()
                     }
                 }
             }
         }
     }
+
+    private val allowedWhenNotRunning = setOf(
+        TransactionType.QUICK_DIAL,
+        TransactionType.SUBSCRIPTION_RENEWAL,
+        TransactionType.AIRTIME_BALANCE_CHECK,
+    )
 
     override fun onDestroy() {
         super.onDestroy()

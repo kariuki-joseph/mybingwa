@@ -94,19 +94,16 @@ class TransactionDetailsViewModel @Inject constructor(
         }
     }
 
-    fun retryTransaction(transaction: Transaction) {
-        if (transaction.offer == null) {
-            _snackbarMessage.value = "Cannot retry. Offer is not available"
-            return
-        }
-
+    fun retryTransaction(transactionId: UUID) {
         viewModelScope.launch {
             try {
                 _isRetrying.value = true
+                val savedTransaction = transactionRepository.getTransactionById(transactionId)
+                    ?: throw Exception("Transaction not found")
 
                 // Start observing transaction status by collecting the flow
                 observeTransactionJob?.cancel()
-                observeTransactionJob = observeTransactionStatusUseCase(transaction.id)
+                observeTransactionJob = observeTransactionStatusUseCase(transactionId)
                     .onEach { (success, message) ->
                         _isRetrying.value = false
                         _snackbarMessage.value =
@@ -115,7 +112,7 @@ class TransactionDetailsViewModel @Inject constructor(
                         observeTransactionJob?.cancel()
                     }.launchIn(viewModelScope)
 
-                retryTransactionUseCase(transaction)
+                retryTransactionUseCase(savedTransaction)
             } catch (e: Exception) {
                 observeTransactionJob?.cancel()
                 _snackbarMessage.value = e.message
