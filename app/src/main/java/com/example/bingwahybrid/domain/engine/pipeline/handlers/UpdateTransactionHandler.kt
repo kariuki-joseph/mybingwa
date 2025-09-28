@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.domain.engine.pipeline.handlers
 
-import android.util.Log
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.model.TransactionContext
@@ -14,7 +13,6 @@ class UpdateTransactionHandler @Inject constructor(
 ) : TransactionHandler {
 
     override suspend fun handle(context: TransactionContext, chain: HandlerChain): TransactionContext? {
-        Log.d(TAG, "Updating transaction ${context.transaction.id} with status ${context.transaction.status}")
         updateTransactionUseCase(context.transaction)
         return context
     }

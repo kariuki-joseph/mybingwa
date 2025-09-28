@@ -6,12 +6,17 @@ import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 class PreDialHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
 ) : TransactionHandler {
+
+    private val scope = CoroutineScope(Dispatchers.IO)
 
     override suspend fun handle(
         context: TransactionContext,
@@ -30,8 +35,10 @@ class PreDialHandler @Inject constructor(
             status = TransactionStatus.PROCESSING
         )
 
-        updateTransactionUseCase(updatedTransaction)
-
+        scope.launch {
+            updateTransactionUseCase(updatedTransaction)
+        }
+        
         return context.copy(
             transaction = updatedTransaction,
             ussdCode = ussdCode
