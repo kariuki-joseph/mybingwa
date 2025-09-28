@@ -30,21 +30,21 @@ interface TransactionDao {
 
     @Query(
         """
-        SELECT * FROM transactions
-        WHERE (:status IS NULL OR status = :status)
-        AND (:type IS NULL OR type = :type)
-        AND (:status IS NOT NULL OR :type IS NOT NULL OR 1=1)
-        AND (:startDate IS NULL OR createdAt >= :startDate)
-        AND (:endDate IS NULL OR createdAt <= :endDate)
-        AND type != 'SUBSCRIPTION_RENEWAL'
-        AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW' AND reschedule_rescheduleMode IS NOT NULL)
-        AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
-        AND deletedAt IS NULL
-        ORDER BY createdAt DESC
+    SELECT * FROM transactions
+    WHERE (:type IS NULL OR type = :type)
+    AND (:startDate IS NULL OR createdAt >= :startDate)
+    AND (:endDate IS NULL OR createdAt <= :endDate)
+    AND (:statusesSize = 0 OR status IN (:statuses))
+    AND type != 'SUBSCRIPTION_RENEWAL'
+    AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW' AND reschedule_rescheduleMode IS NOT NULL)
+    AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
+    AND deletedAt IS NULL
+    ORDER BY createdAt DESC
     """
     )
     fun getPagedTransactions(
-        status: TransactionStatus?,
+        statuses: List<TransactionStatus>,
+        statusesSize: Int,
         type: TransactionType?,
         startDate: Long?,
         endDate: Long?,
@@ -130,6 +130,21 @@ interface TransactionDao {
     )
     fun getCountByStatusAndDate(
         status: TransactionStatus,
+        startOfDay: Long,
+        endOfDay: Long,
+    ): Flow<Int>
+
+    @Query(
+        """
+    SELECT COUNT(*)
+    FROM transactions 
+    WHERE status IN (:statuses)
+    AND createdAt BETWEEN :startOfDay AND :endOfDay
+    AND deletedAt IS NULL
+    """
+    )
+    fun getCountByStatusesAndDate(
+        statuses: List<TransactionStatus>,
         startOfDay: Long,
         endOfDay: Long,
     ): Flow<Int>

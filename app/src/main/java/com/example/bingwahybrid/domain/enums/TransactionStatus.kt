@@ -25,3 +25,10 @@ fun TransactionStatus.isTerminal(): Boolean = when (this) {
     TransactionStatus.FAILED_OFFER_DEACTIVATED -> true
     TransactionStatus.BLOCKED -> true
 }
+
+fun TransactionStatus.isFailed(): Boolean = when (this) {
+    TransactionStatus.FAILED,
+    TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+    TransactionStatus.FAILED_OFFER_DEACTIVATED -> true
+    else -> false
+}

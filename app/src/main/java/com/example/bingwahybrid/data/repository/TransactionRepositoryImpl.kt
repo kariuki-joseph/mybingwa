@@ -10,6 +10,7 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.enums.isFailed
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
@@ -72,8 +73,9 @@ class TransactionRepositoryImpl(
 
     override fun getFailedCount(): Flow<Int> {
         val (startOfDay, endOfDay) = todayRange()
-        return transactionDao.getCountByStatusAndDate(
-            TransactionStatus.FAILED,
+        val failedStatuses = TransactionStatus.entries.filter { it.isFailed() }
+        return transactionDao.getCountByStatusesAndDate(
+            failedStatuses,
             startOfDay,
             endOfDay
         )
@@ -103,7 +105,7 @@ class TransactionRepositoryImpl(
     }
 
     override fun getPagedTransactions(
-        status: TransactionStatus?,
+        statuses: List<TransactionStatus>,
         type: TransactionType?,
         startDate: Long?,
         endDate: Long?,
@@ -111,7 +113,13 @@ class TransactionRepositoryImpl(
         return Pager(
             config = PagingConfig(pageSize = 20, enablePlaceholders = false),
             pagingSourceFactory = {
-                transactionDao.getPagedTransactions(status, type, startDate, endDate)
+                transactionDao.getPagedTransactions(
+                    statuses = statuses,
+                    statusesSize = statuses.size,
+                    type = type,
+                    startDate = startDate,
+                    endDate = endDate
+                )
             }
         ).flow.map { pagingData ->
             pagingData.map { entity ->
@@ -121,6 +129,7 @@ class TransactionRepositoryImpl(
             }
         }
     }
+
 
     override fun addLiveTransaction(transaction: Transaction) {
         _liveTransactions.update { oldState ->
