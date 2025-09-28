@@ -110,8 +110,9 @@ object PipelineModule {
     @Provides
     @Singleton
     fun provideInternalRetryHandler(
-        transactionRepository: TransactionRepository
-    ): InternalRetryHandler = InternalRetryHandler(transactionRepository)
+        transactionRepository: TransactionRepository,
+        settingsRepository: SettingsRepository
+    ): InternalRetryHandler = InternalRetryHandler(transactionRepository, settingsRepository)
 
     @Provides
     @Singleton
