@@ -10,6 +10,6 @@ class SuccessChain @Inject constructor(
     autoReplyHandler: AutoReplyHandler,
     agentCommissionHandler: AgentCommissionHandler,
 ) : HandlerChain(
-    sequentialHandlers = listOf(updateTransactionHandler),
-    parallelHandlers = listOf(autoReplyHandler, agentCommissionHandler)
+    sequentialHandlers = emptyList(),
+    parallelHandlers = listOf(updateTransactionHandler, autoReplyHandler, agentCommissionHandler)
 )

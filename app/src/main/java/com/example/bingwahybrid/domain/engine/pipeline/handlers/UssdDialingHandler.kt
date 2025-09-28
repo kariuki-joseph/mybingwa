@@ -8,8 +8,8 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.core.net.toUri
-import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.engine.utils.CustomUssdResponseCallback
@@ -18,7 +18,7 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.enums.UssdSessionState
-import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
@@ -35,63 +35,62 @@ class UssdDialingHandler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val settingsRepository: SettingsRepository,
     private val subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
-    private val formatUssdUseCase: FormatUssdUseCase,
     private val ussdSessionManager: UssdSessionManager,
     private val ussdStepsRepository: UssdStepsRepository,
 ) : TransactionHandler {
 
     override suspend fun handle(
-        transaction: Transaction,
-        chain: HandlerChain,
-    ): Transaction? {
+        context: TransactionContext,
+        chain: HandlerChain
+    ): TransactionContext? {
+        val transaction = context.transaction
 
         if (transaction.status != TransactionStatus.PROCESSING) {
-            return transaction
+            return context
         }
-
-        val ussdCode = formatUssdUseCase(
-            transaction.offer?.ussdCode ?: "",
-            transaction.customer.phone,
-            transaction.amount
-        )
 
         val expressModeTransactions = setOf(
             TransactionType.AIRTIME_BALANCE_CHECK,
             TransactionType.SUBSCRIPTION_RENEWAL
         )
 
-        if (transaction.type in expressModeTransactions) {
-            return handleExpressMode(transaction, ussdCode)
-        }
-
-        return when (settingsRepository.processingMode.value) {
-            ProcessingMode.EXPRESS -> handleExpressMode(transaction, ussdCode)
-            ProcessingMode.ADVANCED -> handleAdvancedMode(transaction, ussdCode)
-            else -> handleAdvancedMode(transaction, ussdCode)
+        return if (transaction.type in expressModeTransactions) {
+            handleExpressMode(context)
+        } else {
+            when (settingsRepository.processingMode.value) {
+                ProcessingMode.EXPRESS -> handleExpressMode(context)
+                ProcessingMode.ADVANCED -> handleAdvancedMode(context)
+                else -> handleAdvancedMode(context)
+            }
         }
     }
 
-
     @SuppressLint("MissingPermission", "NewApi")
     private suspend fun handleExpressMode(
-        transaction: Transaction,
-        ussdCode: String,
-    ): Transaction? {
+        context: TransactionContext,
+    ): TransactionContext {
+        val ussdCode = context.ussdCode ?: return context.copy(
+            transaction = context.transaction.copy(
+                status = TransactionStatus.FAILED,
+                responseMessage = "USSD code is missing"
+            )
+        )
 
         val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
-        val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        val tm = this.context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
 
         return suspendCancellableCoroutine { cont ->
             val callback = CustomUssdResponseCallback(
-                transaction,
+                context.transaction,
                 onSuccess = { trans, response ->
                     val updated = trans.copy(
                         status = TransactionStatus.SUCCESS,
                         responseMessage = response
                     )
 
-                    if (cont.isActive) cont.resume(updated)
+                    Log.d(TAG, "USSD Success: $response")
+                    if (cont.isActive) cont.resume(context.copy(transaction = updated))
                 },
                 onFailure = { trans, _, response ->
                     val updated = trans.copy(
@@ -99,7 +98,8 @@ class UssdDialingHandler @Inject constructor(
                         responseMessage = response
                     )
 
-                    if (cont.isActive) cont.resume(updated)
+                    Log.d(TAG, "USSD Failure: $response")
+                    if (cont.isActive) cont.resume(context.copy(transaction = updated))
                 }
             )
 
@@ -110,35 +110,42 @@ class UssdDialingHandler @Inject constructor(
     }
 
     private suspend fun handleAdvancedMode(
-        transaction: Transaction,
-        ussdCode: String,
-    ): Transaction? {
+        context: TransactionContext,
+    ): TransactionContext {
+        val ussdCode = context.ussdCode ?: return context.copy(
+            transaction = context.transaction.copy(
+                status = TransactionStatus.FAILED,
+                responseMessage = "USSD code is missing"
+            )
+        )
+
         val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle()
         val sessionState = multiStepUssd(ussdCode, phoneAccountHandle).await()
 
-        val updated = when (sessionState) {
+        val updatedTransaction = when (sessionState) {
             is UssdSessionState.Success -> {
-                transaction.copy(
+                Log.d(TAG, "USSD Success: ${sessionState.response}")
+                context.transaction.copy(
                     status = TransactionStatus.SUCCESS,
                     responseMessage = sessionState.response
                 )
             }
 
             is UssdSessionState.Failure -> {
-                transaction.copy(
+                Log.d(TAG, "USSD Failed: ${sessionState.reason}")
+                context.transaction.copy(
                     status = TransactionStatus.FAILED,
                     responseMessage = sessionState.reason
                 )
             }
-
-            else -> transaction
+            else -> context.transaction
         }
 
         // reset advanced USSD session state regardless of outcome
         ussdStepsRepository.clearSteps()
         ussdSessionManager.resetSession()
 
-        return updated
+        return context.copy(transaction = updatedTransaction)
     }
 
     private fun multiStepUssd(

@@ -43,9 +43,16 @@ class RescheduleTransactionUseCase @Inject constructor(
                 }
             )
 
+            transactionRepository.ongoingTransactions.remove(scheduledTransaction.id)
             deleteTransactionUseCase(originalTransaction.id, softDelete = false)
             createTransactionUseCase(scheduledTransaction)
-            transactionRepository.ongoingTransactions.remove(scheduledTransaction.id)
+
+            transactionRepository.updateTransactionFields(
+                transactionId = originalTransaction.id,
+                status = TransactionStatus.RESCHEDULED,
+                responseMessage = rescheduleMessage
+            )
+
             dialUssdUseCase(scheduledTransaction, time)
 
             val event = TransactionEvent.Rescheduled(
@@ -53,6 +60,7 @@ class RescheduleTransactionUseCase @Inject constructor(
                 time,
                 offerId = newOffer?.id
             )
+
             transactionRelay.send(event)
 
             return scheduledTransaction

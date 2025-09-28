@@ -22,12 +22,14 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.PriorityBlockingQueue
 import javax.inject.Inject
@@ -134,11 +136,11 @@ class UssdDialerService : Service() {
                     try {
                         mutex.lock()
                         showNotification("Processing", "Processing transaction")
-                        withTimeoutOrNull(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
+                        withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
                             transactionPipeline.execute(transaction)
-                        } ?: run {
-                            timeoutChain.proceed(transaction)
                         }
+                    } catch (e: TimeoutCancellationException) {
+                        timeoutChain.proceed(transaction)
                     } catch (e: Exception) {
                         failureChain.proceed(
                             transaction.copy(

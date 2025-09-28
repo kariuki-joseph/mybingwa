@@ -138,7 +138,7 @@ fun TransactionDetailsScreen(
                             scheduledTransactions = scheduledTransactions,
                             scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
                             isRetrying = isRetrying,
-                            onRetry = { trans -> viewModel.retryTransaction(trans) },
+                            onRetry = { viewModel.retryTransaction(it.id) },
                             onDelete = { showDeleteDialog = true },
                             onReschedule = {
                                 navController.navigate(
