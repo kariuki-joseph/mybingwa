@@ -1,11 +1,14 @@
 package com.example.bingwahybrid.domain.engine.advanced
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -23,6 +26,7 @@ import javax.inject.Inject
 
 private const val TAG = "UssdAccessibilityService"
 
+@SuppressLint("AccessibilityPolicy")
 @AndroidEntryPoint
 class UssdAccessibilityService : AccessibilityService() {
     @Inject
@@ -37,42 +41,72 @@ class UssdAccessibilityService : AccessibilityService() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
+    @Inject
+    lateinit var currentDeviceRepository: CurrentDeviceRepository
+
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
     companion object {
-        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back","got it", "done")
+        val ALLOWED_DIALER_PACKAGES = setOf(
+            "com.android.dialer",
+            "com.google.android.dialer",
+            "com.samsung.android.dialer",
+            "com.android.phone",
+            "com.android.incallui",
+            "com.android.contacts",
+            "com.motorola.dialer",
+            "com.lge.dialer",
+            "com.hb.dialer.free",
+            "com.modoohut.dialer",
+            "com.contapps.android.dialer",
+            "com.truecaller",
+            "com.truecaller.callerid.callername",
+            "com.shsh.android.atakephone",
+            "com.luz.contactdialer",
+            "com.ivp.call.screen",
+            "com.transsion.smartcaller",
+            "com.artostolab.voicedialer",
+            "com.revesoft.mobiledialer.plus2call.onyx"
+        )
+
+        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back", "got it", "done")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
+        if (event == null) return
         if (!sessionManager.isSessionActive()) return
-        if (event == null) {
+        val pkg = event.packageName?.toString() ?: return
+        if (!ALLOWED_DIALER_PACKAGES.contains(pkg)) return
+        if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
+
+        val currentDevice = currentDeviceRepository.currentDevice.value
+        if (currentDevice.isMIUI || currentDevice.isXiaomi || currentDevice.isEMUI) {
+            if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        }
+
+        if (!isUSSDWidget(event)) return
+
+        val hasInputField = hasInputField(event)
+
+        if (hasInputField) {
+            if (ussdStepsRepository.isEmpty()) {
+                val response = getFinalResponse(event)
+                dismissDialog(event)
+                completeSession(response)
+            } else {
+                val currentStep = ussdStepsRepository.pollStep()!!
+                enterText(event, currentStep)
+                clickButton(event, "SEND")
+            }
             return
         }
 
-        if (isUSSDWidget(event)) {
-            val hasInputField = hasInputField(event)
-
-            if (hasInputField) {
-                if (ussdStepsRepository.isEmpty()) {
-                    val response = getFinalResponse(event)
-                    dismissDialog(event)
-                    completeSession(response)
-                } else {
-                    val currentStep = ussdStepsRepository.pollStep()!!
-                    enterText(event, currentStep)
-                    clickButton(event, "SEND")
-                }
-                return
-            }
-
-            if (isFinalDialog(event)) {
-                val finalResponse = getFinalResponse(event)
-                clickFinalDialogButton(event)
-                completeSession(finalResponse)
-                return
-            }
+        if (isFinalDialog(event)) {
+            val finalResponse = getFinalResponse(event)
+            clickFinalDialogButton(event)
+            completeSession(finalResponse)
+            return
         }
     }
 
@@ -114,7 +148,7 @@ class UssdAccessibilityService : AccessibilityService() {
         val allTexts = collectAllTexts(event)
         return allTexts.any { text ->
             val lowerText = text.lowercase(Locale.getDefault())
-            BUTTON_TEXTS.any { buttonText ->  buttonText == lowerText }
+            BUTTON_TEXTS.any { buttonText -> buttonText == lowerText }
         }
     }
 
@@ -187,24 +221,6 @@ class UssdAccessibilityService : AccessibilityService() {
             }
     }
 
-    private fun dismissCurrentDialog() {
-        val rootNode = rootInActiveWindow ?: return
-        val nodes = mutableListOf<AccessibilityNodeInfo>()
-        extractNodes(nodes, rootNode)
-
-        nodes
-            .asSequence()
-            .filter { isButton(it) }
-            .filter { button ->
-                BUTTON_TEXTS.any { text ->
-                    button.text?.toString()?.lowercase(Locale.getDefault())?.contains(text) == true
-                }
-            }
-            .forEach { button ->
-                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            }
-    }
-
     private fun getNodes(event: AccessibilityEvent): List<AccessibilityNodeInfo> {
         val nodes = mutableListOf<AccessibilityNodeInfo>()
         event.source?.let { extractNodes(nodes, it) }
@@ -237,6 +253,8 @@ class UssdAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         serviceScope.launch {
             accessibilityRepository.notifyAccessibilityServiceConnected()
+
+            currentDeviceRepository.detectCurrentDevice()
         }
     }
 

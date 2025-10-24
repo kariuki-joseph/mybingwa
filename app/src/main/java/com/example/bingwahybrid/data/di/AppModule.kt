@@ -207,9 +207,7 @@ object AppModule {
         offerRepository: OfferRepository,
     ): TransactionRepository {
         return TransactionRepositoryImpl(
-            db.transactionDao(),
-            customerRepository,
-            offerRepository
+            db.transactionDao(), customerRepository, offerRepository
         )
     }
 
@@ -288,10 +286,7 @@ object AppModule {
         accountHealthRepository: AccountHealthRepository,
     ): SubscriptionPlanRepository {
         return SubscriptionPlanRepositoryImpl(
-            apiService,
-            subscriptionPlanDao,
-            settingsRepository,
-            accountHealthRepository
+            apiService, subscriptionPlanDao, settingsRepository, accountHealthRepository
         )
     }
 
@@ -366,5 +361,4 @@ object AppModule {
     ): DeviceRepository {
         return DeviceRepositoryImpl(settingsRepository, apiService)
     }
-
 }

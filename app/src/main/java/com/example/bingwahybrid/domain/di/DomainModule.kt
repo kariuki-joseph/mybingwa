@@ -1,9 +1,11 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
+import com.example.bingwahybrid.data.devices.repository.CurrentDeviceRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
+import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.offers.usecase.AddSiteLinkOfferUseCase
@@ -246,9 +248,7 @@ object DomainModule {
         @Named("siteLinkMessageExtractor") siteLinkMessageExtractor: MessageExtractor,
     ): ExtractMessageDetailsUseCase {
         return ExtractMessageDetailsUseCase(
-            mpesaMessageExtractor,
-            tillMessagesExtractor,
-            siteLinkMessageExtractor
+            mpesaMessageExtractor, tillMessagesExtractor, siteLinkMessageExtractor
         )
     }
 
@@ -328,9 +328,7 @@ object DomainModule {
         transactionRelay: TransactionRelay,
     ): CreateTransactionUseCase {
         return CreateTransactionUseCase(
-            transactionRepository,
-            customerRepository,
-            transactionRelay
+            transactionRepository, customerRepository, transactionRelay
         )
     }
 
@@ -430,9 +428,7 @@ object DomainModule {
         transactionRelay: TransactionRelay,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(
-            transactionRepository,
-            statisticsRepository,
-            transactionRelay
+            transactionRepository, statisticsRepository, transactionRelay
         )
     }
 
@@ -563,10 +559,7 @@ object DomainModule {
         @ApplicationContext context: Context,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
-            updateTransactionUseCase,
-            dialUssdUseCase,
-            transactionRepository,
-            context
+            updateTransactionUseCase, dialUssdUseCase, transactionRepository, context
         )
     }
 
@@ -621,8 +614,7 @@ object DomainModule {
         validateStartupUseCase: ValidateStartupUseCase,
     ): AppControl {
         return DefaultAppControl(
-            settingsRepository,
-            validateStartupUseCase
+            settingsRepository, validateStartupUseCase
         )
     }
 
@@ -676,5 +668,12 @@ object DomainModule {
             dialSkippedTransactionsUseCase,
             dialPausedTransactionsUseCase,
         )
+    }
+
+
+    @Provides
+    @Singleton
+    fun provideCurrentDeviceRepository(): CurrentDeviceRepository {
+        return CurrentDeviceRepositoryImpl()
     }
 }
