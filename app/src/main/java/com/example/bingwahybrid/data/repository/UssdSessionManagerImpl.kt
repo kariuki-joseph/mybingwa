@@ -4,6 +4,8 @@ import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -11,14 +13,19 @@ import javax.inject.Singleton
 class UssdSessionManagerImpl @Inject constructor() : UssdSessionManager {
     private var sessionCompletion = CompletableDeferred<UssdSessionState>()
 
+    private val _sessionStateFlow = MutableStateFlow<UssdSessionState?>(null)
+    override val sessionStateFlow: StateFlow<UssdSessionState?> = _sessionStateFlow
+
     override fun isSessionActive(): Boolean {
         return !sessionCompletion.isCompleted
     }
+
     override fun waitForCompletion(): Deferred<UssdSessionState> = sessionCompletion
 
     override fun completeSession(state: UssdSessionState) {
         if (!sessionCompletion.isCompleted) {
             sessionCompletion.complete(state)
+            _sessionStateFlow.value = state
         }
     }
 
@@ -26,5 +33,6 @@ class UssdSessionManagerImpl @Inject constructor() : UssdSessionManager {
         if (sessionCompletion.isCompleted) {
             sessionCompletion = CompletableDeferred()
         }
+        _sessionStateFlow.value = null
     }
 }

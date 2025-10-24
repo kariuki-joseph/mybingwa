@@ -45,8 +45,11 @@ object PipelineModule {
     @Provides
     @Singleton
     fun providePreDialHandler(
-        updateTransactionUseCase: UpdateTransactionUseCase, formatUssdUseCase: FormatUssdUseCase
-    ): PreDialHandler = PreDialHandler(updateTransactionUseCase, formatUssdUseCase)
+        updateTransactionUseCase: UpdateTransactionUseCase,
+        formatUssdUseCase: FormatUssdUseCase,
+        ussdSessionManager: UssdSessionManager
+    ): PreDialHandler =
+        PreDialHandler(updateTransactionUseCase, formatUssdUseCase, ussdSessionManager)
 
     @Provides
     @Singleton

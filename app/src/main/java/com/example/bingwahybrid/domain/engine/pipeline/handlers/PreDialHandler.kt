@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.TransactionContext
+import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -14,6 +15,7 @@ import javax.inject.Inject
 class PreDialHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val formatUssdUseCase: FormatUssdUseCase,
+    private val ussdSessionManager: UssdSessionManager
 ) : TransactionHandler {
 
     private val scope = CoroutineScope(Dispatchers.IO)
@@ -37,6 +39,8 @@ class PreDialHandler @Inject constructor(
 
         scope.launch {
             updateTransactionUseCase(updatedTransaction)
+
+            ussdSessionManager.resetSession()
         }
         
         return context.copy(
