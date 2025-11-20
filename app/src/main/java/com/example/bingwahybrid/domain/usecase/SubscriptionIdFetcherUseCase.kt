@@ -72,7 +72,12 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
         try {
             val sm =
                 context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
-            for (s in sm.activeSubscriptionInfoList) {
+
+            if(sm.activeSubscriptionInfoList == null){
+                return -1
+            }
+
+            for (s in sm.activeSubscriptionInfoList!!) {
                 if (s.subscriptionId == subId) {
                     return s.simSlotIndex
                 }
