@@ -1,18 +1,21 @@
 package com.example.bingwahybrid.domain.engine.advanced
 
 import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
+import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.UssdSessionState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
-import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,6 +26,7 @@ import javax.inject.Inject
 
 private const val TAG = "UssdAccessibilityService"
 
+@SuppressLint("AccessibilityPolicy")
 @AndroidEntryPoint
 class UssdAccessibilityService : AccessibilityService() {
     @Inject
@@ -37,42 +41,76 @@ class UssdAccessibilityService : AccessibilityService() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
+    @Inject
+    lateinit var currentDeviceRepository: CurrentDeviceRepository
+
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
 
     companion object {
-        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back","got it", "done")
+        val ALLOWED_DIALER_PACKAGES = setOf(
+            "com.android.dialer",
+            "com.google.android.dialer",
+            "com.samsung.android.dialer",
+            "com.android.phone",
+            "com.android.incallui",
+            "com.android.contacts",
+            "com.motorola.dialer",
+            "com.lge.dialer",
+            "com.hb.dialer.free",
+            "com.modoohut.dialer",
+            "com.contapps.android.dialer",
+            "com.truecaller",
+            "com.truecaller.callerid.callername",
+            "com.shsh.android.atakephone",
+            "com.luz.contactdialer",
+            "com.ivp.call.screen",
+            "com.transsion.smartcaller",
+            "com.artostolab.voicedialer",
+            "com.revesoft.mobiledialer.plus2call.onyx"
+        )
+
+        private val SYSTEM_DIALOG_TEXTS = setOf(
+            "Pop-up window", "Carrier info"
+        )
+
+        private val BUTTON_TEXTS = listOf("send", "ok", "close", "cancel", "back", "got it", "done")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
+        if (event == null) return
         if (!sessionManager.isSessionActive()) return
-        if (event == null) {
+        val pkg = event.packageName?.toString() ?: return
+        if (!ALLOWED_DIALER_PACKAGES.contains(pkg)) return
+        if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
+
+        val currentDevice = currentDeviceRepository.currentDevice.value
+        if (currentDevice.isMIUI || currentDevice.isXiaomi || currentDevice.isEMUI) {
+            if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        }
+
+        if (!isUSSDWidget(event)) return
+
+        val hasInputField = hasInputField(event)
+
+        if (hasInputField) {
+            if (ussdStepsRepository.isEmpty()) {
+                val response = getFinalResponse(event)
+                dismissCurrentDialog(event)
+                completeSession(response)
+            } else {
+                val currentStep = ussdStepsRepository.pollStep()!!
+                enterText(event, currentStep)
+                clickButton(event, "SEND")
+            }
             return
         }
 
-        if (isUSSDWidget(event)) {
-            val hasInputField = hasInputField(event)
-
-            if (hasInputField) {
-                if (ussdStepsRepository.isEmpty()) {
-                    val response = getFinalResponse(event)
-                    dismissDialog(event)
-                    completeSession(response)
-                } else {
-                    val currentStep = ussdStepsRepository.pollStep()!!
-                    enterText(event, currentStep)
-                    clickButton(event, "SEND")
-                }
-                return
-            }
-
-            if (isFinalDialog(event)) {
-                val finalResponse = getFinalResponse(event)
-                clickFinalDialogButton(event)
-                completeSession(finalResponse)
-                return
-            }
+        if (isFinalDialog(event)) {
+            val finalResponse = getFinalResponse(event)
+            clickFinalDialogButton(event)
+            completeSession(finalResponse)
+            return
         }
     }
 
@@ -107,14 +145,15 @@ class UssdAccessibilityService : AccessibilityService() {
             if (!hint.isNullOrEmpty()) nodeTexts.add(hint)
         }
 
-        return (eventTexts + rootTexts + nodeTexts).filter { it.isNotEmpty() }.distinct()
+        return (eventTexts + rootTexts + nodeTexts).filter { it.isNotEmpty() && it !in SYSTEM_DIALOG_TEXTS }
+            .distinct()
     }
 
     private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
         val allTexts = collectAllTexts(event)
         return allTexts.any { text ->
             val lowerText = text.lowercase(Locale.getDefault())
-            BUTTON_TEXTS.any { buttonText ->  buttonText == lowerText }
+            BUTTON_TEXTS.any { buttonText -> buttonText == lowerText }
         }
     }
 
@@ -144,8 +183,7 @@ class UssdAccessibilityService : AccessibilityService() {
         for (node in getNodes(event)) {
             if (node.isEditable && node.isFocusable && node.isEnabled) {
                 if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) {
-                    val clipboardManager =
-                        getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                    val clipboardManager = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                     clipboardManager.setPrimaryClip(ClipData.newPlainText("text", text))
                     node.performAction(AccessibilityNodeInfo.ACTION_PASTE)
                 }
@@ -173,37 +211,31 @@ class UssdAccessibilityService : AccessibilityService() {
         buttons.firstOrNull()?.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
-    private fun dismissDialog(event: AccessibilityEvent) {
+    private fun dismissCurrentDialog(event: AccessibilityEvent) {
         val nodes = getNodes(event)
-        nodes.asSequence()
-            .filter { isButton(it) }
-            .filter { button ->
-                BUTTON_TEXTS.any { text ->
-                    button.text?.toString()?.lowercase(Locale.getDefault())?.contains(text) == true
-                }
+        nodes.asSequence().filter { isButton(it) }.filter { button ->
+            BUTTON_TEXTS.any { text ->
+                button.text?.toString()?.lowercase(Locale.getDefault())?.contains(text) == true
             }
-            .forEach { button ->
-                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            }
+        }.forEach { button ->
+            button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
     }
 
-    private fun dismissCurrentDialog() {
+    private fun dismissAllDialogs() {
         val rootNode = rootInActiveWindow ?: return
         val nodes = mutableListOf<AccessibilityNodeInfo>()
         extractNodes(nodes, rootNode)
 
-        nodes
-            .asSequence()
-            .filter { isButton(it) }
-            .filter { button ->
-                BUTTON_TEXTS.any { text ->
-                    button.text?.toString()?.lowercase(Locale.getDefault())?.contains(text) == true
-                }
+        nodes.asSequence().filter { isButton(it) }.filter { button ->
+            BUTTON_TEXTS.any { text ->
+                button.text?.toString()?.lowercase(Locale.getDefault()) == text
             }
-            .forEach { button ->
-                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            }
+        }.forEach { button ->
+            button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
     }
+
 
     private fun getNodes(event: AccessibilityEvent): List<AccessibilityNodeInfo> {
         val nodes = mutableListOf<AccessibilityNodeInfo>()
@@ -237,10 +269,29 @@ class UssdAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         serviceScope.launch {
             accessibilityRepository.notifyAccessibilityServiceConnected()
+
+            currentDeviceRepository.detectCurrentDevice()
+
+            sessionManager.sessionStateFlow.collect { state ->
+                if (state == null) {
+                    dismissAllDialogs()
+                }
+
+                when (state) {
+                    is UssdSessionState.Success,
+                    is UssdSessionState.Failure -> {
+                        dismissAllDialogs()
+                    }
+
+                    else -> {}
+                }
+            }
         }
     }
 
     private fun completeSession(finalResponse: String) {
+        dismissAllDialogs()
+
         if (UssdUtils.isSuccessfulResponse(finalResponse)) {
             sessionManager.completeSession(UssdSessionState.Success(finalResponse))
         } else {
