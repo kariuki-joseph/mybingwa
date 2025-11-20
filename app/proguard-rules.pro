@@ -33,7 +33,4 @@
     @retrofit2.http.* <methods>;
 }
 
-# Preserve Validation Classes that use Reflection
--keep class com.example.bingwahybrid.domain.validation.**
-
 -dontwarn com.example.bingwahybrid.data.remote.**

@@ -2,12 +2,12 @@ package com.example.bingwahybrid.domain.usecase.validation
 
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.model.AppStartupContext
-import com.example.bingwahybrid.domain.validation.AppStartupCheckHandler
-import com.example.bingwahybrid.domain.validation.DeviceTimeAutoCheck
+import com.example.bingwahybrid.domain.validation.ValidationChainFactory
 import javax.inject.Inject
 
 class ValidateStartupUseCase @Inject constructor(
     private val deviceSettingsRepository: DeviceSettingsRepository,
+    private val validationChainFactory: ValidationChainFactory,
 ) {
     operator fun invoke() {
         val context = AppStartupContext(
@@ -15,23 +15,7 @@ class ValidateStartupUseCase @Inject constructor(
             isInternetAvailable = deviceSettingsRepository.isInternetAvailable(),
         )
 
-        val validationChain = buildValidationChain(
-            listOf(
-                DeviceTimeAutoCheck::class.java
-            )
-        )
-
+        val validationChain = validationChainFactory.buildChain()
         validationChain?.handle(context)
-    }
-
-    private fun buildValidationChain(classes: List<Class<out AppStartupCheckHandler>>): AppStartupCheckHandler? {
-        var nextHandler: AppStartupCheckHandler? = null
-
-        for (clazz in classes.reversed()) {
-            nextHandler = clazz.getConstructor(AppStartupCheckHandler::class.java)
-                .newInstance(nextHandler)
-        }
-
-        return nextHandler
     }
 }
