@@ -68,21 +68,18 @@ data class Transaction(
     fun toJson(): JSONObject {
         return JSONObject().apply {
             put("id", id.toString())
+            put("mpesaMessage", mpesaMessage)
             put("mpesaCode", mpesaCode ?: JSONObject.NULL)
             put("amount", amount)
             put("time", time)
-            put("mpesaMessage", mpesaMessage)
-            put("responseMessage", responseMessage)
+            put("type", type.name)
             put("status", status.name)
+            put("responseMessage", responseMessage)
             put("customer", customer.toJson())
             put("offerId", offer?.id?.toString() ?: JSONObject.NULL)
-            put("recommendedSimForDialing", recommendedSimForDialing ?: JSONObject.NULL)
-            put("type", type.name)
-            put("retries", internalRetries)
             put("createdAt", createdAt)
             put("deletedAt", deletedAt ?: JSONObject.NULL)
             put("rescheduleInfo", rescheduleInfo?.toJson() ?: JSONObject.NULL)
-            put("lastSynced", lastSynced ?: JSONObject.NULL)
         }
     }
 }
