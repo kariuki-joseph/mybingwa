@@ -147,7 +147,7 @@ fun CreateSiteLinkScreenContent(
     onUsernameChanged: (String) -> Unit,
     onRequestSiteLink: () -> Unit = {},
 ) {
-    var accountType by remember { mutableStateOf(SiteLinkAccountType.TILL) }
+    var accountType by remember { mutableStateOf(SiteLinkAccountType.MPESA) }
     val scrollState = rememberScrollState()
 
     Column(
@@ -220,16 +220,6 @@ fun CreateSiteLinkScreenContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            RadioButton(selected = accountType == SiteLinkAccountType.TILL, onClick = {
-                accountType = SiteLinkAccountType.TILL
-                onAccountTypeChanged(SiteLinkAccountType.TILL)
-            })
-            Text("Till", modifier = Modifier.clickable {
-                accountType = SiteLinkAccountType.TILL
-                onAccountTypeChanged(SiteLinkAccountType.TILL)
-            })
-            Spacer(modifier = Modifier.weight(2f))
-
             RadioButton(selected = accountType == SiteLinkAccountType.MPESA, onClick = {
                 accountType = SiteLinkAccountType.MPESA
                 onAccountTypeChanged(SiteLinkAccountType.MPESA)
@@ -276,7 +266,7 @@ private fun CreateSiteLinkScreenPreview() {
     CreateSiteLinkScreenContent(
         isLoading = false,
         siteName = "",
-        accountNumber = "12654",
+        accountNumber = "0712345678",
         username = "",
         isCheckingUsername = false,
         isUsernameAvailable = null,
