@@ -196,6 +196,7 @@ fun EditSiteLinkScreenContent(
     onDeleteSiteLinkClick: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
+
     if (isSiteLinkLoading) {
         Column(
             modifier = Modifier
@@ -286,17 +287,6 @@ fun EditSiteLinkScreenContent(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            RadioButton(
-                selected = accountType == SiteLinkAccountType.TILL,
-                onClick = {
-                    onAccountTypeChanged(SiteLinkAccountType.TILL)
-                })
-
-            Text("Till", modifier = Modifier.clickable {
-                onAccountTypeChanged(SiteLinkAccountType.TILL)
-            })
-            Spacer(modifier = Modifier.weight(2f))
-
             RadioButton(selected = accountType == SiteLinkAccountType.MPESA, onClick = {
                 onAccountTypeChanged(SiteLinkAccountType.MPESA)
             })
@@ -391,6 +381,7 @@ private fun EditSiteLinkScreenPreview() {
     EditSiteLinkScreenContent(
         isLoading = false,
         siteName = "",
+        accountType = SiteLinkAccountType.MPESA,
         accountNumber = "12654",
         onSiteNameChanged = {},
         onAccountNumberChanged = {},

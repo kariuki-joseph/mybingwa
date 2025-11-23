@@ -85,7 +85,7 @@ class SiteLinkViewModel @Inject constructor(
     val accountNumber: StateFlow<String> = _accountNumber.asStateFlow()
 
     private val _accountType =
-        MutableStateFlow(SiteLinkAccountType.TILL)
+        MutableStateFlow(SiteLinkAccountType.MPESA)
     val accountType: StateFlow<SiteLinkAccountType> = _accountType.asStateFlow()
 
     private val _isSiteLinkActive =

@@ -453,7 +453,7 @@ private fun SiteLinkScreenPreview() {
         id = "2ab3cd4f",
         siteName = "Mwirigi Enterprises",
         url = "https://bingwahybrid.com/Mwirigi",
-        accountType = SiteLinkAccountType.TILL,
+        accountType = SiteLinkAccountType.MPESA,
         accountNumber = "1287"
     )
     SiteLinkScreenContent(
