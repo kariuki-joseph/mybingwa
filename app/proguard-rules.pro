@@ -20,38 +20,17 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# Retrofit
--keep class retrofit2.** { *; }
--keep interface retrofit2.** { *; }
+# Preserve Remote API Models
+-keep class com.example.bingwahybrid.data.remote.** { *; }
 
-# OkHttp
--keep class okhttp3.** { *; }
--keep interface okhttp3.** { *; }
--keepclassmembers,allowobfuscation interface * {
+# Preserve Gson Annotations
+-keepclassmembernames class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# Preserve Retrofit Interfaces
+-keep interface * {
     @retrofit2.http.* <methods>;
 }
 
-# Keep annotations used by Retrofit
--keepattributes RuntimeVisibleAnnotations, RuntimeInvisibleAnnotations
-
-# If using Gson
--keep class com.google.gson.** { *; }
--keepattributes Signature
-
-# For Kotlin data classes
--keepclassmembers class * {
-    <init>(...);
-}
-
-# --- BouncyCastle (used by OkHttp) ---
--dontwarn org.bouncycastle.**
--keep class org.bouncycastle.** { *; }
-
-# --- Conscrypt (used by OkHttp) ---
--dontwarn org.conscrypt.**
--keep class org.conscrypt.** { *; }
-
-# --- OpenJSSE (used by OkHttp) ---
--dontwarn org.openjsse.**
--keep class org.openjsse.** { *; }
-
+-dontwarn com.example.bingwahybrid.data.remote.**

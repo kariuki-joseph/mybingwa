@@ -89,6 +89,7 @@ import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCas
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
+import com.example.bingwahybrid.domain.validation.ValidationChainFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -635,10 +636,15 @@ object DomainModule {
     }
 
     @Provides
+    fun provideValidationChainFactory(): ValidationChainFactory {
+        return ValidationChainFactory()
+    }
+    @Provides
     fun provideValidateStartupUseCase(
         deviceSettingsRepository: DeviceSettingsRepository,
+        validationChainFactory: ValidationChainFactory
     ): ValidateStartupUseCase {
-        return ValidateStartupUseCase(deviceSettingsRepository)
+        return ValidateStartupUseCase(deviceSettingsRepository, validationChainFactory)
     }
 
     @Provides
