@@ -34,6 +34,12 @@ import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesU
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import android.content.Context
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,6 +49,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -54,6 +61,7 @@ private const val TAG = "HomeViewModel"
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val authRepository: AuthRepository,
     private val subscriptionPlanRepository: SubscriptionPlanRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
@@ -109,7 +117,6 @@ class HomeViewModel @Inject constructor(
                 .sortedByDescending { it.createdAt }.toList()
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
-    // Counts for different statuses
     val successCount: StateFlow<Int> = transactionRepository.getSuccessCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
@@ -119,7 +126,6 @@ class HomeViewModel @Inject constructor(
     val agentCommissions: StateFlow<List<AgentCommission>> =
         getCommissionForDatesUseCase.agentCommissions
 
-    // logout
     private val _logoutSuccess = MutableStateFlow(false)
     val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
 
@@ -160,6 +166,10 @@ class HomeViewModel @Inject constructor(
     private val _startupState = MutableStateFlow<StartupState>(StartupState.Idle)
     val startupState: StateFlow<StartupState> = _startupState.asStateFlow()
 
+    private var previousAppState: AppState = AppState.STATE_STOPPED
+    private var previousStartupState: StartupState = StartupState.Idle
+    private var userInitiatedTransition = false
+
     init {
         checkForUpdates()
         loadAgent()
@@ -169,6 +179,7 @@ class HomeViewModel @Inject constructor(
         observeActivePlans()
         syncAppActiveStatus()
         syncAccessibilityStatus()
+        observeStateTransitions()
     }
 
     private fun checkForUpdates() {
@@ -181,7 +192,6 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             subscriptionPlanRepository.getAllPlans()
             activePlans.collect { plans ->
-                // Prioritize UNLIMITED subscriptions if available
                 val unlimitedPlan =
                     plans.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
                 if (unlimitedPlan != null) {
@@ -189,7 +199,6 @@ class HomeViewModel @Inject constructor(
                     startCountdownTimer(unlimitedPlan.limit)
                 } else {
                     stopCountdownTimer()
-                    // Fallback to LIMITED subscriptions
                     val limitedPlan =
                         plans.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
                     if (limitedPlan != null) {
@@ -219,7 +228,7 @@ class HomeViewModel @Inject constructor(
                 } else {
                     _subscriptionLimit.value = remainingTime
                 }
-                delay(1000L) // Update every second
+                delay(1000L)
             }
         }
     }
@@ -241,6 +250,7 @@ class HomeViewModel @Inject constructor(
     }
 
     fun toggleAppState() {
+        userInitiatedTransition = true
         viewModelScope.launch {
             try {
                 when (appState.value) {
@@ -267,7 +277,44 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _snackbarMessage.value = e.message
                 _startupState.value = StartupState.Error(e.message.toString())
+                userInitiatedTransition = false
             }
+        }
+    }
+
+    private fun observeStateTransitions() {
+        viewModelScope.launch {
+            combine(appState, startupState) { currentAppState, currentStartupState ->
+                Pair(currentAppState, currentStartupState)
+            }.collect { (currentAppState, currentStartupState) ->
+                if (userInitiatedTransition && 
+                    currentAppState != previousAppState && 
+                    currentAppState == AppState.STATE_RUNNING) {
+                    vibrateDevice(250L)
+                }
+
+                if (userInitiatedTransition && currentAppState != previousAppState) {
+                    userInitiatedTransition = false
+                }
+
+                previousAppState = currentAppState
+                previousStartupState = currentStartupState
+            }
+        }
+    }
+
+    private fun vibrateDevice(durationMs: Long) {
+        try {
+            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                vibratorManager.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+
+            vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+        } catch (e: Exception) {
         }
     }
 
@@ -377,7 +424,6 @@ class HomeViewModel @Inject constructor(
                 val apkUrl = updateRequired.apkUrl
 
                 if (apkUrl.isBlank()) {
-                    // Offline scenario - show message to connect to internet
                     val versionText = if (updateRequired.versionCode == "Latest") {
                         "a new version"
                     } else {

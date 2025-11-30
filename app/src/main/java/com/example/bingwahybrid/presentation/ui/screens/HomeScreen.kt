@@ -62,6 +62,7 @@ import com.example.bingwahybrid.presentation.enums.StatisticsBoxType
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.BalanceStatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.Dot
+import com.example.bingwahybrid.presentation.ui.components.LongPressFloatingActionButton
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
 import com.example.bingwahybrid.presentation.ui.components.TransactionList
@@ -314,7 +315,8 @@ fun HomeScreen(
                         )
                     }
                 } else {
-                    TransactionList(transactions = transactions,
+                    TransactionList(
+                        transactions = transactions,
                         onTransactionClick = {
                             navController.navigate(
                                 Route.TransactionDetails.name.replace(
@@ -339,42 +341,32 @@ fun HomeScreen(
                 .padding(bottom = 32.dp, end = 16.dp)
         ) {
             if (appState == AppState.STATE_PAUSED) {
-                FloatingActionButton(
-                    onClick = {
+                LongPressFloatingActionButton(
+                    onClick = {},
+                    onLongPress = {
                         showStopAppWarningDialog = true
                     },
-                    modifier = Modifier
-                        .border(
-                            2.dp,
-                            MaterialTheme.colorScheme.onPrimaryContainer,
-                            RoundedCornerShape(16.dp)
-                        )
-                        .background(Color.Transparent),
-                    containerColor = Color.Transparent,
-                    elevation = FloatingActionButtonDefaults.elevation(50.dp),
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    containerColor = Color.Transparent
                 ) {
                     Icon(
                         imageVector = Icons.Default.Stop,
-                        contentDescription = "Stop App"
+                        contentDescription = "Long press to Stop App"
                     )
                 }
+
                 Spacer(modifier = Modifier.height(12.dp))
             }
-            FloatingActionButton(
-                onClick = {
+
+            LongPressFloatingActionButton(
+                onClick = {},
+                onLongPress = {
                     viewModel.toggleAppState()
                 },
-                modifier = Modifier
-                    .border(
-                        2.dp,
-                        MaterialTheme.colorScheme.onPrimaryContainer,
-                        RoundedCornerShape(16.dp)
-                    )
-                    .align(Alignment.CenterHorizontally),
-                containerColor = Color.Transparent,
-                elevation = FloatingActionButtonDefaults.elevation(50.dp)
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                containerColor = Color.Transparent
             ) {
-                when(startupState){
+                when (startupState) {
                     StartupState.Loading -> {
                         CircularProgressIndicator()
                     }
@@ -383,7 +375,7 @@ fun HomeScreen(
                         Icon(
                             modifier = Modifier.size(28.dp),
                             imageVector = if (appState == AppState.STATE_RUNNING) Icons.Default.Pause else Icons.Default.PlayArrow,
-                            contentDescription = if (appState == AppState.STATE_RUNNING) "Pause App" else "Resume App",
+                            contentDescription = if (appState == AppState.STATE_RUNNING) "Long press to Pause App" else "Long press to Resume App",
                             tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -436,13 +428,14 @@ private fun ShowUpdateDialog(
             Text(
                 when (updateState) {
                     is UpdateState.UpdateRequired -> {
-                        val updateRequired = updateState as UpdateState.UpdateRequired
+                        val updateRequired = updateState
                         if (updateRequired.apkUrl.isBlank()) {
                             "A new version (${updateRequired.versionCode}) is available. Please connect to the internet to download the update."
                         } else {
                             "A new version is available. We advise you deactivate/remove the SIM card receiving messages to avoid missed transactions"
                         }
                     }
+
                     is UpdateState.Downloading -> "Downloading Update. Please wait."
                     else -> "A new version is available. Please update for better experience."
                 }
