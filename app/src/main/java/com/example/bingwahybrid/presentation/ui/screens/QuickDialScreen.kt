@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -38,12 +40,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,7 +55,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -66,6 +67,7 @@ import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.QuickDialViewModel
 import java.util.UUID
+import androidx.compose.foundation.layout.imePadding
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -75,14 +77,12 @@ fun QuickDialScreen(
     viewModel: QuickDialViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-
     val customerPhone by viewModel.customerPhone.collectAsState()
     val offers by viewModel.offers.collectAsState()
     val selectedOffer by viewModel.selectedOffer.collectAsState()
     val isDialing by viewModel.isDialing.collectAsState()
     val ussdResponse by viewModel.ussdResponse.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
-
     var showDialog by remember { mutableStateOf(false) }
     var dialogMessage by remember { mutableStateOf("") }
     val isUssdDialSuccess by viewModel.ussdDialSuccess.collectAsState()
@@ -113,7 +113,6 @@ fun QuickDialScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 8.dp)
                 .fillMaxSize()
         ) {
             QuickDialScreenContent(
@@ -141,7 +140,6 @@ fun QuickDialScreen(
     }
 }
 
-
 @Composable
 private fun UssdResponseDialog(
     message: String,
@@ -162,7 +160,7 @@ private fun UssdResponseDialog(
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 tonalElevation = AlertDialogDefaults.TonalElevation,
-                modifier = Modifier.padding(top = 32.dp) // Space for the check icon
+                modifier = Modifier.padding(top = 32.dp)
             ) {
                 Column(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 24.dp),
@@ -231,7 +229,10 @@ fun QuickDialScreenContent(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         OutlinedTextField(
             value = customerPhone,
@@ -241,11 +242,10 @@ fun QuickDialScreenContent(
             },
             label = { Text("Customer Phone") },
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-            modifier = Modifier
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
             trailingIcon = {
                 IconButton(
-                    onClick = onDial,
+                    onClick = { if (!isDialing) onDial() },
                     enabled = !isDialing,
                     modifier = Modifier
                         .padding(8.dp)
@@ -301,9 +301,7 @@ fun SelectionChip(
             Text(
                 text = buildAnnotatedString {
                     withStyle(
-                        style = SpanStyle(
-                            fontSize = 10.sp
-                        )
+                        style = SpanStyle(fontSize = 10.sp)
                     ) {
                         append(offer.name)
                     }
@@ -322,53 +320,19 @@ fun SelectionChip(
                         .padding(0.dp)
                 )
             }
-        } else {
-            null
-        },
+        } else null
     )
 }
 
-@Preview(showBackground = true)
 @Composable
 fun QuickDialScreenPreview() {
     val offers = listOf(
-        Offer(
-            id = UUID.randomUUID(),
-            name = "Offer 1",
-            ussdCode = "*123#",
-            price = 100,
-            type = OfferType.DATA
-        ),
-        Offer(
-            id = UUID.randomUUID(),
-            name = "Offer 2",
-            ussdCode = "*124#",
-            price = 200,
-            type = OfferType.DATA
-        ),
-        Offer(
-            id = UUID.randomUUID(),
-            name = "Offer 3",
-            ussdCode = "*125#",
-            price = 50,
-            type = OfferType.SMS
-        ),
-        Offer(
-            id = UUID.randomUUID(),
-            name = "Offer 4",
-            ussdCode = "*126#",
-            price = 30,
-            type = OfferType.DATA
-        ),
-        Offer(
-            id = UUID.randomUUID(),
-            name = "Offer 5",
-            ussdCode = "*127#",
-            price = 500,
-            type = OfferType.DATA
-        ),
+        Offer(UUID.randomUUID(), "Offer 1", "*123#", 100, OfferType.DATA),
+        Offer(UUID.randomUUID(), "Offer 2", "*124#", 200, OfferType.DATA),
+        Offer(UUID.randomUUID(), "Offer 3", "*125#", 50, OfferType.SMS),
+        Offer(UUID.randomUUID(), "Offer 4", "*126#", 30, OfferType.DATA),
+        Offer(UUID.randomUUID(), "Offer 5", "*127#", 500, OfferType.DATA)
     )
-
 
     QuickDialScreenContent(
         offers = offers,
