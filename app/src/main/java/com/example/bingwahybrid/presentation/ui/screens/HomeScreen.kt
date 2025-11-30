@@ -55,6 +55,7 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
@@ -222,12 +223,28 @@ fun HomeScreen(
                     StatisticsBox(
                         label = "Successful",
                         value = successCount.toString(),
-                        boxType = StatisticsBoxType.SUCCESSFUL
+                        boxType = StatisticsBoxType.SUCCESSFUL,
+                        onClick = {
+                            navController.navigate(
+                                Route.Transactions.withStatus(
+                                    TransactionStatus.SUCCESS,
+                                    "today"
+                                )
+                            )
+                        }
                     )
                     StatisticsBox(
                         label = "Failed",
                         value = failedCount.toString(),
-                        boxType = StatisticsBoxType.FAILED
+                        boxType = StatisticsBoxType.FAILED,
+                        onClick = {
+                            navController.navigate(
+                                Route.Transactions.withStatus(
+                                    TransactionStatus.FAILED,
+                                    "today"
+                                )
+                            )
+                        }
                     )
 
                     StatisticsBox(
@@ -287,7 +304,7 @@ fun HomeScreen(
                     )
                     IconButton(
                         onClick = {
-                            navController.navigate(Route.Transactions.name)
+                            navController.navigate(Route.Transactions.simple())
                         }
                     ) {
                         Icon(

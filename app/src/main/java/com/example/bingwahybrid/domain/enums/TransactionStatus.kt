@@ -10,7 +10,21 @@ enum class TransactionStatus {
     FAILED_OFFER_DEACTIVATED,
     RESCHEDULED,
     PAUSED,
-    BLOCKED,
+    BLOCKED;
+
+    companion object {
+        fun fromString(value: String?): TransactionStatus? {
+            return if (value == null) {
+                null
+            } else {
+                try {
+                    enumValueOf<TransactionStatus>(value.uppercase())
+                } catch (e: IllegalArgumentException) {
+                    null
+                }
+            }
+        }
+    }
 }
 
 fun TransactionStatus.isTerminal(): Boolean = when (this) {

@@ -28,6 +28,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.presentation.dto.DurationFilter
@@ -61,6 +63,8 @@ fun TransactionsScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: TransactionsViewModel = hiltViewModel(),
+    initialStatus: String? = null,
+    initialDuration: String? = null,
 ) {
     val isSearching by viewModel.isSearching.collectAsState()
     val selectionMode by viewModel.selectionMode.collectAsState()
@@ -75,6 +79,35 @@ fun TransactionsScreen(
     val selectedTransactions by viewModel.selectedTransactions.collectAsState()
 
     val pagedTransactions = viewModel.pagedTransactions.collectAsLazyPagingItems()
+
+    LaunchedEffect(initialStatus, initialDuration) {
+        if (initialStatus != null) {
+            val transactionStatus = TransactionStatus.fromString(initialStatus)
+            
+            val filterChip = when (transactionStatus) {
+                TransactionStatus.SUCCESS -> FilterChipState.Successful(0)
+                TransactionStatus.FAILED,
+                TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+                TransactionStatus.FAILED_OFFER_DEACTIVATED -> FilterChipState.Failed(0)
+                TransactionStatus.SCHEDULED -> FilterChipState.Pending(0)
+                TransactionStatus.UNMATCHED -> FilterChipState.Unmatched(0)
+                TransactionStatus.RESCHEDULED -> FilterChipState.Scheduled(0)
+                else -> null
+            }
+            filterChip?.let { viewModel.setSelectedChip(it) }
+        }
+
+        if (initialDuration != null) {
+            val durationFilter = when (initialDuration.lowercase()) {
+                "today" -> DurationFilter.Today
+                "yesterday" -> DurationFilter.Yesterday
+                "last7days" -> DurationFilter.Last7Days
+                "last30days" -> DurationFilter.Last30Days
+                else -> null
+            }
+            durationFilter?.let { viewModel.setSelectedDurationFilterChip(it) }
+        }
+    }
 
     Scaffold(
         topBar = {
