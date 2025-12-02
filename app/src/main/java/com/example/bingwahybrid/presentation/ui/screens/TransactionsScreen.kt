@@ -94,6 +94,7 @@ fun TransactionsScreen(
                 TransactionStatus.RESCHEDULED -> FilterChipState.Scheduled(0)
                 else -> null
             }
+
             filterChip?.let { viewModel.setSelectedChip(it) }
         }
 

@@ -140,7 +140,6 @@ object DomainModule {
         balanceRepository: BalanceRepository,
         saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
         retryTransactionUseCase: RetryTransactionUseCase,
-        transactionRelay: TransactionRelay,
     ): SmsProcessor {
         return SmsProcessor(
             validateMessageUseCase,
@@ -156,7 +155,6 @@ object DomainModule {
             balanceRepository,
             saveContactToPhoneBookUseCase,
             retryTransactionUseCase,
-            transactionRelay
         )
     }
 
@@ -264,8 +262,13 @@ object DomainModule {
     fun provideCreateSmsTransactionUseCase(
         transactionRepository: TransactionRepository,
         customerRepository: CustomerRepository,
+        transactionRelay: TransactionRelay
     ): CreateSmsTransactionUseCase {
-        return CreateSmsTransactionUseCase(transactionRepository, customerRepository)
+        return CreateSmsTransactionUseCase(
+            transactionRepository,
+            customerRepository,
+            transactionRelay
+        )
     }
 
     @Provides
@@ -639,6 +642,7 @@ object DomainModule {
     fun provideValidationChainFactory(): ValidationChainFactory {
         return ValidationChainFactory()
     }
+
     @Provides
     fun provideValidateStartupUseCase(
         deviceSettingsRepository: DeviceSettingsRepository,
