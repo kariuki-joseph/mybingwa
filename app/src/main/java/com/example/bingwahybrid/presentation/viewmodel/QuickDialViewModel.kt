@@ -74,6 +74,9 @@ class QuickDialViewModel @Inject constructor(
     }
 
     fun dial() {
+        if (_isDialing.value) {
+            return
+        }
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val customerPhone = "0" + _customerPhone.value.takeLast(9)

@@ -188,20 +188,6 @@ fun OfferSettingsScreen(
                         ) {
                             Incrementer(
                                 modifier = Modifier.weight(1f),
-                                label = "Number of Retries",
-                                value = state.numberOfRetries,
-                                onIncrement = { viewModel.updateNumberOfRetries(state.numberOfRetries + 1) },
-                                onDecrement = {
-                                    viewModel.updateNumberOfRetries(
-                                        (state.numberOfRetries - 1).coerceAtLeast(
-                                            0
-                                        )
-                                    )
-                                },
-                            )
-
-                            Incrementer(
-                                modifier = Modifier.weight(1f),
                                 label = "Retry Interval (minutes)",
                                 value = state.retryIntervalMins,
                                 onIncrement = { viewModel.updateRetryInterval(state.retryIntervalMins + 1) },
@@ -213,6 +199,20 @@ fun OfferSettingsScreen(
                                     )
                                 },
                                 enabled = state.retryIntervalMins > 1
+                            )
+
+                            Incrementer(
+                                modifier = Modifier.weight(1f),
+                                label = "Number of Retries",
+                                value = state.numberOfRetries,
+                                onIncrement = { viewModel.updateNumberOfRetries(state.numberOfRetries + 1) },
+                                onDecrement = {
+                                    viewModel.updateNumberOfRetries(
+                                        (state.numberOfRetries - 1).coerceAtLeast(
+                                            0
+                                        )
+                                    )
+                                },
                             )
                         }
                     }

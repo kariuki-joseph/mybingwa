@@ -205,6 +205,15 @@ fun NavGraph(
             PayWithAirtimeScreen(navController = navController)
         }
         composable(Route.Transactions.name) {
+            val statusParam = it.arguments?.getString("status")
+            val durationParam = it.arguments?.getString("duration")
+            TransactionsScreen(
+                navController = navController,
+                initialStatus = statusParam?.takeIf { it != "none" },
+                initialDuration = durationParam?.takeIf { it != "none" }
+            )
+        }
+        composable("transactions") {
             TransactionsScreen(navController = navController)
         }
         composable(Route.AutoReply.name) {

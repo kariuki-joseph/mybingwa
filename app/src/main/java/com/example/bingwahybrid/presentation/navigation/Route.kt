@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.navigation
 
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import java.util.UUID
 
 sealed class Route(val name: String, val title: String) {
@@ -33,7 +34,18 @@ sealed class Route(val name: String, val title: String) {
     data object SiteLink : Route("site-link", "Site Link")
     data object Login : Route("login", "Login")
     data object PayWithAirtime : Route("payment/airtime", "Pay with Airtime")
-    data object Transactions : Route("transactions", "Transactions")
+    data object Transactions : Route(
+        "transactions/{status}/{duration}",
+        "Transactions"
+    ) {
+        fun withStatus(status: TransactionStatus? = null, duration: String? = null): String {
+            val statusPart = status?.name ?: "none"
+            val durationPart = duration ?: "none"
+            return "transactions/$statusPart/$durationPart"
+        }
+
+        fun simple(): String = "transactions"
+    }
     data object AutoReply : Route("auto-reply", "Auto Reply")
     data object RescheduleTransaction :
         Route("transactions/{transactionId}/reschedule", "Reschedule Offer")

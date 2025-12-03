@@ -48,7 +48,6 @@ class SmsProcessor @Inject constructor(
     private val balanceRepository: BalanceRepository,
     private val saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val transactionRelay: TransactionRelay,
 ) {
     fun processMessage(message: String, sender: String, simSlot: Int, transactionId: UUID? = null) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -75,11 +74,6 @@ class SmsProcessor @Inject constructor(
                 val offer = offerRepository.getOfferByPrice(sms.amount)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
                 saveContactToPhoneBookUseCase(customer.phone)
-
-                launch {
-                    val event = TransactionEvent.New(transaction)
-                    transactionRelay.send(event)
-                }
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
                     if (offer != null) {

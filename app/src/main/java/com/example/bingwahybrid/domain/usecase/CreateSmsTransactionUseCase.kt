@@ -7,6 +7,8 @@ import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.SmsMessage
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.utils.getSmsType
@@ -17,6 +19,7 @@ private const val TAG = "CreateSmsTransactionUseCase"
 class CreateSmsTransactionUseCase @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val customerRepository: CustomerRepository,
+    private val transactionRelay: TransactionRelay,
 ) {
     suspend operator fun invoke(customer: Customer, offer: Offer?, sms: SmsMessage): Transaction {
         try {
@@ -46,6 +49,9 @@ class CreateSmsTransactionUseCase @Inject constructor(
             )
             transactionRepository.createTransaction(transaction)
             updateLastPurchaseTime(customer)
+
+            val event = TransactionEvent.New(transaction)
+            transactionRelay.send(event)
             return transaction
         } catch(e: Exception){
             throw e
