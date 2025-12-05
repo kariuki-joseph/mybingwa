@@ -31,8 +31,20 @@ class OfferRepositoryImpl @Inject constructor(
         offerDao.insert(offer.toEntity())
     }
 
+    override suspend fun addRemoteOffer(offer: Offer) {
+        try {
+
+        } catch (e: Exception) {
+            throw e
+        }
+    }
+
     override suspend fun getOfferByPrice(price: Int): Offer? {
         return offerDao.getOfferByPrice(price)?.toDomain()
+    }
+
+    override suspend fun getDirtyOffers(): List<Offer> {
+        return offerDao.getDirtyOffers().map { it.toDomain() }
     }
 
     override suspend fun getOfferById(id: UUID): Offer? {

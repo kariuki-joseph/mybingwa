@@ -28,6 +28,9 @@ interface OfferDao {
     @Query("SELECT * FROM offers WHERE id = :id")
     suspend fun getOfferById(id: UUID): OfferEntity?
 
+    @Query("SELECT * FROM offers WHERE isDirty = 1")
+    suspend fun getDirtyOffers(): List<OfferEntity>
+
     @Query("DELETE FROM offers WHERE id = :id")
     suspend fun deleteOfferById(id: UUID)
 

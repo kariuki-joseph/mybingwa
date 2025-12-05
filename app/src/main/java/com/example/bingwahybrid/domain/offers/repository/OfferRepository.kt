@@ -10,11 +10,14 @@ interface OfferRepository {
 
     suspend fun addOffer(offer: Offer)
 
+    suspend fun addRemoteOffer(offer: Offer)
     suspend fun getAllOffers(): List<Offer>
 
     suspend fun getMyOnlineOffers(): List<Offer>
 
     suspend fun getOfferByPrice(price: Int): Offer?
+
+    suspend fun getDirtyOffers(): List<Offer>
 
     suspend fun getOfferById(id: UUID): Offer?
 

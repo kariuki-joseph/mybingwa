@@ -62,7 +62,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -112,6 +112,10 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             from = 20,
             to = 21,
         ), // set retry interval default to 1 min
+        AutoMigration(
+            from = 21,
+            to = 22,
+        ), // add isDirty field to OfferEntity
     ]
 )
 
