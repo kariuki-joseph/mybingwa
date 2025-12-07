@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.infrastructure.security
 
+import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.PKIInitializer
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.domain.security.SignatureVerifier
@@ -25,6 +26,12 @@ abstract class SecurityModule {
     abstract fun bindSignatureVerifier(
         androidKeystoreSignatureVerifier: AndroidKeystoreSignatureVerifier
     ): SignatureVerifier
+
+    @Binds
+    @Singleton
+    abstract fun bindDeviceIdProvider(
+        androidKeystoreDeviceIdProvider: AndroidKeystoreDeviceIdProvider
+    ): DeviceIdProvider
 
     companion object {
         @Provides

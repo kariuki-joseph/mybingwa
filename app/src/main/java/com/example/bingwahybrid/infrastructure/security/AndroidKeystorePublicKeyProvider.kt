@@ -34,10 +34,5 @@ class AndroidKeystorePublicKeyProvider @Inject constructor() : PublicKeyProvider
 
         return publicKey.encoded
     }
-
-    override fun getLocalPublicKeyAsString(): String {
-        val publicKeyBytes = getLocalPublicKey()
-        return Base64.getEncoder().encodeToString(publicKeyBytes)
-    }
 }
 
