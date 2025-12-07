@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.offers.repository
 
 import android.content.Context
+import android.util.Log
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
@@ -11,7 +12,7 @@ import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.utils.Constants
-import com.example.bingwahybrid.data.offers.workers.managers.OfferSyncWorkManager
+import com.example.bingwahybrid.data.offers.workers.managers.OfferWorkManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -32,6 +33,7 @@ class OfferRepositoryImpl @Inject constructor(
 
     override suspend fun addOffer(offer: Offer) {
         offerDao.insert(offer.toEntity())
+        OfferWorkManager.scheduleSync(context)
     }
 
     override suspend fun remoteSync(offer: Offer) {
@@ -88,12 +90,13 @@ class OfferRepositoryImpl @Inject constructor(
 
     override suspend fun deleteOffer(offer: Offer) {
         offerDao.deleteOfferById(offer.id)
+        OfferWorkManager.scheduleDelete(context, offer.id)
     }
 
     override suspend fun updateOffer(updatedOffer: Offer): Offer {
         val dirtyOffer = updatedOffer.copy(isDirty = true)
         offerDao.update(dirtyOffer.toEntity())
-        OfferSyncWorkManager.scheduleSync(context)
+        OfferWorkManager.scheduleSync(context)
         return getOfferById(updatedOffer.id) ?: dirtyOffer
     }
 
@@ -114,5 +117,10 @@ class OfferRepositoryImpl @Inject constructor(
 
     override suspend fun deleteOfferById(offerId: UUID) {
         offerDao.deleteOfferById(offerId)
+        OfferWorkManager.scheduleDelete(context, offerId)
+    }
+
+    override suspend fun deleteRemoteOffer(offerId: UUID) {
+      apiService.deleteOffer(offerId.toString())
     }
 }

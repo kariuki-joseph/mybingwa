@@ -8,6 +8,7 @@ interface OfferRepository {
     val offers: Flow<List<Offer>>
     suspend fun addOffer(offer: Offer)
     suspend fun remoteSync(offer: Offer)
+    suspend fun deleteRemoteOffer(offerId: UUID)
     suspend fun getAllOffers(): List<Offer>
     suspend fun getMyOnlineOffers(): List<Offer>
     suspend fun getOfferByPrice(price: Int): Offer?

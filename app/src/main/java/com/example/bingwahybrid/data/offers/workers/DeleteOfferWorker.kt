@@ -2,6 +2,7 @@ package com.example.bingwahybrid.data.offers.workers
 
 import android.content.Context
 import android.util.Log
+import androidx.compose.runtime.ReusableComposition
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -10,14 +11,16 @@ import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.EntryPointAccessors
 import retrofit2.HttpException
+import java.util.UUID
 
 @HiltWorker
-class OfferSyncWorker @AssistedInject constructor(
+class DeleteOfferWorker @AssistedInject constructor(
     context: Context,
     workerParams: WorkerParameters,
 ) : CoroutineWorker(context, workerParams) {
     companion object {
-        private const val TAG = "OfferSyncWorker"
+        const val OFFER_ID = "offer_id"
+        private const val TAG = "DeleteOfferWorker"
     }
 
     private val offerRepository: OfferRepository
@@ -29,27 +32,20 @@ class OfferSyncWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
-            val dirtyOffers = offerRepository.getDirtyOffers()
+            val offerIdString = inputData.getString(OFFER_ID) ?: return Result.failure()
+            val offerId = UUID.fromString(offerIdString)
 
-            if (dirtyOffers.isEmpty()) {
+            offerRepository.deleteRemoteOffer(offerId)
+            Result.success()
+        } catch (e: HttpException) {
+            if (e.code() == 404) {
                 return Result.success()
             }
 
-            dirtyOffers.forEach { offer ->
-                try {
-                    offerRepository.remoteSync(offer)
-                    offerRepository.markOfferAsClean(offer.id)
-                } catch (e: HttpException) {
-                    Log.e(TAG, "Failed to sync offer ${offer.id}: ${e.message()}")
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error syncing offer ${offer.id}: ${e.message}", e)
-                }
-            }
-
-            Result.success()
+            Result.retry()
         } catch (e: Exception) {
-            Log.e(TAG, "Unexpected error: ${e.message}", e)
             Result.retry()
         }
     }
 }
+
