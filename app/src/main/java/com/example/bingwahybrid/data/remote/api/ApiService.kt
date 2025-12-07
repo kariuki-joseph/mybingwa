@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.remote.api
 
 import com.example.bingwahybrid.data.devices.response.DeviceResponse
+import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
@@ -93,6 +94,16 @@ interface ApiService {
 
     @GET("me/offers")
     suspend fun getMyOffers(): retrofit2.Response<ApiResponse<List<ApiOffer>>>
+
+    @POST("offers")
+    suspend fun syncOffer(
+        @Body request: SyncOfferRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @DELETE("offers/{offerId}")
+    suspend fun deleteOffer(
+        @Path("offerId") offerId: String
+    ): retrofit2.Response<ApiResponse<Unit>>
 
     @GET("packages")
     suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>

@@ -193,10 +193,11 @@ object AppModule {
     @Provides
     @Singleton
     fun provideOfferRepository(
+        @ApplicationContext context: Context,
         db: AppDatabase,
         apiService: ApiService,
     ): OfferRepository {
-        return OfferRepositoryImpl(db.offerDao(), apiService)
+        return OfferRepositoryImpl(context, db.offerDao(), apiService)
     }
 
     @Provides

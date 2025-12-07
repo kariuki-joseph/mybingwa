@@ -1,15 +1,17 @@
 package com.example.bingwahybrid.data.offers.repository
 
-import android.util.Log
+import android.content.Context
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.offers.dao.OfferDao
+import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.utils.Constants
+import com.example.bingwahybrid.data.offers.workers.managers.OfferSyncWorkManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -18,6 +20,7 @@ import javax.inject.Inject
 private const val TAG = "OfferRepositoryImpl"
 
 class OfferRepositoryImpl @Inject constructor(
+    private val context: Context,
     private val offerDao: OfferDao,
     private val apiService: ApiService,
 ) : OfferRepository {
@@ -31,9 +34,24 @@ class OfferRepositoryImpl @Inject constructor(
         offerDao.insert(offer.toEntity())
     }
 
-    override suspend fun addRemoteOffer(offer: Offer) {
+    override suspend fun remoteSync(offer: Offer) {
         try {
+            val request = SyncOfferRequest(
+                id = offer.id,
+                name = offer.name,
+                ussdCode = offer.ussdCode,
+                price = offer.price,
+                type = offer.type,
+                tag = offer.tag,
+                isActive = offer.isActive
+            )
 
+            val response = apiService.syncOffer(request)
+
+            if (!response.isSuccessful) {
+                val messages = response.errorBody().toApiError()?.message ?: "Error syncing offer"
+                throw Exception(messages)
+            }
         } catch (e: Exception) {
             throw e
         }
@@ -73,8 +91,14 @@ class OfferRepositoryImpl @Inject constructor(
     }
 
     override suspend fun updateOffer(updatedOffer: Offer): Offer {
-        offerDao.update(updatedOffer.toEntity())
-        return getOfferById(updatedOffer.id) ?: updatedOffer
+        val dirtyOffer = updatedOffer.copy(isDirty = true)
+        offerDao.update(dirtyOffer.toEntity())
+        OfferSyncWorkManager.scheduleSync(context)
+        return getOfferById(updatedOffer.id) ?: dirtyOffer
+    }
+
+    override suspend fun markOfferAsClean(id: UUID) {
+        offerDao.markAsClean(id)
     }
 
     override fun createSubscriptionOffer(amount: Int): Offer {

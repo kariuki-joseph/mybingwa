@@ -36,4 +36,7 @@ interface OfferDao {
 
     @Update
     suspend fun update(offer: OfferEntity): Int
+
+    @Query("UPDATE offers SET isDirty = 0 WHERE id = :id")
+    suspend fun markAsClean(id: UUID)
 }

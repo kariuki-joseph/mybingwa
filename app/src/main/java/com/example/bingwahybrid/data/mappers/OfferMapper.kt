@@ -21,7 +21,8 @@ fun OfferEntity.toDomain(): Offer {
         numberOfRetries = this.numberOfRetries,
         retryIntervalMins = this.retryIntervalMins,
         ussdTimeoutMillis = this.ussdTimeoutMillis,
-        isActive = this.isActive
+        isActive = this.isActive,
+        isDirty = this.isDirty
     )
 }
 
@@ -40,7 +41,8 @@ fun Offer.toEntity(): OfferEntity {
         numberOfRetries = this.numberOfRetries,
         retryIntervalMins = this.retryIntervalMins,
         ussdTimeoutMillis = this.ussdTimeoutMillis,
-        isActive = this.isActive
+        isActive = this.isActive,
+        isDirty = this.isDirty
     )
 }
 
