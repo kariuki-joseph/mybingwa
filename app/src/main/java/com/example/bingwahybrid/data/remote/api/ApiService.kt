@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.remote.api
 
 import com.example.bingwahybrid.data.devices.response.DeviceResponse
+import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
@@ -94,6 +95,16 @@ interface ApiService {
     @GET("me/offers")
     suspend fun getMyOffers(): retrofit2.Response<ApiResponse<List<ApiOffer>>>
 
+    @POST("offers")
+    suspend fun syncOffer(
+        @Body request: SyncOfferRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @DELETE("offers/{offerId}")
+    suspend fun deleteOffer(
+        @Path("offerId") offerId: String
+    )
+
     @GET("packages")
     suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>
 
@@ -142,7 +153,7 @@ interface ApiService {
 
     @GET("sitelink/{linkId}")
     suspend fun getSiteLinkDetails(
-       @Path("linkId") linkId: String
+        @Path("linkId") linkId: String
     ): retrofit2.Response<ApiResponse<SiteLinkDetailsResponse>>
 
     @GET("sitelink/username/{username}/check")
@@ -152,6 +163,7 @@ interface ApiService {
 
     @GET("me/sitelink")
     suspend fun getMySiteLink(): retrofit2.Response<ApiResponse<SiteLinkResponse>>
+
     // ==== ADMIN PHONE NUMBERS ==== //
     @GET("subscriptionNumbers")
     suspend fun getSubscriptionNumbers(
@@ -165,7 +177,7 @@ interface ApiService {
     suspend fun generateHybridConnectId(): retrofit2.Response<ApiResponse<HybridConnectResponse>>
 
     @GET("app-versions/latest")
-    suspend fun getLatestAppVersion():retrofit2.Response<ApiResponse<LatestAppVersionResponse>>
+    suspend fun getLatestAppVersion(): retrofit2.Response<ApiResponse<LatestAppVersionResponse>>
 
     @POST("health")
     suspend fun checkAccountHealth(

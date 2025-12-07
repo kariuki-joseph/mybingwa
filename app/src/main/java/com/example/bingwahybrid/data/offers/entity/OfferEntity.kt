@@ -19,7 +19,6 @@ data class OfferEntity(
 
     val tag: OfferTag? = null,
 
-
     @ColumnInfo(defaultValue = "1")
     val isActive: Boolean = true,
 
@@ -43,4 +42,7 @@ data class OfferEntity(
 
     @ColumnInfo(defaultValue = "60000")
     val ussdTimeoutMillis: Long = 60_000L,
+
+    @ColumnInfo(defaultValue = "0")
+    val isDirty: Boolean = false,
 )

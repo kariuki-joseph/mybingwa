@@ -12,6 +12,7 @@ import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
@@ -23,7 +24,6 @@ import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface WorkerEntryPoint {
@@ -47,4 +47,5 @@ interface WorkerEntryPoint {
     fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
     fun customerRepository(): CustomerRepository
     fun getAppControl(): AppControl
+    fun offerRepository(): OfferRepository
 }
