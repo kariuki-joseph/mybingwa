@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.bingwahybrid"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 36
         versionCode = 7
         versionName = "2.4.6"
