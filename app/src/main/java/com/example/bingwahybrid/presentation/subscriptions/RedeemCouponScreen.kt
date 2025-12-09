@@ -24,7 +24,7 @@ import com.example.bingwahybrid.presentation.viewmodel.RedeemCouponViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatDurationMillis
 import com.example.bingwahybrid.presentation.navigation.Route
-import com.example.bingwahybrid.presentation.ui.components.PaymentSuccessDialog
+import com.example.bingwahybrid.presentation.subscriptions.components.PaymentSuccessDialog
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

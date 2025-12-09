@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.subscriptions
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -31,12 +31,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
-import com.example.bingwahybrid.domain.model.SubscriptionPackage
+import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.ui.components.PaymentSuccessDialog
-import com.example.bingwahybrid.presentation.viewmodel.MakePaymentViewModel
+import com.example.bingwahybrid.presentation.subscriptions.components.PaymentSuccessDialog
+import com.example.bingwahybrid.presentation.subscriptions.viewmodels.SubscriptionPaymentViewModel
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,10 +44,10 @@ import java.util.UUID
 fun PayWithAirtimeScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController? = null,
-    viewModel: MakePaymentViewModel = hiltViewModel(),
+    viewModel: SubscriptionPaymentViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    val subscription by viewModel.subscriptionPackage.collectAsState()
+    val featurePass by viewModel.featurePass.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val subscriptionMessage by viewModel.subscriptionMessage.collectAsState()
     val loadingState by viewModel.loadingState.collectAsState()
@@ -56,7 +56,7 @@ fun PayWithAirtimeScreen(
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -88,7 +88,7 @@ fun PayWithAirtimeScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             PayWithAirtimeScreenContent(
-                subscriptionPackage = subscription,
+                featurePass = featurePass,
                 onPay = { viewModel.payWithAirtime() },
                 loadingState = loadingState
             )
@@ -108,14 +108,14 @@ fun PayWithAirtimeScreen(
 
 @Composable
 fun PayWithAirtimeScreenContent(
-    subscriptionPackage: SubscriptionPackage?,
+    featurePass: FeaturePass?,
     onPay: () -> Unit,
     loadingState: LoadingState = LoadingState.Idle,
 ) {
 
     Column {
         OutlinedTextField(
-            value = subscriptionPackage?.price.toString(),
+            value = featurePass?.price.toString(),
             readOnly = true,
             onValueChange = { },
             label = { Text("Amount") },
@@ -126,12 +126,13 @@ fun PayWithAirtimeScreenContent(
         Spacer(modifier = Modifier.height(24.dp))
         CustomButton(
             onClick = onPay,
+            enabled = loadingState !== LoadingState.Loading,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
                 text = when (loadingState) {
                     is LoadingState.Loading -> "Paying..."
-                    else -> "Pay KES ${subscriptionPackage?.price ?: 0}"
+                    else -> "Pay KES ${featurePass?.price ?: 0}"
                 },
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
@@ -144,17 +145,18 @@ fun PayWithAirtimeScreenContent(
 @Preview(showBackground = true)
 @Composable
 private fun PayWithAirtimeScreenPreview() {
-    val subscriptionPackage = SubscriptionPackage(
-        id = UUID.randomUUID(),
+    val featurePass = FeaturePass(
+        id = UUID.randomUUID().toString(),
         name = "Daily Plan",
         price = 1000,
         description = "Enjoy exclusive features and benefits.",
         limit = (10 * 60 * 100).toDouble(),
-        type = SubscriptionType.UNLIMITED
+        type = SubscriptionType.UNLIMITED,
+        isActive = false
     )
 
     PayWithAirtimeScreenContent(
-        subscriptionPackage = subscriptionPackage,
+        featurePass = featurePass,
         onPay = {},
         loadingState = LoadingState.Idle
     )

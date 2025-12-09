@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.domain.repository
 
+import com.example.bingwahybrid.domain.features.model.Feature
+import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 
 interface PaymentRepository {
@@ -7,4 +9,8 @@ interface PaymentRepository {
     fun getSubscription(): SubscriptionPackage?
     suspend fun getAdminSubscriptionNumber(): String
     suspend fun getAdminSiteLinkNumber(): String?
+    fun setSelectedFeaturePass(featurePass: FeaturePass?)
+    fun getSelectedFeaturePass(): FeaturePass?
+    fun setSelectedFeature(feature: Feature?)
+    fun getSelectedFeature(): Feature?
 }

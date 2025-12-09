@@ -1,11 +1,9 @@
 package com.example.bingwahybrid.domain.di
 
 import android.content.Context
-import com.example.bingwahybrid.data.devices.repository.CurrentDeviceRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
-import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.offers.usecase.AddSiteLinkOfferUseCase
@@ -24,7 +22,6 @@ import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
@@ -42,7 +39,6 @@ import com.example.bingwahybrid.domain.sitelink.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
-import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
@@ -59,12 +55,12 @@ import com.example.bingwahybrid.domain.usecase.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
 import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetSubscriptionPlansUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementCustomerBalanceUseCase
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
@@ -122,7 +118,6 @@ object DomainModule {
     fun provideSiteLinkMessageExtractor(): MessageExtractor {
         return SiteLinkMessageExtractor()
     }
-
 
     @Provides
     @Singleton
@@ -277,7 +272,7 @@ object DomainModule {
         @ApplicationContext context: Context,
         permissionHandler: PermissionHandlerUseCase,
         transactionRepository: TransactionRepository,
-        subscriptionPlanRepository: SubscriptionPlanRepository,
+        subscriptionRepository: SubscriptionRepository,
         updateTransactionUseCase: UpdateTransactionUseCase,
         settingsRepository: SettingsRepository,
         accessibilityRepository: AccessibilityRepository,
@@ -288,7 +283,7 @@ object DomainModule {
             context,
             permissionHandler,
             transactionRepository,
-            subscriptionPlanRepository,
+            subscriptionRepository,
             updateTransactionUseCase,
             settingsRepository,
             accessibilityRepository,
@@ -472,22 +467,8 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideGetSubscriptionPlansUseCase(subscriptionPlanRepository: SubscriptionPlanRepository): GetSubscriptionPlansUseCase {
-        return GetSubscriptionPlansUseCase(subscriptionPlanRepository)
-    }
-
-    @Provides
-    @Singleton
     fun provideGetSubscriptionUseCase(subscriptionPackageRepository: SubscriptionPackageRepository): GetSubscriptionPackageUseCase {
         return GetSubscriptionPackageUseCase(subscriptionPackageRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideAddSubscriptionUseCase(
-        subscriptionPlanRepository: SubscriptionPlanRepository,
-    ): AddSubscriptionUseCase {
-        return AddSubscriptionUseCase(subscriptionPlanRepository)
     }
 
     @Provides
@@ -678,12 +659,5 @@ object DomainModule {
             dialSkippedTransactionsUseCase,
             dialPausedTransactionsUseCase,
         )
-    }
-
-
-    @Provides
-    @Singleton
-    fun provideCurrentDeviceRepository(): CurrentDeviceRepository {
-        return CurrentDeviceRepositoryImpl()
     }
 }

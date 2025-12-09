@@ -1,9 +1,9 @@
-package com.example.bingwahybrid.data.remote.api.request
+package com.example.bingwahybrid.data.subscriptions.requests
 
 data class SubscriptionRequest(
-    val packageId: String,
+    val featurePassId: String,
+    val deviceId: String,
     val currentLimit: Long,
-    val connectId: String,
     val appVersion: String,
     val osVersion: String,
     val deviceModel: String,

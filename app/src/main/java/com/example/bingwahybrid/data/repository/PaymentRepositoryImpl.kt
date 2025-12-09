@@ -4,6 +4,8 @@ import android.util.Log
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.features.model.Feature
+import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -20,6 +22,8 @@ class PaymentRepositoryImpl @Inject constructor(
 ) : PaymentRepository {
 
     private var _subscriptionPackage: SubscriptionPackage? = null
+    private var _selectedFeaturePass: FeaturePass? = null
+    private var _selectedFeature: Feature? = null
 
     override fun setSubscription(subscriptionPackage: SubscriptionPackage) {
         _subscriptionPackage = subscriptionPackage
@@ -99,6 +103,22 @@ class PaymentRepositoryImpl @Inject constructor(
             Log.e(TAG, "Error fetching site link number from API: ${e.message}")
             throw e
         }
+    }
+
+    override fun setSelectedFeaturePass(featurePass: FeaturePass?) {
+        _selectedFeaturePass = featurePass
+    }
+
+    override fun getSelectedFeaturePass(): FeaturePass? {
+        return _selectedFeaturePass
+    }
+
+    override fun setSelectedFeature(feature: Feature?) {
+        _selectedFeature = feature
+    }
+
+    override fun getSelectedFeature(): Feature? {
+        return _selectedFeature
     }
 
 }

@@ -3,8 +3,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
-import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,7 +12,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class RedeemCouponViewModel @Inject constructor(
-    private val subscriptionPlanRepository: SubscriptionPlanRepository
+    private val subscriptionRepository: SubscriptionRepository
 ) : ViewModel() {
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading
@@ -29,15 +28,8 @@ class RedeemCouponViewModel @Inject constructor(
         _error.value = null
         viewModelScope.launch {
             try {
-                val result = subscriptionPlanRepository.redeemCoupon(couponCode, featureCode)
+                val result = subscriptionRepository.redeemCoupon(couponCode, featureCode)
                 _redeemCouponResult.value = result
-                _loading.value = false
-                // If successful, add durationHours to the unlimited subscription(s)
-                val hours = result.durationHours
-                if (hours > 0) {
-                    val incrementMillis = (hours * 60 * 60 * 1000).toLong()
-                    subscriptionPlanRepository.incrementSubscriptionLimit(SubscriptionType.UNLIMITED, incrementMillis)
-                }
             } catch (e: Exception) {
                 _error.value = e.message
             } finally {

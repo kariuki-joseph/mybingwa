@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.data.devices.repository
 
 import com.example.bingwahybrid.data.mappers.toApiError
-import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.devices.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.devices.model.Device
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository

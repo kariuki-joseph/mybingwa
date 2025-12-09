@@ -34,7 +34,6 @@ import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
-import com.example.bingwahybrid.domain.workers.SubscriptionUpdateWorkerManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.theme.BingwaHybridTheme
@@ -80,7 +79,6 @@ class MainActivity : ComponentActivity() {
         connectToSocketService()
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
-        SubscriptionUpdateWorkerManager.scheduleSubscriptionUpdateWorker(this)
         AccountHealthCheckWorkManager.scheduleAccountHealthCheckWorker(this)
 
         enableEdgeToEdge()

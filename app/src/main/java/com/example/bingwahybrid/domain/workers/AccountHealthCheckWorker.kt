@@ -6,13 +6,14 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.data.mappers.toApiError
+import com.example.bingwahybrid.data.devices.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.utils.AccountHealthHelper.generateHealthCheckPayload
 import dagger.hilt.android.EntryPointAccessors
@@ -31,7 +32,7 @@ class AccountHealthCheckWorker @Inject constructor(
     private val apiService: ApiService
     private val authRepository: AuthRepository
     private val settingsRepository: SettingsRepository
-    private val subscriptionPlanRepository: SubscriptionPlanRepository
+    private val subscriptionRepository: SubscriptionRepository
     private val logoutUserUseCase: LogoutUserUseCase
     private val accountHealthRepository: AccountHealthRepository
 
@@ -39,7 +40,7 @@ class AccountHealthCheckWorker @Inject constructor(
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         apiService = entryPoint.apiService()
         authRepository = entryPoint.authRepository()
-        subscriptionPlanRepository = entryPoint.subscriptionPlanRepository()
+        subscriptionRepository = entryPoint.subscriptionRepository()
         settingsRepository = entryPoint.settingsRepository()
         logoutUserUseCase = entryPoint.logoutUserUseCase()
         accountHealthRepository = entryPoint.accountHealthRepository()
@@ -50,7 +51,7 @@ class AccountHealthCheckWorker @Inject constructor(
             try {
                 val healthCheckRequest = generateHealthCheckPayload(
                     settingsRepository = settingsRepository,
-                    subscriptionPlanRepository = subscriptionPlanRepository
+                    subscriptionRepository = subscriptionRepository
                 )
 
                 val response = apiService.checkAccountHealth(healthCheckRequest)
@@ -70,12 +71,12 @@ class AccountHealthCheckWorker @Inject constructor(
 
                 when (accountHealth.healthStatus) {
                     AccountHealthStatus.SUSPENDED -> {
-                        subscriptionPlanRepository.clearSubscriptions()
+                        subscriptionRepository.clearSubscriptions()
                         logoutUserUseCase()
                     }
 
                     AccountHealthStatus.PAYMENT_PENDING -> {
-                        subscriptionPlanRepository.clearSubscriptions()
+                        subscriptionRepository.clearSubscriptions()
                     }
 
                     AccountHealthStatus.RESTRICTED -> {

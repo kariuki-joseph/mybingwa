@@ -18,4 +18,3 @@ class AndroidKeystoreDeviceIdProvider @Inject constructor(
         return hashBytes.joinToString("") { "%02x".format(it) }
     }
 }
-

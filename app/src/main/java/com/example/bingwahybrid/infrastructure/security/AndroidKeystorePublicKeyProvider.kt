@@ -1,10 +1,12 @@
 package com.example.bingwahybrid.infrastructure.security
 
+import android.util.Base64
+import android.util.Log
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
+import com.example.bingwahybrid.domain.utils.Constants
 import java.security.KeyStore
 import java.security.PublicKey
 import java.security.interfaces.RSAPublicKey
-import java.util.Base64
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,6 +35,23 @@ class AndroidKeystorePublicKeyProvider @Inject constructor() : PublicKeyProvider
         }
 
         return publicKey.encoded
+    }
+
+    override fun getServerPublicKey(): ByteArray? {
+        return try {
+            val pemString = String(Base64.decode(Constants.HYBRID_PUBLIC_KEY, Base64.NO_WRAP), Charsets.UTF_8)
+            val pemContent = pemString
+                .replace("-----BEGIN PUBLIC KEY-----", "")
+                .replace("-----END PUBLIC KEY-----", "")
+                .replace("\n", "")
+                .replace("\r", "")
+                .trim()
+            
+            Base64.decode(pemContent, Base64.NO_WRAP)
+        } catch (e: Exception) {
+            Log.e("PublicKeyProvider", "Error loading server public key from base64 PEM", e)
+            null
+        }
     }
 }
 

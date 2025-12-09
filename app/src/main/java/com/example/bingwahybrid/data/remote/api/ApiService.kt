@@ -1,6 +1,8 @@
 package com.example.bingwahybrid.data.remote.api
 
 import com.example.bingwahybrid.data.devices.response.DeviceResponse
+import com.example.bingwahybrid.data.features.response.FeaturePassResponse
+import com.example.bingwahybrid.data.features.response.FeatureResponse
 import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
@@ -10,8 +12,7 @@ import com.example.bingwahybrid.data.remote.api.request.SignInRequest
 import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
 import com.example.bingwahybrid.data.sitelink.requests.CreateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
-import com.example.bingwahybrid.data.remote.api.request.SubscriptionRequest
-import com.example.bingwahybrid.data.remote.api.request.SyncSubscriptionRequest
+import com.example.bingwahybrid.data.subscriptions.requests.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
@@ -31,7 +32,7 @@ import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
 import com.example.bingwahybrid.data.sitelink.response.SiteLinkDetailsResponse
 import com.example.bingwahybrid.data.sitelink.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
-import com.example.bingwahybrid.data.remote.api.response.SubscriptionResponse
+import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
 import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
 import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
 import retrofit2.http.Body
@@ -108,15 +109,10 @@ interface ApiService {
     @GET("packages")
     suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>
 
-    @POST("subscriptions/new")
+    @POST("api/v1/subscriptions/renew")
     suspend fun requestNewSubscription(
         @Body request: SubscriptionRequest
-    ): retrofit2.Response<ApiResponse<SubscriptionResponse>>
-
-    @POST("subscriptions/sync")
-    suspend fun syncSubscriptionPlan(
-        @Body request: SyncSubscriptionRequest
-    ): retrofit2.Response<ApiResponse<List<Unit>>>
+    ): retrofit2.Response<SignedSubscriptionResponse>
 
     @PUT("manage/agent/{agentId}")
     suspend fun updateProfile(
@@ -124,7 +120,6 @@ interface ApiService {
         @Body request: UpdateProfileRequest
     ): retrofit2.Response<ApiResponse<Unit>>
 
-    // ==== SITELINK ==== //
     @POST("sitelink")
     suspend fun createSiteLink(
         @Body createSiteLinkRequest: CreateSiteLinkRequest,
@@ -202,4 +197,15 @@ interface ApiService {
 
     @GET("me/devices")
     suspend fun getMyDevices(): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
+
+    // Features
+    @GET("features/code/{code}")
+    suspend fun getFeatureByCode(
+        @Path("code") code: String
+    ): retrofit2.Response<ApiResponse<FeatureResponse>>
+
+    @GET("feature-pass/feature/{featureId}")
+    suspend fun getPassesForFeatureId(
+        @Path("featureId") featureId: String
+    ): retrofit2.Response<ApiResponse<List<FeaturePassResponse>>>
 }
