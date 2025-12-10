@@ -3,6 +3,8 @@ package com.example.bingwahybrid.data.sitelink.repository
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.mappers.toApiError
+import com.example.bingwahybrid.data.features.mappers.toDomain
+import com.example.bingwahybrid.data.devices.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService

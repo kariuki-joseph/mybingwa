@@ -3,13 +3,13 @@ package com.example.bingwahybrid.domain.portal
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
-import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.portal.events.KpiEvent
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.subscriptions.model.isExpired
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -25,7 +25,7 @@ import javax.inject.Inject
 private const val TAG = "KpiRelay"
 class KpiRelay @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val subscriptionRepository: SubscriptionRepository,
     private val agentCommissionRepository: AgentCommissionRepository,
     private val settingsRepository: SettingsRepository
 ) : SocketRelay {
@@ -76,7 +76,7 @@ class KpiRelay @Inject constructor(
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         Log.d(TAG, "Syncing KPIS: successCount=$successCount, failedCount=$failedCount")
 
-        val plans = subscriptionPlanRepository.getAllPlans()
+        val plans = subscriptionRepository.getActiveSubscriptions()
         val limitedTokens = plans.filter { it.type == SubscriptionType.LIMITED && !it.isExpired() }
             .sumOf { it.limit }
 

@@ -1,7 +1,5 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,8 +23,6 @@ import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -125,7 +121,7 @@ fun HomeScreen(
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val snackbarMessage by viewModel.snackBarMessage.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     var showUpdateAppDialog by remember { mutableStateOf(false) }
 

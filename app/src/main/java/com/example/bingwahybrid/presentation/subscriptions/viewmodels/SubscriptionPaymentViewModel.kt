@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.subscriptions.viewmodels
 
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -6,14 +6,13 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.model.SubscriptionPackage
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
-import com.example.bingwahybrid.domain.usecase.AddSubscriptionUseCase
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
@@ -24,6 +23,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -36,13 +36,12 @@ import javax.inject.Inject
 private const val TAG = "MakePaymentViewModel"
 
 @HiltViewModel
-class MakePaymentViewModel @Inject constructor(
+class SubscriptionPaymentViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val paymentRepository: PaymentRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
-    private val addSubscriptionUseCase: AddSubscriptionUseCase,
-    private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val subscriptionRepository: SubscriptionRepository,
     private val offerRepository: OfferRepository,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
 ) : ViewModel() {
@@ -59,18 +58,24 @@ class MakePaymentViewModel @Inject constructor(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage
 
-    private val _subscription = MutableStateFlow(paymentRepository.getSubscription())
-    val subscriptionPackage: StateFlow<SubscriptionPackage?> = _subscription
+    private val _featurePass = MutableStateFlow(paymentRepository.getSelectedFeaturePass())
+    val featurePass: StateFlow<FeaturePass?> = _featurePass.asStateFlow()
 
     private val _subscriptionMessage = MutableStateFlow("")
     val subscriptionMessage: StateFlow<String> = _subscriptionMessage
 
     fun payWithAirtime() {
-        val subscription = subscriptionPackage.value
+        val featurePass = featurePass.value
+        val feature = paymentRepository.getSelectedFeature()
         val agent = agent.value
 
-        if (subscription == null) {
-            _errorMessage.value = "Please select a subscription plan first"
+        if (feature == null) {
+            _errorMessage.value = "Please select a feature first"
+            return
+        }
+
+        if (featurePass == null) {
+            _errorMessage.value = "Please select a feature pass first"
             return
         }
 
@@ -84,9 +89,9 @@ class MakePaymentViewModel @Inject constructor(
                 _loadingState.value = LoadingState.Loading
                 val adminPhone = paymentRepository.getAdminSubscriptionNumber()
                 val customer = getOrCreateCustomerUseCase(adminPhone, "Admin")
-                val subscriptionOffer = offerRepository.createSubscriptionOffer(subscription.price)
+                val subscriptionOffer = offerRepository.createSubscriptionOffer(featurePass.price)
                 val subscriptionTransaction = Transaction(
-                    amount = subscription.price,
+                    amount = featurePass.price,
                     customer = customer,
                     type = TransactionType.SUBSCRIPTION_RENEWAL,
                     offer = subscriptionOffer
@@ -100,19 +105,13 @@ class MakePaymentViewModel @Inject constructor(
                             if (success) {
                                 viewModelScope.launch(Dispatchers.IO) {
                                     try {
-                                        addSubscriptionUseCase(subscription)
-                                        val updatedPlan =
-                                            subscriptionPlanRepository.getAllPlans()
-                                                .find { it.type == subscription.type }
-
-                                        if (updatedPlan != null) {
-                                             _subscriptionMessage.value =
-                                                getSubscriptionMessage(
-                                                    subscription,
-                                                    updatedPlan.limit
-                                                )
-                                        }
-
+                                        val subscription =
+                                            subscriptionRepository.subscribe(feature, featurePass)
+                                        _subscriptionMessage.value =
+                                            getSubscriptionMessage(
+                                                featurePass,
+                                                subscription.limit
+                                            )
                                         _loadingState.value = LoadingState.Success(message)
                                     } catch (e: Exception) {
                                         Log.e(TAG, e.message.toString())
@@ -146,17 +145,17 @@ class MakePaymentViewModel @Inject constructor(
         }
     }
 
-    fun resetSnackbarMessage() {
+    fun resetSnackBarMessage() {
         _errorMessage.value = null
     }
 
     private fun getSubscriptionMessage(
-        subscription: SubscriptionPackage,
+        featurePass: FeaturePass,
         updatedLimit: Long,
     ): String {
-        return when (subscription.type) {
+        return when (featurePass.type) {
             SubscriptionType.LIMITED -> {
-                "Thank you for purchasing ${subscription.limit.toInt()} token${if (subscription.limit.toInt() > 1) "s" else ""}. " +
+                "Thank you for purchasing ${featurePass.limit.toInt()} token${if (featurePass.limit.toInt() > 1) "s" else ""}. " +
                         "Your new token balance is $updatedLimit."
             }
 
@@ -164,7 +163,7 @@ class MakePaymentViewModel @Inject constructor(
                 val dateFormatter =
                     SimpleDateFormat("MMMM dd yyyy 'at' HH:mm:ss", Locale.getDefault())
                 val formattedDate = dateFormatter.format(Date(updatedLimit))
-                "Thank you for subscribing to ${subscription.name}. This plan will will be active till $formattedDate"
+                "Thank you for subscribing to ${featurePass.name}. This plan will be active till $formattedDate"
             }
         }
     }

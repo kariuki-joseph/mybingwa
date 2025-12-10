@@ -10,7 +10,6 @@ import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.model.Agent
 import com.example.bingwahybrid.domain.statistics.model.AgentCommission
-import com.example.bingwahybrid.domain.model.SubscriptionPlan
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
@@ -26,8 +25,8 @@ import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
@@ -63,7 +62,7 @@ private const val TAG = "HomeViewModel"
 class HomeViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val authRepository: AuthRepository,
-    private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val subscriptionRepository: SubscriptionRepository,
     private val getCommissionForDatesUseCase: GetCommissionForDatesUseCase,
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
@@ -86,9 +85,6 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     private val agent: StateFlow<Agent?> = authRepository.agent
-
-    private val activePlans: StateFlow<List<SubscriptionPlan>> =
-        subscriptionPlanRepository.activePlansFlow
 
     private val _activeSubscriptionType = MutableStateFlow<SubscriptionType?>(null)
     val activeSubscriptionType: StateFlow<SubscriptionType?> = _activeSubscriptionType
@@ -129,8 +125,8 @@ class HomeViewModel @Inject constructor(
     private val _logoutSuccess = MutableStateFlow(false)
     val logoutSuccess: StateFlow<Boolean> = _logoutSuccess
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage
+    private val _snackBarMessage = MutableStateFlow<String?>(null)
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage
 
     val balanceLoadingState: StateFlow<LoadingState> = balanceRepository.loadingState
         .stateIn(
@@ -190,20 +186,19 @@ class HomeViewModel @Inject constructor(
 
     private fun observeActivePlans() {
         viewModelScope.launch {
-            subscriptionPlanRepository.getAllPlans()
-            activePlans.collect { plans ->
-                val unlimitedPlan =
-                    plans.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
-                if (unlimitedPlan != null) {
+            subscriptionRepository.activePlansFlow.collect { subscriptions ->
+                val unlimitedSubscription =
+                    subscriptions.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
+                if (unlimitedSubscription != null) {
                     _activeSubscriptionType.value = SubscriptionType.UNLIMITED
-                    startCountdownTimer(unlimitedPlan.limit)
+                    startCountdownTimer(unlimitedSubscription.limit)
                 } else {
                     stopCountdownTimer()
-                    val limitedPlan =
-                        plans.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
-                    if (limitedPlan != null) {
+                    val limitedSubscription =
+                        subscriptions.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
+                    if (limitedSubscription != null) {
                         _activeSubscriptionType.value = SubscriptionType.LIMITED
-                        _subscriptionLimit.value = limitedPlan.limit
+                        _subscriptionLimit.value = limitedSubscription.limit
                     } else {
                         _activeSubscriptionType.value = null
                         _subscriptionLimit.value = 0L
@@ -243,7 +238,7 @@ class HomeViewModel @Inject constructor(
             try {
                 authRepository.getLoggedInAgent()
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message.toString()
+                _snackBarMessage.value = e.message.toString()
             }
 
         }
@@ -256,26 +251,26 @@ class HomeViewModel @Inject constructor(
                 when (appState.value) {
                     AppState.STATE_RUNNING -> {
                         appControl.pauseApp()
-                        _snackbarMessage.value = "Processing paused"
+                        _snackBarMessage.value = "Processing paused"
                     }
 
                     AppState.STATE_PAUSED -> {
                         _startupState.value = StartupState.Loading
                         appControl.resumeApp()
                         _startupState.value = StartupState.Success
-                        _snackbarMessage.value = "Processing resumed"
+                        _snackBarMessage.value = "Processing resumed"
                     }
 
                     AppState.STATE_STOPPED -> {
                         _startupState.value = StartupState.Loading
                         appControl.startApp()
                         _startupState.value = StartupState.Success
-                        _snackbarMessage.value = "Processing started successfully"
+                        _snackBarMessage.value = "Processing started successfully"
                     }
                 }
 
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
                 _startupState.value = StartupState.Error(e.message.toString())
                 userInitiatedTransition = false
             }
@@ -322,9 +317,9 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 appControl.stopApp()
-                _snackbarMessage.value = "Processing stopped successfully"
+                _snackBarMessage.value = "Processing stopped successfully"
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -334,7 +329,7 @@ class HomeViewModel @Inject constructor(
             try {
                 appControl.syncAppStatus()
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -396,7 +391,7 @@ class HomeViewModel @Inject constructor(
             try {
                 retryTransactionUseCase(transaction)
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message.toString()
+                _snackBarMessage.value = e.message.toString()
             }
         }
     }
@@ -408,13 +403,13 @@ class HomeViewModel @Inject constructor(
                 _logoutSuccess.value = true
             } catch (e: Exception) {
                 _logoutSuccess.value = false
-                _snackbarMessage.value = e.message.toString()
+                _snackBarMessage.value = e.message.toString()
             }
         }
     }
 
     fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
+        _snackBarMessage.value = null
     }
 
     fun updateApp() {
@@ -429,7 +424,7 @@ class HomeViewModel @Inject constructor(
                     } else {
                         "version ${updateRequired.versionCode}"
                     }
-                    _snackbarMessage.value =
+                    _snackBarMessage.value =
                         "Please connect to the internet to download the update. $versionText is available."
                     return
                 }

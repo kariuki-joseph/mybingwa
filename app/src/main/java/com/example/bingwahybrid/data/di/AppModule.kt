@@ -4,8 +4,12 @@ import android.app.Application
 import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.example.bingwahybrid.data.devices.repository.CurrentDeviceRepositoryImpl
 import com.example.bingwahybrid.data.devices.repository.DeviceRepositoryImpl
+import com.example.bingwahybrid.data.features.repository.FeaturePassRepositoryImpl
+import com.example.bingwahybrid.data.features.repository.FeatureRepositoryImpl
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
 import com.example.bingwahybrid.data.local.dao.AgentDao
@@ -22,7 +26,10 @@ import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
+import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
+import com.example.bingwahybrid.data.subscriptions.repository.SharedPrefsSubscriptionRepository
+import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionJsonSerializer
 import com.example.bingwahybrid.data.offers.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
@@ -38,10 +45,10 @@ import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
-import com.example.bingwahybrid.data.repository.SubscriptionPlanRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
 import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
 import com.example.bingwahybrid.data.sitelink.repository.SiteLinkRepositoryImpl
+import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
@@ -57,11 +64,16 @@ import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.features.repository.FeaturePassRepository
+import com.example.bingwahybrid.domain.features.repository.FeatureRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.security.DeviceIdProvider
+import com.example.bingwahybrid.domain.security.PublicKeyProvider
+import com.example.bingwahybrid.domain.security.SignatureVerifier
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
@@ -117,6 +129,22 @@ object AppModule {
     fun provideSharedPrefsManager(@ApplicationContext context: Context): SharedPrefsManager {
         return SharedPrefsManager(context)
     }
+
+    @Provides
+    @Singleton
+    fun provideEncryptedPreferencesManager(@ApplicationContext context: Context): EncryptedPreferencesManager {
+        return EncryptedPreferencesManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubscriptionJsonSerializer(): SubscriptionJsonSerializer {
+        return SubscriptionJsonSerializer()
+    }
+
+    @Provides
+    @javax.inject.Named("unusedSubscriptionDao")
+    fun provideUnusedSubscriptionDao(): Any? = null
 
     // DAOs
     @Provides
@@ -203,12 +231,14 @@ object AppModule {
     @Provides
     @Singleton
     fun provideTransactionRepository(
-        db: AppDatabase,
+        transactionDao: TransactionDao,
         customerRepository: CustomerRepository,
-        offerRepository: OfferRepository,
+        offerRepository: OfferRepository
     ): TransactionRepository {
         return TransactionRepositoryImpl(
-            db.transactionDao(), customerRepository, offerRepository
+            transactionDao,
+            customerRepository,
+            offerRepository
         )
     }
 
@@ -229,11 +259,31 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSubscriptionRepository(
+    fun provideSubscriptionPackageRepository(
         subscriptionPackageDao: SubscriptionPackageDao,
         apiService: ApiService,
     ): SubscriptionPackageRepository {
         return SubscriptionPackageRepositoryImpl(subscriptionPackageDao, apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideSubscriptionRepository(
+        apiService: ApiService,
+        encryptedPrefsManager: EncryptedPreferencesManager,
+        jsonSerializer: SubscriptionJsonSerializer,
+        signatureVerifier: SignatureVerifier,
+        deviceIdProvider: DeviceIdProvider,
+        publicKeyProvider: PublicKeyProvider,
+    ): SubscriptionRepository {
+        return SharedPrefsSubscriptionRepository(
+            apiService,
+            encryptedPrefsManager,
+            jsonSerializer,
+            signatureVerifier,
+            deviceIdProvider,
+            publicKeyProvider
+        )
     }
 
     @Provides
@@ -276,19 +326,6 @@ object AppModule {
     @Singleton
     fun provideAutoReplyRepository(autoReplyDao: AutoReplyDao): AutoReplyRepository {
         return AutoReplyRepositoryImpl(autoReplyDao)
-    }
-
-    @Provides
-    @Singleton
-    fun provideSubscriptionPlanRepository(
-        apiService: ApiService,
-        subscriptionPlanDao: SubscriptionPlanDao,
-        settingsRepository: SettingsRepository,
-        accountHealthRepository: AccountHealthRepository,
-    ): SubscriptionPlanRepository {
-        return SubscriptionPlanRepositoryImpl(
-            apiService, subscriptionPlanDao, settingsRepository, accountHealthRepository
-        )
     }
 
     @Provides
@@ -361,5 +398,27 @@ object AppModule {
         apiService: ApiService,
     ): DeviceRepository {
         return DeviceRepositoryImpl(settingsRepository, apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideCurrentDeviceRepository(): CurrentDeviceRepository {
+        return CurrentDeviceRepositoryImpl()
+    }
+
+    @Provides
+    @Singleton
+    fun provideFeatureRepository(
+        apiService: ApiService
+    ): FeatureRepository {
+        return FeatureRepositoryImpl(apiService)
+    }
+
+    @Provides
+    @Singleton
+    fun provideFeaturePassRepository(
+        apiService: ApiService
+    ): FeaturePassRepository {
+        return FeaturePassRepositoryImpl(apiService)
     }
 }

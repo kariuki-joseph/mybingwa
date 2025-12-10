@@ -1,14 +1,16 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.subscriptions.model
 
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 
-data class SubscriptionPlan(
+data class Subscription(
+    val featureCode: String,
     val type: SubscriptionType,
     val limit: Long,
+    val deviceId: String,
 )
 
-fun SubscriptionPlan.isExpired(): Boolean {
-    return when(type) {
+fun Subscription.isExpired(): Boolean {
+    return when (type) {
         SubscriptionType.LIMITED -> limit <= 0
         SubscriptionType.UNLIMITED -> limit <= System.currentTimeMillis()
     }

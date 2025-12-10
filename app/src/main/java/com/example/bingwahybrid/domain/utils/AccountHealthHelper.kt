@@ -5,16 +5,15 @@ import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
-import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 
 object AccountHealthHelper {
 
     suspend fun generateHealthCheckPayload(
         settingsRepository: SettingsRepository,
-        subscriptionPlanRepository: SubscriptionPlanRepository,
+        subscriptionRepository: SubscriptionRepository,
     ): AccountHealthRequest {
-        val subscriptions = subscriptionPlanRepository.getAllPlans()
+        val subscriptions = subscriptionRepository.getActiveSubscriptions()
         val unlimited = subscriptions.find { it.type == SubscriptionType.UNLIMITED }
         val limited = subscriptions.find { it.type == SubscriptionType.LIMITED }
 

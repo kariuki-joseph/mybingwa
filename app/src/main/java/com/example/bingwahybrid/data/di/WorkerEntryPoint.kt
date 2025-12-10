@@ -9,13 +9,13 @@ import com.example.bingwahybrid.domain.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
@@ -24,6 +24,7 @@ import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+
 @EntryPoint
 @InstallIn(SingletonComponent::class)
 interface WorkerEntryPoint {
@@ -32,7 +33,8 @@ interface WorkerEntryPoint {
     fun getTransactionUseCase(): GetTransactionUseCase
     fun incrementAgentCommissionUseCase(): IncrementAgentCommissionUseCase
     fun sendAutoReplyMessageUseCase(): SendAutoReplyMessageUseCase
-    fun subscriptionPlanRepository(): SubscriptionPlanRepository
+
+    fun subscriptionRepository(): SubscriptionRepository
     fun subscriptionPackageRepository(): SubscriptionPackageRepository
     fun subscriptionIdFetcherUseCase(): SubscriptionIdFetcherUseCase
     fun formatUssdUseCase(): FormatUssdUseCase

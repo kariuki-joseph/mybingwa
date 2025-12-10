@@ -10,8 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.example.bingwahybrid.domain.utils.Constants
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.presentation.blacklist.BlackListScreen
 import com.example.bingwahybrid.presentation.offers.screens.AddOrEditOfferScreen
 import com.example.bingwahybrid.presentation.offers.screens.OfferSettingsScreen
@@ -34,11 +38,11 @@ import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.ui.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
-import com.example.bingwahybrid.presentation.ui.screens.MySubscriptionScreen
+import com.example.bingwahybrid.presentation.subscriptions.MySubscriptionScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
 import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
-import com.example.bingwahybrid.presentation.ui.screens.PayWithAirtimeScreen
+import com.example.bingwahybrid.presentation.subscriptions.PayWithAirtimeScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
 import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
@@ -182,7 +186,13 @@ fun NavGraph(
                 )
             }
         }
-        composable(Route.MySubscription.name) {
+        composable(
+            Route.MySubscription.name, arguments = listOf(
+            navArgument("featureCode") {
+                type = NavType.StringType
+                defaultValue = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+            }
+        )) {
             MySubscriptionScreen(navController = navController)
         }
         composable(Route.EditProfile.name) {

@@ -11,9 +11,9 @@ import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.Module
@@ -91,13 +91,13 @@ object SocketRelayModule {
     @Singleton
     fun provideKpiRelay(
         transactionRepository: TransactionRepository,
-        subscriptionPlanRepository: SubscriptionPlanRepository,
+        subscriptionRepository: SubscriptionRepository,
         agentCommissionRepository: AgentCommissionRepository,
         settingsRepository: SettingsRepository,
     ): KpiRelay {
         return KpiRelay(
             transactionRepository,
-            subscriptionPlanRepository,
+            subscriptionRepository,
             agentCommissionRepository,
             settingsRepository
         )

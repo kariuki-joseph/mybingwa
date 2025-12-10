@@ -17,11 +17,11 @@ import com.example.bingwahybrid.domain.exception.OfferNotActiveException
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.model.isExpired
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPlanRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
@@ -42,7 +42,7 @@ class DialUssdUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val permissionHandler: PermissionHandlerUseCase,
     private val transactionRepository: TransactionRepository,
-    private val subscriptionPlanRepository: SubscriptionPlanRepository,
+    private val subscriptionRepository: SubscriptionRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val settingsRepository: SettingsRepository,
     private val accessibilityRepository: AccessibilityRepository,
@@ -68,7 +68,8 @@ class DialUssdUseCase @Inject constructor(
                 TransactionType.AIRTIME_BALANCE_CHECK
             )
 
-            if (!subscriptionPlanRepository.hasActivePlan() && transaction.type !in excludedTypes) {
+            val featureCode = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+            if (!subscriptionRepository.hasSubscriptionForFeature(featureCode) && transaction.type !in excludedTypes) {
                 showSubscriptionPlanNotActiveError(transaction)
                 return
             }
@@ -161,8 +162,6 @@ class DialUssdUseCase @Inject constructor(
     }
 
     private suspend fun checkIfShouldUpdateTokens(transaction: Transaction) {
-        val activePlans = subscriptionPlanRepository.getAllPlans()
-
         val excludedTypes = setOf(
             TransactionType.SUBSCRIPTION_RENEWAL,
             TransactionType.AIRTIME_BALANCE_CHECK
@@ -170,12 +169,19 @@ class DialUssdUseCase @Inject constructor(
 
         if (excludedTypes.contains(transaction.type)) return
 
-        val hasUnlimited =
-            activePlans.any { it.type == SubscriptionType.UNLIMITED && !it.isExpired() }
-        val hasLimited = activePlans.any { it.type == SubscriptionType.LIMITED && !it.isExpired() }
+        val featureCode = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+        
+        if (!subscriptionRepository.hasSubscriptionForFeature(featureCode)) {
+            return
+        }
 
-        if (!hasUnlimited && hasLimited) {
-            subscriptionPlanRepository.decrementTokens(1)
+        val activeSubscriptions = subscriptionRepository.getActiveSubscriptions()
+            .filter { it.featureCode == featureCode }
+
+        val hasUnlimited = activeSubscriptions.any { it.type == SubscriptionType.UNLIMITED }
+
+        if (!hasUnlimited) {
+            subscriptionRepository.decrementTokens(featureCode, 1)
         }
     }
 
