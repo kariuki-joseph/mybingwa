@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.domain.di
 
 import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.usecase.LoginCoordinator
-import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
+import com.example.bingwahybrid.domain.auth.usecase.LoginCoordinator
+import com.example.bingwahybrid.domain.auth.usecase.LoginUserUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

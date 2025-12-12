@@ -3,9 +3,9 @@ package com.example.bingwahybrid.presentation.viewmodel
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.usecase.UpdateAgentUseCase
+import com.example.bingwahybrid.domain.auth.models.Agent
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.usecase.UpdateAgentUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow

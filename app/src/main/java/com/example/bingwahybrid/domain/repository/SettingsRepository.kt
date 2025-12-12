@@ -10,8 +10,6 @@ interface SettingsRepository {
     suspend fun getSetting(setting: AppSetting): String
     suspend fun setOnBoardingCompleted()
     suspend fun isOnBoardingCompleted(): Boolean
-    suspend fun saveAccessToken(token: String)
-    fun getAccessToken(): String
     suspend fun getProcessingMode(): ProcessingMode
     suspend fun setProcessingMode(processingMode: ProcessingMode)
 }

@@ -1,13 +1,11 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
-import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.Agent
-import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.usecase.LoginCoordinator
-import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
+import com.example.bingwahybrid.domain.auth.models.Agent
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.usecase.LoginCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

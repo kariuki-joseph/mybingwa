@@ -6,15 +6,14 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.data.mappers.toApiError
-import com.example.bingwahybrid.data.devices.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
-import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.utils.AccountHealthHelper.generateHealthCheckPayload
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext

@@ -1,14 +1,11 @@
 package com.example.bingwahybrid.data.repository
 
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
-import com.example.bingwahybrid.data.features.mappers.toDomain
-import com.example.bingwahybrid.data.devices.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.model.AccountHealth
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +13,6 @@ import javax.inject.Inject
 
 class AccountHealthRepositoryImpl @Inject constructor(
     private val accountHealthDao: AccountHealthDao,
-    private val settingsRepository: SettingsRepository,
 ) : AccountHealthRepository {
 
     private companion object {

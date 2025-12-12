@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.components
 
+import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -40,12 +41,15 @@ fun LongPressFloatingActionButton(
     modifier: Modifier = Modifier,
     containerColor: Color = Color.Transparent,
     longPressDurationMs: Long = 1500L,
+    onLongPressStart: (() -> Unit)? = null,
+    shouldCancel: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val scope = rememberCoroutineScope()
 
     var isPressed by remember { mutableStateOf(false) }
     var longPressJob by remember { mutableStateOf<Job?>(null) }
+    var animationJob by remember { mutableStateOf<Job?>(null) }
     var hasLongPressed by remember { mutableStateOf(false) }
 
     val progressAnimatable = remember { Animatable(0f) }
@@ -54,8 +58,9 @@ fun LongPressFloatingActionButton(
         if (isPressed) {
             hasLongPressed = false
             progressAnimatable.snapTo(0f)
+            onLongPressStart?.invoke() // Call onLongPressStart when long press begins
             longPressJob = scope.launch {
-                launch {
+                animationJob = launch {
                     progressAnimatable.animateTo(
                         1f,
                         tween(
@@ -71,8 +76,22 @@ fun LongPressFloatingActionButton(
                 onLongPress()
             }
         } else {
+            animationJob?.cancel()
             longPressJob?.cancel()
+            progressAnimatable.stop()
             progressAnimatable.snapTo(0f)
+        }
+    }
+
+    // Cancel animation when shouldCancel is true
+    LaunchedEffect(shouldCancel) {
+        if (shouldCancel && isPressed) {
+            Log.d("LongPressFAB", "Cancellation triggered")
+            animationJob?.cancel()
+            longPressJob?.cancel()
+            progressAnimatable.stop()
+            progressAnimatable.snapTo(0f)
+            isPressed = false
         }
     }
 

@@ -7,10 +7,10 @@ import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.features.model.FeaturePass
-import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase

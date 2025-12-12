@@ -11,7 +11,7 @@ import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
@@ -48,6 +48,7 @@ import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
+import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
@@ -61,31 +62,30 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
-import com.example.bingwahybrid.domain.usecase.LoginUserUseCase
-import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.auth.usecase.LoginUserUseCase
+import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
-import com.example.bingwahybrid.domain.usecase.RegisterUserUseCase
+import com.example.bingwahybrid.domain.auth.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.ResendEmailVerificationOtpUseCase
+import com.example.bingwahybrid.domain.auth.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateAgentUseCase
+import com.example.bingwahybrid.domain.auth.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
-import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.auth.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
-import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
-import com.example.bingwahybrid.domain.validation.ValidationChainFactory
+import com.example.bingwahybrid.domain.validation.usecase.ValidateStartupUseCase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -179,9 +179,10 @@ object DomainModule {
     fun provideLoginUserUseCase(
         authRepository: AuthRepository,
         settingsRepository: SettingsRepository,
+        tokenRepository: TokenRepository,
         socketService: SocketService,
     ): LoginUserUseCase {
-        return LoginUserUseCase(authRepository, settingsRepository, socketService)
+        return LoginUserUseCase(authRepository, settingsRepository, tokenRepository, socketService)
     }
 
     @Provides
@@ -203,6 +204,7 @@ object DomainModule {
     @Singleton
     fun provideLogoutUserUseCase(
         settingsRepository: SettingsRepository,
+        tokenRepository: TokenRepository,
         authRepository: AuthRepository,
         siteLinkRepository: SiteLinkRepository,
         socketService: SocketService,
@@ -210,6 +212,7 @@ object DomainModule {
     ): LogoutUserUseCase {
         return LogoutUserUseCase(
             settingsRepository,
+            tokenRepository,
             authRepository,
             siteLinkRepository,
             socketService,
@@ -620,16 +623,11 @@ object DomainModule {
     }
 
     @Provides
-    fun provideValidationChainFactory(): ValidationChainFactory {
-        return ValidationChainFactory()
-    }
-
-    @Provides
     fun provideValidateStartupUseCase(
         deviceSettingsRepository: DeviceSettingsRepository,
-        validationChainFactory: ValidationChainFactory
+        tokenRepository: com.example.bingwahybrid.domain.security.repository.TokenRepository
     ): ValidateStartupUseCase {
-        return ValidateStartupUseCase(deviceSettingsRepository, validationChainFactory)
+        return ValidateStartupUseCase(deviceSettingsRepository, tokenRepository)
     }
 
     @Provides

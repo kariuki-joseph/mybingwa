@@ -25,20 +25,25 @@ class AppLifecycleManager @Inject constructor(
     private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
 ) {
+    private var previousAppState: AppState? = null
+
     fun start() {
         CoroutineScope(Dispatchers.Default).launch {
             appControl.appState.collect { appState ->
                 when (appState) {
                     AppState.STATE_RUNNING -> {
-                        startSmsProcessingService()
-                        startUssdDialerService()
-
-                        dialSkippedTransactionsUseCase()
-                        dialPausedTransactionsUseCase()
+                        if (previousAppState != AppState.STATE_RUNNING) {
+                            startSmsProcessingService()
+                            startUssdDialerService()
+                            dialSkippedTransactionsUseCase()
+                            dialPausedTransactionsUseCase()
+                        }
                     }
 
                     AppState.STATE_PAUSED -> {
-                        // Handle paused state logic if any
+                        if (previousAppState != AppState.STATE_PAUSED) {
+                            stopUssdDialerService()
+                        }
                     }
 
                     AppState.STATE_STOPPED -> {
@@ -47,6 +52,7 @@ class AppLifecycleManager @Inject constructor(
                         stopUssdDialerService()
                     }
                 }
+                previousAppState = appState
             }
         }
     }

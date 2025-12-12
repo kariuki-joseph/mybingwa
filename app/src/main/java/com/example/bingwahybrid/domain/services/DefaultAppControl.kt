@@ -1,11 +1,11 @@
 package com.example.bingwahybrid.domain.services
 
-import com.example.bingwahybrid.domain.engine.UssdDialerService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.usecase.validation.ValidateStartupUseCase
+import com.example.bingwahybrid.domain.validation.usecase.ValidateStartupUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,30 +21,20 @@ class DefaultAppControl @Inject constructor(
     private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
     override val appState: StateFlow<AppState> = _appState.asStateFlow()
 
-    override suspend fun syncAppStatus() {
-        CoroutineScope(Dispatchers.IO).launch {
-            val isSmsProcessingActive = SmsProcessingService.isRunning
-            val isUssdDialerActive = UssdDialerService.isRunning
-
-            val newState = when {
-                isSmsProcessingActive && isUssdDialerActive -> AppState.STATE_RUNNING
-                isSmsProcessingActive -> AppState.STATE_PAUSED
-                else -> AppState.STATE_STOPPED
-            }
-
-            _appState.value = newState
-            settingsRepository.saveSetting(AppSetting.APP_STATE, newState.name)
-        }
-    }
-
     init {
         initializeAppState()
     }
 
     override suspend fun startApp() {
-        validateStartupUseCase()
-        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
-        _appState.value = AppState.STATE_RUNNING
+        try {
+            validateStartupUseCase()
+            settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
+            _appState.value = AppState.STATE_RUNNING
+        } catch (e: TokenExpiredException) {
+            throw e
+        } catch (e: Exception) {
+            throw e
+        }
     }
 
     override suspend fun pauseApp() {
@@ -53,9 +43,15 @@ class DefaultAppControl @Inject constructor(
     }
 
     override suspend fun resumeApp() {
-        validateStartupUseCase()
-        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
-        _appState.value = AppState.STATE_RUNNING
+        try {
+            validateStartupUseCase()
+            settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
+            _appState.value = AppState.STATE_RUNNING
+        } catch (e: TokenExpiredException) {
+            throw e
+        } catch (e: Exception) {
+            throw e
+        }
     }
 
     override suspend fun stopApp() {
@@ -70,7 +66,7 @@ class DefaultAppControl @Inject constructor(
                 if (savedAppState.isBlank()) savedAppState = AppState.STATE_STOPPED.name
                 val appState = AppState.valueOf(savedAppState)
                 _appState.value = appState
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
                 _appState.value = AppState.STATE_STOPPED
             }
