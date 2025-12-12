@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.R
-import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.Keypad
 import com.example.bingwahybrid.presentation.ui.components.PinRow

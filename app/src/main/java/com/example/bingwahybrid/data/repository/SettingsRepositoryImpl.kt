@@ -71,14 +71,4 @@ class SettingsRepositoryImpl @Inject constructor(
             ProcessingMode.EXPRESS.also { _processingMode.value = it }
         }
     }
-
-    override fun getAccessToken(): String {
-        return sharedPrefsManager.get(Constants.KEY_ACCESS_TOKEN, "")
-    }
-
-    override suspend fun saveAccessToken(token: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            sharedPrefsManager.set(Constants.KEY_ACCESS_TOKEN, token)
-        }
-    }
 }

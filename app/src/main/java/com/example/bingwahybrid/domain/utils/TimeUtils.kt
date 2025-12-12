@@ -49,12 +49,6 @@ fun formatTimeAgo(timeInMillis: Long): String {
     }
 }
 
-fun formatTime(timeInMillis: Long): String {
-    val date = Date(timeInMillis)
-    val formatter = SimpleDateFormat("hh:mm a", Locale.getDefault())
-    return formatter.format(date)
-}
-
 fun formatDateTime(timeInMillis: Long): String {
     val date = Date(timeInMillis)
     val formatter = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
@@ -133,12 +127,6 @@ fun getNextMidnightPlusOneMinute(): Long {
 
 fun getTimeAfterMinutes(minutes: Int): Long {
     return System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(minutes.toLong())
-}
-
-fun formatTo12Hours(time24Hour: String?): String {
-    if (time24Hour == null) return "00:00 AM"
-    val time = LocalTime.parse(time24Hour, DateTimeFormatter.ofPattern("HH:mm"))
-    return time.format(DateTimeFormatter.ofPattern("hh:mm a"))
 }
 
 fun formatDurationMillis(durationMillis: Long): String {

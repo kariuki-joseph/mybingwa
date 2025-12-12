@@ -8,7 +8,7 @@ import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
-import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.domain.statistics.model.AgentCommission
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
@@ -21,7 +21,7 @@ import com.example.bingwahybrid.domain.model.UpdateState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
@@ -30,7 +30,12 @@ import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepo
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
-import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
+import com.example.bingwahybrid.domain.security.exceptions.TokenNotFoundException
+import com.example.bingwahybrid.domain.security.TokenRefreshService
+import com.example.bingwahybrid.domain.security.repository.TokenRepository
+import android.util.Log
+import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -75,6 +80,8 @@ class HomeViewModel @Inject constructor(
     private val socketService: SocketService,
     private val accessibilityRepository: AccessibilityRepository,
     private val accountHealthRepository: AccountHealthRepository,
+    private val tokenRepository: TokenRepository,
+    private val tokenRefreshService: TokenRefreshService,
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -93,6 +100,7 @@ class HomeViewModel @Inject constructor(
     val subscriptionLimit: StateFlow<Long> = _subscriptionLimit.asStateFlow()
 
     private var countdownJob: Job? = null
+    private var tokenValidationJob: Job? = null
 
     val agentFirstName: StateFlow<String?> = agent.map { agent ->
         agent?.firstName
@@ -173,7 +181,6 @@ class HomeViewModel @Inject constructor(
         startGreetingTimer()
         getAgentCommissions()
         observeActivePlans()
-        syncAppActiveStatus()
         syncAccessibilityStatus()
         observeStateTransitions()
     }
@@ -244,6 +251,12 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun startTokenValidation() {
+        viewModelScope.launch {
+            validateAndRefreshAccessToken()
+        }
+    }
+
     fun toggleAppState() {
         userInitiatedTransition = true
         viewModelScope.launch {
@@ -256,6 +269,10 @@ class HomeViewModel @Inject constructor(
 
                     AppState.STATE_PAUSED -> {
                         _startupState.value = StartupState.Loading
+                        if (!validateAndRefreshAccessToken()) {
+                            userInitiatedTransition = false
+                            return@launch
+                        }
                         appControl.resumeApp()
                         _startupState.value = StartupState.Success
                         _snackBarMessage.value = "Processing resumed"
@@ -263,12 +280,15 @@ class HomeViewModel @Inject constructor(
 
                     AppState.STATE_STOPPED -> {
                         _startupState.value = StartupState.Loading
+                        if (!validateAndRefreshAccessToken()) {
+                            userInitiatedTransition = false
+                            return@launch
+                        }
                         appControl.startApp()
                         _startupState.value = StartupState.Success
                         _snackBarMessage.value = "Processing started successfully"
                     }
                 }
-
             } catch (e: Exception) {
                 _snackBarMessage.value = e.message
                 _startupState.value = StartupState.Error(e.message.toString())
@@ -282,9 +302,10 @@ class HomeViewModel @Inject constructor(
             combine(appState, startupState) { currentAppState, currentStartupState ->
                 Pair(currentAppState, currentStartupState)
             }.collect { (currentAppState, currentStartupState) ->
-                if (userInitiatedTransition && 
-                    currentAppState != previousAppState && 
-                    currentAppState == AppState.STATE_RUNNING) {
+                if (userInitiatedTransition &&
+                    currentAppState != previousAppState &&
+                    currentAppState == AppState.STATE_RUNNING
+                ) {
                     vibrateDevice(250L)
                 }
 
@@ -301,14 +322,20 @@ class HomeViewModel @Inject constructor(
     private fun vibrateDevice(durationMs: Long) {
         try {
             val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val vibratorManager = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
+                val vibratorManager =
+                    context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
                 vibratorManager.defaultVibrator
             } else {
                 @Suppress("DEPRECATION")
                 context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             }
 
-            vibrator.vibrate(VibrationEffect.createOneShot(durationMs, VibrationEffect.DEFAULT_AMPLITUDE))
+            vibrator.vibrate(
+                VibrationEffect.createOneShot(
+                    durationMs,
+                    VibrationEffect.DEFAULT_AMPLITUDE
+                )
+            )
         } catch (e: Exception) {
         }
     }
@@ -318,16 +345,6 @@ class HomeViewModel @Inject constructor(
             try {
                 appControl.stopApp()
                 _snackBarMessage.value = "Processing stopped successfully"
-            } catch (e: Exception) {
-                _snackBarMessage.value = e.message
-            }
-        }
-    }
-
-    private fun syncAppActiveStatus() {
-        viewModelScope.launch {
-            try {
-                appControl.syncAppStatus()
             } catch (e: Exception) {
                 _snackBarMessage.value = e.message
             }
@@ -435,6 +452,52 @@ class HomeViewModel @Inject constructor(
             else -> {}
         }
     }
+
+    private suspend fun validateAndRefreshAccessToken(): Boolean {
+        if (tokenValidationJob == null || !tokenValidationJob!!.isActive) {
+            tokenValidationJob?.cancel()
+            if (_startupState.value is StartupState.Error) {
+                _startupState.value = StartupState.Idle
+            }
+
+            tokenValidationJob = viewModelScope.launch(Dispatchers.IO) {
+                try {
+                    tokenRepository.validateAccessToken()
+                } catch (e: TokenExpiredException) {
+                    val refreshToken = tokenRepository.getRefreshToken()
+
+                    if (refreshToken == null || refreshToken.isBlank()) {
+                        _snackBarMessage.value = e.message
+                        _startupState.value = StartupState.Error(e.message ?: "Token expired")
+                        return@launch
+                    }
+
+                    try {
+                        val success = tokenRefreshService.refreshAccessToken()
+                        if (!success) {
+                            _snackBarMessage.value = e.message
+                            _startupState.value = StartupState.Error(e.message ?: "Token expired")
+                            return@launch
+                        }
+                    } catch (refreshError: Exception) {
+                        _snackBarMessage.value = refreshError.message
+                        _startupState.value = StartupState.Error(refreshError.message ?: "Token refresh failed")
+                        return@launch
+                    }
+                } catch (e: TokenNotFoundException) {
+                    _snackBarMessage.value = e.message
+                    _startupState.value = StartupState.Error(e.message ?: "Token not found")
+                } catch (e: Exception) {
+                    _snackBarMessage.value = e.message
+                    _startupState.value = StartupState.Error(e.message ?: "Token validation failed")
+                }
+            }
+        }
+
+        tokenValidationJob?.join()
+        return _startupState.value !is StartupState.Error
+    }
+
 
     fun hideShowUpdateDialog() {
         val tenMin = 1000 * 60 * 60 * 10L

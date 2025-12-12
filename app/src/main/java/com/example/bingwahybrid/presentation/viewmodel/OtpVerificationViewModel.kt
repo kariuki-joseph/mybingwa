@@ -2,8 +2,8 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.repository.AuthRepository
-import com.example.bingwahybrid.domain.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.usecase.VerifyOtpUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay

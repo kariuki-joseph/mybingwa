@@ -6,12 +6,14 @@ import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
 import com.example.bingwahybrid.data.repository.AppUpdateRepositoryImpl
 import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.security.TokenRefreshService
+import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -22,8 +24,10 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.ResponseBody
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -37,14 +41,18 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(settingsRepository: SettingsRepository): OkHttpClient {
+    fun provideOkHttpClient(
+        tokenRepository: TokenRepository,
+        tokenRefreshService: TokenRefreshService
+    ): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
+
         val authInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
-            val token = settingsRepository.getAccessToken()
-            if (token.isNotEmpty()) {
+            val token = runBlocking { tokenRepository.getAccessToken() }
+            if (!token.isNullOrEmpty()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")
             }
             val appVersion = Constants.APP_VERSION
@@ -54,11 +62,56 @@ object NetworkModule {
             chain.proceed(requestBuilder.build())
         }
 
+        val tokenRefreshInterceptor = Interceptor { chain ->
+            val request = chain.request()
+            val response = chain.proceed(request)
+
+            if (response.code == 401 && !request.url.encodedPath.contains("auth/token")) {
+                response.body.let { body ->
+                    try {
+                        body.bytes()
+                    } catch (e: Exception) {
+                    }
+                    body.close()
+                }
+
+                val refreshToken = runBlocking { tokenRepository.getRefreshToken() }
+                if (refreshToken != null) {
+                    try {
+                        val refreshSuccess =
+                            runBlocking { tokenRefreshService.refreshAccessToken() }
+
+                        if (refreshSuccess) {
+                            val newToken = runBlocking { tokenRepository.getAccessToken() }
+                            if (!newToken.isNullOrEmpty()) {
+                                val newRequest = request.newBuilder()
+                                    .header("Authorization", "Bearer $newToken")
+                                    .build()
+
+                                return@Interceptor chain.proceed(newRequest)
+                            }
+                        }
+                    } catch (_: Exception) {
+                        runBlocking { tokenRepository.clearAll() }
+                    }
+                } else {
+                    runBlocking { tokenRepository.clearAll() }
+                }
+
+                return@Interceptor response.newBuilder()
+                    .body(ResponseBody.create(null, ByteArray(0)))
+                    .build()
+            }
+
+            response
+        }
+
         return OkHttpClient.Builder()
             .connectTimeout(45, TimeUnit.SECONDS)
             .readTimeout(45, TimeUnit.SECONDS)
             .addInterceptor(loggingInterceptor)
             .addInterceptor(authInterceptor)
+            .addInterceptor(tokenRefreshInterceptor)
             .build()
     }
 
@@ -82,6 +135,7 @@ object NetworkModule {
     @Singleton
     fun provideSocketService(
         settingsRepository: SettingsRepository,
+        tokenRepository: TokenRepository,
         extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
         authRepository: AuthRepository,
         appControl: AppControl,
@@ -93,6 +147,7 @@ object NetworkModule {
         return SocketServiceImpl(
             BASE_URL,
             settingsRepository,
+            tokenRepository,
             extractMessageDetailsUseCase,
             authRepository,
             appControl,

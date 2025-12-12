@@ -7,6 +7,8 @@ import androidx.paging.PagingData
 import androidx.paging.map
 import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.devices.mappers.toDomain
+import com.example.bingwahybrid.data.auth.mappers.toDomain
+import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus

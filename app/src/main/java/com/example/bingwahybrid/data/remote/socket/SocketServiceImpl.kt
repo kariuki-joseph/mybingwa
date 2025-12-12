@@ -4,14 +4,15 @@ import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
-import com.example.bingwahybrid.domain.model.Agent
+import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.SocketRelay
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -36,6 +37,7 @@ private const val TAG = "SocketServiceImpl"
 class SocketServiceImpl(
     private val serverUrl: String,
     private val settingsRepository: SettingsRepository,
+    private val tokenRepository: TokenRepository,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
     private val authRepository: AuthRepository,
     private val appControl: AppControl,
@@ -88,7 +90,7 @@ class SocketServiceImpl(
 
                 val clientType = Constants.CLIENT_TYPE
                 val clientVersion = Constants.APP_VERSION
-                val accessToken = settingsRepository.getAccessToken()
+                val accessToken = tokenRepository.getAccessToken() ?: ""
 
                 val options = IO.Options().apply {
                     auth = mapOf(

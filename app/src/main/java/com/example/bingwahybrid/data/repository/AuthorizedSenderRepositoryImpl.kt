@@ -3,6 +3,8 @@ package com.example.bingwahybrid.data.repository
 import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
 import com.example.bingwahybrid.data.features.mappers.toDomain
 import com.example.bingwahybrid.data.devices.mappers.toDomain
+import com.example.bingwahybrid.data.auth.mappers.toDomain
+import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.model.AuthorizedSender

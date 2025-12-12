@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
-import com.example.bingwahybrid.domain.repository.AuthRepository
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
@@ -13,11 +13,14 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.security.DeviceIdProvider
+import com.example.bingwahybrid.domain.security.TokenRefreshService
+import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.LogoutUserUseCase
+import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
@@ -50,4 +53,7 @@ interface WorkerEntryPoint {
     fun customerRepository(): CustomerRepository
     fun getAppControl(): AppControl
     fun offerRepository(): OfferRepository
+    fun tokenRepository(): TokenRepository
+    fun deviceIdProvider(): DeviceIdProvider
+    fun tokenRefreshService(): TokenRefreshService
 }

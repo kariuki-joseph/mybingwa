@@ -4,6 +4,8 @@ import android.content.Context
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.features.mappers.toDomain
 import com.example.bingwahybrid.data.devices.mappers.toDomain
+import com.example.bingwahybrid.data.auth.mappers.toDomain
+import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.offers.dao.OfferDao

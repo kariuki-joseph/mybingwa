@@ -121,7 +121,7 @@ fun HomeScreen(
 
     var showStopAppWarningDialog by remember { mutableStateOf(false) }
     val logoutSuccess by viewModel.logoutSuccess.collectAsState()
-    val snackbarMessage by viewModel.snackBarMessage.collectAsState()
+    val snackBarMessage by viewModel.snackBarMessage.collectAsState()
     val updateState by viewModel.updateState.collectAsState()
     var showUpdateAppDialog by remember { mutableStateOf(false) }
 
@@ -162,8 +162,8 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
+    LaunchedEffect(snackBarMessage) {
+        snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
         }
@@ -377,11 +377,17 @@ fun HomeScreen(
                     viewModel.toggleAppState()
                 },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
-                containerColor = Color.Transparent
+                containerColor = Color.Transparent,
+                onLongPressStart = {
+                    if (appState == AppState.STATE_PAUSED || appState == AppState.STATE_STOPPED) {
+                        viewModel.startTokenValidation()
+                    }
+                },
+                shouldCancel = startupState is StartupState.Error
             ) {
                 when (startupState) {
                     StartupState.Loading -> {
-                        CircularProgressIndicator()
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
                     }
 
                     else -> {

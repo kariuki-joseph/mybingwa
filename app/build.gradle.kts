@@ -115,6 +115,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
+    // JWT
+    implementation(libs.java.jwt)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

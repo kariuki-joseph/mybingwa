@@ -43,6 +43,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.core.net.toUri
+import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenExpirationCheckWorkManager
+import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenRefreshWorkManager
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -55,7 +57,6 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appLifecycleManager: AppLifecycleManager
 
-    // Register the ActivityResultLauncher for requesting permissions
     private val requestPermissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
             // Handle permissions result
@@ -80,6 +81,9 @@ class MainActivity : ComponentActivity() {
         // workers
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
         AccountHealthCheckWorkManager.scheduleAccountHealthCheckWorker(this)
+        TokenExpirationCheckWorkManager.scheduleImmediateTokenCheck(this)
+        TokenExpirationCheckWorkManager.scheduleTokenExpirationCheck(this)
+        TokenRefreshWorkManager.scheduleTokenRefresh(this)
 
         enableEdgeToEdge()
         setContent {

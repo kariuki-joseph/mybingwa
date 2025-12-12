@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.remote.api
 
+import com.example.bingwahybrid.data.auth.requests.RefreshAccessTokenRequest
 import com.example.bingwahybrid.data.devices.response.DeviceResponse
 import com.example.bingwahybrid.data.features.response.FeaturePassResponse
 import com.example.bingwahybrid.data.features.response.FeatureResponse
@@ -7,33 +8,34 @@ import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
-import com.example.bingwahybrid.data.remote.api.request.ResendOtpRequest
-import com.example.bingwahybrid.data.remote.api.request.SignInRequest
-import com.example.bingwahybrid.data.remote.api.request.SignUpRequest
+import com.example.bingwahybrid.data.auth.requests.ResendOtpRequest
+import com.example.bingwahybrid.data.auth.requests.SignInRequest
+import com.example.bingwahybrid.data.auth.requests.SignUpRequest
 import com.example.bingwahybrid.data.sitelink.requests.CreateSiteLinkRequest
 import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.subscriptions.requests.SubscriptionRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateProfileRequest
+import com.example.bingwahybrid.data.auth.requests.UpdateProfileRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
-import com.example.bingwahybrid.data.remote.api.request.VerifyOtpRequest
+import com.example.bingwahybrid.data.auth.requests.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
 import com.example.bingwahybrid.data.remote.api.response.AccountHealthResponse
 import com.example.bingwahybrid.data.remote.api.response.AdminPhoneResponse
-import com.example.bingwahybrid.data.remote.api.response.ApiAgent
+import com.example.bingwahybrid.data.auth.response.ApiAgent
 import com.example.bingwahybrid.data.remote.api.response.ApiResponse
 import com.example.bingwahybrid.data.remote.api.response.CommissionRateResponse
 import com.example.bingwahybrid.data.remote.api.response.HybridConnectResponse
 import com.example.bingwahybrid.data.remote.api.response.LatestAppVersionResponse
 import com.example.bingwahybrid.data.remote.api.response.ResendOtpResponse
-import com.example.bingwahybrid.data.remote.api.response.SignInResponse
-import com.example.bingwahybrid.data.remote.api.response.SignUpResponse
+import com.example.bingwahybrid.data.auth.response.SignInResponse
+import com.example.bingwahybrid.data.auth.response.SignUpResponse
 import com.example.bingwahybrid.data.sitelink.response.SiteLinkDetailsResponse
 import com.example.bingwahybrid.data.sitelink.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
-import com.example.bingwahybrid.data.remote.api.response.UpdatePinRequest
+import com.example.bingwahybrid.data.auth.requests.UpdatePinRequest
+import com.example.bingwahybrid.data.auth.response.RefreshAccessTokenResponse
 import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -68,6 +70,11 @@ interface ApiService {
     suspend fun updatePin(
         @Body request: UpdatePinRequest
     ): retrofit2.Response<ApiResponse<Unit>>
+
+    @POST("auth/token")
+    suspend fun refreshAccessToken(
+        @Body request: RefreshAccessTokenRequest
+    ): retrofit2.Response<ApiResponse<RefreshAccessTokenResponse>>
 
     @POST("stk")
     suspend fun sendStkPush(
