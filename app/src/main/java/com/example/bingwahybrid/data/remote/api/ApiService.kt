@@ -35,8 +35,8 @@ import com.example.bingwahybrid.data.sitelink.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
 import com.example.bingwahybrid.data.auth.requests.UpdatePinRequest
-import com.example.bingwahybrid.data.auth.response.RefreshAccessTokenResponse
 import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
+import com.example.bingwahybrid.domain.auth.models.AuthToken
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -59,7 +59,7 @@ interface ApiService {
     @POST("verify")
     suspend fun verifyOtp(
         @Body request: VerifyOtpRequest,
-    ): retrofit2.Response<ApiResponse<ApiAgent>>
+    ): retrofit2.Response<ApiResponse<AuthToken>>
 
     @POST("resendcode")
     suspend fun resendOtp(
@@ -74,7 +74,10 @@ interface ApiService {
     @POST("auth/token")
     suspend fun refreshAccessToken(
         @Body request: RefreshAccessTokenRequest
-    ): retrofit2.Response<ApiResponse<RefreshAccessTokenResponse>>
+    ): retrofit2.Response<ApiResponse<AuthToken>>
+
+    @GET("me")
+    suspend fun getMyProfile(): retrofit2.Response<ApiResponse<ApiAgent>>
 
     @POST("stk")
     suspend fun sendStkPush(

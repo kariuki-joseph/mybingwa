@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.workers
+package com.example.bingwahybrid.infrastructure.accountHealth.workers
 
 import android.content.Context
 import android.util.Log
@@ -27,7 +27,6 @@ class AccountHealthCheckWorker @Inject constructor(
     @ApplicationContext context: Context,
     workerParams: WorkerParameters,
 ) : CoroutineWorker(context, workerParams) {
-
     private val apiService: ApiService
     private val authRepository: AuthRepository
     private val settingsRepository: SettingsRepository

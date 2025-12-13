@@ -80,6 +80,7 @@ import com.example.bingwahybrid.domain.auth.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.auth.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
@@ -181,8 +182,15 @@ object DomainModule {
         settingsRepository: SettingsRepository,
         tokenRepository: TokenRepository,
         socketService: SocketService,
+        connectIdScheduler: ConnectIdScheduler
     ): LoginUserUseCase {
-        return LoginUserUseCase(authRepository, settingsRepository, tokenRepository, socketService)
+        return LoginUserUseCase(
+            authRepository,
+            settingsRepository,
+            tokenRepository,
+            socketService,
+            connectIdScheduler
+        )
     }
 
     @Provides
@@ -190,8 +198,15 @@ object DomainModule {
     fun provideVerifyOtpUseCase(
         settingsRepository: SettingsRepository,
         authRepository: AuthRepository,
+        connectIdScheduler: ConnectIdScheduler,
+        tokenRepository: TokenRepository
     ): VerifyOtpUseCase {
-        return VerifyOtpUseCase(settingsRepository, authRepository)
+        return VerifyOtpUseCase(
+            settingsRepository,
+            authRepository,
+            connectIdScheduler,
+            tokenRepository
+        )
     }
 
     @Provides

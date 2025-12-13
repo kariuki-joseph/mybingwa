@@ -31,8 +31,9 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
+import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
-import com.example.bingwahybrid.domain.workers.AccountHealthCheckWorkManager
+import com.example.bingwahybrid.infrastructure.accountHealth.workers.managers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -56,6 +57,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var appLifecycleManager: AppLifecycleManager
+
+    @Inject
+    lateinit var connectIdScheduler: ConnectIdScheduler
 
     private val requestPermissionsLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -84,6 +88,7 @@ class MainActivity : ComponentActivity() {
         TokenExpirationCheckWorkManager.scheduleImmediateTokenCheck(this)
         TokenExpirationCheckWorkManager.scheduleTokenExpirationCheck(this)
         TokenRefreshWorkManager.scheduleTokenRefresh(this)
+        connectIdScheduler.scheduleConnectIdGeneration()
 
         enableEdgeToEdge()
         setContent {
