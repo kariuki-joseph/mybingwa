@@ -1,10 +1,13 @@
 package com.example.bingwahybrid.data.subscriptions.repository
 
 import android.os.Build
+import android.util.Log
+import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
+import com.example.bingwahybrid.data.subscriptions.requests.SignExistingSubscriptionRequest
 import com.example.bingwahybrid.data.subscriptions.requests.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
@@ -36,6 +39,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
     private val signatureVerifier: SignatureVerifier,
     private val deviceIdProvider: DeviceIdProvider,
     private val publicKeyProvider: PublicKeyProvider,
+    private val subscriptionPlanDao: SubscriptionPlanDao,
 ) : SubscriptionRepository {
 
     private val _subscriptionsStateFlow =
@@ -107,6 +111,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
         return try {
             val publicKeyBytes = publicKeyProvider.getServerPublicKey() ?: return false
+
             signatureVerifier.verify(
                 signedSubscription.data,
                 signedSubscription.signature,
@@ -191,6 +196,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
             }
 
             val subscriptionData = signedResponse.data
+            val signature = signedResponse.signature
 
             val subscription = Subscription(
                 featureCode = subscriptionData.featureCode,
@@ -198,8 +204,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 limit = subscriptionData.limit,
                 deviceId = subscriptionData.deviceId
             )
-
-            val signature = signedResponse.signature
 
             val signedSubscription = SignedSubscription(
                 data = subscription,
@@ -314,6 +318,70 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 currentSubscriptions[compositeKey] = updatedSignedSubscription
                 saveSubscriptionsToEncryptedPrefs(currentSubscriptions)
             }
+        } catch (e: Exception) {
+            throw e
+        }
+    }
+
+    override suspend fun migrateExistingSubscription(type: SubscriptionType) {
+        try {
+            val subscriptionEntity = subscriptionPlanDao.getByType(type.name)
+            if (subscriptionEntity == null) {
+                return
+            }
+
+            val deviceId = deviceIdProvider.getDeviceId()
+            val request = SignExistingSubscriptionRequest(
+                type = type,
+                currentLimit = subscriptionEntity.limit,
+                deviceId = deviceId
+            )
+
+            val response = apiService.signExistingSubscription(request)
+
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody()?.toApiError()?.message
+                throw Exception(errorMessage ?: "Error signing existing subscription")
+            }
+
+            val signedResponse: SignedSubscriptionResponse = response.body()
+                ?: throw Exception("Received empty response while signing subscription")
+
+            if (!signedResponse.success) {
+                throw Exception(signedResponse.message)
+            }
+
+            val subscriptionData = signedResponse.data
+            val signature = signedResponse.signature
+
+            val subscription = Subscription(
+                featureCode = subscriptionData.featureCode,
+                type = subscriptionData.type,
+                limit = subscriptionData.limit,
+                deviceId = subscriptionData.deviceId
+            )
+
+            val signedSubscription = SignedSubscription(
+                data = subscription,
+                signature = signature
+            )
+
+            if (!hasValidSignature(signedSubscription)) {
+                throw Exception("Invalid subscription signature. Please update your app or contact support.")
+            }
+
+            Log.d(TAG, "Migrated subscription: $signedSubscription")
+
+            val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
+            val compositeKey = createCompositeKey(subscription.featureCode, subscription.type)
+            currentSubscriptions[compositeKey] = signedSubscription
+
+            saveSubscriptionsToEncryptedPrefs(currentSubscriptions)
+
+            Log.d(TAG, "Current subscriptions after migration: $currentSubscriptions")
+
+            // Delete from Room database after successful migration
+            subscriptionPlanDao.deletePlan(subscriptionEntity)
         } catch (e: Exception) {
             throw e
         }

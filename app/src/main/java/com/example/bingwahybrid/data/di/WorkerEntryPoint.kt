@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.data.di
 
+import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
+import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
@@ -56,4 +58,6 @@ interface WorkerEntryPoint {
     fun tokenRepository(): TokenRepository
     fun deviceIdProvider(): DeviceIdProvider
     fun tokenRefreshService(): TokenRefreshService
+    fun subscriptionPlanDao(): SubscriptionPlanDao
+    fun encryptedPreferencesManager(): EncryptedPreferencesManager
 }

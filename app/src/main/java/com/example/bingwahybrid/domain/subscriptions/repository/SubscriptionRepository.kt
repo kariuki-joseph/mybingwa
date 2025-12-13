@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.subscriptions.repository
 
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
+import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.features.model.Feature
 import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.domain.subscriptions.model.Subscription
@@ -14,4 +15,5 @@ interface SubscriptionRepository {
     suspend fun decrementTokens(featureCode: String, count: Int)
     suspend fun hasSubscriptionForFeature(featureCode: String): Boolean
     suspend fun clearSubscriptions()
+    suspend fun migrateExistingSubscription(type: SubscriptionType)
 }

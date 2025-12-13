@@ -36,6 +36,7 @@ import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResp
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
 import com.example.bingwahybrid.data.auth.requests.UpdatePinRequest
 import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
+import com.example.bingwahybrid.data.subscriptions.requests.SignExistingSubscriptionRequest
 import com.example.bingwahybrid.domain.auth.models.AuthToken
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -122,6 +123,11 @@ interface ApiService {
     @POST("api/v1/subscriptions/renew")
     suspend fun requestNewSubscription(
         @Body request: SubscriptionRequest
+    ): retrofit2.Response<SignedSubscriptionResponse>
+
+    @POST("api/v1/subscriptions/sign")
+    suspend fun signExistingSubscription(
+        @Body request: SignExistingSubscriptionRequest
     ): retrofit2.Response<SignedSubscriptionResponse>
 
     @PUT("manage/agent/{agentId}")

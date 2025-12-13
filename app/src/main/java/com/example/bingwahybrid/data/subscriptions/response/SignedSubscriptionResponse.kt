@@ -7,4 +7,3 @@ data class SignedSubscriptionResponse(
     val signature: String,
     val algorithm: String
 )
-
