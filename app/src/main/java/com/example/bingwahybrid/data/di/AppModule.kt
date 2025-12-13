@@ -27,7 +27,7 @@ import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
-import com.example.bingwahybrid.data.subscriptions.repository.SharedPrefsSubscriptionRepository
+import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionRepositoryImpl
 import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionJsonSerializer
 import com.example.bingwahybrid.data.offers.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
@@ -277,7 +277,7 @@ object AppModule {
         deviceIdProvider: DeviceIdProvider,
         publicKeyProvider: PublicKeyProvider,
     ): SubscriptionRepository {
-        return SharedPrefsSubscriptionRepository(
+        return SubscriptionRepositoryImpl(
             apiService,
             encryptedPrefsManager,
             jsonSerializer,

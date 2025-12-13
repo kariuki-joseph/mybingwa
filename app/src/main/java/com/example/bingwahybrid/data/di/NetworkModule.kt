@@ -14,8 +14,10 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
+import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.infrastructure.accountHealth.ConnectIdSchedulerImpl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.portal.SocketRelay
 import com.example.bingwahybrid.domain.utils.Constants
@@ -176,5 +178,13 @@ object NetworkModule {
         settingsRepository: SettingsRepository,
     ): AppUpdateRepository {
         return AppUpdateRepositoryImpl(context, apiService, settingsRepository)
+    }
+
+    @Provides
+    @Singleton
+    fun provideConnectIdScheduler(
+        @ApplicationContext context: Context
+    ): ConnectIdScheduler {
+        return ConnectIdSchedulerImpl(context)
     }
 }

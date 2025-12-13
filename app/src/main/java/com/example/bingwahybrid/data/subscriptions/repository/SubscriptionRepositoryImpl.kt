@@ -29,7 +29,7 @@ import javax.inject.Inject
 private const val SUBSCRIPTIONS_KEY = "encrypted_subscriptions"
 private const val TAG = "SharedPrefsSubscriptionRepository"
 
-class SharedPrefsSubscriptionRepository @Inject constructor(
+class SubscriptionRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
     private val encryptedPrefsManager: EncryptedPreferencesManager,
     private val jsonSerializer: SubscriptionJsonSerializer,

@@ -16,6 +16,7 @@ import com.example.bingwahybrid.data.auth.requests.UpdatePinRequest
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.domain.auth.models.AuthDetails
+import com.example.bingwahybrid.domain.auth.models.AuthToken
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
@@ -31,7 +32,6 @@ class AuthRepositoryImpl(
     private val apiService: ApiService,
     private val tokenRepository: TokenRepository,
 ) : AuthRepository {
-
     private val _agent = MutableStateFlow<Agent?>(null)
     override val agent: StateFlow<Agent?> = _agent
 
@@ -66,6 +66,19 @@ class AuthRepositoryImpl(
         _agent.value = agentDao.getAgent(agent.id)?.toDomain()
     }
 
+    override suspend fun getMyProfile(): Agent {
+        val response = apiService.getMyProfile()
+        if (!response.isSuccessful) {
+            val message = response.errorBody()?.toApiError()?.message
+                ?: "Unable to fetch profile at the moment. Please try again later"
+            throw Exception(message)
+        }
+        val apiAgent = response.body()?.data
+            ?: throw Exception("Unable to get your profile at the moment. Please try again later")
+
+        return apiAgent.toDomain()
+    }
+
     override suspend fun loginUser(email: String, pin: String): AuthDetails {
         val request = SignInRequest(email, pin)
         try {
@@ -79,6 +92,7 @@ class AuthRepositoryImpl(
             if (response.body() == null) {
                 throw Exception("Null body received")
             }
+            
             val signInResponse = response.body()?.data
             signInResponse?.agent?.toDomain()
                 ?: throw Exception("Couldn't get complete agent info. Please log in again")
@@ -161,7 +175,7 @@ class AuthRepositoryImpl(
         }
     }
 
-    override suspend fun verifyOtp(otp: String): Agent {
+    override suspend fun verifyOtp(otp: String): AuthToken {
         val otpRequest = VerifyOtpRequest(otp = otp)
         try {
             val response = apiService.verifyOtp(otpRequest)
@@ -172,11 +186,11 @@ class AuthRepositoryImpl(
                 )
             }
 
-            val apiAgent = response.body()?.data
-                ?: throw Exception("Could not get your account. You may need to register again")
-            return apiAgent.toDomain()
+            val data = response.body()?.data
+                ?: throw Exception("An error occurred verifying OTP. Please try again")
+
+            return data
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to verify OTP ${e.message}")
             throw e
         }
     }
