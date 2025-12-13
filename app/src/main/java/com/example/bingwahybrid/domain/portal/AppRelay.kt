@@ -7,6 +7,9 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.portal.events.AppEvent
+import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
+import com.example.bingwahybrid.domain.security.TokenRefreshService
+import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,6 +20,8 @@ import javax.inject.Inject
 class AppRelay @Inject constructor(
     private val appControl: AppControl,
     private val settingsRepository: SettingsRepository,
+    private val tokenRepository: TokenRepository,
+    private val tokenRefreshService: TokenRefreshService,
 ) : SocketRelay {
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -93,15 +98,34 @@ class AppRelay @Inject constructor(
     private suspend fun handleAppStateSet(args: List<Any>) {
         val payload = args.getOrNull<JSONObject>() ?: return
         val stateString = payload.optString("state")
+        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+
         try {
             val state = AppState.fromString(stateString)
+
             when (state) {
-                AppState.STATE_RUNNING -> appControl.startApp()
-                AppState.STATE_PAUSED -> appControl.pauseApp()
-                AppState.STATE_STOPPED -> appControl.stopApp()
+                AppState.STATE_RUNNING -> {
+                    val currentState = appControl.appState.value
+                    if (currentState == AppState.STATE_PAUSED || currentState == AppState.STATE_STOPPED) {
+                        try {
+                            validateAndRefreshAccessToken()
+                        } catch (_: Exception) {
+                            return
+                        }
+                    }
+
+                    appControl.startApp()
+                }
+
+                AppState.STATE_PAUSED -> {
+                    appControl.pauseApp()
+                }
+
+                AppState.STATE_STOPPED -> {
+                    appControl.stopApp()
+                }
             }
 
-            val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val response = JSONObject().apply {
                 put("state", state.name)
                 put("device", currentConnectId)
@@ -109,6 +133,29 @@ class AppRelay @Inject constructor(
             socketService?.sendMessage("app_state.set.ack", response)
         } catch (e: IllegalArgumentException) {
             Log.e("AppRelay", "Invalid app state: $stateString")
+        }
+    }
+
+    private suspend fun validateAndRefreshAccessToken() {
+        try {
+            tokenRepository.validateAccessToken()
+        } catch (e: TokenExpiredException) {
+            try {
+                val refreshToken = tokenRepository.getRefreshToken()
+                    ?: throw Exception("Refresh token not available")
+
+                if (refreshToken.isBlank()) {
+                    throw Exception("Refresh token is blank")
+                }
+
+                if (!tokenRefreshService.refreshAccessToken()) {
+                    throw Exception("Token refresh failed")
+                }
+            } catch (e: Exception) {
+                throw e
+            }
+        } catch (e: Exception) {
+            throw e
         }
     }
 }

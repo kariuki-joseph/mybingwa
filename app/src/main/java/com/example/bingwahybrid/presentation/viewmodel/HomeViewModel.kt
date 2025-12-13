@@ -34,7 +34,6 @@ import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.security.exceptions.TokenNotFoundException
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import android.util.Log
 import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -44,6 +43,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import com.example.bingwahybrid.infrastructure.subscriptions.workers.managers.SubscriptionMigrationWorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -425,7 +425,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun resetSnackbarMessage() {
+    fun resetSnackBarMessage() {
         _snackBarMessage.value = null
     }
 
@@ -450,6 +450,15 @@ class HomeViewModel @Inject constructor(
             }
 
             else -> {}
+        }
+    }
+
+    fun onLongPressStart() {
+        viewModelScope.launch {
+            if (appState.value == AppState.STATE_PAUSED || appState.value == AppState.STATE_STOPPED) {
+                startTokenValidation()
+                SubscriptionMigrationWorkManager.scheduleSubscriptionMigrationWorker(context)
+            }
         }
     }
 
@@ -481,7 +490,8 @@ class HomeViewModel @Inject constructor(
                         }
                     } catch (refreshError: Exception) {
                         _snackBarMessage.value = refreshError.message
-                        _startupState.value = StartupState.Error(refreshError.message ?: "Token refresh failed")
+                        _startupState.value =
+                            StartupState.Error(refreshError.message ?: "Token refresh failed")
                         return@launch
                     }
                 } catch (e: TokenNotFoundException) {

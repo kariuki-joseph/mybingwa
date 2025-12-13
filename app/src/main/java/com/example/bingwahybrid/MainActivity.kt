@@ -46,6 +46,7 @@ import javax.inject.Inject
 import androidx.core.net.toUri
 import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenExpirationCheckWorkManager
 import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenRefreshWorkManager
+import com.example.bingwahybrid.infrastructure.subscriptions.workers.managers.SubscriptionMigrationWorkManager
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

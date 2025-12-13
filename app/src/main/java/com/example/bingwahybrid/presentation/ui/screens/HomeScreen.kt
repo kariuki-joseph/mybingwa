@@ -165,7 +165,7 @@ fun HomeScreen(
     LaunchedEffect(snackBarMessage) {
         snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -378,11 +378,7 @@ fun HomeScreen(
                 },
                 modifier = Modifier.align(Alignment.CenterHorizontally),
                 containerColor = Color.Transparent,
-                onLongPressStart = {
-                    if (appState == AppState.STATE_PAUSED || appState == AppState.STATE_STOPPED) {
-                        viewModel.startTokenValidation()
-                    }
-                },
+                onLongPressStart = { viewModel.onLongPressStart() },
                 shouldCancel = startupState is StartupState.Error
             ) {
                 when (startupState) {

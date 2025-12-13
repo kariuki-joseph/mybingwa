@@ -276,6 +276,7 @@ object AppModule {
         signatureVerifier: SignatureVerifier,
         deviceIdProvider: DeviceIdProvider,
         publicKeyProvider: PublicKeyProvider,
+        subscriptionPlanDao: SubscriptionPlanDao,
     ): SubscriptionRepository {
         return SubscriptionRepositoryImpl(
             apiService,
@@ -283,7 +284,8 @@ object AppModule {
             jsonSerializer,
             signatureVerifier,
             deviceIdProvider,
-            publicKeyProvider
+            publicKeyProvider,
+            subscriptionPlanDao
         )
     }
 

@@ -11,7 +11,7 @@ object Constants {
     val BASE_URL = when (APP_MODE) {
         AppMode.PRODUCTION -> "https://api.bingwahybrid.com"
         AppMode.TESTING -> "https://test.api.bingwahybrid.com"
-        AppMode.DEVELOPMENT -> "http://192.168.100.73:4500"
+        AppMode.DEVELOPMENT -> "http://192.168.100.87:4500"
     }
 
     const val KEY_PREFS_NAME = "bingwa_prefs"
