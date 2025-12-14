@@ -88,7 +88,7 @@ fun EditSiteLinkScreen(
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
             delay(2000)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -96,7 +96,7 @@ fun EditSiteLinkScreen(
         successMessage?.let {
             SnackbarManager.showMessage(scope, it)
             delay(2000)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -164,7 +164,6 @@ fun EditSiteLinkScreen(
             )
         }
 
-        // Delete confirmation dialog
         DeleteSiteLinkConfirmationDialog(
             showDialog = showDeleteConfirmationDialog,
             isDeleting = isDeleting,
@@ -282,7 +281,7 @@ fun EditSiteLinkScreenContent(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Account Type")
+        Text("Payout Account")
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),

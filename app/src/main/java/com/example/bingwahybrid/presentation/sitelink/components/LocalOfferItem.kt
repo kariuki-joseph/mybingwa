@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.sitelink.screens.components
+package com.example.bingwahybrid.presentation.sitelink.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

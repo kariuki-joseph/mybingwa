@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -61,7 +63,7 @@ import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.sitelink.model.SiteLink
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
-import com.example.bingwahybrid.presentation.sitelink.screens.components.SiteLinkOfferItem
+import com.example.bingwahybrid.presentation.sitelink.components.SiteLinkOfferItem
 import com.example.bingwahybrid.presentation.sitelink.viewmodel.SiteLinkViewModel
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import kotlinx.coroutines.delay
@@ -77,15 +79,15 @@ fun SiteLinkScreen(
 ) {
     val scope = rememberCoroutineScope()
     val siteLink by viewModel.mySiteLink.collectAsState()
-    val offers by viewModel.offers.collectAsState()
+    val offers by viewModel.onlineOffers.collectAsState()
     val errorMessage by viewModel.errorMessage.collectAsState()
     val isSiteLinkActive by viewModel.isSiteLinkActive.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
     val isSiteLinkLoading by viewModel.isSiteLinkLoading.collectAsState()
     val loadingStates by viewModel.loadingStates.collectAsState()
-    val availableDevices by viewModel.availableDevices.collectAsState()
-    val offerDevices by viewModel.offerDevices.collectAsState()
+    val availableDevices by viewModel.myDevices.collectAsState()
+    val offerDevices by viewModel.offerDevice.collectAsState()
     val deviceSelectionLoadingStates by viewModel.deviceSelectionLoadingStates.collectAsState()
 
     LaunchedEffect(Unit) {
@@ -96,7 +98,7 @@ fun SiteLinkScreen(
         successMessage?.let {
             SnackbarManager.showMessage(scope, it)
             delay(2000)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -104,7 +106,7 @@ fun SiteLinkScreen(
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
             delay(2000)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -124,8 +126,7 @@ fun SiteLinkScreen(
             if (isSiteLinkLoading) {
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .fillMaxHeight(),
+                        .fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
@@ -171,7 +172,7 @@ fun SiteLinkScreen(
                         },
                         onEditSiteLink = { navController.navigate(Route.EditSiteLink.name) },
                         onRelayDeviceChanged = { offerId, device ->
-                            viewModel.updateOfferRelayDevice(offerId, device)
+                            viewModel.updateOfferProcessingDevice(offerId, device)
                         }
                     )
                 }
@@ -243,7 +244,7 @@ fun SiteLinkScreenContent(
                         Text(
                             text = siteLink.url,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.primary,
+                                color = if(isSiteLinkActive)  MaterialTheme.colorScheme.primary else Color.Gray,
                                 textDecoration = TextDecoration.Underline
                             ),
                             modifier = Modifier.clickable { openInBrowser(context, siteLink.url) }
@@ -286,7 +287,7 @@ fun SiteLinkScreenContent(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                        
+
                         Spacer(modifier = Modifier.width(4.dp))
 
                         IconButton(
@@ -298,45 +299,29 @@ fun SiteLinkScreenContent(
                                 modifier = Modifier.size(24.dp)
                             )
                         }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier
-                    .padding(vertical = 4.dp)
-                    .fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Activate",
-                    modifier = Modifier
-                        .padding(start = 8.dp)
-                        .weight(1f),
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Box(modifier = Modifier.size(40.dp)) {
-                    if (isLoading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .align(Alignment.Center)
-                        )
-                    } else {
-                        Switch(
-                            checked = isSiteLinkActive,
-                            onCheckedChange = { onSiteLinkActiveStatusChanged(it) },
-                            modifier = Modifier
-                                .scale(.8f)
-                                .align(Alignment.Center)
-                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(modifier = Modifier.size(40.dp)) {
+                            if (isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .align(Alignment.Center)
+                                )
+                            } else {
+                                Switch(
+                                    checked = isSiteLinkActive,
+                                    onCheckedChange = { onSiteLinkActiveStatusChanged(it) },
+                                    modifier = Modifier
+                                        .scale(.8f)
+                                        .align(Alignment.Center)
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()

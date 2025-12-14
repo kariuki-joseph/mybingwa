@@ -6,7 +6,6 @@ import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.google.gson.annotations.SerializedName
 
 data class ApiOffer(
-    @SerializedName("_id")
     val id: String,
     val name: String,
     val ussdCode: String,
@@ -15,6 +14,5 @@ data class ApiOffer(
     val tag: OfferTag? = null,
     val autoReschedule: Boolean = true,
     val isActive: Boolean = true,
-    val settings: Map<OfferSettingKey, String> = emptyMap(),
     val relayDevice: String? = null,
 )

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.sitelink.screens.components
+package com.example.bingwahybrid.presentation.sitelink.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +43,6 @@ fun SiteLinkOfferItem(
     device: Device? = null,
     availableDevices: List<Device> = emptyList(),
     isLoading: Boolean = false,
-    isDownloading: Boolean = false,
     isDeviceSelectionLoading: Map<UUID, Boolean> = emptyMap(),
     onDeleteSiteLinkOffer: (Offer) -> Unit,
     onDeviceSelected: (Device?) -> Unit = {},
@@ -155,7 +154,7 @@ private fun DeviceSelector(
         Icon(
             imageVector = Icons.Outlined.Smartphone,
             contentDescription = "Relay Device",
-            tint =  if(currentDevice == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            tint = if (currentDevice == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(16.dp)
         )
 
@@ -171,10 +170,16 @@ private fun DeviceSelector(
 
         Box {
             Text(
-                text = if (currentDevice != null) "${currentDevice.name ?: currentDevice.deviceModel} (${currentDevice.connectId})" else "Select Device",
+                text = if (currentDevice != null) {
+                    val deviceName = currentDevice.name ?: currentDevice.deviceModel
+                    val connectId = currentDevice.connectId ?: "N/A"
+                    "$deviceName ($connectId)"
+                } else {
+                    "Select Device"
+                },
                 modifier = Modifier.clickable { expanded = true },
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    color = if(currentDevice == null) MaterialTheme.colorScheme.error else  MaterialTheme.colorScheme.primary
+                    color = if (currentDevice == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                 )
             )
 
@@ -188,7 +193,11 @@ private fun DeviceSelector(
                             onDeviceSelected(device)
                             expanded = false
                         },
-                        text = { Text("${device.name ?: device.deviceModel} (${device.connectId})") }
+                        text = {
+                            val deviceName = device.name ?: device.deviceModel
+                            val connectId = device.connectId ?: "N/A"
+                            Text("$deviceName ($connectId)")
+                        }
                     )
                 }
             }

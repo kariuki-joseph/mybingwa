@@ -7,7 +7,6 @@ import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.SharedOffersRepository
-import com.example.bingwahybrid.domain.offers.usecase.AddOfferUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
 import com.example.bingwahybrid.presentation.offers.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +29,6 @@ private const val TAG = "OffersViewModel"
 
 @HiltViewModel
 class OffersViewModel @Inject constructor(
-    private val addOffersUseCase: AddOfferUseCase,
     private val offerRepository: OfferRepository,
     private val sharedOffersRepository: SharedOffersRepository,
 ) : ViewModel() {
@@ -53,8 +51,8 @@ class OffersViewModel @Inject constructor(
             emptyList()
         )
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage
+    private val _snackBarMessage = MutableStateFlow<String?>(null)
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage
 
     private val _addOfferSuccess = MutableStateFlow(false)
     val addOfferSuccess: StateFlow<Boolean> = _addOfferSuccess
@@ -146,12 +144,11 @@ class OffersViewModel @Inject constructor(
                 if (existingOffer != null) {
                     throw Exception("An offer with similar amount exists. Please try a different amount")
                 }
-
-                addOffersUseCase(newOffer)
+                offerRepository.addOffer(newOffer)
                 _addOfferSuccess.value = true
-                _snackbarMessage.value = "Offer added successfully"
+                _snackBarMessage.value = "Offer added successfully"
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
                 _addOfferSuccess.value = false
             }
         }
@@ -179,11 +176,11 @@ class OffersViewModel @Inject constructor(
 
                     offerRepository.updateOffer(updatedOffer)
                     _editOfferSuccess.value = true
-                    _snackbarMessage.value = "Offer updated successfully"
+                    _snackBarMessage.value = "Offer updated successfully"
                     NavigationManager.back()
                 } catch (e: Exception) {
                     _editOfferSuccess.value = false
-                    _snackbarMessage.value = e.message
+                    _snackBarMessage.value = e.message
                 }
             }
         }
@@ -197,11 +194,11 @@ class OffersViewModel @Inject constructor(
                     _isDeleting.value = true
                     offerRepository.deleteOffer(offer)
                     _deleteSuccess.value = true
-                    _snackbarMessage.value = "Offer deleted successfully"
+                    _snackBarMessage.value = "Offer deleted successfully"
                     NavigationManager.back()
                 } catch (e: Exception) {
                     _deleteSuccess.value = false
-                    _snackbarMessage.value = e.message.toString()
+                    _snackBarMessage.value = e.message.toString()
                 } finally {
                     _isDeleting.value = false
                 }
@@ -214,15 +211,15 @@ class OffersViewModel @Inject constructor(
             try {
                 val updatedOffer = offer.copy(isActive = isActive)
                 offerRepository.updateOffer(updatedOffer)
-                _snackbarMessage.value = if (isActive) "Offer activated" else "Offer deactivated"
+                _snackBarMessage.value = if (isActive) "Offer activated" else "Offer deactivated"
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
 
-    fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
+    fun resetSnackBarMessage() {
+        _snackBarMessage.value = null
     }
 
     fun resetDeleteSuccess() {

@@ -10,19 +10,18 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 class DeviceRepositoryImpl @Inject constructor(
-    private val settingsRepository: SettingsRepository,
     private val apiService: ApiService,
 ) : DeviceRepository {
-    override suspend fun getAgentDevices(): List<Device> {
+    override suspend fun getMyDevices(): List<Device> {
         try {
-            val agentId = settingsRepository.getSetting(AppSetting.AGENT_ID);
-            val response = apiService.getAgentDevices(agentId)
+            val response = apiService.getMyDevices()
             if (!response.isSuccessful) {
-                val message = response.errorBody().toApiError()?.message ?: "Unknown error"
+                val message =
+                    response.errorBody()?.toApiError()?.message ?: "Error fetching devices"
                 throw Exception(message)
             }
-            val devicesResponse = response.body() ?: throw Exception("Empty response body")
-            return devicesResponse.data?.map { it.toDomain() } ?: emptyList()
+
+            return response.body()?.data?.map { it.toDomain() } ?: emptyList()
         } catch (e: Exception) {
             e.printStackTrace()
             throw e

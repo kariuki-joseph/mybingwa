@@ -21,8 +21,8 @@ import com.example.bingwahybrid.domain.utils.last30DaysRange
 import com.example.bingwahybrid.domain.utils.last7DaysRange
 import com.example.bingwahybrid.domain.utils.todayRange
 import com.example.bingwahybrid.domain.utils.yesterdayRange
-import com.example.bingwahybrid.presentation.dto.DurationFilter
-import com.example.bingwahybrid.presentation.dto.FilterChipState
+import com.example.bingwahybrid.presentation.offers.dto.DurationFilter
+import com.example.bingwahybrid.presentation.offers.dto.FilterChipState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -183,7 +183,7 @@ class TransactionsViewModel @Inject constructor(
     }
 
     fun setSelectedDurationFilterChip(chip: DurationFilter?) {
-        if (_selectedChip.value != FilterChipState.Scheduled(0) && _selectedChip.value != FilterChipState.Live) {
+        if (_selectedChip.value != FilterChipState.Scheduled && _selectedChip.value != FilterChipState.Live) {
             _selectedDurationFilterChip.value = chip
         }
     }

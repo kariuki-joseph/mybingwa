@@ -18,7 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.bingwahybrid.presentation.dto.FilterChipState
+import com.example.bingwahybrid.presentation.offers.dto.FilterChipState
 
 @Composable
 fun TransactionsFilterChips(
@@ -36,12 +36,12 @@ fun TransactionsFilterChips(
         listOf(
             FilterChipState.Live,
             FilterChipState.All,
-            FilterChipState.Successful(0),
-            FilterChipState.Failed(0),
-            FilterChipState.Pending(0),
-            FilterChipState.Unmatched(0),
-            FilterChipState.Scheduled(0),
-            FilterChipState.SiteLink(0)
+            FilterChipState.Successful,
+            FilterChipState.Failed,
+            FilterChipState.Pending,
+            FilterChipState.Unmatched,
+            FilterChipState.Scheduled,
+            FilterChipState.SiteLink
         ).forEach { chip ->
             val labelText = when (chip) {
                 is FilterChipState.Live -> "Live"

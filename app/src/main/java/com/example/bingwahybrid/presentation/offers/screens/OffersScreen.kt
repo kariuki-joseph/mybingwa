@@ -59,7 +59,7 @@ import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.offers.components.OfferItem
-import com.example.bingwahybrid.presentation.offers.components.OfferScreenFilterChips
+import com.example.bingwahybrid.presentation.offers.components.OfferTypeFilterChips
 import com.example.bingwahybrid.presentation.offers.viewmodel.OffersViewModel
 
 
@@ -97,7 +97,7 @@ fun OffersScreen(
                     }
                 })
 
-            OfferScreenFilterChips(
+            OfferTypeFilterChips(
                 onOfferTypeSelected = { offerType -> viewModel.onOfferTypeSelected(offerType) },
                 selectedOfferType = selectedOfferType
             )

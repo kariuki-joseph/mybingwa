@@ -3,9 +3,9 @@ package com.example.bingwahybrid.presentation.sitelink.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.devices.model.Device
+import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.offers.model.Offer
-import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
-import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.sitelink.model.SiteLink
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
@@ -20,29 +20,34 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
 import java.net.UnknownHostException
 import java.util.UUID
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 
+private const val TAG = "SiteLinkViewModel"
+
 @HiltViewModel
 class SiteLinkViewModel @Inject constructor(
     private val getSiteLinkUseCase: GetSiteLinkUseCase,
     private val requestSiteLinkUseCase: RequestSiteLinkUseCase,
-    private val getOffersUseCase: GetOffersUseCase,
+    private val offerRepository: OfferRepository,
     private val deleteSiteLinkOfferUseCase: DeleteSiteLinkOfferUseCase,
     private val activateSiteLinkUseCase: ActivateSiteLinkUseCase,
     private val updateSiteLinkUseCase: UpdateSiteLinkUseCase,
     private val deleteSiteLinkUseCase: DeleteSiteLinkUseCase,
-    private val paymentRepository: PaymentRepository,
     private val siteLinkRepository: SiteLinkRepository,
+    private val deviceRepository: DeviceRepository
 ) : ViewModel() {
-    val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
+    private val _onlineOffers = MutableStateFlow<List<Offer>>(emptyList())
+    val onlineOffers: StateFlow<List<Offer>> = _onlineOffers.asStateFlow()
 
     private val _mySiteLink = MutableStateFlow<SiteLink?>(null)
     val mySiteLink: StateFlow<SiteLink?> = _mySiteLink.asStateFlow()
@@ -78,6 +83,7 @@ class SiteLinkViewModel @Inject constructor(
     private val _deleteSuccess = MutableStateFlow(false)
     val deleteSuccess: StateFlow<Boolean> = _deleteSuccess.asStateFlow()
 
+
     private val _siteName = MutableStateFlow("")
     val siteName: StateFlow<String> = _siteName.asStateFlow()
 
@@ -101,34 +107,27 @@ class SiteLinkViewModel @Inject constructor(
     private val _isCheckingUsername = MutableStateFlow(false)
     val isCheckingUsername: StateFlow<Boolean> = _isCheckingUsername.asStateFlow()
 
+
     private var usernameCheckJob: Job? = null
 
     private val _deviceSelectionLoadingStates = MutableStateFlow<Map<UUID, Boolean>>(emptyMap())
-    val deviceSelectionLoadingStates: StateFlow<Map<UUID, Boolean>> = _deviceSelectionLoadingStates.asStateFlow()
+    val deviceSelectionLoadingStates: StateFlow<Map<UUID, Boolean>> =
+        _deviceSelectionLoadingStates.asStateFlow()
 
-    private val _availableDevices = MutableStateFlow<List<Device>>(emptyList())
-    val availableDevices: StateFlow<List<Device>> = _availableDevices.asStateFlow()
-    private val _offerDevices = MutableStateFlow<Map<UUID, Device?>>(emptyMap())
-    val offerDevices: StateFlow<Map<UUID, Device?>> = _offerDevices.asStateFlow()
+    private val _myDevices = MutableStateFlow<List<Device>>(emptyList())
+    val myDevices: StateFlow<List<Device>> = _myDevices.asStateFlow()
 
-    init {
-        // Automatically update device mappings when devices or offers change
-        viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(
-                _availableDevices,
-                offers,
-            ) { devices, offers ->
-                // Create a new device mapping based on current offers and available devices
-                val newMapping = mutableMapOf<UUID, Device?>()
-                offers.forEach { offer ->
-                    offer.relayDevice?.let { deviceId ->
-                        newMapping[offer.id] = devices.find { it.connectId == deviceId }
-                    }
-                }
-                _offerDevices.value = newMapping
-            }.collect()
-        }
-    }
+    val offerDevice: StateFlow<Map<UUID, Device?>> = kotlinx.coroutines.flow
+        .combine(onlineOffers, myDevices) { offers, devices ->
+            offers.mapNotNull { offer ->
+                devices.find { it.connectId == offer.relayDevice?.takeIf { it.isNotBlank() } }
+                    ?.let { device -> offer.id to device }
+            }.toMap()
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Lazily,
+            initialValue = emptyMap()
+        )
 
     fun onSiteNameChanged(name: String) {
         _siteName.value = name
@@ -147,24 +146,15 @@ class SiteLinkViewModel @Inject constructor(
         checkUsernameAvailability()
     }
 
-    /**
-     * Load online offers from the API
-     * Returns true if successful, false otherwise
-     */
-    suspend fun loadOnlineOffers(): Boolean {
-        return try {
-            getOffersUseCase(remote = true)
-            true
+    suspend fun fetchSiteLinkOffers() {
+        try {
+            val onlineOffers = offerRepository.getRemoteOffers(channel = "sitelink")
+            _onlineOffers.value = onlineOffers
         } catch (e: Exception) {
             _errorMessage.value = e.message
-            false
         }
     }
 
-    /**
-     * Fetch SiteLink data from the API
-     * Returns true if successful, false otherwise
-     */
     suspend fun fetchMySiteLink(): Boolean {
         return try {
             val result = getSiteLinkUseCase()
@@ -178,36 +168,24 @@ class SiteLinkViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Sync SiteLink phone numbers in the background
-     */
-    fun syncSiteLinkPhoneNumbers() {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                paymentRepository.getAdminSiteLinkNumber()
-            } catch (e: UnknownHostException) {
-                _errorMessage.value =
-                    "No internet connection. Please check your network and try again."
-            } catch (e: Exception) {
-                _errorMessage.value = e.message
-            }
-        }
-    }
-
-    /**
-     * Load all SiteLink data (offers, SiteLink info, and sync phone numbers)
-     */
     fun loadAllSiteLinkData() {
         viewModelScope.launch {
+            _isSiteLinkLoading.value = true
             try {
-                _isSiteLinkLoading.value = true
-                // Load everything in parallel
-                withContext(Dispatchers.IO) {
-                    launch { loadOnlineOffers() }
-                    launch { fetchMySiteLink() }
-                    launch { loadDevices() }
-                    launch { syncSiteLinkPhoneNumbers() }
+                supervisorScope {
+                    launch(Dispatchers.IO) {
+                        runCatching { fetchMySiteLink() }
+                    }
+
+                    launch(Dispatchers.IO) {
+                        runCatching { fetchSiteLinkOffers() }
+                    }
+
+                    launch(Dispatchers.IO) {
+                        runCatching { loadDevices() }
+                    }
                 }
+
             } catch (e: Exception) {
                 _errorMessage.value = e.message
             } finally {
@@ -220,10 +198,11 @@ class SiteLinkViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoading.value = true
             try {
-                val currentSiteLink = _mySiteLink.value
+                val currentSiteLink = mySiteLink.value
                     ?: throw Exception("No SiteLink found")
 
-                activateSiteLinkUseCase(newStatus, currentSiteLink)
+                activateSiteLinkUseCase(currentSiteLink, newStatus)
+
                 _isSiteLinkActive.value = newStatus
             } catch (e: Exception) {
                 _errorMessage.value = e.message
@@ -235,35 +214,40 @@ class SiteLinkViewModel @Inject constructor(
 
     private fun checkUsernameAvailability() {
         usernameCheckJob?.cancel()
-        usernameCheckJob = viewModelScope.launch {
-            if (_username.value.length < 3) {
+        usernameCheckJob = viewModelScope.launch(Dispatchers.IO) {
+            if (username.value.length < 3) {
                 _isUsernameAvailable.value = null
                 return@launch
             }
 
-            delay(500) // Debounce typing
+            delay(500) // debounce typing
             _isCheckingUsername.value = true
-            try {
-                val isAvailable = withContext(Dispatchers.IO) {
-                    siteLinkRepository.checkUsernameAvailability(_username.value)
-                }
+
+            runCatching {
+                siteLinkRepository.checkUsernameAvailability(username.value)
+            }.onSuccess { isAvailable ->
                 _isUsernameAvailable.value = isAvailable
-            } catch (e: CancellationException) {
-                return@launch
-            } catch (e: Exception) {
-                _errorMessage.value = e.message
-                _isUsernameAvailable.value = null
-            } finally {
-                _isCheckingUsername.value = false
+            }.onFailure { e ->
+                if (e !is CancellationException) {
+                    _errorMessage.value = e.message
+                    _isUsernameAvailable.value = null
+                }
+
+                if (e is UnknownHostException) {
+                    _errorMessage.value = "No internet connection"
+                }
             }
+
+            _isCheckingUsername.value = false
         }
     }
 
     fun getAndFillSiteLinkDetails() {
         viewModelScope.launch {
+            _isSiteLinkLoading.value = true
             try {
-                _isSiteLinkLoading.value = true
-                val siteLink = mySiteLink.value ?: siteLinkRepository.getMySiteLink() ?: return@launch
+                val siteLink =
+                    mySiteLink.value ?: siteLinkRepository.getMySiteLink() ?: return@launch
                 _mySiteLink.value = siteLink
                 _siteName.value = siteLink.siteName
                 _accountNumber.value = siteLink.accountNumber
@@ -279,7 +263,7 @@ class SiteLinkViewModel @Inject constructor(
     }
 
     fun requestSiteLink() {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
                 _isLoading.value = true
                 val siteName = _siteName.value
@@ -319,13 +303,13 @@ class SiteLinkViewModel @Inject constructor(
                     )
                 }
 
-                _isLoading.value = false
                 _siteLinkGenerationSuccess.value = true
                 _successMessage.value = "SiteLink generated successfully"
             } catch (e: Exception) {
-                _isLoading.value = false
                 _siteLinkGenerationSuccess.value = false
                 _errorMessage.value = e.message
+            } finally {
+                _isLoading.value = false
             }
         }
     }
@@ -357,11 +341,11 @@ class SiteLinkViewModel @Inject constructor(
                 if (isMpesa && accountNumber.length < 10) {
                     throw Exception("M-Pesa number too short")
                 }
+
                 if (isMpesa && accountNumber.length > 14) {
                     throw Exception("M-Pesa Number too long")
                 }
 
-                // Username validation
                 if (username.isNotEmpty()) {
                     if (username.length < 3) {
                         throw Exception("Username must be at least 3 characters")
@@ -371,23 +355,21 @@ class SiteLinkViewModel @Inject constructor(
                 val siteLink = mySiteLink.value
                     ?: throw Exception("You don't seem to have a SiteLink. Please create one then try again")
 
-                withContext(Dispatchers.IO) {
-                    val updatedSiteLink = siteLink.copy(
-                        siteName = siteName,
-                        accountNumber = accountNumber,
-                        accountType = accountType.value,
-                        username = username.takeIf { it.isNotEmpty() } ?: siteLink.username
-                    )
+                val updatedSiteLink = siteLink.copy(
+                    siteName = siteName,
+                    accountNumber = accountNumber,
+                    accountType = accountType.value,
+                    username = username.takeIf { it.isNotEmpty() } ?: siteLink.username
+                )
 
-                    updateSiteLinkUseCase(updatedSiteLink)
-                    _isLoading.value = false
-                    _siteLinkUpdateSuccess.value = true
-                    _successMessage.value = "SiteLink updated successfully"
-                }
+                updateSiteLinkUseCase(updatedSiteLink)
+                _siteLinkUpdateSuccess.value = true
+                _successMessage.value = "SiteLink updated successfully"
             } catch (e: Exception) {
-                _isLoading.value = false
                 _siteLinkUpdateSuccess.value = false
                 _errorMessage.value = e.message
+            } finally {
+                _isLoading.value = false
             }
         }
     }
@@ -398,18 +380,14 @@ class SiteLinkViewModel @Inject constructor(
                 _isDeleting.value = true
                 val currentSiteLink = mySiteLink.value
                     ?: throw Exception("No SiteLink found to delete.")
-
-                withContext(Dispatchers.IO) {
-                    deleteSiteLinkUseCase(currentSiteLink)
-                }
-
-                _isDeleting.value = false
+                deleteSiteLinkUseCase(currentSiteLink)
                 _deleteSuccess.value = true
                 _successMessage.value = "SiteLink deleted successfully"
             } catch (e: Exception) {
-                _isDeleting.value = false
                 _deleteSuccess.value = false
                 _errorMessage.value = e.message ?: "Failed to delete SiteLink"
+            } finally {
+                _isDeleting.value = false
             }
         }
     }
@@ -421,12 +399,9 @@ class SiteLinkViewModel @Inject constructor(
             }
 
             try {
-                withContext(Dispatchers.IO) {
-                    deleteSiteLinkOfferUseCase(offer)
-                    getOffersUseCase(remote = true)
-                }
+                deleteSiteLinkOfferUseCase(offer)
+                fetchSiteLinkOffers()
                 _successMessage.value = "Offer removed successfully"
-
             } catch (e: Exception) {
                 _isLoading.value = false
                 _errorMessage.value = e.message
@@ -440,8 +415,8 @@ class SiteLinkViewModel @Inject constructor(
 
     private suspend fun loadDevices() {
         try {
-            val devices = siteLinkRepository.getMyDevices()
-            _availableDevices.value = devices
+            val devices = deviceRepository.getMyDevices()
+            _myDevices.value = devices
         } catch (e: Exception) {
             when (e) {
                 is UnknownHostException -> _errorMessage.value = "No internet connection"
@@ -451,18 +426,16 @@ class SiteLinkViewModel @Inject constructor(
         }
     }
 
-    fun updateOfferRelayDevice(offerId: UUID, device: Device?) {
-        viewModelScope.launch {
+    fun updateOfferProcessingDevice(offerId: UUID, device: Device?) {
+        viewModelScope.launch(Dispatchers.IO) {
             try {
-                _deviceSelectionLoadingStates.value = _deviceSelectionLoadingStates.value.toMutableMap().apply {
-                    this[offerId] = true
-                }
+                _deviceSelectionLoadingStates.value =
+                    _deviceSelectionLoadingStates.value.toMutableMap().apply {
+                        this[offerId] = true
+                    }
 
-                siteLinkRepository.updateOfferRelayDevice(offerId, device?.connectId)
-
-                _offerDevices.value = _offerDevices.value.toMutableMap().apply {
-                    this[offerId] = device
-                }
+                siteLinkRepository.updateProcessingDevice(offerId, device?.connectId)
+                fetchSiteLinkOffers()
             } catch (e: Exception) {
                 when (e) {
                     is UnknownHostException -> _errorMessage.value = "No internet connection"
@@ -470,14 +443,15 @@ class SiteLinkViewModel @Inject constructor(
                     else -> _errorMessage.value = e.message ?: "Failed to update relay device"
                 }
             } finally {
-                _deviceSelectionLoadingStates.value = _deviceSelectionLoadingStates.value.toMutableMap().apply {
-                    this[offerId] = false
-                }
+                _deviceSelectionLoadingStates.value =
+                    _deviceSelectionLoadingStates.value.toMutableMap().apply {
+                        this[offerId] = false
+                    }
             }
         }
     }
 
-    fun resetSnackbarMessage() {
+    fun resetSnackBarMessage() {
         _errorMessage.value = null
         _successMessage.value = null
     }

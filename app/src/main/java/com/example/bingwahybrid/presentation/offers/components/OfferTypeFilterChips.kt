@@ -17,7 +17,7 @@ import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.presentation.theme.spacing
 
 @Composable
-fun OfferScreenFilterChips(
+fun OfferTypeFilterChips(
     onOfferTypeSelected: (OfferType) -> Unit,
     selectedOfferType: OfferType,
 ) {
@@ -57,7 +57,7 @@ fun OfferScreenFilterChips(
 @Preview(showBackground = true)
 @Composable
 fun OfferScreenFilterChipsPreview() {
-    OfferScreenFilterChips(
+    OfferTypeFilterChips(
         onOfferTypeSelected = {},
         selectedOfferType = OfferType.NONE
     )

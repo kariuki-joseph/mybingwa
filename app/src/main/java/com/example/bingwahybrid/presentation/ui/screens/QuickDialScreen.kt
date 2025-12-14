@@ -97,7 +97,7 @@ fun QuickDialScreen(
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 

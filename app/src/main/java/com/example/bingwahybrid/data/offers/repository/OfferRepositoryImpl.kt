@@ -2,15 +2,13 @@ package com.example.bingwahybrid.data.offers.repository
 
 import android.content.Context
 import com.example.bingwahybrid.data.mappers.toApiError
-import com.example.bingwahybrid.data.features.mappers.toDomain
-import com.example.bingwahybrid.data.devices.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.offers.dao.OfferDao
+import com.example.bingwahybrid.data.offers.request.OfferChannelDto
 import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.remote.api.ApiService
+import com.example.bingwahybrid.data.remote.api.request.AddRemoteOfferRequest
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
@@ -37,6 +35,24 @@ class OfferRepositoryImpl @Inject constructor(
     override suspend fun addOffer(offer: Offer) {
         offerDao.insert(offer.toEntity())
         OfferWorkManager.scheduleSync(context)
+    }
+
+    override suspend fun addOfferRemote(offer: Offer) {
+        val request = AddRemoteOfferRequest(
+            id = offer.id.toString(),
+            name = offer.name,
+            ussdCode = offer.ussdCode,
+            price = offer.price,
+            tag = offer.tag,
+            type = offer.type
+        )
+        val response = apiService.addOffer(request)
+
+        if (!response.isSuccessful) {
+            val message =
+                response.errorBody()?.toApiError()?.message ?: "Error adding offer to server"
+            throw Exception(message)
+        }
     }
 
     override suspend fun remoteSync(offer: Offer) {
@@ -78,22 +94,14 @@ class OfferRepositoryImpl @Inject constructor(
         return offerDao.getAllOffers().map { it.toDomain() }
     }
 
-    override suspend fun getMyOnlineOffers(): List<Offer> {
-        return try {
-            val response = apiService.getMyOffers()
-            if (!response.isSuccessful) {
-                val messages = response.errorBody().toApiError()?.message ?: "Error fetching offers"
-                throw Exception(messages)
-            }
-            response.body()?.data?.map { it.toDomain() } ?: emptyList()
-        } catch (_: Exception) {
-            emptyList()
+    override suspend fun getRemoteOffers(channel: String?): List<Offer> {
+        val response = apiService.getMyOffers(channel)
+        if (!response.isSuccessful) {
+            val messages =
+                response.errorBody().toApiError()?.message ?: "Error fetching remote offers"
+            throw Exception(messages)
         }
-    }
-
-    override suspend fun deleteOffer(offer: Offer) {
-        offerDao.deleteOfferById(offer.id)
-        OfferWorkManager.scheduleDelete(context, offer.id)
+        return response.body()?.data?.map { it.toDomain() } ?: emptyList()
     }
 
     override suspend fun updateOffer(updatedOffer: Offer): Offer {
@@ -118,12 +126,37 @@ class OfferRepositoryImpl @Inject constructor(
         )
     }
 
+    override suspend fun addChannelToOffer(offerId: UUID, channel: String) {
+        val request = OfferChannelDto(channel = channel)
+        val response = apiService.addOfferChannel(offerId.toString(), request)
+        if (!response.isSuccessful) {
+            val message =
+                response.errorBody()?.toApiError()?.message ?: "Error adding channel to offer"
+            throw Exception(message)
+        }
+    }
+
+    override suspend fun removeChannelFromOffer(offerId: UUID, channel: String) {
+        val request = OfferChannelDto(channel = channel)
+        val response = apiService.removeOfferChannel(offerId.toString(), request)
+        if (!response.isSuccessful) {
+            val message =
+                response.errorBody()?.toApiError()?.message ?: "Error removing channel from offer"
+            throw Exception(message)
+        }
+    }
+
+    override suspend fun deleteOffer(offer: Offer) {
+        offerDao.deleteOfferById(offer.id)
+        OfferWorkManager.scheduleDelete(context, offer.id)
+    }
+
     override suspend fun deleteOfferById(offerId: UUID) {
         offerDao.deleteOfferById(offerId)
         OfferWorkManager.scheduleDelete(context, offerId)
     }
 
-    override suspend fun deleteRemoteOffer(offerId: UUID) {
-      apiService.deleteOffer(offerId.toString())
+    override suspend fun deleteOfferRemote(offerId: UUID) {
+        apiService.deleteOffer(offerId.toString())
     }
 }

@@ -7,14 +7,12 @@ import javax.inject.Inject
 class ActivateSiteLinkUseCase @Inject constructor(
     private val siteLinkRepository: SiteLinkRepository,
 ) {
-    suspend operator fun invoke(isActive: Boolean, siteLink: SiteLink) {
+    suspend operator fun invoke(siteLink: SiteLink, isActive: Boolean) {
         try {
             if (isActive) {
                 siteLinkRepository.activateSiteLink(siteLink)
-                siteLinkRepository.updateSiteLinkLocal(siteLink.copy(isActive = true))
             } else {
                 siteLinkRepository.deactivateSiteLink(siteLink)
-                siteLinkRepository.updateSiteLinkLocal(siteLink.copy(isActive = false))
             }
         } catch (e: Exception) {
             throw e

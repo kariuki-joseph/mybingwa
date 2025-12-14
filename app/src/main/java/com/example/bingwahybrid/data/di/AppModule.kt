@@ -398,10 +398,9 @@ object AppModule {
     @Singleton
     @Provides
     fun provideDeviceRepository(
-        settingsRepository: SettingsRepository,
         apiService: ApiService,
     ): DeviceRepository {
-        return DeviceRepositoryImpl(settingsRepository, apiService)
+        return DeviceRepositoryImpl( apiService)
     }
 
     @Provides

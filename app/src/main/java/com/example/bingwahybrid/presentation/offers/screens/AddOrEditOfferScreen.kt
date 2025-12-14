@@ -62,7 +62,7 @@ fun AddOrEditOfferScreen(
 ) {
     val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val snackBarMessage by viewModel.snackBarMessage.collectAsState()
     val editOfferSuccess by viewModel.editOfferSuccess.collectAsState()
     val addOfferSuccess by viewModel.addOfferSuccess.collectAsState()
     val isDeleting by viewModel.isDeleting.collectAsState()
@@ -77,10 +77,10 @@ fun AddOrEditOfferScreen(
         }
     }
 
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
+    LaunchedEffect(snackBarMessage) {
+        snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -117,7 +117,7 @@ fun AddOrEditOfferScreen(
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
             }, actions = {
-                if (isUpdate && offerId != null) {
+                if (isUpdate) {
                     IconButton(onClick = {
                         navController?.navigate(Route.Offers.settings(offerId.toString()))
                     }) {
@@ -135,7 +135,6 @@ fun AddOrEditOfferScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // Offer Name
             OutlinedTextField(
                 value = offerDetails.offerName,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(offerName = it)) },
@@ -144,7 +143,6 @@ fun AddOrEditOfferScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            // USSD Code
             OutlinedTextField(
                 value = offerDetails.ussdCode,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
@@ -154,7 +152,6 @@ fun AddOrEditOfferScreen(
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Price
             OutlinedTextField(
                 value = offerDetails.price,
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(price = it)) },
@@ -165,7 +162,6 @@ fun AddOrEditOfferScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Activate Offer
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End,
@@ -214,7 +210,6 @@ fun AddOrEditOfferScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Save Button
             CustomButton(
                 primary = true,
                 onClick = { if (isUpdate) viewModel.updateOffer() else viewModel.saveOffer() },
