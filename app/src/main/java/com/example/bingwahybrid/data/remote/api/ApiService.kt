@@ -7,7 +7,7 @@ import com.example.bingwahybrid.data.features.response.FeatureResponse
 import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
-import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
+import com.example.bingwahybrid.data.remote.api.request.AddRemoteOfferRequest
 import com.example.bingwahybrid.data.auth.requests.ResendOtpRequest
 import com.example.bingwahybrid.data.auth.requests.SignInRequest
 import com.example.bingwahybrid.data.auth.requests.SignUpRequest
@@ -35,12 +35,14 @@ import com.example.bingwahybrid.data.sitelink.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
 import com.example.bingwahybrid.data.auth.requests.UpdatePinRequest
+import com.example.bingwahybrid.data.offers.request.OfferChannelDto
 import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
 import com.example.bingwahybrid.data.subscriptions.requests.SignExistingSubscriptionRequest
 import com.example.bingwahybrid.domain.auth.models.AuthToken
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -100,12 +102,14 @@ interface ApiService {
     ): retrofit2.Response<ApiResponse<Unit>>
 
     @POST("offers")
-    suspend fun addSiteLinkOffer(
-        @Body request: AddSiteLinkOfferRequest
+    suspend fun addOffer(
+        @Body request: AddRemoteOfferRequest
     ): retrofit2.Response<ApiResponse<Unit>>
 
-    @GET("me/offers")
-    suspend fun getMyOffers(): retrofit2.Response<ApiResponse<List<ApiOffer>>>
+    @GET("offers/agent/me")
+    suspend fun getMyOffers(
+        @Query("channel") channel: String? = null
+    ): retrofit2.Response<ApiResponse<List<ApiOffer>>>
 
     @POST("offers")
     suspend fun syncOffer(
@@ -116,6 +120,18 @@ interface ApiService {
     suspend fun deleteOffer(
         @Path("offerId") offerId: String
     )
+
+    @PATCH("offers/{offerId}/channels/add")
+    suspend fun addOfferChannel(
+        @Path("offerId") offerId: String,
+        @Body request: OfferChannelDto
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @PATCH("offers/{offerId}/channels/remove")
+    suspend fun removeOfferChannel(
+        @Path("offerId") offerId: String,
+        @Body request: OfferChannelDto
+    ): retrofit2.Response<ApiResponse<Unit>>
 
     @GET("packages")
     suspend fun getSubscriptionPackages(): retrofit2.Response<ApiResponse<List<SubscriptionPackageResponse>>>
@@ -200,18 +216,13 @@ interface ApiService {
         @Body request: RedeemCouponRequest
     ): retrofit2.Response<ApiResponse<RedeemCouponResult>>
 
-    @GET("devices/agent/{agentId}")
-    suspend fun getAgentDevices(
-        @Path("agentId") agentId: String
-    ): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
-
     @PUT("offers/{offerId}/relay-device")
-    suspend fun updateOfferRelayDevice(
+    suspend fun updateOfferProcessingDevice(
         @Path("offerId") offerId: String,
         @Query("deviceId") deviceId: String?
     ): retrofit2.Response<ApiResponse<Unit>>
 
-    @GET("me/devices")
+    @GET("devices/agent/me")
     suspend fun getMyDevices(): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
 
     // Features

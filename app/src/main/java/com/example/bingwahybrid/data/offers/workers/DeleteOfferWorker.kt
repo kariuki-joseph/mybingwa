@@ -1,8 +1,6 @@
 package com.example.bingwahybrid.data.offers.workers
 
 import android.content.Context
-import android.util.Log
-import androidx.compose.runtime.ReusableComposition
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -35,7 +33,7 @@ class DeleteOfferWorker @AssistedInject constructor(
             val offerIdString = inputData.getString(OFFER_ID) ?: return Result.failure()
             val offerId = UUID.fromString(offerIdString)
 
-            offerRepository.deleteRemoteOffer(offerId)
+            offerRepository.deleteOfferRemote(offerId)
             Result.success()
         } catch (e: HttpException) {
             if (e.code() == 404) {

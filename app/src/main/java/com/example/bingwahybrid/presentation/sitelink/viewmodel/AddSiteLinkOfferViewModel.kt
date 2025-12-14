@@ -1,12 +1,11 @@
 package com.example.bingwahybrid.presentation.sitelink.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
-import com.example.bingwahybrid.domain.offers.usecase.AddSiteLinkOfferUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,61 +13,48 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.util.UUID
 import javax.inject.Inject
 
 @HiltViewModel
 class AddSiteLinkOfferViewModel @Inject constructor(
-    private val getOffersUseCase: GetOffersUseCase,
     private val offerRepository: OfferRepository,
-    private val addSiteLinkOfferUseCase: AddSiteLinkOfferUseCase,
 ) : ViewModel() {
-
-    private val onlineOffers: StateFlow<List<Offer>> = getOffersUseCase.offers
-
+    private val _onlineOffers = MutableStateFlow<List<Offer>>(emptyList())
+    private val onlineOffers: StateFlow<List<Offer>> = _onlineOffers.asStateFlow()
     private val allOffers: StateFlow<List<Offer>> = offerRepository.offers.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         emptyList()
     )
 
-    private val _selectedOfferType = MutableStateFlow<OfferType>(OfferType.NONE)
-    val selectedOfferType: StateFlow<OfferType> = _selectedOfferType
+    private val _selectedOfferType = MutableStateFlow(OfferType.NONE)
+    val selectedOfferType: StateFlow<OfferType> = _selectedOfferType.asStateFlow()
 
-    private val _filteredOffers = MutableStateFlow<List<Offer>>(emptyList())
-    val filteredOffers: StateFlow<List<Offer>> = _filteredOffers
+    val filteredOffers: StateFlow<List<Offer>> = combine(
+        allOffers,
+        onlineOffers,
+        selectedOfferType
+    ) { localOffers, onlineOffers, offerType ->
+        val filtered = localOffers.filter { offer -> onlineOffers.none { it.id == offer.id } }
+        filterOffers(filtered, offerType)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        emptyList()
+    )
 
     private val _loadingStates =
         MutableStateFlow(mutableMapOf<UUID, Boolean>())
     val loadingStates: StateFlow<Map<UUID, Boolean>> = _loadingStates
 
-    private val _successMessage = MutableStateFlow<String?>(null)
-    val successMessage: StateFlow<String?> = _successMessage.asStateFlow()
-
-    private val _isSiteLinkLoading = MutableStateFlow(false)
-    val isSiteLinkLoading: StateFlow<Boolean> = _isSiteLinkLoading.asStateFlow()
+    private val _isLoadingOffers = MutableStateFlow(false)
+    val isLoadingOffers: StateFlow<Boolean> = _isLoadingOffers.asStateFlow()
 
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
-
-    init {
-        observeFilteredOffers()
-    }
-
-    private fun observeFilteredOffers() {
-        combine(allOffers, selectedOfferType, onlineOffers) { offers, offerType, online ->
-            val filtered = offers
-                .filter { offer -> online.none { it.id == offer.id } }
-            filterOffers(filtered, offerType)
-        }.onEach { filtered ->
-            _filteredOffers.value = filtered
-        }.launchIn(viewModelScope)
-    }
 
     private fun filterOffers(offers: List<Offer>, offerType: OfferType): List<Offer> {
         return when (offerType) {
@@ -83,30 +69,31 @@ class AddSiteLinkOfferViewModel @Inject constructor(
         _selectedOfferType.value = offerType
     }
 
-    suspend fun loadOnlineOffers(): Boolean {
-        return try {
-            getOffersUseCase(remote = true)
-            true
+    suspend fun fetchOnlineOffers(isInitial: Boolean = false) {
+        _isLoadingOffers.value = isInitial
+        try {
+            val onlineOffers = offerRepository.getRemoteOffers(channel = "sitelink")
+            _onlineOffers.value = onlineOffers
         } catch (e: Exception) {
             _errorMessage.value = e.message
-            false
+        } finally {
+            _isLoadingOffers.value = false
         }
     }
 
     fun addOfferToSiteLink(offer: Offer) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             _loadingStates.value = _loadingStates.value.toMutableMap().apply {
                 this[offer.id] = true
             }
 
             try {
-                withContext(Dispatchers.IO) {
-                    addSiteLinkOfferUseCase(offer)
-                    getOffersUseCase(remote = true)
-                }
-                _successMessage.value = "Offer added successfully"
+                offerRepository.addOfferRemote(offer)
+                offerRepository.addChannelToOffer(offer.id, "sitelink")
+                fetchOnlineOffers()
             } catch (e: Exception) {
                 _errorMessage.value = e.message
+                Log.e("AddSiteLinkOfferVM", "Error adding offer: ${e.message}", e)
             } finally {
                 _loadingStates.value = _loadingStates.value.toMutableMap().apply {
                     this[offer.id] = false
@@ -114,4 +101,5 @@ class AddSiteLinkOfferViewModel @Inject constructor(
             }
         }
     }
+
 }

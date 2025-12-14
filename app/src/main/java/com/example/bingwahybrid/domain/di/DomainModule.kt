@@ -5,9 +5,6 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.offers.usecase.AddOfferUseCase
-import com.example.bingwahybrid.domain.offers.usecase.AddSiteLinkOfferUseCase
-import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
@@ -162,13 +159,6 @@ object DomainModule {
     ): PaymentRepository {
         return PaymentRepositoryImpl(apiService, settingsRepository)
     }
-
-    @Provides
-    @Singleton
-    fun provideAddOfferUseCase(offerRepository: OfferRepository): AddOfferUseCase {
-        return AddOfferUseCase(offerRepository)
-    }
-
     @Provides
     @Singleton
     fun provideRegisterUserUseCase(authRepository: AuthRepository): RegisterUserUseCase {
@@ -221,7 +211,6 @@ object DomainModule {
         settingsRepository: SettingsRepository,
         tokenRepository: TokenRepository,
         authRepository: AuthRepository,
-        siteLinkRepository: SiteLinkRepository,
         socketService: SocketService,
         appControl: AppControl,
     ): LogoutUserUseCase {
@@ -229,7 +218,6 @@ object DomainModule {
             settingsRepository,
             tokenRepository,
             authRepository,
-            siteLinkRepository,
             socketService,
             appControl,
         )
@@ -448,13 +436,6 @@ object DomainModule {
             transactionRepository, statisticsRepository, transactionRelay
         )
     }
-
-    @Provides
-    @Singleton
-    fun provideGetOffersUseCase(offerRepository: OfferRepository): GetOffersUseCase {
-        return GetOffersUseCase(offerRepository)
-    }
-
     @Provides
     @Singleton
     fun provideUpdateAgentUseCase(authRepository: AuthRepository): UpdateAgentUseCase {
@@ -463,18 +444,10 @@ object DomainModule {
 
     @Provides
     @Singleton
-    fun provideAddSiteLinkOfferUseCase(
-        siteLinkRepository: SiteLinkRepository,
-    ): AddSiteLinkOfferUseCase {
-        return AddSiteLinkOfferUseCase(siteLinkRepository)
-    }
-
-    @Provides
-    @Singleton
     fun provideDeleteSiteLinkOfferUseCase(
-        siteLinkRepository: SiteLinkRepository,
+        offerRepository: OfferRepository,
     ): DeleteSiteLinkOfferUseCase {
-        return DeleteSiteLinkOfferUseCase(siteLinkRepository)
+        return DeleteSiteLinkOfferUseCase(offerRepository)
     }
 
     @Provides

@@ -4,7 +4,6 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.google.gson.annotations.SerializedName
 
 data class DeviceResponse(
-    @SerializedName("_id")
     val id: String,
     val connectId: String?,
     val appState: AppState,

@@ -11,8 +11,7 @@ class DeleteSiteLinkUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(siteLink: SiteLink) {
         try {
-            siteLinkRepository.deleteSiteLinkRemote(siteLink)
-            siteLinkRepository.deleteSiteLinkLocal(siteLink)
+            siteLinkRepository.deleteSiteLink(siteLink)
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)
             throw e

@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.offers.enums.OfferType
-import com.example.bingwahybrid.presentation.sitelink.screens.components.LocalOfferItem
+import com.example.bingwahybrid.presentation.sitelink.components.LocalOfferItem
 import com.example.bingwahybrid.presentation.sitelink.viewmodel.AddSiteLinkOfferViewModel
-import com.example.bingwahybrid.presentation.offers.components.OfferScreenFilterChips
+import com.example.bingwahybrid.presentation.offers.components.OfferTypeFilterChips
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,10 +44,10 @@ fun AddSiteLinkOfferScreen(
     val offers by viewModel.filteredOffers.collectAsState()
     val selectedOfferType by viewModel.selectedOfferType.collectAsState()
     val loadingStates by viewModel.loadingStates.collectAsState()
-    val isSiteLinkLoading by viewModel.isSiteLinkLoading.collectAsState()
+    val isLoadingOffers by viewModel.isLoadingOffers.collectAsState()
 
     LaunchedEffect(Unit) {
-        viewModel.loadOnlineOffers()
+        viewModel.fetchOnlineOffers(true)
     }
 
     Column {
@@ -63,36 +63,27 @@ fun AddSiteLinkOfferScreen(
                 }
             })
 
-        OfferScreenFilterChips(
-            onOfferTypeSelected = { offerType -> viewModel.onOfferTypeSelected(offerType) },
-            selectedOfferType = selectedOfferType
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (offers.isEmpty()) {
-            EmptyOffersState(
-                selectedOfferType = selectedOfferType,
-                modifier = Modifier.weight(1f)
-            )
+        if (isLoadingOffers) {
+            LoadingScreen()
         } else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-            ) {
-                if (isSiteLinkLoading) {
-                    item {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                } else {
+            OfferTypeFilterChips(
+                selectedOfferType = selectedOfferType,
+                onOfferTypeSelected = { offerType -> viewModel.onOfferTypeSelected(offerType) },
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (offers.isEmpty()) {
+                EmptyOffersState(
+                    selectedOfferType = selectedOfferType,
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
                     items(offers) { offer ->
                         LocalOfferItem(
                             offer = offer,
@@ -110,6 +101,15 @@ fun AddSiteLinkOfferScreen(
                 }
             }
         }
+    }
+}
+@Composable
+private fun LoadingScreen() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator()
     }
 }
 

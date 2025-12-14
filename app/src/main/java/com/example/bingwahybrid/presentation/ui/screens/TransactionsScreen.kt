@@ -48,8 +48,8 @@ import androidx.paging.compose.itemKey
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
-import com.example.bingwahybrid.presentation.dto.DurationFilter
-import com.example.bingwahybrid.presentation.dto.FilterChipState
+import com.example.bingwahybrid.presentation.offers.dto.DurationFilter
+import com.example.bingwahybrid.presentation.offers.dto.FilterChipState
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.DurationFilterChips
 import com.example.bingwahybrid.presentation.ui.components.SearchBox
@@ -85,13 +85,13 @@ fun TransactionsScreen(
             val transactionStatus = TransactionStatus.fromString(initialStatus)
             
             val filterChip = when (transactionStatus) {
-                TransactionStatus.SUCCESS -> FilterChipState.Successful(0)
+                TransactionStatus.SUCCESS -> FilterChipState.Successful
                 TransactionStatus.FAILED,
                 TransactionStatus.FAILED_ALREADY_RECOMMENDED,
-                TransactionStatus.FAILED_OFFER_DEACTIVATED -> FilterChipState.Failed(0)
-                TransactionStatus.SCHEDULED -> FilterChipState.Pending(0)
-                TransactionStatus.UNMATCHED -> FilterChipState.Unmatched(0)
-                TransactionStatus.RESCHEDULED -> FilterChipState.Scheduled(0)
+                TransactionStatus.FAILED_OFFER_DEACTIVATED -> FilterChipState.Failed
+                TransactionStatus.SCHEDULED -> FilterChipState.Pending
+                TransactionStatus.UNMATCHED -> FilterChipState.Unmatched
+                TransactionStatus.RESCHEDULED -> FilterChipState.Scheduled
                 else -> null
             }
 

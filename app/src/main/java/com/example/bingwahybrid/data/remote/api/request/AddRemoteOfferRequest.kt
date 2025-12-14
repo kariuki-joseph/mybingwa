@@ -2,10 +2,9 @@ package com.example.bingwahybrid.data.remote.api.request
 
 import com.example.bingwahybrid.domain.offers.enums.OfferTag
 import com.example.bingwahybrid.domain.offers.enums.OfferType
-import com.google.gson.annotations.SerializedName
 
-data class AddSiteLinkOfferRequest (
-    val offerId: String,
+data class AddRemoteOfferRequest (
+    val id: String,
     val name: String,
     val ussdCode: String,
     val price: Int,

@@ -3,18 +3,13 @@ package com.example.bingwahybrid.data.sitelink.repository
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.mappers.toApiError
-import com.example.bingwahybrid.data.features.mappers.toDomain
-import com.example.bingwahybrid.data.devices.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.remote.api.request.AddSiteLinkOfferRequest
+import com.example.bingwahybrid.data.remote.api.request.AddRemoteOfferRequest
 import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.sitelink.requests.CreateSiteLinkRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
-import com.example.bingwahybrid.domain.devices.model.Device
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.sitelink.enums.SiteLinkAccountType
 import com.example.bingwahybrid.domain.sitelink.model.SiteLink
@@ -33,25 +28,51 @@ class SiteLinkRepositoryImpl(
     private val _siteLink = MutableStateFlow<SiteLink?>(null)
     override val siteLink: StateFlow<SiteLink?> = _siteLink.asStateFlow()
 
-    override suspend fun getSavedSiteLink(): SiteLink? {
-        val siteLink = siteLinkDao.getSiteLink()
-        siteLink?.let {
-            _siteLink.value = it.toDomain()
-        }
-        return siteLink?.toDomain()
-    }
-
-    override suspend fun updateSiteLinkLocal(siteLink: SiteLink) {
+    override suspend fun createSiteLink(
+        siteName: String,
+        accountNumber: String,
+        accountType: SiteLinkAccountType,
+        username: String,
+    ) {
+        val createSiteLinkRequest = CreateSiteLinkRequest(
+            siteName = siteName,
+            accountNumber = accountNumber,
+            accountType = accountType,
+            username = username
+        )
         try {
-            val existingSiteLink = siteLinkDao.getSiteLink()
-            if (existingSiteLink == null) {
+            val response = apiService.createSiteLink(createSiteLinkRequest)
+            if (!response.isSuccessful) {
+                val errorCode = response.code()
+                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
+                throw Exception(
+                    response.errorBody()?.toApiError()?.message ?: "Error generating SiteLink"
+                )
+            }
+
+            response.body()?.data?.let { site ->
+                val siteLink = site.toDomain()
                 siteLinkDao.insert(siteLink.toEntity())
-            } else {
-                siteLinkDao.update(siteLink.toEntity())
+                _siteLink.value = siteLink
             }
         } catch (e: Exception) {
-            Log.e(TAG, e.message.toString())
+            Log.e(TAG, e.toString())
             throw e
+        }
+    }
+
+    override suspend fun getMySiteLink(): SiteLink? {
+        return try {
+            val response = apiService.getMySiteLink()
+            if (!response.isSuccessful) {
+                val message = response.errorBody()?.toApiError()?.message
+                throw Exception(message ?: "Error fetching SiteLink")
+            }
+            val siteLinkResponse = response.body()?.data
+            siteLinkResponse?.toDomain()
+        } catch (e: Exception) {
+            Log.e(TAG, "Error fetching my SiteLink", e)
+            null
         }
     }
 
@@ -87,40 +108,7 @@ class SiteLinkRepositoryImpl(
         }
     }
 
-    override suspend fun createSiteLink(
-        siteName: String,
-        accountNumber: String,
-        accountType: SiteLinkAccountType,
-        username: String,
-    ) {
-        val createSiteLinkRequest = CreateSiteLinkRequest(
-            siteName = siteName,
-            accountNumber = accountNumber,
-            accountType = accountType,
-            username = username
-        )
-        try {
-            val response = apiService.createSiteLink(createSiteLinkRequest)
-            if (!response.isSuccessful) {
-                val errorCode = response.code()
-                Log.e(TAG, "Error code: $errorCode, Error message: ${response.errorBody()}")
-                throw Exception(
-                    response.errorBody()?.toApiError()?.message ?: "Error generating SiteLink"
-                )
-            }
-
-            response.body()?.data?.let { site ->
-                val siteLink = site.toDomain()
-                siteLinkDao.insert(siteLink.toEntity())
-                _siteLink.value = siteLink
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, e.toString())
-            throw e
-        }
-    }
-
-    override suspend fun updateSiteLinkRemote(siteLink: SiteLink) {
+    override suspend fun updateSiteLink(siteLink: SiteLink) {
         try {
             val updateRequest = UpdateSiteLinkRequest(
                 siteLinkId = siteLink.id,
@@ -140,13 +128,12 @@ class SiteLinkRepositoryImpl(
                 )
             }
         } catch (e: Exception) {
-            Log.e(TAG, e.toString())
             throw e
         }
     }
 
 
-    override suspend fun deleteSiteLinkRemote(siteLink: SiteLink) {
+    override suspend fun deleteSiteLink(siteLink: SiteLink) {
         try {
             val response = apiService.deleteSiteLink(siteLink.id)
             if (!response.isSuccessful) {
@@ -164,28 +151,17 @@ class SiteLinkRepositoryImpl(
         }
     }
 
-    override suspend fun deleteSiteLinkLocal(siteLink: SiteLink) {
-        try {
-            siteLinkDao.deleteSiteLink(siteLink.toEntity())
-            _siteLink.value = null
-        } catch (e: Exception) {
-            Log.e(TAG, e.message ?: "Unknown error deleting SiteLink from device")
-            throw e
-        }
-    }
-
-
     override suspend fun addSiteLinkOffer(offer: Offer) {
         try {
-            val request = AddSiteLinkOfferRequest(
-                offerId = offer.id.toString(),
+            val request = AddRemoteOfferRequest(
+                id = offer.id.toString(),
                 name = offer.name,
                 ussdCode = offer.ussdCode,
                 price = offer.price,
                 tag = offer.tag,
                 type = offer.type
             )
-            val response = apiService.addSiteLinkOffer(request)
+            val response = apiService.addOffer(request)
             if (!response.isSuccessful) {
                 throw Exception(
                     response.errorBody().toApiError()?.message
@@ -211,22 +187,6 @@ class SiteLinkRepositoryImpl(
         }
     }
 
-    override suspend fun getSiteLinkOffers(siteLink: SiteLink): List<Offer> {
-        try {
-            val response = apiService.getSiteLinkDetails(siteLink.id)
-            if (!response.isSuccessful) {
-                val errorMessage = response.errorBody().toApiError()?.message
-                throw Exception(errorMessage ?: "Error getting SiteLink Offers. Please try again")
-            }
-            val offers = response.body()?.data?.offers
-
-            return offers?.map { it.toDomain() } ?: emptyList()
-        } catch (e: Exception) {
-            Log.e(TAG, "getSiteLinkOffers", e)
-            throw e
-        }
-    }
-
     override suspend fun updateSiteLinkOffer(offer: Offer) {
         try {
             val request = UpdateSiteLinkOfferRequest(
@@ -245,7 +205,7 @@ class SiteLinkRepositoryImpl(
             }
 
         } catch (e: Exception) {
-            Log.e(TAG, "getSiteLinkOffers", e)
+            Log.e(TAG, "Error updating SiteLink offer", e)
             throw e
         }
     }
@@ -266,40 +226,11 @@ class SiteLinkRepositoryImpl(
         }
     }
 
-    override suspend fun getMySiteLink(): SiteLink? {
-        return try {
-            val response = apiService.getMySiteLink()
-            if (!response.isSuccessful) {
-                val message = response.errorBody()?.toApiError()?.message
-                throw Exception(message ?: "Error fetching my SiteLink")
-            }
-            val siteLinkResponse = response.body()?.data
-            siteLinkResponse?.toDomain()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error fetching my SiteLink", e)
-            null
-        }
-    }
-
-    override suspend fun updateOfferRelayDevice(offerId: UUID, deviceId: String?) {
-        val response = apiService.updateOfferRelayDevice(offerId.toString(), deviceId)
+    override suspend fun updateProcessingDevice(offerId: UUID, deviceId: String?) {
+        val response = apiService.updateOfferProcessingDevice(offerId.toString(), deviceId)
         if (!response.isSuccessful) {
             val message = response.errorBody()?.toApiError()?.message
             throw Exception(message ?: "Failed to update relay device")
-        }
-    }
-
-    override suspend fun getMyDevices(): List<Device> {
-        try {
-            val response = apiService.getMyDevices()
-            if (!response.isSuccessful) {
-                val message = response.errorBody()?.toApiError()?.message
-                throw Exception(message ?: "Failed to load devices")
-            }
-            return response.body()?.data?.map { it.toDomain() } ?: emptyList()
-        } catch (e: Exception) {
-            Log.e(TAG, "Error fetching devices", e)
-            throw e
         }
     }
 }

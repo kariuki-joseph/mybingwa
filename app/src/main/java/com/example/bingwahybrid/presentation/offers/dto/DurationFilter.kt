@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.dto
+package com.example.bingwahybrid.presentation.offers.dto
 
 sealed class DurationFilter {
     data object Today: DurationFilter()

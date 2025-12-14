@@ -8,8 +8,8 @@ import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.usecase.GetCustomersUseCase
-import com.example.bingwahybrid.domain.offers.usecase.GetOffersUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -30,7 +30,7 @@ private const val TAG = "QuickDialViewModel"
 class QuickDialViewModel @Inject constructor(
     private val dialUssdUseCase: DialUssdUseCase,
     private val getCustomersUseCase: GetCustomersUseCase,
-    private val getOffersUseCase: GetOffersUseCase,
+    private val offerRepository: OfferRepository,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
@@ -38,7 +38,9 @@ class QuickDialViewModel @Inject constructor(
     private var observeTransactionJob: Job? = null
 
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
-    val offers: StateFlow<List<Offer>> = getOffersUseCase.offers
+
+    private val _offers = MutableStateFlow<List<Offer>>(emptyList())
+    val offers: StateFlow<List<Offer>> = _offers.asStateFlow()
 
     private val _customerPhone = MutableStateFlow("")
     val customerPhone: StateFlow<String> = _customerPhone.asStateFlow()
@@ -61,7 +63,7 @@ class QuickDialViewModel @Inject constructor(
     init {
         viewModelScope.launch(Dispatchers.IO) {
             getCustomersUseCase()
-            getOffersUseCase()
+            loadOffers()
         }
     }
 
@@ -135,7 +137,18 @@ class QuickDialViewModel @Inject constructor(
         }
     }
 
-    fun resetSnackbarMessage() {
+    private fun loadOffers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val offers = offerRepository.getAllOffers()
+                _offers.value = offers
+            } catch (e: Exception) {
+                _errorMessage.value = e.message
+            }
+        }
+    }
+
+    fun resetSnackBarMessage() {
         _errorMessage.value = null
     }
 

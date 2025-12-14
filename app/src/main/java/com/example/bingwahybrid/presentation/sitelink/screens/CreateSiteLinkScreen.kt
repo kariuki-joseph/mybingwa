@@ -72,7 +72,7 @@ fun CreateSiteLinkScreen(
         errorMessage?.let {
             SnackbarManager.showMessage(scope, it)
             delay(2000)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -80,7 +80,7 @@ fun CreateSiteLinkScreen(
         successMessage?.let {
             SnackbarManager.showMessage(scope, it)
             delay(2000)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
@@ -215,7 +215,7 @@ fun CreateSiteLinkScreenContent(
         )
 
         Spacer(modifier = Modifier.height(16.dp))
-        Text("Account Type")
+        Text("Payout Account")
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth(),
