@@ -280,7 +280,7 @@ fun EditSiteLinkScreenContent(
             isError = username.isNotEmpty() && isUsernameAvailable == false
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
         Text("Payout Account")
         Row(
             verticalAlignment = Alignment.CenterVertically,
