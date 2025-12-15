@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.autorenewal.screens
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -9,12 +9,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,6 +28,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,6 +48,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -58,7 +61,7 @@ import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.SingleLineTextField
-import com.example.bingwahybrid.presentation.viewmodel.RescheduleTransactionViewModel
+import com.example.bingwahybrid.presentation.viewmodel.AddAutoRenewTransactionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,46 +73,39 @@ import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RescheduleTransactionScreen(
+fun AddAutoRenewTransactionScreen(
     modifier: Modifier = Modifier,
-    navController: NavHostController? = null,
-    viewModel: RescheduleTransactionViewModel = hiltViewModel(),
-    transactionId: String,
+    navController: NavHostController,
+    viewModel: AddAutoRenewTransactionViewModel = hiltViewModel(),
 ) {
     val scope = rememberCoroutineScope()
-    val transaction by viewModel.transaction.collectAsState()
     val offers by viewModel.offers.collectAsState()
+    val customerPhone by viewModel.customerPhone.collectAsState()
     val rescheduleSuccess by viewModel.rescheduleSuccess.collectAsState()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
-
-    LaunchedEffect(transactionId) {
-        if (transactionId.isNotEmpty()) {
-            viewModel.getTransaction(transactionId)
-        }
-    }
+    val snackBarMessage by viewModel.snackBarMessage.collectAsState()
 
     LaunchedEffect(rescheduleSuccess) {
         if (rescheduleSuccess) {
-            navController?.popBackStack()
+            navController.popBackStack()
         }
     }
 
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
+    LaunchedEffect(snackBarMessage) {
+        snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Reschedule Transaction") },
+                title = { Text("Reschedule Offer") },
                 navigationIcon = {
                     IconButton(onClick = {
                         scope.launch {
                             withContext(Dispatchers.Main) {
-                                navController?.popBackStack()
+                                navController.popBackStack()
                             }
                         }
                     }) {
@@ -122,13 +118,16 @@ fun RescheduleTransactionScreen(
         Column(
             modifier = modifier
                 .padding(paddingValues)
+                .fillMaxSize()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            RescheduleOfferScreenContent(
-                onReschedule = { offer, time ->
-                    viewModel.rescheduleTransaction(transaction, offer, time)
-                },
+            AddAutoRenewTransactionScreenContent(
                 offers = offers,
+                customerPhone = customerPhone,
+                onCustomerPhoneChanged = { phone -> viewModel.onCustomerPhoneChanged(phone) },
+                onReschedule = { offer, time ->
+                    viewModel.scheduleTransaction(offer, time)
+                },
                 onAutoRenew = { renewCount, interval ->
                     viewModel.onAutoRenew(renewCount, interval)
                 }
@@ -138,11 +137,12 @@ fun RescheduleTransactionScreen(
 }
 
 @Composable
-fun RescheduleOfferScreenContent(
-    modifier: Modifier = Modifier,
+private fun AddAutoRenewTransactionScreenContent(
+    offers: List<Offer>,
+    customerPhone: String,
     onReschedule: (offer: Offer?, time: Long) -> Unit,
     onAutoRenew: (renewCount: Int, interval: RenewInterval) -> Unit,
-    offers: List<Offer>,
+    onCustomerPhoneChanged: (phone: String) -> Unit,
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
@@ -158,7 +158,7 @@ fun RescheduleOfferScreenContent(
     var selectedDateTime by remember {
         mutableLongStateOf(Calendar.getInstance().apply { add(Calendar.MINUTE, 1) }.timeInMillis)
     }
-    var autoRenew by remember { mutableStateOf(false) }
+    var autoRenew by remember { mutableStateOf(true) }
     var renewCount by remember { mutableStateOf("") }
 
     val renewIntervals = listOf(
@@ -172,10 +172,21 @@ fun RescheduleOfferScreenContent(
     var renewIntervalUnit by remember { mutableStateOf(RenewInterval.DAY) }
 
     Column(
-        modifier = modifier
-            .imePadding()
+        modifier = Modifier
+            .fillMaxSize()
             .verticalScroll(scrollState),
     ) {
+        OutlinedTextField(
+            value = customerPhone,
+            onValueChange = { onCustomerPhoneChanged(it) },
+            label = { Text("Customer Phone") },
+            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+            modifier = Modifier
+                .fillMaxWidth(),
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         Box(modifier = Modifier
             .fillMaxWidth()
             .clip(MaterialTheme.shapes.small)
@@ -222,16 +233,16 @@ fun RescheduleOfferScreenContent(
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         selectedOffer?.let { offer ->
             Column(
-                modifier = modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Text(text = buildAnnotatedString {
                     withStyle(
-                        style = MaterialTheme.typography.bodyMedium.toSpanStyle().copy(
-                            fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.labelSmall.toSpanStyle().copy(
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.secondary
                         )
                     ) {
                         append("Ksh ${offer.price}")
@@ -317,7 +328,7 @@ fun RescheduleOfferScreenContent(
                 )
             }
         }
-        Spacer(modifier = Modifier.height(16.dp))
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -330,7 +341,7 @@ fun RescheduleOfferScreenContent(
                 modifier = Modifier.clickable { autoRenew = !autoRenew })
         }
         if (autoRenew) {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -377,7 +388,7 @@ fun RescheduleOfferScreenContent(
             onReschedule(selectedOffer, selectedDateTime)
         }) {
             Text(
-                text = "Reschedule",
+                text = "Schedule",
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = FontWeight.Bold
                 )
@@ -398,7 +409,7 @@ fun RescheduleOfferScreenContent(
 
 @Preview(showBackground = true)
 @Composable
-private fun RescheduleOfferScreenPreview() {
+private fun AddAutoRenewTransactionScreenPreview() {
     val offers = listOf(
         Offer(
             id = UUID.randomUUID(),
@@ -409,9 +420,11 @@ private fun RescheduleOfferScreenPreview() {
         )
     )
 
-    RescheduleOfferScreenContent(
+    AddAutoRenewTransactionScreenContent(
+        offers = offers,
+        customerPhone = "",
+        onCustomerPhoneChanged = {},
         onReschedule = { _, _ -> },
         onAutoRenew = { _, _ -> },
-        offers = offers
     )
 }

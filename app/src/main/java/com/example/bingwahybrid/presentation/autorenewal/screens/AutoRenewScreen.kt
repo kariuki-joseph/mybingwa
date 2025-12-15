@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.autorenewal.screens
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +33,9 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.presentation.navigation.Route
-import com.example.bingwahybrid.presentation.ui.components.TransactionList
-import com.example.bingwahybrid.presentation.viewmodel.AutoRenewViewModel
+import com.example.bingwahybrid.presentation.transactions.components.TransactionList
+import com.example.bingwahybrid.presentation.autorenewal.viewmodel.AutoRenewViewModel
+import com.example.bingwahybrid.presentation.transactions.dto.TransactionSource
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,8 +116,8 @@ private fun AutoRenewScreenContent(
             )
         } else {
             TransactionList(
+                source = TransactionSource.ListSource(transactions),
                 autoScroll = false,
-                transactions = transactions,
                 onTransactionClick = { onTransactionClick(it) },
                 onRetry = { }
             )

@@ -8,8 +8,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-fun formatTimeAgo(timeInMillis: Long): String {
-    val now = System.currentTimeMillis()
+fun formatTimeAgo(timeInMillis: Long, now: Long): String {
     val durationInMillis = now - timeInMillis
 
     return when {

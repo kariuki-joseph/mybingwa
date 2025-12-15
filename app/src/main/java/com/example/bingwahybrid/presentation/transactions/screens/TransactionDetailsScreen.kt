@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.transactions.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -53,7 +53,7 @@ import com.example.bingwahybrid.domain.utils.formatDateTime
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
-import com.example.bingwahybrid.presentation.viewmodel.TransactionDetailsViewModel
+import com.example.bingwahybrid.presentation.transactions.viewmodel.TransactionDetailsViewModel
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,7 +70,7 @@ fun TransactionDetailsScreen(
     val scope = rememberCoroutineScope()
     var showDeleteDialog by remember { mutableStateOf(false) }
     val deleteState by viewModel.deleteState.collectAsState()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val snackBarMessage by viewModel.snackbarMessage.collectAsState()
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
     val isRetrying by viewModel.isRetrying.collectAsState()
@@ -89,8 +89,8 @@ fun TransactionDetailsScreen(
         }
     }
 
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
+    LaunchedEffect(snackBarMessage) {
+        snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
         }

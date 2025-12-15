@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.components
+package com.example.bingwahybrid.presentation.transactions.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -21,6 +21,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,11 +38,13 @@ import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import com.example.bingwahybrid.domain.utils.getIconForTransactionStatus
 import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
 import java.util.UUID
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TransactionItem(
-    transaction: Transaction,
     modifier: Modifier = Modifier,
+    transaction: Transaction,
+    now: Long,
     selected: Boolean = false,
     selectionMode: Boolean = false,
     onClick: (Transaction) -> Unit,
@@ -49,6 +52,11 @@ fun TransactionItem(
     onSelectToggle: (Transaction) -> Unit = {},
     onLongPress: (Transaction) -> Unit = {}
 ) {
+
+    val relativeTime = remember(transaction.time, now) {
+        formatTimeAgo(transaction.time, now)
+    }
+
     val backgroundColor = if (selected)
         MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
     else
@@ -90,7 +98,9 @@ fun TransactionItem(
                 IconButton(
                     onClick = {
                         if (!selected && (
-                                    (transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(transaction.responseMessage)) ||
+                                    (transaction.status == TransactionStatus.FAILED && !isAlreadyRecommendedResponse(
+                                        transaction.responseMessage
+                                    )) ||
                                             transaction.status == TransactionStatus.PAUSED ||
                                             transaction.status == TransactionStatus.SCHEDULED
                                     )
@@ -98,7 +108,8 @@ fun TransactionItem(
                             onRetry(transaction)
                         }
                     },
-                    modifier = Modifier.matchParentSize()
+                    modifier = Modifier
+                        .matchParentSize()
                         .size(40.dp)
                         .clip(CircleShape)
                 ) {
@@ -141,7 +152,7 @@ fun TransactionItem(
                     )
                 )
                 Text(
-                    text = formatTimeAgo(transaction.time),
+                    text = relativeTime,
                     style = MaterialTheme.typography.bodySmall.copy(
                         color = MaterialTheme.colorScheme.secondary
                     )
@@ -201,6 +212,7 @@ private fun TransactionItemPreview() {
 
     TransactionItem(
         transaction = transaction,
+        now = System.currentTimeMillis(),
         selected = true,
         selectionMode = true,
         onClick = {},

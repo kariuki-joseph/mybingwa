@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.autorenewal.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.transactions.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -42,16 +42,16 @@ class RescheduleTransactionViewModel @Inject constructor(
     private val _transaction: MutableStateFlow<Transaction?> = MutableStateFlow(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+    private val _snackBarMessage = MutableStateFlow<String?>(null)
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage.asStateFlow()
 
     private val _rescheduleSuccess = MutableStateFlow(false)
     val rescheduleSuccess: StateFlow<Boolean> = _rescheduleSuccess.asStateFlow()
     private var renewCount = 0
     private var renewInterval = RenewInterval.DAY
 
-    fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
+    fun resetSnackBarMessage() {
+        _snackBarMessage.value = null
     }
 
     fun onAutoRenew(renewCount: Int, interval: RenewInterval) {
@@ -64,7 +64,7 @@ class RescheduleTransactionViewModel @Inject constructor(
             try {
                 _transaction.value = getTransactionUseCase(UUID.fromString(transactionId))
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -74,17 +74,17 @@ class RescheduleTransactionViewModel @Inject constructor(
         val diff = time - currentTime
 
         if (originalTransaction == null) {
-            _snackbarMessage.value = "Original transaction not found. Please go back and try again"
+            _snackBarMessage.value = "Original transaction not found. Please go back and try again"
             return
         }
 
         if (newOffer == null) {
-            _snackbarMessage.value = "Please select an offer first"
+            _snackBarMessage.value = "Please select an offer first"
             return
         }
 
         if (diff < 0) {
-            _snackbarMessage.value = "You can only reschedule to a future date"
+            _snackBarMessage.value = "You can only reschedule to a future date"
             return
         }
 
@@ -100,10 +100,10 @@ class RescheduleTransactionViewModel @Inject constructor(
                         time = time
                     )
                     _rescheduleSuccess.value = true
-                    _snackbarMessage.value = "Offer rescheduled successfully"
+                    _snackBarMessage.value = "Offer rescheduled successfully"
                 } catch (e: Exception) {
                     _rescheduleSuccess.value = false
-                    _snackbarMessage.value = e.message
+                    _snackBarMessage.value = e.message
                 }
             }
             return
@@ -148,10 +148,10 @@ class RescheduleTransactionViewModel @Inject constructor(
                     ),
                 )
                 _rescheduleSuccess.value = true
-                _snackbarMessage.value = "Offer rescheduled successfully"
+                _snackBarMessage.value = "Offer rescheduled successfully"
             } catch (e: Exception) {
                 _rescheduleSuccess.value = false
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }

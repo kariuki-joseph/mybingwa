@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,7 +49,7 @@ fun EditProfileScreen(
 ) {
     val scope = rememberCoroutineScope()
     val isLoading by viewModel.isLoading.collectAsState()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val snackBarMessage by viewModel.snackBarMessage.collectAsState()
 
     val firstName by viewModel.firstName.collectAsState()
     val lastName by viewModel.lastName.collectAsState()
@@ -62,10 +61,10 @@ fun EditProfileScreen(
     val phoneNumberError by viewModel.phoneNumberError.collectAsState()
     val emailError by viewModel.emailError.collectAsState()
 
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
+    LaunchedEffect(snackBarMessage) {
+        snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
-            viewModel.resetSnackbarMessage()
+            viewModel.resetSnackBarMessage()
         }
     }
 

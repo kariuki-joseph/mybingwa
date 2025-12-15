@@ -1,12 +1,10 @@
-package com.example.bingwahybrid.presentation.ui.components
+package com.example.bingwahybrid.presentation.transactions.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
@@ -17,6 +15,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.presentation.offers.dto.FilterChipState
 
@@ -74,4 +73,13 @@ fun TransactionsFilterChips(
             )
         }
     }
+}
+
+@Preview
+@Composable
+private fun TransactionsFilterChipsPreview() {
+    TransactionsFilterChips(
+        selectedChip = FilterChipState.All,
+        onChipSelected = {}
+    )
 }

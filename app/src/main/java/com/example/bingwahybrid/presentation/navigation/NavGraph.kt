@@ -14,7 +14,6 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
-import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.presentation.blacklist.BlackListScreen
 import com.example.bingwahybrid.presentation.offers.screens.AddOrEditOfferScreen
@@ -26,9 +25,9 @@ import com.example.bingwahybrid.presentation.sitelink.screens.EditSiteLinkScreen
 import com.example.bingwahybrid.presentation.sitelink.screens.SiteLinkScreen
 import com.example.bingwahybrid.presentation.subscriptions.RedeemCouponScreen
 import com.example.bingwahybrid.presentation.ui.screens.AccessibilityInfoScreen
-import com.example.bingwahybrid.presentation.ui.screens.AddAutoRenewTransactionScreen
+import com.example.bingwahybrid.presentation.autorenewal.screens.AddAutoRenewTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.AuthorizedSendersScreen
-import com.example.bingwahybrid.presentation.ui.screens.AutoRenewScreen
+import com.example.bingwahybrid.presentation.autorenewal.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
@@ -45,15 +44,15 @@ import com.example.bingwahybrid.presentation.ui.screens.OtpVerificationScreen
 import com.example.bingwahybrid.presentation.subscriptions.PayWithAirtimeScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinLoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.PinSetupScreen
-import com.example.bingwahybrid.presentation.ui.screens.QuickDialScreen
+import com.example.bingwahybrid.presentation.quickdial.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
-import com.example.bingwahybrid.presentation.ui.screens.RescheduleTransactionScreen
+import com.example.bingwahybrid.presentation.transactions.screens.RescheduleTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.ResetPasswordScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
-import com.example.bingwahybrid.presentation.ui.screens.TransactionDetailsScreen
-import com.example.bingwahybrid.presentation.ui.screens.TransactionsScreen
+import com.example.bingwahybrid.presentation.transactions.screens.TransactionDetailsScreen
+import com.example.bingwahybrid.presentation.transactions.screens.TransactionsScreen
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import java.util.UUID
 

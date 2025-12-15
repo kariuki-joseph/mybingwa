@@ -62,7 +62,8 @@ import com.example.bingwahybrid.presentation.ui.components.Dot
 import com.example.bingwahybrid.presentation.ui.components.LongPressFloatingActionButton
 import com.example.bingwahybrid.presentation.ui.components.StatisticsBox
 import com.example.bingwahybrid.presentation.ui.components.StatisticsGraph
-import com.example.bingwahybrid.presentation.ui.components.TransactionList
+import com.example.bingwahybrid.presentation.transactions.components.TransactionList
+import com.example.bingwahybrid.presentation.transactions.dto.TransactionSource
 import com.example.bingwahybrid.presentation.viewmodel.HomeViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -314,22 +315,11 @@ fun HomeScreen(
                     }
                 }
                 if (transactions.isEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "Your most recent transactions will appear here",
-                            style = MaterialTheme.typography.bodyLarge,
-                            textAlign = TextAlign.Center
-                        )
-                    }
+                    EmptyTransactionsState()
                 } else {
                     TransactionList(
-                        transactions = transactions,
+                        source = TransactionSource.ListSource(transactions),
+                        autoScroll = true,
                         onTransactionClick = {
                             navController.navigate(
                                 Route.TransactionDetails.name.replace(
@@ -426,6 +416,24 @@ fun HomeScreen(
             updateState = updateState,
             onDismiss = { viewModel.hideShowUpdateDialog() },
             onUpdate = { viewModel.updateApp() }
+        )
+    }
+}
+
+
+@Composable
+private fun EmptyTransactionsState(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = "Your most recent transactions will appear here",
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
         )
     }
 }
