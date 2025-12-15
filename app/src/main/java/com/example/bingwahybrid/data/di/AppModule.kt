@@ -271,6 +271,7 @@ object AppModule {
     @Singleton
     fun provideSubscriptionRepository(
         apiService: ApiService,
+        settingsRepository: SettingsRepository,
         encryptedPrefsManager: EncryptedPreferencesManager,
         jsonSerializer: SubscriptionJsonSerializer,
         signatureVerifier: SignatureVerifier,
@@ -280,6 +281,7 @@ object AppModule {
     ): SubscriptionRepository {
         return SubscriptionRepositoryImpl(
             apiService,
+            settingsRepository,
             encryptedPrefsManager,
             jsonSerializer,
             signatureVerifier,
