@@ -120,7 +120,7 @@ class SiteLinkViewModel @Inject constructor(
     val offerDevice: StateFlow<Map<UUID, Device?>> = kotlinx.coroutines.flow
         .combine(onlineOffers, myDevices) { offers, devices ->
             offers.mapNotNull { offer ->
-                devices.find { it.connectId == offer.relayDevice?.takeIf { it.isNotBlank() } }
+                devices.find { d -> d.connectId == offer.relayDevice?.takeIf { it.isNotBlank() } }
                     ?.let { device -> offer.id to device }
             }.toMap()
         }.stateIn(

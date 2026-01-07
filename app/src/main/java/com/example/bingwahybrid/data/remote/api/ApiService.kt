@@ -59,7 +59,7 @@ interface ApiService {
         @Body request: SignInRequest,
     ): retrofit2.Response<ApiResponse<SignInResponse>>
 
-    @POST("verify")
+    @POST("api/v1/auth/verify")
     suspend fun verifyOtp(
         @Body request: VerifyOtpRequest,
     ): retrofit2.Response<ApiResponse<AuthToken>>
