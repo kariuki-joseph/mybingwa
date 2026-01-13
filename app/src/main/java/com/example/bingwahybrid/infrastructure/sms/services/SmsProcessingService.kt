@@ -1,4 +1,5 @@
-package com.example.bingwahybrid.domain.services
+package com.example.bingwahybrid.infrastructure.sms.services
+
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -14,13 +15,14 @@ import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.MainActivity
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.model.SmsSender
+import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessingService"
@@ -83,9 +85,6 @@ class SmsProcessingService : Service() {
         isRunning = true
         messagesToRead = 1
         createNotificationChannel()
-
-        showNotification("Bingwa Hybrid", "Bingwa Hybrid is ON!")
-
         processWebsocketMessages()
         processSiteLinkMessages()
         handler.post(notificationRunnable)
@@ -194,10 +193,9 @@ class SmsProcessingService : Service() {
                                 message = details.message,
                                 sender = SmsSender.SITELINK,
                                 simSlot = 1,
-                                transactionId = UUID.fromString(transactionId)
                             )
                         } catch (e: Exception) {
-                            Log.e(TAG,  "Error processing SiteLink message: ${e.toString()}")
+                            Log.e(TAG, "Error processing SiteLink message: ${e.toString()}")
                         }
                     }
                 }

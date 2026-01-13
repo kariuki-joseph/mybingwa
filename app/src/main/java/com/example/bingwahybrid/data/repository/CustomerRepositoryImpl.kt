@@ -12,6 +12,7 @@ import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import java.util.UUID
 
 private const val TAG = "CustomerRepositoryImpl"
 
@@ -26,6 +27,10 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
 
     override suspend fun getCustomerById(id: Int): Customer {
         return customerDao.getCustomerById(id).toDomain()
+    }
+
+    override suspend fun getCustomerByStableId(stableId: UUID): Customer? {
+        return customerDao.getCustomerByStableId(stableId.toString())?.toDomain()
     }
 
     override suspend fun getCustomerByPhone(phone: String): Customer {

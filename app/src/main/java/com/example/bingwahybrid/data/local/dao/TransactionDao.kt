@@ -68,6 +68,9 @@ interface TransactionDao {
     @Query("UPDATE transactions SET status = :status WHERE id = :transactionId")
     suspend fun updateTransactionStatus(transactionId: UUID, status: TransactionStatus)
 
+    @Query("UPDATE transactions SET customerId = :customerId WHERE id = :transactionId")
+    suspend fun updateTransactionCustomer(transactionId: UUID, customerId: Int)
+
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteTransaction(id: UUID)
 

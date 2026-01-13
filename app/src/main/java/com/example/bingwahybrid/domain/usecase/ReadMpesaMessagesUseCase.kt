@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.util.Log
 import com.example.bingwahybrid.domain.model.RawSmsMessage
+import androidx.core.net.toUri
 
 private const val TAG = "ReadMpesaMessagesUseCase"
 class ReadMpesaMessagesUseCase(
@@ -11,7 +12,7 @@ class ReadMpesaMessagesUseCase(
     private val subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
 ) {
     operator fun invoke(bufferSize: Int = 15): List<RawSmsMessage> {
-        val uri = Uri.parse("content://sms/inbox")
+        val uri = "content://sms/inbox".toUri()
         val projection = arrayOf("body", "address", "date", "sub_id")
         val selection = "address = ?" // Exact match for MPESA
         val selectionArgs = arrayOf("MPESA")

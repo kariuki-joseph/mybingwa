@@ -50,7 +50,7 @@
         </activity>
 
         <service
-            android:name=".domain.services.SmsProcessingService"
+            android:name=".infrastructure.sms.services.SmsProcessingService"
             android:exported="false"
             android:foregroundServiceType="phoneCall"
             android:stopWithTask="false" />
@@ -80,7 +80,7 @@
             android:foregroundServiceType="remoteMessaging|dataSync" />
 
         <receiver
-            android:name=".domain.services.SmsBroadcastReceiver"
+            android:name=".infrastructure.sms.receiver.SmsBroadcastReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>

@@ -58,12 +58,8 @@ class SendSmsUseCase @Inject constructor(
                     SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
                 }
 
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
-                    SmsManager.getDefault().createForSubscriptionId(subscriptionId)
-                }
-
                 else -> {
-                    SmsManager.getDefault()
+                    SmsManager.getDefault().createForSubscriptionId(subscriptionId)
                 }
             }
         } catch (e: Exception) {

@@ -10,7 +10,8 @@ enum class TransactionStatus {
     FAILED_OFFER_DEACTIVATED,
     RESCHEDULED,
     PAUSED,
-    BLOCKED;
+    BLOCKED,
+    ENGAGE_BOT_ACTIVE;
 
     companion object {
         fun fromString(value: String?): TransactionStatus? {
@@ -38,6 +39,7 @@ fun TransactionStatus.isTerminal(): Boolean = when (this) {
     TransactionStatus.FAILED_ALREADY_RECOMMENDED -> true
     TransactionStatus.FAILED_OFFER_DEACTIVATED -> true
     TransactionStatus.BLOCKED -> true
+    TransactionStatus.ENGAGE_BOT_ACTIVE -> true
 }
 
 fun TransactionStatus.isFailed(): Boolean = when (this) {

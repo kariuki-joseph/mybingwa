@@ -6,6 +6,10 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import com.example.bingwahybrid.data.engagebot.dao.EngageBotDao
+import com.example.bingwahybrid.data.engagebot.dao.EngageBotSessionDao
+import com.example.bingwahybrid.data.engagebot.entities.EngageBotEntity
+import com.example.bingwahybrid.data.engagebot.entities.EngageBotSessionEntity
 import com.example.bingwahybrid.data.local.converter.Converters
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.local.dao.AgentCommissionDao
@@ -60,9 +64,11 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AccountHealthEntity::class,
         EnhancedAutoReplyEntity::class,
         AuthorizedSenderEntity::class,
-        OfferSettingEntity::class
+        OfferSettingEntity::class,
+        EngageBotEntity::class,
+        EngageBotSessionEntity::class
     ],
-    version = 22,
+    version = 23,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -116,6 +122,10 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             from = 21,
             to = 22,
         ), // add isDirty field to OfferEntity
+        AutoMigration(
+            from = 22,
+            to = 23,
+        ) //  engage bot and engage bot session
     ]
 )
 
@@ -136,6 +146,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun accountHealthDao(): AccountHealthDao
     abstract fun authorizedSenderDao(): AuthorizedSenderDao
     abstract fun offerSettingDao(): OfferSettingDao
+    abstract fun engageBotDao(): EngageBotDao
+    abstract fun engageBotSessionDao(): EngageBotSessionDao
 
     companion object {
         @Volatile

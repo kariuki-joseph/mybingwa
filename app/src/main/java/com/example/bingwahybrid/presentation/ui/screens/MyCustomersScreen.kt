@@ -33,6 +33,7 @@ import com.example.bingwahybrid.domain.utils.formatCurrency
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.CustomersViewModel
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,6 +168,7 @@ private fun CustomerScreenPreview() {
     val customers = listOf(
         Customer(
             id = 1,
+            stableId = UUID.randomUUID(),
             name = "John Doe",
             phone = "0758826552",
             accountBalance = 2500,
@@ -174,6 +176,7 @@ private fun CustomerScreenPreview() {
         ),
         Customer(
             id = 2,
+            stableId = UUID.randomUUID(),
             name = "Kim Jong",
             phone = "0758826553",
             accountBalance = 20,

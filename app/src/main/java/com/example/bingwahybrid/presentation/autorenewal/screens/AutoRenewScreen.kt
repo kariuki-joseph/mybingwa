@@ -152,6 +152,7 @@ private fun AutoRenewScreenPreview() {
             time = System.currentTimeMillis(),
             customer = Customer(
                 id = 1,
+                stableId = UUID.randomUUID(),
                 name = "John Doe",
                 phone = "0712345678",
                 accountBalance = 1000
@@ -174,6 +175,7 @@ private fun AutoRenewScreenPreview() {
             time = System.currentTimeMillis(),
             customer = Customer(
                 id = 2,
+                stableId = UUID.randomUUID(),
                 name = "Jane Doe",
                 phone = "0712345679",
                 accountBalance = 1500

@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.model.Customer
 fun Customer.toEntity(): CustomerEntity {
     return CustomerEntity(
         id = this.id,
+        stableId = this.stableId?.toString(),
         name = this.name,
         phone = this.phone,
         accountBalance = this.accountBalance,

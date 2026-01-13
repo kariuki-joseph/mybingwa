@@ -313,7 +313,7 @@ private fun InfoCardPreview() {
         mpesaCode = "TBW98D1OKF",
         amount = 20,
         customer = Customer(
-            id = 1, name = "John Doe", phone = "012345678", accountBalance = 200
+            id = 1, stableId = UUID.randomUUID(), name = "John Doe", phone = "012345678", accountBalance = 200
         ),
         time = System.currentTimeMillis(),
         mpesaMessage = "Confirmed You have received",

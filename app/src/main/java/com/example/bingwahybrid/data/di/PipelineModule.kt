@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.di
 
 import android.content.Context
+import com.example.bingwahybrid.domain.engagebot.usecase.StartEngageBotForTransactionUseCase
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionPipeline
 import com.example.bingwahybrid.domain.engine.pipeline.chains.AlreadyRecommendedChain
@@ -202,7 +203,12 @@ object PipelineModule {
     @Singleton
     fun provideAlreadyRecommendedHandler(
         rescheduleTransactionUseCase: RescheduleTransactionUseCase,
-        updateTransactionUseCase: UpdateTransactionUseCase
+        updateTransactionUseCase: UpdateTransactionUseCase,
+        startEngageBotForTransactionUseCase: StartEngageBotForTransactionUseCase
     ): AlreadyRecommendedHandler =
-        AlreadyRecommendedHandler(rescheduleTransactionUseCase, updateTransactionUseCase)
+        AlreadyRecommendedHandler(
+            rescheduleTransactionUseCase,
+            updateTransactionUseCase,
+            startEngageBotForTransactionUseCase
+        )
 }
