@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.auth.models.Agent
+import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -29,6 +30,7 @@ class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val databaseInitializer: DatabaseInitializer,
     private val accessibilityRepository: AccessibilityRepository,
+    private val engageBotRepository: EngageBotRepository,
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -51,11 +53,15 @@ class SettingsViewModel @Inject constructor(
     private val _processingMode = MutableStateFlow(settingsRepository.processingMode.value)
     val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
 
+    private val _engageBotActive = MutableStateFlow(false)
+    val engageBotActive: StateFlow<Boolean> = _engageBotActive.asStateFlow()
+
     val accessibilityStatusFlow = accessibilityRepository.accessibilityStatusFlow
 
     init {
         getAgent()
         getSettings()
+        getEngageBotActive()
     }
 
     private fun getAgent() {
@@ -191,6 +197,30 @@ class SettingsViewModel @Inject constructor(
     fun checkAccessibilityActiveStatus() {
         viewModelScope.launch {
             accessibilityRepository.requestAccessibilityStatus()
+        }
+    }
+
+    private fun getEngageBotActive() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val engageBot = engageBotRepository.getEngageBot()
+                _engageBotActive.value = engageBot.isActive
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
+        }
+    }
+
+    fun toggleEngageBotActive(isActive: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val engageBot = engageBotRepository.getEngageBot()
+                val updatedEngageBot = engageBot.copy(isActive = isActive)
+                engageBotRepository.saveEngageBot(updatedEngageBot)
+                _engageBotActive.value = isActive
+            } catch (e: Exception) {
+                _snackbarMessage.value = e.message
+            }
         }
     }
 }
