@@ -32,8 +32,7 @@ class OnStartEngageBotHandler @Inject constructor(
                 receiverPhone = customer.phone,
                 message = message
             )
-
-            // Schedule timeout worker
+            
             EngageBotTimeoutWorkManager.scheduleTimeoutWorker(context, transactionId)
         } catch (e: Exception) {
             Log.e(TAG, "Error in onStartEngageBot: ${e.message}", e)

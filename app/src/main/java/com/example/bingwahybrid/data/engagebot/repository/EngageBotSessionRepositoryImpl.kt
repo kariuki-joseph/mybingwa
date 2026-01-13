@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.engagebot.eventhandler.OnAlternativeEngag
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnEngageBotSessionEnd
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnEngageBotTimeout
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnInvalidInput
+import com.example.bingwahybrid.domain.engagebot.eventhandler.OnMultipleSessions
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnStartEngageBot
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotSession
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
@@ -20,10 +21,15 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
     private val invalidInputHandler: OnInvalidInput,
     private val onAlternativeEngageNumber: OnAlternativeEngageNumber,
     private val onEngageBotTimeout: OnEngageBotTimeout,
+    private val onMultipleSessions: OnMultipleSessions,
     private val onEngageBotSessionEnd: OnEngageBotSessionEnd
 ) : EngageBotSessionRepository {
     override suspend fun startSession(customerId: UUID, transactionId: UUID) {
         try {
+            if (hasActiveSession(customerId)) {
+                endSession(customerId, SessionTerminationReason.MULTIPLE_SESSIONS)
+            }
+
             val session = EngageBotSession(
                 customerId = customerId,
                 transactionId = transactionId,
@@ -40,26 +46,30 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
 
     override suspend fun endSession(customerId: UUID, reason: SessionTerminationReason?) {
         try {
-            // Get transactionId before ending session
             val session = engageBotSessionDao.getActiveSession(customerId.toString())
-            val transactionId = session?.transactionId?.let { UUID.fromString(it) }
+            if (session == null) {
+                return
+            }
+            
+            val transactionId = UUID.fromString(session.transactionId)
 
             engageBotSessionDao.endSession(customerId.toString())
 
             if (reason == SessionTerminationReason.TIMEOUT) {
-                transactionId?.let {
-                    onEngageBotTimeout.onSessionTimeout(
-                        customerId = customerId,
-                        transactionId = it
-                    )
-                }
+                onEngageBotTimeout.onSessionTimeout(
+                    customerId = customerId,
+                    transactionId = transactionId
+                )
+            } else if (reason == SessionTerminationReason.MULTIPLE_SESSIONS) {
+                onMultipleSessions.onMultipleSessions(
+                    customerId = customerId,
+                    transactionId = transactionId
+                )
             }
 
             engageBotSessionDao.deleteSessionForCustomer(customerId.toString())
 
-            transactionId?.let {
-                onEngageBotSessionEnd.onSessionEnd(it)
-            }
+            onEngageBotSessionEnd.onSessionEnd(transactionId)
         } catch (e: Exception) {
             throw e
         }
@@ -94,19 +104,14 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
             val currentAttemptCount = session.invalidAttemptCount + 1
             val shouldEndSession = currentAttemptCount >= 3
 
-            if (shouldEndSession) {
-                engageBotSessionDao.endSession(customerId.toString())
-            }
-
             invalidInputHandler.onInvalidInput(
                 customerId = customerId,
                 transactionId = transactionId,
                 currentAttempt = currentAttemptCount
             )
 
-            // Cancel timeout worker if session ended due to max attempts
             if (shouldEndSession) {
-                onEngageBotSessionEnd.onSessionEnd(transactionId)
+                endSession(customerId, SessionTerminationReason.TOO_MANY_INVALID_ATTEMPTS)
             }
         } catch (e: Exception) {
             throw e
@@ -126,10 +131,7 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
                 alternativeNumber = alternativeNumber
             )
 
-            engageBotSessionDao.endSession(customerId.toString())
-
-            // Cancel timeout worker on successful engagement
-            onEngageBotSessionEnd.onSessionEnd(transactionId)
+            endSession(customerId, SessionTerminationReason.SUCCESS)
         } catch (e: Exception) {
             throw e
         }

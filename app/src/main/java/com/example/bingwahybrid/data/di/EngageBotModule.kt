@@ -10,12 +10,14 @@ import com.example.bingwahybrid.domain.engagebot.eventhandler.OnAlternativeEngag
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnEngageBotSessionEnd
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnInvalidInput
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnEngageBotTimeout
+import com.example.bingwahybrid.domain.engagebot.eventhandler.OnMultipleSessions
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnStartEngageBot
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
 import com.example.bingwahybrid.infrastructure.engagebot.EngageBotServiceImpl
 import com.example.bingwahybrid.infrastructure.engagebot.handlers.EngageBotSessionEndHandler
 import com.example.bingwahybrid.infrastructure.engagebot.handlers.EngageBotTimeoutHandler
+import com.example.bingwahybrid.infrastructure.engagebot.handlers.OnMultipleSessionsHandler
 import com.example.bingwahybrid.infrastructure.engagebot.handlers.OnStartEngageBotHandler
 import com.example.bingwahybrid.infrastructure.engagebot.handlers.ProcessOnAlternativeEngageNumber
 import com.example.bingwahybrid.infrastructure.engagebot.handlers.OnInvalidInputHandler
@@ -63,6 +65,10 @@ abstract class EngageBotModule {
     @Binds
     @Singleton
     abstract fun bindEngageBotTimeoutHandler(impl: EngageBotTimeoutHandler): OnEngageBotTimeout
+
+    @Binds
+    @Singleton
+    abstract fun bindOnMultipleSessionsHandler(impl: OnMultipleSessionsHandler): OnMultipleSessions
 
     @Binds
     @Singleton

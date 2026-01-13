@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
 private const val TAG = "EngageBotService"
 
 class EngageBotServiceImpl @Inject constructor(
@@ -35,12 +36,16 @@ class EngageBotServiceImpl @Inject constructor(
     }
 
     private fun extractPhoneNumber(message: String): String? {
-        val regex = Regex("""(?:\+254|0)(?:7\d{2}|1\d)\d{6}""")
+        val regex = Regex("""(?:\+254|254|0)[17][\d\s.-]{8,12}""")
         val match = regex.find(message) ?: return null
-        var phone = match.value
-        if (phone.startsWith("+254")) {
-            phone = "0" + phone.takeLast(9)
+        val rawPhone = match.value.replace(Regex("[\\s.-]"), "")
+        val localPhone = when {
+            rawPhone.startsWith("+254") -> "0" + rawPhone.drop(4)
+            rawPhone.startsWith("254")  -> "0" + rawPhone.drop(3)
+            rawPhone.startsWith("0")    -> rawPhone
+            else -> return null
         }
-        return phone
+        return if (localPhone.length == 10) localPhone else null
     }
+
 }
