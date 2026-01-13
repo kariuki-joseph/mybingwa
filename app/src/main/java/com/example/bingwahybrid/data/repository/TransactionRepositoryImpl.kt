@@ -303,6 +303,38 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun swapCustomer(
+        originalTransaction: Transaction,
+        newCustomer: Customer
+    ): Transaction {
+        try {
+            transactionDao.updateTransactionCustomer(originalTransaction.id, newCustomer.id)
+            val updatedTransaction = originalTransaction.copy(customer = newCustomer)
+
+            _transactions.update { oldState ->
+                TreeMap(oldState).apply {
+                    entries.find { it.value.id == originalTransaction.id }?.let { (key, _) ->
+                        put(key, updatedTransaction)
+                    }
+                }
+            }
+
+            _liveTransactions.update { oldState ->
+                LinkedHashMap(oldState).apply {
+                    entries.find { it.value.id == originalTransaction.id }
+                        ?.let { (key, _) ->
+                            put(key, updatedTransaction)
+                        }
+                }
+            }
+
+            return updatedTransaction
+        } catch (e: Exception) {
+            Log.e(TAG, "swapCustomer", e)
+            throw e
+        }
+    }
+
     override suspend fun deleteTransaction(id: UUID, softDelete: Boolean) {
         try {
             if (softDelete) {

@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
+import android.util.Log
 import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,8 +24,8 @@ class EditProfileViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage
+    private val _snackBarMessage = MutableStateFlow<String?>(null)
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage
 
     private val _firstName = MutableStateFlow(agent.value?.firstName ?: "")
     val firstName: StateFlow<String> = _firstName
@@ -77,8 +78,8 @@ class EditProfileViewModel @Inject constructor(
 
     fun updateProfile() {
         if (!validateInputs()) return
+        Log.d("EditProfileViewModel", "AgentId ${agent.value?.id}")
         val agentId = agent.value?.id ?: return
-        val pin = agent.value?.pin ?: return
 
         viewModelScope.launch(Dispatchers.IO) {
             val updatedAgent = Agent(
@@ -87,14 +88,13 @@ class EditProfileViewModel @Inject constructor(
                 lastName = lastName.value,
                 phoneNumber = phoneNumber.value,
                 email = email.value,
-                pin = pin,
             )
             try {
                 _isLoading.value = true
                 updateAgentUseCase(updatedAgent)
-                _snackbarMessage.value = "Profile updated successfully"
+                _snackBarMessage.value = "Profile updated successfully"
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             } finally {
                 _isLoading.value = false
             }
@@ -106,7 +106,7 @@ class EditProfileViewModel @Inject constructor(
             try {
                 authRepository.getLoggedInAgent()
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -147,7 +147,7 @@ class EditProfileViewModel @Inject constructor(
         _emailError.value = null
     }
 
-    fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
+    fun resetSnackBarMessage() {
+        _snackBarMessage.value = null
     }
 }

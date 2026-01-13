@@ -12,6 +12,7 @@ import androidx.room.PrimaryKey
 )
 data class CustomerEntity(
     @PrimaryKey val id: Int,
+    val stableId: String? = null,
     val name: String,
     val phone: String,
     val accountBalance: Int,

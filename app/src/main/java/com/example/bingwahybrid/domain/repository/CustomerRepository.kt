@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.repository
 import com.example.bingwahybrid.domain.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.Flow
+import java.util.UUID
 
 interface CustomerRepository {
 
@@ -12,6 +13,7 @@ interface CustomerRepository {
 
     suspend fun getCustomerById(id: Int): Customer
 
+    suspend fun getCustomerByStableId(stableId: UUID): Customer?
     suspend fun getCustomerByPhone(phone: String): Customer
 
     suspend fun isCustomerRegistered(phone: String): Boolean

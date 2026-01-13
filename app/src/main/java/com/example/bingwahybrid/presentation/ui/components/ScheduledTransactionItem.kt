@@ -131,6 +131,7 @@ private fun ScheduledTransactionItemPreview() {
         amount = 20,
         customer = Customer(
             id = 1,
+            stableId = UUID.randomUUID(),
             name = "John Doe",
             phone = "012345678",
             accountBalance = 200

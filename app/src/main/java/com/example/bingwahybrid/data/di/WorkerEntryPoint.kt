@@ -21,10 +21,12 @@ import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
+import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -60,4 +62,6 @@ interface WorkerEntryPoint {
     fun tokenRefreshService(): TokenRefreshService
     fun subscriptionPlanDao(): SubscriptionPlanDao
     fun encryptedPreferencesManager(): EncryptedPreferencesManager
+    fun sendSmsUseCase(): SendSmsUseCase
+    fun engageBotSessionRepository(): EngageBotSessionRepository
 }

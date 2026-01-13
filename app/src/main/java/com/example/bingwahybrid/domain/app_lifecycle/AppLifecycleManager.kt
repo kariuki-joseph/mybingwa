@@ -6,7 +6,7 @@ import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.engine.UssdDialerService
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.services.SmsProcessingService
+import com.example.bingwahybrid.infrastructure.sms.services.SmsProcessingService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase

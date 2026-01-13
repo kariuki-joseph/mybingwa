@@ -23,7 +23,6 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
 import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
 import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
-import com.example.bingwahybrid.domain.services.SmsProcessor
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
@@ -115,40 +114,6 @@ object DomainModule {
     @Named("siteLinkMessageExtractor")
     fun provideSiteLinkMessageExtractor(): MessageExtractor {
         return SiteLinkMessageExtractor()
-    }
-
-    @Provides
-    @Singleton
-    fun provideSmsProcessor(
-        validateMessageUseCase: ValidateMessageUseCase,
-        getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
-        extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-        offerRepository: OfferRepository,
-        createTransactionUseCase: CreateSmsTransactionUseCase,
-        dialUssdUseCase: DialUssdUseCase,
-        sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
-        getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
-        appControl: AppControl,
-        updateTransactionUseCase: UpdateTransactionUseCase,
-        balanceRepository: BalanceRepository,
-        saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
-        retryTransactionUseCase: RetryTransactionUseCase,
-    ): SmsProcessor {
-        return SmsProcessor(
-            validateMessageUseCase,
-            getOrCreateCustomerUseCase,
-            extractMessageDetailsUseCase,
-            offerRepository,
-            createTransactionUseCase,
-            dialUssdUseCase,
-            sendAutoReplyMessageUseCase,
-            getLastTransactionForCustomerUseCase,
-            appControl,
-            updateTransactionUseCase,
-            balanceRepository,
-            saveContactToPhoneBookUseCase,
-            retryTransactionUseCase,
-        )
     }
 
     @Provides

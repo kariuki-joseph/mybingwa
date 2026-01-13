@@ -65,6 +65,7 @@ fun SettingsScreen(
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val processingMode by viewModel.processingMode.collectAsState()
+    val engageBotActive by viewModel.engageBotActive.collectAsState()
     var isAccessibilityServiceEnabled by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
@@ -153,6 +154,12 @@ fun SettingsScreen(
                         }
                     }
                 },
+                engageBotActive = engageBotActive,
+                onEngageBotActiveChanged = remember {
+                    { isActive ->
+                        viewModel.toggleEngageBotActive(isActive)
+                    }
+                },
                 onOpenBlackList = {
                     navController.navigate(Route.BlackList.name)
                 }
@@ -172,6 +179,8 @@ fun SettingsScreenContent(
     onSettingChange: (AppSetting, Boolean) -> Unit,
     processingMode: ProcessingMode,
     onProcessingModeChanged: (ProcessingMode) -> Unit,
+    engageBotActive: Boolean,
+    onEngageBotActiveChanged: (Boolean) -> Unit,
     onOpenBlackList: () -> Unit = {},
     openAuthorizedSenders: () -> Unit = {},
 ) {
@@ -403,6 +412,39 @@ fun SettingsScreenContent(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+        SectionTitle("Customer Tools")
+        SettingItem {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(
+                        text = "EngageBot",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = "Engage your customers on already recommended offers",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                Switch(
+                    checked = engageBotActive,
+                    onCheckedChange = onEngageBotActiveChanged,
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .scale(.8f),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
         SectionTitle("Processing Mode")
         Column(modifier = Modifier.fillMaxWidth()) {
             ProcessingModeItem(
@@ -544,6 +586,8 @@ fun SettingsScreenPreview() {
         onSettingChange = { _, _ -> },
         processingMode = ProcessingMode.EXPRESS,
         onProcessingModeChanged = {},
+        engageBotActive = false,
+        onEngageBotActiveChanged = {},
         onOpenBlackList = {},
         openAuthorizedSenders = {}
     )

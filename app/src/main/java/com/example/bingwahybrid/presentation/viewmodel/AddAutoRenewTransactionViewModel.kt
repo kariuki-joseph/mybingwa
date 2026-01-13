@@ -33,8 +33,8 @@ class AddAutoRenewTransactionViewModel @Inject constructor(
     val offers: StateFlow<List<Offer>> = offerRepository.offers.stateIn(viewModelScope,
         SharingStarted.WhileSubscribed(500), emptyList())
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+    private val _snackBarMessage = MutableStateFlow<String?>(null)
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage.asStateFlow()
 
     private val _customerPhone = MutableStateFlow("")
     val customerPhone: StateFlow<String> = _customerPhone.asStateFlow()
@@ -45,8 +45,8 @@ class AddAutoRenewTransactionViewModel @Inject constructor(
     private var renewCount = 0
     private var renewInterval = RenewInterval.DAY
 
-    fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
+    fun resetSnackBarMessage() {
+        _snackBarMessage.value = null
     }
 
     fun onCustomerPhoneChanged(phone: String) {
@@ -63,17 +63,17 @@ class AddAutoRenewTransactionViewModel @Inject constructor(
         val diff = time - currentTime
 
         if (customerPhone.value.isBlank() || !customerPhone.value.matches(Regex("^[0-9]{10,15}$"))) {
-            _snackbarMessage.value = "Please enter a valid phone number"
+            _snackBarMessage.value = "Please enter a valid phone number"
             return
         }
 
         if (offer == null) {
-            _snackbarMessage.value = "Please select an offer first"
+            _snackBarMessage.value = "Please select an offer first"
             return
         }
 
         if (diff < 0) {
-            _snackbarMessage.value = "You can only schedule to a future date"
+            _snackBarMessage.value = "You can only schedule to a future date"
             return
         }
         val autoRenew = renewCount != 0
@@ -94,10 +94,10 @@ class AddAutoRenewTransactionViewModel @Inject constructor(
                     createTransactionUseCase(transaction)
                     dialUssdUseCase(transaction, time)
                     _rescheduleSuccess.value = true
-                    _snackbarMessage.value = "Offer scheduled successfully"
+                    _snackBarMessage.value = "Offer scheduled successfully"
                 } catch (e: Exception) {
                     _rescheduleSuccess.value = false
-                    _snackbarMessage.value = e.message
+                    _snackBarMessage.value = e.message
                 }
             }
             return
@@ -151,10 +151,10 @@ class AddAutoRenewTransactionViewModel @Inject constructor(
                 }
 
                 _rescheduleSuccess.value = true
-                _snackbarMessage.value = "Offer scheduled successfully"
+                _snackBarMessage.value = "Offer scheduled successfully"
             } catch (e: Exception) {
                 _rescheduleSuccess.value = false
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }

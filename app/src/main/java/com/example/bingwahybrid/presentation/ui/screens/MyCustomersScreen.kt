@@ -33,13 +33,13 @@ import com.example.bingwahybrid.domain.utils.formatCurrency
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.viewmodel.CustomersViewModel
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyCustomersScreen(
+    modifier: Modifier = Modifier,
     navController: NavHostController? = null,
-    modifier: Modifier = Modifier
-        .padding(horizontal = 16.dp, vertical = 8.dp),
     viewModel: CustomersViewModel = hiltViewModel(),
 ) {
     val customers by viewModel.customers.collectAsState()
@@ -59,7 +59,14 @@ fun MyCustomersScreen(
         CustomersScreenContent(
             modifier = modifier.padding(paddingValues),
             customers = customers,
-            onCustomerClick = { customer -> navController?.navigate(Route.EditCustomer.name.replace("{customerPhone}", customer.phone))}
+            onCustomerClick = { customer ->
+                navController?.navigate(
+                    Route.EditCustomer.name.replace(
+                        "{customerPhone}",
+                        customer.phone
+                    )
+                )
+            }
         )
     }
 }
@@ -146,7 +153,7 @@ fun CustomerItem(
             textAlign = TextAlign.Center
         )
         Text(
-            text = formatTimeAgo(customer.lastPurchaseTime),
+            text = formatTimeAgo(customer.lastPurchaseTime, System.currentTimeMillis()),
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f),
             textAlign = TextAlign.Center
@@ -161,6 +168,7 @@ private fun CustomerScreenPreview() {
     val customers = listOf(
         Customer(
             id = 1,
+            stableId = UUID.randomUUID(),
             name = "John Doe",
             phone = "0758826552",
             accountBalance = 2500,
@@ -168,6 +176,7 @@ private fun CustomerScreenPreview() {
         ),
         Customer(
             id = 2,
+            stableId = UUID.randomUUID(),
             name = "Kim Jong",
             phone = "0758826553",
             accountBalance = 20,

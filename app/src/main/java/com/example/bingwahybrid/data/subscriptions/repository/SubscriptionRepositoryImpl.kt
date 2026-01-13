@@ -11,10 +11,12 @@ import com.example.bingwahybrid.data.subscriptions.requests.SignExistingSubscrip
 import com.example.bingwahybrid.data.subscriptions.requests.SubscriptionRequest
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
 import com.example.bingwahybrid.domain.features.model.Feature
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.domain.features.model.FeaturePass
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.SignatureVerifier
 import com.example.bingwahybrid.domain.subscriptions.model.SignedSubscription
@@ -34,6 +36,7 @@ private const val TAG = "SharedPrefsSubscriptionRepository"
 
 class SubscriptionRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
+    private val settingsRepository: SettingsRepository,
     private val encryptedPrefsManager: EncryptedPreferencesManager,
     private val jsonSerializer: SubscriptionJsonSerializer,
     private val signatureVerifier: SignatureVerifier,
@@ -168,6 +171,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
             val currentLimit = currentSubscription?.data?.limit ?: 0L
 
             val deviceId = deviceIdProvider.getDeviceId()
+            val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val appVersion = Constants.APP_VERSION
             val osVersion = Build.VERSION.RELEASE
             val deviceModel = DeviceUtils.getDeviceModel()
@@ -176,6 +180,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 featurePassId = pass.id,
                 currentLimit = currentLimit,
                 deviceId = deviceId,
+                connectId = connectId,
                 appVersion = appVersion,
                 osVersion = osVersion,
                 deviceModel = deviceModel
