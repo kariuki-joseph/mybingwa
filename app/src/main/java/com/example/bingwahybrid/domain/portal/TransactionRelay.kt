@@ -29,20 +29,22 @@ class TransactionRelay(
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val deleteTransactionUseCase get() = deleteTransactionUseCaseProvider.get()
 
+    private fun isPortalActive(): Boolean {
+        return settingsRepository.hybridPortalActive.value
+    }
+
     suspend fun send(event: TransactionEvent) {
+        if (!isPortalActive()) {
+            return
+        }
+
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
         when (event) {
             is TransactionEvent.New -> {
-                val isPortalSettingsActive =
-                    settingsRepository.getSetting(AppSetting.HYBRID_PORTAL_ACTIVE).toBoolean()
-                val isPortalSubscriptionActive = true
-
-                if (isPortalSettingsActive && isPortalSubscriptionActive) {
-                    val payload = event.transaction.toJson()
-                    payload.put("device", currentConnectId)
-                    socketService?.sendMessage(event.eventName, payload)
-                }
+                val payload = event.transaction.toJson()
+                payload.put("device", currentConnectId)
+                socketService?.sendMessage(event.eventName, payload)
             }
 
             is TransactionEvent.Deleted -> {
@@ -121,6 +123,10 @@ class TransactionRelay(
     }
 
     private suspend fun handleTransactionsSync(args: List<Any>) {
+        if (!isPortalActive()) {
+            return
+        }
+
         val params = args.getOrNull<JSONObject>()
         val offset = params?.optInt("offset", 0) ?: 0
         val limit = params?.optInt("limit", 70) ?: 70

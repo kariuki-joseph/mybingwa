@@ -16,3 +16,4 @@ local.properties
 gradle.properties
 keystore/
 app/release/
+app/src/main/java/com/example/bingwahybrid/domain/utils/Constants.kt

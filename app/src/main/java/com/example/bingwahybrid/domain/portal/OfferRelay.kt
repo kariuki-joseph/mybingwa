@@ -30,6 +30,10 @@ class OfferRelay @Inject constructor(
     private var socketService: SocketService? = null;
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private fun isPortalActive(): Boolean {
+        return settingsRepository.hybridPortalActive.value
+    }
+
     fun send(event: OfferEvent) {
         // Handle offer events here
     }
@@ -59,6 +63,10 @@ class OfferRelay @Inject constructor(
     }
 
     private suspend fun handleSyncOffers() {
+        if (!isPortalActive()) {
+            return
+        }
+
         val offers = offerRepository.getAllOffers()
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
@@ -77,6 +85,10 @@ class OfferRelay @Inject constructor(
     }
 
     private suspend fun handleUpdateOffer(args: List<Any>) {
+        if (!isPortalActive()) {
+            return
+        }
+
         val payload = args.getOrNull<JSONObject>() ?: run {
             return
         }
@@ -103,6 +115,10 @@ class OfferRelay @Inject constructor(
     }
 
     private suspend fun handleDeleteOffer(args: List<Any>) {
+        if (!isPortalActive()) {
+            return
+        }
+
         val offerIdString: String = args.getOrNull<String>() ?: run {
             return
         }

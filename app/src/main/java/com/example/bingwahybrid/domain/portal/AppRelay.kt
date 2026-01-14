@@ -26,6 +26,10 @@ class AppRelay @Inject constructor(
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private fun isPortalActive(): Boolean {
+        return settingsRepository.hybridPortalActive.value
+    }
+
     override fun setup(socketService: SocketService) {
         this.socketService = socketService
     }
@@ -63,6 +67,10 @@ class AppRelay @Inject constructor(
     }
 
     fun send(event: AppEvent) {
+        if (!isPortalActive()) {
+            return
+        }
+
         when (event) {
             is AppEvent.Sync -> {
                 coroutineScope.launch {
@@ -84,6 +92,10 @@ class AppRelay @Inject constructor(
     }
 
     private suspend fun handleAppStatusQuery() {
+        if (!isPortalActive()) {
+            return
+        }
+
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val appState = appControl.appState.value
         val responsePayload = JSONObject().apply {
@@ -96,6 +108,10 @@ class AppRelay @Inject constructor(
     }
 
     private suspend fun handleAppStateSet(args: List<Any>) {
+        if (!isPortalActive()) {
+            return
+        }
+
         val payload = args.getOrNull<JSONObject>() ?: return
         val stateString = payload.optString("state")
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)

@@ -39,8 +39,8 @@ class SettingsViewModel @Inject constructor(
     private val _paymentSimCards = MutableStateFlow<List<SimCard>>(emptyList())
     val paymentSimCards: StateFlow<List<SimCard>> = _paymentSimCards
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage
+    private val _snackBarMessage = MutableStateFlow<String?>(null)
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage
 
     private val _initialRoute = MutableStateFlow<Route>(Route.SplashScreen)
     val initialRoute: StateFlow<Route> = _initialRoute
@@ -52,6 +52,8 @@ class SettingsViewModel @Inject constructor(
 
     private val _processingMode = MutableStateFlow(settingsRepository.processingMode.value)
     val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
+
+    val hybridPortalActive: StateFlow<Boolean> = settingsRepository.hybridPortalActive
 
     private val _engageBotActive = MutableStateFlow(false)
     val engageBotActive: StateFlow<Boolean> = _engageBotActive.asStateFlow()
@@ -69,7 +71,7 @@ class SettingsViewModel @Inject constructor(
             try {
                 authRepository.getLoggedInAgent()
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message.toString()
+                _snackBarMessage.value = e.message.toString()
             }
         }
     }
@@ -108,7 +110,6 @@ class SettingsViewModel @Inject constructor(
                     updatedSettings[AppSetting.SEND_SMS_VIA_SIM_1] = false
                 }
 
-                // Special middleware for Hybrid Portal activation
                 if (setting == AppSetting.HYBRID_PORTAL_ACTIVE && isChecked) {
                     val canEnable = attemptEnableHybridPortal()
                     if (!canEnable) {
@@ -120,7 +121,7 @@ class SettingsViewModel @Inject constructor(
                 settingsRepository.saveSetting(setting, isChecked.toString())
                 _settings.value = updatedSettings
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -128,11 +129,11 @@ class SettingsViewModel @Inject constructor(
     private suspend fun attemptEnableHybridPortal(): Boolean {
         val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
-        if(connectId.isEmpty()){
+        if (connectId.isEmpty()) {
             throw Exception("Please generate a Connect ID before using this feature")
         }
 
-        val hasPaid = true // Placeholder, replace with real check
+        val hasPaid = true
         return hasPaid
     }
 
@@ -180,7 +181,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
+        _snackBarMessage.value = null
     }
 
     fun setProcessingMode(processingMode: ProcessingMode) {
@@ -189,7 +190,7 @@ class SettingsViewModel @Inject constructor(
                 settingsRepository.setProcessingMode(processingMode)
                 _processingMode.value = processingMode
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -206,7 +207,7 @@ class SettingsViewModel @Inject constructor(
                 val engageBot = engageBotRepository.getEngageBot()
                 _engageBotActive.value = engageBot.isActive
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }
@@ -219,7 +220,7 @@ class SettingsViewModel @Inject constructor(
                 engageBotRepository.saveEngageBot(updatedEngageBot)
                 _engageBotActive.value = isActive
             } catch (e: Exception) {
-                _snackbarMessage.value = e.message
+                _snackBarMessage.value = e.message
             }
         }
     }

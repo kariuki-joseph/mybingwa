@@ -24,6 +24,10 @@ class AirtimeRelay @Inject constructor(
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private fun isPortalActive(): Boolean {
+        return settingsRepository.hybridPortalActive.value
+    }
+
     override fun setup(socketService: SocketService) {
         this.socketService = socketService
     }
@@ -47,6 +51,10 @@ class AirtimeRelay @Inject constructor(
     }
 
     private suspend fun handleAirtimeBalanceSync() {
+        if (!isPortalActive()) {
+            return
+        }
+
         try {
             val balance = balanceRepository.refreshAirtimeBalance()
             val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
@@ -70,6 +78,10 @@ class AirtimeRelay @Inject constructor(
     }
 
     private suspend fun handleAirtimeUsedSync() {
+        if (!isPortalActive()) {
+            return
+        }
+
         try {
             val used = statisticsRepository.getAirtimeUsedToday().first()
             val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)

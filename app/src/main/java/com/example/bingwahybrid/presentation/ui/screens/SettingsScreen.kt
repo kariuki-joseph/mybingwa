@@ -62,7 +62,7 @@ fun SettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val agent by viewModel.agent.collectAsState()
-    val snackbarMessage by viewModel.snackbarMessage.collectAsState()
+    val snackbarMessage by viewModel.snackBarMessage.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val processingMode by viewModel.processingMode.collectAsState()
     val engageBotActive by viewModel.engageBotActive.collectAsState()
