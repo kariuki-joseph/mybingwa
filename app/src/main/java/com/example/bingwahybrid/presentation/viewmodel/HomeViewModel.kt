@@ -126,7 +126,7 @@ class HomeViewModel @Inject constructor(
                 .filterNot { it.isProcessing() }
                 .filterNot { it.isBalanceCheck() }
                 .sortedByDescending { it.createdAt }.toList()
-        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val successCount: StateFlow<Int> = transactionRepository.getSuccessCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
