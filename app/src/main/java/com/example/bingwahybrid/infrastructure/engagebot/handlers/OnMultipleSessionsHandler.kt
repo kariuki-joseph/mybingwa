@@ -4,10 +4,12 @@ import android.util.Log
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnMultipleSessions
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -24,7 +26,8 @@ class OnMultipleSessionsHandler @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
-    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase
+    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : OnMultipleSessions {
     override suspend fun onMultipleSessions(
         customerId: UUID,
@@ -63,6 +66,12 @@ class OnMultipleSessionsHandler @Inject constructor(
                     reason = "Rescheduled. New EngageBot session started for the customer. Customer had been recommended this offer today",
                     incrementExternalRetries = false
                 )
+            } else {
+                val failedTransaction = transaction.copy(
+                    status = TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+                    responseMessage = "Failed: New EngageBot session started. Customer has been recommended this offer today"
+                )
+                updateTransactionUseCase(failedTransaction)
             }
         } catch (e: Exception) {
             Log.e(TAG, "OnMultipleSessions: ${e.localizedMessage}", e)
