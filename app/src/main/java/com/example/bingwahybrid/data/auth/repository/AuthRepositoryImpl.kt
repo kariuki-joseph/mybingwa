@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.auth.repository
 
 import android.util.Log
+import com.example.bingwahybrid.data.auth.exeptions.AgentIdNotFoundException
 import com.example.bingwahybrid.data.local.dao.AgentDao
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.auth.mappers.toAuthDetails
@@ -92,7 +93,7 @@ class AuthRepositoryImpl(
             if (response.body() == null) {
                 throw Exception("Null body received")
             }
-            
+
             val signInResponse = response.body()?.data
             signInResponse?.agent?.toDomain()
                 ?: throw Exception("Couldn't get complete agent info. Please log in again")
@@ -112,7 +113,7 @@ class AuthRepositoryImpl(
     override suspend fun getLoggedInAgent(): Agent {
         try {
             val agentId = settingsRepository.getSetting(AppSetting.AGENT_ID)
-            if (agentId.isEmpty()) throw Exception("Seems you have been logged out")
+            if (agentId.isEmpty()) throw AgentIdNotFoundException("Seems you have been logged out")
             val agent = agentDao.getAgent(UUID.fromString(agentId))?.toDomain()
                 ?: throw Exception("Agent not found")
             _agent.value = agent
@@ -128,6 +129,7 @@ class AuthRepositoryImpl(
             val agent = getLoggedInAgent()
             agentDao.deleteAgent(agent.toEntity())
             _agent.value = null
+        } catch (e: AgentIdNotFoundException) {
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
