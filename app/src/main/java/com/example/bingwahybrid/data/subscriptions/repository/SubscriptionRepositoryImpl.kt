@@ -103,7 +103,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
     }
 
     private fun hasValidSignature(signedSubscription: SignedSubscription): Boolean {
-        if (signedSubscription.signature.isEmpty()) {
+        val signature = signedSubscription.signature
+        if (signature.isNullOrEmpty()) {
             return false
         }
 
@@ -117,7 +118,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
             signatureVerifier.verify(
                 signedSubscription.data,
-                signedSubscription.signature,
+                signature,
                 publicKeyBytes
             )
         } catch (e: Exception) {
