@@ -20,9 +20,8 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# Preserve Kotlin metadata
--keepattributes Kotlin.Metadata
--keepattributes *Annotation*
+# Preserve Jackson TypeReference generics
+-keepattributes Signature,*Annotation*,EnclosingMethod
 
 # Keep selected API models only
 -keep @com.example.bingwahybrid.core.proguard.KeepApiModel class * { *; }
@@ -41,3 +40,9 @@
 -keep interface * {
     @retrofit2.http.* <methods>;
 }
+
+# Preserve Auth0 JWT library classes that use Jackson TypeReference
+-keep class com.auth0.jwt.** { *; }
+# Preserve Jackson TypeReference and all its subclasses (including anonymous inner classes)
+-keep class com.fasterxml.jackson.core.type.TypeReference { *; }
+-keep class * extends com.fasterxml.jackson.core.type.TypeReference { *; }
