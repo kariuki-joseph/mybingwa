@@ -20,11 +20,20 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# Preserve Remote API Models
--keep class com.example.bingwahybrid.data.remote.** { *; }
+# Preserve Kotlin metadata
+-keepattributes Kotlin.Metadata
+-keepattributes *Annotation*
+
+# Keep selected API models only
+-keep @com.example.bingwahybrid.core.proguard.KeepApiModel class * { *; }
 
 # Preserve Gson Annotations
 -keepclassmembernames class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# Keep constructors for classes Gson instantiates
+-keepclasseswithmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
@@ -32,5 +41,3 @@
 -keep interface * {
     @retrofit2.http.* <methods>;
 }
-
--dontwarn com.example.bingwahybrid.data.remote.**
