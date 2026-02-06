@@ -27,6 +27,8 @@ class SocketForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        createNotificationChannel()
+        startForeground(NOTIFICATION_ID, buildNotification())
         when (intent?.action) {
             ACTION_CONNECT -> socketService.connect()
             ACTION_DISCONNECT -> socketService.disconnect()
@@ -51,6 +53,12 @@ class SocketForegroundService : Service() {
     }
 
     private fun createNotificationChannel() {
+        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) {
+            return
+        }
+        
         val channel = NotificationChannel(
             CHANNEL_ID,
             "Socket Connection",
@@ -59,7 +67,6 @@ class SocketForegroundService : Service() {
             description = "Keeps the socket connection alive"
             setShowBadge(false)
         }
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.createNotificationChannel(channel)
     }
 

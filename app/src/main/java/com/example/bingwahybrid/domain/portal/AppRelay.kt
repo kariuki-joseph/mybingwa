@@ -35,23 +35,23 @@ class AppRelay @Inject constructor(
     }
 
     override fun registerListeners() {
-        socketService?.on("app.status") { args ->
-            coroutineScope.launch {
-                handleAppStatusQuery()
-            }
-        }
-
-        socketService?.on("app_state.sync") {
-            coroutineScope.launch {
-                handleAppStateSync()
-            }
-        }
-
-        socketService?.on("app_state.set") { args ->
-            coroutineScope.launch {
-                handleAppStateSet(args)
-            }
-        }
+//        socketService?.on("app.status") { args ->
+//            coroutineScope.launch {
+//                handleAppStatusQuery()
+//            }
+//        }
+//
+//        socketService?.on("app_state.sync") {
+//            coroutineScope.launch {
+//                handleAppStateSync()
+//            }
+//        }
+//
+//        socketService?.on("app_state.set") { args ->
+//            coroutineScope.launch {
+//                handleAppStateSet(args)
+//            }
+//        }
     }
 
     override fun unregisterListeners() {

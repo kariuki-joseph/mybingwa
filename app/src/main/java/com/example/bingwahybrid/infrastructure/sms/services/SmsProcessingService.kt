@@ -14,6 +14,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.MainActivity
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
 import com.example.bingwahybrid.domain.model.SmsSender
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
@@ -41,6 +42,9 @@ class SmsProcessingService : Service() {
 
     @Inject
     lateinit var socketService: SocketService
+
+    @Inject
+    lateinit var onHybridConnectMessageListener: OnHybridConnectMessageListener
 
     @Inject
     lateinit var extractMessageDetailsUseCase: ExtractMessageDetailsUseCase
@@ -86,6 +90,7 @@ class SmsProcessingService : Service() {
         messagesToRead = 1
         createNotificationChannel()
         processWebsocketMessages()
+        processHybridConnectMessages()
         processSiteLinkMessages()
         handler.post(notificationRunnable)
     }
@@ -177,6 +182,20 @@ class SmsProcessingService : Service() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "processWebsocketMessages", e)
+            }
+        }
+    }
+
+    private fun processHybridConnectMessages(){
+        serviceScope.launch {
+            try {
+                onHybridConnectMessageListener.setOnMessageReceivedListener { message: String ->
+                    serviceScope.launch {
+                        smsProcessor.processMessage(message, SmsSender.HYBRID_CONNECT, 1)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "HybridConnectProcessError", e)
             }
         }
     }

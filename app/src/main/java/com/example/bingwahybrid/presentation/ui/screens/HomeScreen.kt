@@ -176,7 +176,8 @@ fun HomeScreen(
     ) {
         DrawerScaffoldScreen(
             navController = navController,
-            topBarTitle = "$greetings, $agentFirstName",
+            topBarTitle = greetings,
+            subText = "$agentFirstName,",
             onLogout = { viewModel.logoutUser() }
         ) {
 

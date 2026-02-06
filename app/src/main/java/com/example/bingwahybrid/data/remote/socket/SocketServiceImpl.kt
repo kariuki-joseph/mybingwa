@@ -18,6 +18,9 @@ import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.enums.ConnectionType
+import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
@@ -44,10 +47,13 @@ class SocketServiceImpl(
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
     private val offerRepository: OfferRepository,
-    private val socketRelays: Set<SocketRelay>,
+    private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
+    private val hybridConnectWebSocketClient: HybridConnectWebSocketClient,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
+    private val _activeConnectionType = MutableStateFlow<ConnectionType>(ConnectionType.NONE)
+    private val _socketIoConnected = MutableStateFlow(false)
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
     private val socketScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -59,6 +65,27 @@ class SocketServiceImpl(
 
     init {
         socketRelays.forEach { it.setup(this) }
+        observeConnectionStates()
+    }
+
+    private fun observeConnectionStates() {
+        socketScope.launch {
+            hybridConnectWebSocketClient.connectionState.collect { state ->
+                val directConnected = state is ConnectionState.Connected
+                updateConnectionStatus(directConnected, _socketIoConnected.value)
+            }
+        }
+    }
+
+    private fun updateConnectionStatus(directConnected: Boolean, socketIoConnected: Boolean) {
+        val newConnectionType = when {
+            directConnected -> ConnectionType.DIRECT
+            socketIoConnected -> ConnectionType.SOCKET_IO
+            else -> ConnectionType.NONE
+        }
+
+        _activeConnectionType.value = newConnectionType
+        _isConnected.value = directConnected || socketIoConnected
     }
 
     override fun connect() {
@@ -81,6 +108,11 @@ class SocketServiceImpl(
                     invokeListener(SocketEvent.EVENT_CONNECT_ERROR.name, listOf(error))
                     throw Exception(error)
                 }
+
+                hybridConnectWebSocketClient.connect(
+                    connectId = connectId ?: throw Exception("Connect ID cannot be null"),
+                    appName = DeviceUtils.getDeviceModel()
+                )
 
                 // Disconnect any existing socket
                 if (::socket.isInitialized) {
@@ -117,9 +149,11 @@ class SocketServiceImpl(
                 }
 
                 socket.on(Socket.EVENT_CONNECT) {
-                    Log.d(TAG, "Socket connected")
-
-                    _isConnected.value = socket.connected()
+                    Log.d(TAG, "Socket.IO connected")
+                    _socketIoConnected.value = socket.connected()
+                    val directState = hybridConnectWebSocketClient.connectionState.value
+                    val directConnected = directState is ConnectionState.Connected
+                    updateConnectionStatus(directConnected, _socketIoConnected.value)
                     setupMessageHandlers()
                     setupHybridConnectHandlers()
 
@@ -128,7 +162,10 @@ class SocketServiceImpl(
                 }
 
                 socket.on(Socket.EVENT_DISCONNECT) {
-                    _isConnected.value = socket.connected()
+                    _socketIoConnected.value = socket.connected()
+                    val directState = hybridConnectWebSocketClient.connectionState.value
+                    val directConnected = directState is ConnectionState.Connected
+                    updateConnectionStatus(directConnected, _socketIoConnected.value)
                     socketRelays.forEach { it.unregisterListeners() }
                 }
 
@@ -140,18 +177,34 @@ class SocketServiceImpl(
     }
 
     override fun disconnect() {
+        socketScope.launch {
+            hybridConnectWebSocketClient.disconnect()
+        }
+
         if (::socket.isInitialized) {
             socketRelays.forEach { it.unregisterListeners() }
             socket.off()
             socket.disconnect()
             socket.close()
-            _isConnected.value = false
+            _socketIoConnected.value = false
         }
+
+        _activeConnectionType.value = ConnectionType.NONE
+        _isConnected.value = false
     }
 
     override fun sendMessage(event: String, data: Any) {
         if (::socket.isInitialized) {
             socket.emit(event, data)
+        }
+
+        val directState = hybridConnectWebSocketClient.connectionState.value
+        if (directState is ConnectionState.Connected) {
+            socketScope.launch {
+                if (connectId != null) {
+                    hybridConnectWebSocketClient.sendMessage(event, connectId!!, data)
+                }
+            }
         }
     }
 
@@ -161,7 +214,6 @@ class SocketServiceImpl(
                 listener(args.toList())
             }
         } else {
-            // Optionally, queue the registration or log a warning
             Log.w(TAG, "Socket not initialized when registering listener for $event")
         }
     }

@@ -49,6 +49,12 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".presentation.qr.CaptureActivityPortrait"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.BingwaHybrid"
+            android:exported="false" />
+
         <service
             android:name=".infrastructure.sms.services.SmsProcessingService"
             android:exported="false"

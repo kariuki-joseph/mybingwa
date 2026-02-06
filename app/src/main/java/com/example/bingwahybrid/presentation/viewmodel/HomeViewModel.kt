@@ -65,6 +65,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
 import kotlin.uuid.Uuid
 
 private const val TAG = "HomeViewModel"
@@ -411,7 +412,7 @@ class HomeViewModel @Inject constructor(
     private fun startGreetingTimer() {
         viewModelScope.launch {
             while (true) {
-                delay(1000 * 60)
+                delay(1.minutes)
                 createGreetings()
             }
         }

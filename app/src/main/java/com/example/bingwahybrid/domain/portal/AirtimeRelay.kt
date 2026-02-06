@@ -33,16 +33,16 @@ class AirtimeRelay @Inject constructor(
     }
 
     override fun registerListeners() {
-        socketService?.on("airtime_balance.sync") {
-            coroutineScope.launch {
-                handleAirtimeBalanceSync()
-            }
-        }
-        socketService?.on("airtime_used.sync") {
-            coroutineScope.launch {
-                handleAirtimeUsedSync()
-            }
-        }
+//        socketService?.on("airtime_balance.sync") {
+//            coroutineScope.launch {
+//                handleAirtimeBalanceSync()
+//            }
+//        }
+//        socketService?.on("airtime_used.sync") {
+//            coroutineScope.launch {
+//                handleAirtimeUsedSync()
+//            }
+//        }
     }
 
     override fun unregisterListeners() {

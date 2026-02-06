@@ -44,8 +44,21 @@ class EncryptedPreferencesManager @Inject constructor(
         return encryptedSharedPreferences.contains(key)
     }
 
+    fun saveHybridConnectWsUrl(url: String) {
+        putString(KEY_HYBRID_CONNECT_WS_URL, url)
+    }
+
+    fun getHybridConnectWsUrl(): String? {
+        return getString(KEY_HYBRID_CONNECT_WS_URL)
+    }
+
+    fun hasHybridConnectWsUrl(): Boolean {
+        return contains(KEY_HYBRID_CONNECT_WS_URL) && !getHybridConnectWsUrl().isNullOrBlank()
+    }
+
     companion object {
         private const val ENCRYPTED_PREFS_NAME = "encrypted_prefs"
+        private const val KEY_HYBRID_CONNECT_WS_URL = "hc_ws_url"
     }
 }
 

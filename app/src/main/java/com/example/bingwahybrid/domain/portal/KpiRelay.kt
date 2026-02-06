@@ -42,11 +42,11 @@ class KpiRelay @Inject constructor(
     }
 
     override fun registerListeners() {
-        socketService?.on("kpis.sync") {
-            coroutineScope.launch {
-                handleKpiSync()
-            }
-        }
+//        socketService?.on("kpis.sync") {
+//            coroutineScope.launch {
+//                handleKpiSync()
+//            }
+//        }
     }
 
     override fun unregisterListeners() {
