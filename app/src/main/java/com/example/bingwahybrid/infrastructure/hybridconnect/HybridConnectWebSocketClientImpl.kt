@@ -24,13 +24,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.TimeoutException
@@ -61,19 +64,31 @@ class HybridConnectWebSocketClientImpl(
         connectId: String,
         appName: String
     ) {
+        _connectionState.value = ConnectionState.Connecting
         try {
             val decryptedUrl = QRCodeDecryption.decrypt(encryptedQrCode)
             val wsUrl = normalizeUrl(decryptedUrl)
             encryptedPreferencesManager.saveHybridConnectWsUrl(wsUrl)
-            connectInternal(wsUrl, connectId, appName)
-        } catch (e: Exception) {
-            if (e.message?.contains("QR code", ignoreCase = true) == true ||
-                e.message?.contains("decrypt", ignoreCase = true) == true
-            ) {
-                _connectionState.value = ConnectionState.FatalError("Invalid QR code")
-            } else {
-                handleConnectionError(e)
+            connectInternal(wsUrl, connectId, appName, autoReconnect = false)
+            
+            try {
+                withTimeout(10_000L) {
+                    connectionState.first { it is ConnectionState.Connected }
+                }
+            } catch (e: TimeoutCancellationException) {
+                connectionJob?.cancel()
+                session?.close()
+                session = null
+                throw TimeoutException("Connection timeout. Please check your network connection and try again.")
             }
+        } catch (e: CancellationException) {
+            _connectionState.value = ConnectionState.Disconnected
+            throw e
+        } catch (e: TimeoutException) {
+            throw e
+        } catch (e: Exception) {
+            _connectionState.value = ConnectionState.FatalError("Invalid HybridConnect QR Code")
+            throw e
         }
     }
 
@@ -83,10 +98,10 @@ class HybridConnectWebSocketClientImpl(
         return true
     }
 
-    private fun connectInternal(wsUrl: String, connectId: String, appName: String) {
+    private fun connectInternal(wsUrl: String, connectId: String, appName: String, autoReconnect: Boolean = true) {
         connectionJob?.cancel()
         connectionJob = scope.launch {
-            var backoff = 1000L // initial backoff 1 second
+            var backoff = 1000L
             val maxBackoff = 5000L
 
             while (isActive) {
@@ -96,16 +111,13 @@ class HybridConnectWebSocketClientImpl(
                         session = this
                         _connectionState.value = ConnectionState.Connected
 
-                        // Reset backoff on successful connection
                         backoff = 1000L
 
-                        // Register relays
                         relays.forEach { it.unregisterListeners() }
                         relays.forEach { it.registerListeners() }
 
                         sendConnectMessage(connectId, appName)
 
-                        // Ping job to detect silent disconnects
                         val pingJob = launch {
                             while (isActive) {
                                 try {
@@ -125,19 +137,27 @@ class HybridConnectWebSocketClientImpl(
                         }
                     }
 
-                    // Normal exit
-                    _connectionState.value = ConnectionState.Disconnected
+                    if (autoReconnect) {
+                        _connectionState.value = ConnectionState.Disconnected
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    handleConnectionError(e)
+                    if (autoReconnect) {
+                        handleConnectionError(e)
+                    }
                 } finally {
                     session = null
                 }
 
-                if (!isActive) break
+                if (!autoReconnect || !isActive) break
 
-                // Reconnect with exponential backoff
+                if (!encryptedPreferencesManager.hasLinkedDevice()) {
+                    Log.d(TAG, "No linked device found during reconnection, stopping")
+                    _connectionState.value = ConnectionState.Disconnected
+                    break
+                }
+
                 _connectionState.value = ConnectionState.Reconnecting
                 delay(backoff)
                 backoff = (backoff + 1000L).coerceAtMost(maxBackoff)

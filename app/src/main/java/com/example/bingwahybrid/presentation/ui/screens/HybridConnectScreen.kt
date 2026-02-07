@@ -20,15 +20,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -45,11 +50,13 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.viewmodel.HybridConnectViewModel
@@ -71,6 +78,10 @@ fun HybridConnectScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val connectionStatusProgress by viewModel.connectionStatusProgress.collectAsState()
+    val linkedDevice by viewModel.linkedDevice.collectAsState()
+    val hybridConnectWebSocketState by viewModel.hybridConnectWebSocketState.collectAsState()
+    var showLinkedDeviceBottomSheet by remember { mutableStateOf(false) }
+    var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(errorMessage) {
         errorMessage?.let {
@@ -84,6 +95,10 @@ fun HybridConnectScreen(
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSuccessMessage()
         }
+    }
+
+    LaunchedEffect(isOnline) {
+        viewModel.refreshLinkedDevice()
     }
 
     Scaffold(topBar = {
@@ -109,15 +124,38 @@ fun HybridConnectScreen(
                 connectionStatusProgress = connectionStatusProgress,
                 onGenerateConnectId = { viewModel.generateConnectId() },
                 onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) },
-                isOnline = isOnline
+                isOnline = isOnline,
+                linkedDevice = linkedDevice,
+                onLinkedDeviceClick = { showLinkedDeviceBottomSheet = true }
             )
         }
+    }
+
+
+    if (showLinkedDeviceBottomSheet && linkedDevice != null) {
+        LinkedDeviceBottomSheet(
+            device = linkedDevice!!,
+            connectionState = hybridConnectWebSocketState,
+            onDismiss = { showLinkedDeviceBottomSheet = false },
+            onDelete = { showDeleteConfirmationDialog = true }
+        )
+    }
+
+    if (showDeleteConfirmationDialog) {
+        DeleteLinkedDeviceConfirmationDialog(
+            onConfirm = {
+                viewModel.deleteLinkedDevice()
+                showDeleteConfirmationDialog = false
+                showLinkedDeviceBottomSheet = false
+            },
+            onDismiss = { showDeleteConfirmationDialog = false }
+        )
     }
 }
 
 @Composable
 fun HybridConnectScreenContent(
-    modifier: Modifier = Modifier.fillMaxSize(),
+    modifier: Modifier = Modifier,
     connectId: String? = null,
     isLoading: Boolean = false,
     isGenerating: Boolean = false,
@@ -125,6 +163,8 @@ fun HybridConnectScreenContent(
     onGenerateConnectId: () -> Unit,
     onOnlineStatusToggle: (prevStatus: Boolean) -> Unit,
     isOnline: Boolean = false,
+    linkedDevice: String? = null,
+    onLinkedDeviceClick: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -262,6 +302,23 @@ fun HybridConnectScreenContent(
                 }
             }
         }
+
+        if (linkedDevice != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 24.dp)
+            ) {
+                Text(
+                    text = "Linked Device",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
+                    ),
+                    modifier = Modifier.clickable { onLinkedDeviceClick() }
+                )
+            }
+        }
     }
 }
 
@@ -294,13 +351,114 @@ private fun Dot(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LinkedDeviceBottomSheet(
+    device: String,
+    connectionState: ConnectionState,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+
+    val (statusText, statusColor) = when (connectionState) {
+        is ConnectionState.Connected -> "Connected" to MaterialTheme.colorScheme.primary
+        is ConnectionState.Connecting -> "Connecting..." to MaterialTheme.colorScheme.primary
+        is ConnectionState.Reconnecting -> "Reconnecting..." to MaterialTheme.colorScheme.primary
+        is ConnectionState.FatalError -> "Disconnected" to MaterialTheme.colorScheme.error
+        is ConnectionState.Disconnected -> "Disconnected" to MaterialTheme.colorScheme.error
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 16.dp)
+        ) {
+            Text(
+                text = "HybridConnect on $device",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontWeight = FontWeight.Bold
+                ),
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            )
+
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.bodySmall,
+                color = statusColor,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp)
+            )
+
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        sheetState.hide()
+                    }
+                    onDelete()
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = "Delete Linked Device",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteLinkedDeviceConfirmationDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Delete Linked Device")
+        },
+        text = {
+            Text("Are you sure you want to delete the linked device? You can always add it back by scanning its QR code")
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm
+            ) {
+                Text(
+                    text = "Delete",
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss
+            ) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
 @Preview(showBackground = true)
 @Composable
 private fun HybridConnectScreenPreview() {
     HybridConnectScreenContent(
-        connectId = null,
+        connectId = "BHC-2224",
         isLoading = false,
-        connectionStatusProgress = true,
+        isOnline = true,
+        connectionStatusProgress = false,
         onGenerateConnectId = {},
         onOnlineStatusToggle = {}
     )

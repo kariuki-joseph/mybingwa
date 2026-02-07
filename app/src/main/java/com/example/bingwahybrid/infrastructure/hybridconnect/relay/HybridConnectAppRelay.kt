@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 
 import android.util.Log
+import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -28,6 +29,7 @@ class HybridConnectAppRelay @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val tokenRepository: TokenRepository,
     private val tokenRefreshService: TokenRefreshService,
+    private val encryptedPreferencesManager: EncryptedPreferencesManager,
 ) : HybridConnectRelay {
     private var webSocketClient: HybridConnectWebSocketClient? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -123,6 +125,17 @@ class HybridConnectAppRelay @Inject constructor(
     }
 
     private suspend fun handleConnected(message: JsonObject) {
+        try {
+            val payload = message["payload"]?.asJsonObject
+            val deviceModel = payload?.get("deviceModel")?.asString
+            
+            if (!deviceModel.isNullOrBlank()) {
+                encryptedPreferencesManager.saveLinkedDevice(deviceModel)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to save linked device", e)
+        }
+        
         handleAppStateQuery()
     }
 
@@ -148,7 +161,7 @@ class HybridConnectAppRelay @Inject constructor(
     private suspend fun validateAndRefreshAccessToken() {
         try {
             tokenRepository.validateAccessToken()
-        } catch (e: TokenExpiredException) {
+        } catch (_: TokenExpiredException) {
             try {
                 val refreshToken = tokenRepository.getRefreshToken()
                     ?: throw Exception("Refresh token not available")

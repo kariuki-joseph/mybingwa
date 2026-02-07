@@ -56,9 +56,30 @@ class EncryptedPreferencesManager @Inject constructor(
         return contains(KEY_HYBRID_CONNECT_WS_URL) && !getHybridConnectWsUrl().isNullOrBlank()
     }
 
+    fun saveLinkedDevice(device: String) {
+        putString(KEY_LINKED_DEVICE, device)
+    }
+
+    fun getLinkedDevice(): String? {
+        return getString(KEY_LINKED_DEVICE)
+    }
+
+    fun hasLinkedDevice(): Boolean {
+        return contains(KEY_LINKED_DEVICE) && !getLinkedDevice().isNullOrBlank()
+    }
+
+    fun removeLinkedDevice() {
+        remove(KEY_LINKED_DEVICE)
+    }
+
+    fun removeHybridConnectWsUrl() {
+        remove(KEY_HYBRID_CONNECT_WS_URL)
+    }
+
     companion object {
         private const val ENCRYPTED_PREFS_NAME = "encrypted_prefs"
-        private const val KEY_HYBRID_CONNECT_WS_URL = "hc_ws_url"
+        const val KEY_HYBRID_CONNECT_WS_URL = "hc_ws_url"
+        private const val KEY_LINKED_DEVICE = "linked_device"
     }
 }
 

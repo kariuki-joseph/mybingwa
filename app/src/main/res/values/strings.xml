@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">Bingwa Hybrid</string>
     <string name="accessibility_service_description">This feature will help in automating dialing of Multi-Step USSD Codes</string>
+    <string name="select_from_gallery">Select from gallery</string>
+    <string name="scan_qr_code_instruction">Scan HybridConnect QR Code</string>
 </resources>
