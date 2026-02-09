@@ -62,7 +62,6 @@ class HybridConnectMessageRelay @Inject constructor(
             webSocketClient?.sendMessage("EVENT_ACK_MESSAGE", connectId, dataJson)
             newMessageCallback?.invoke(messageText)
         } catch (_: Exception) {
-            // silently fail
         }
     }
 

@@ -53,7 +53,7 @@ class SocketForegroundService : Service() {
     }
 
     private fun createNotificationChannel() {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         
         if (manager.getNotificationChannel(CHANNEL_ID) != null) {
             return

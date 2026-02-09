@@ -6,7 +6,6 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
@@ -23,18 +22,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
+import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
-import com.example.bingwahybrid.infrastructure.accountHealth.workers.managers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
+import com.example.bingwahybrid.infrastructure.accountHealth.workers.managers.AccountHealthCheckWorkManager
+import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenExpirationCheckWorkManager
+import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenRefreshWorkManager
 import com.example.bingwahybrid.presentation.navigation.NavGraph
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.theme.BingwaHybridTheme
@@ -43,10 +45,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import androidx.core.net.toUri
-import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenExpirationCheckWorkManager
-import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenRefreshWorkManager
-import com.example.bingwahybrid.infrastructure.subscriptions.workers.managers.SubscriptionMigrationWorkManager
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {

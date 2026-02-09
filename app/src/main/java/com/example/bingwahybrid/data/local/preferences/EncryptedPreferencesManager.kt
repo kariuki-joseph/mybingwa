@@ -52,10 +52,6 @@ class EncryptedPreferencesManager @Inject constructor(
         return getString(KEY_HYBRID_CONNECT_WS_URL)
     }
 
-    fun hasHybridConnectWsUrl(): Boolean {
-        return contains(KEY_HYBRID_CONNECT_WS_URL) && !getHybridConnectWsUrl().isNullOrBlank()
-    }
-
     fun saveLinkedDevice(device: String) {
         putString(KEY_LINKED_DEVICE, device)
     }

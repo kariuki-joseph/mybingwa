@@ -153,24 +153,33 @@ class SettingsViewModel @Inject constructor(
 
     fun initializeApp() {
         viewModelScope.launch(Dispatchers.IO) {
-            val isOnBoarded = settingsRepository.isOnBoardingCompleted()
-            val isLoggedIn = settingsRepository.getSetting(AppSetting.AGENT_ID).isNotEmpty()
+            try {
+                val hasFinishedOnboardingScreens = settingsRepository.isOnBoardingCompleted()
+                val isLoggedIn = settingsRepository.getSetting(AppSetting.AGENT_ID).isNotEmpty()
 
-            if (isOnBoarded && isLoggedIn) {
-                _initialRoute.value = Route.Home
-            }
+                when {
+                    hasFinishedOnboardingScreens && isLoggedIn -> {
+                        _initialRoute.value = Route.Home
+                    }
+                    hasFinishedOnboardingScreens && !isLoggedIn -> {
+                        delay(1500)
+                        _initialRoute.value = Route.Login
+                    }
+                    !hasFinishedOnboardingScreens && isLoggedIn -> {
+                        _initialRoute.value = Route.Home
+                    }
+                    else -> {
+                        delay(200)
+                        _initialRoute.value = Route.OnboardingScreen1
+                    }
+                }
 
-            if (isOnBoarded && !isLoggedIn) {
-                delay(1500)
-                _initialRoute.value = Route.Login
-            }
-            if (!isOnBoarded && !isLoggedIn) {
-                delay(200)
+                databaseInitializer.initialize()
+                settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS).toBoolean()
+            } catch (e: Exception) {
                 _initialRoute.value = Route.OnboardingScreen1
+                databaseInitializer.initialize()
             }
-            databaseInitializer.initialize()
-
-            settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS).toBoolean()
         }
     }
 

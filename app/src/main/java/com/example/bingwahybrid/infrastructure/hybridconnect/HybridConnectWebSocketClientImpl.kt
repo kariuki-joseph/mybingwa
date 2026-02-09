@@ -5,6 +5,7 @@ import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManag
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
+import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import com.example.bingwahybrid.infrastructure.security.QRCodeDecryption
 import com.google.gson.Gson
 import com.google.gson.JsonObject
@@ -67,15 +68,17 @@ class HybridConnectWebSocketClientImpl(
         _connectionState.value = ConnectionState.Connecting
         try {
             val decryptedUrl = QRCodeDecryption.decrypt(encryptedQrCode)
-            val wsUrl = normalizeUrl(decryptedUrl)
+            val wsUrl = ConnectionUtils.normalizeUrl(decryptedUrl)
             encryptedPreferencesManager.saveHybridConnectWsUrl(wsUrl)
             connectInternal(wsUrl, connectId, appName, autoReconnect = false)
-            
+
             try {
                 withTimeout(10_000L) {
                     connectionState.first { it is ConnectionState.Connected }
                 }
-            } catch (e: TimeoutCancellationException) {
+                connectionJob?.cancel()
+                connectInternal(wsUrl, connectId, appName, autoReconnect = true)
+            } catch (_: TimeoutCancellationException) {
                 connectionJob?.cancel()
                 session?.close()
                 session = null
@@ -98,7 +101,12 @@ class HybridConnectWebSocketClientImpl(
         return true
     }
 
-    private fun connectInternal(wsUrl: String, connectId: String, appName: String, autoReconnect: Boolean = true) {
+    private fun connectInternal(
+        wsUrl: String,
+        connectId: String,
+        appName: String,
+        autoReconnect: Boolean = true
+    ) {
         connectionJob?.cancel()
         connectionJob = scope.launch {
             var backoff = 1000L
@@ -170,7 +178,7 @@ class HybridConnectWebSocketClientImpl(
             for (frame in incoming) {
                 if (!scope.isActive) break
                 when (frame) {
-                    is Frame.Text -> handleMessage(frame.readText())
+                    is Frame.Text -> handleIncomingMessage(frame.readText())
                     is Frame.Close -> {
                         handleRemoteClose(frame.readReason())
                         break
@@ -186,16 +194,11 @@ class HybridConnectWebSocketClientImpl(
         }
     }
 
-    private suspend fun DefaultWebSocketSession.sendConnectMessage(
+    private suspend fun sendConnectMessage(
         connectId: String,
         appName: String
     ) {
-        val message = JsonObject().apply {
-            addProperty("event", "connect")
-            addProperty("connectId", connectId)
-            addProperty("appName", appName)
-        }
-        send(Frame.Text(gson.toJson(message)))
+        sendMessage("connect", connectId, mapOf("appName" to appName))
     }
 
     private fun handleRemoteClose(reason: CloseReason?) {
@@ -249,17 +252,21 @@ class HybridConnectWebSocketClientImpl(
         val activeSession = session ?: return
         val message = JsonObject().apply {
             addProperty("event", event)
-            addProperty("connectId", connectId)
-            when (data) {
-                null -> Unit
-                is String -> runCatching {
-                    add("data", JsonParser.parseString(data))
-                }.getOrElse { addProperty("data", data) }
+            add("source", JsonObject().apply {
+                addProperty("connectId", connectId)
+            })
+            add("destination", JsonObject().apply {
+                addProperty("device", "HybridConnect")
+            })
+            data?.let {
+                val element = (it as? String)?.let { str ->
+                    runCatching { JsonParser.parseString(str) }.getOrNull()
+                } ?: gson.toJsonTree(it)
 
-                is JsonObject -> add("data", data)
-                else -> add("data", JsonParser.parseString(gson.toJson(data)))
+                add("payload", element)
             }
         }
+
         activeSession.send(Frame.Text(gson.toJson(message)))
     }
 
@@ -271,12 +278,10 @@ class HybridConnectWebSocketClientImpl(
         eventListeners.remove(event)
     }
 
-    private fun handleMessage(text: String) {
+    private fun handleIncomingMessage(text: String) {
         val message = runCatching {
             JsonParser.parseString(text).asJsonObject
         }.getOrNull() ?: return
-
-        Log.d(TAG, "Received message from HybridConnect: $message")
 
         val event = message.get("event")?.asString ?: return
 
@@ -291,24 +296,5 @@ class HybridConnectWebSocketClientImpl(
         eventListeners.clear()
         client.close()
         _connectionState.value = ConnectionState.Disconnected
-    }
-
-    private fun normalizeUrl(url: String): String {
-        val secure = url.startsWith("https") || url.startsWith("wss")
-        val protocol = if (secure) "wss://" else "ws://"
-        val stripped = url.removePrefix("http://")
-            .removePrefix("https://")
-            .removePrefix("ws://")
-            .removePrefix("wss://")
-
-        val parts = stripped.split("/", limit = 2)
-        val hostPort = parts[0]
-        val path = if (parts.size > 1) "/${parts[1]}" else "/ws"
-
-        val hostParts = hostPort.split(":")
-        val host = hostParts[0]
-        val port = hostParts.getOrNull(1) ?: if (secure) "443" else "80"
-
-        return "$protocol$host:$port$path"
     }
 }

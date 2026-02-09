@@ -12,7 +12,6 @@ import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,7 +42,7 @@ class HybridConnectAppRelay @Inject constructor(
     }
 
     override fun registerListeners() {
-        webSocketClient?.onEvent("command.app.get_state") { message ->
+        webSocketClient?.onEvent("app.status") { message ->
             coroutineScope.launch {
                 handleAppStateQuery()
             }
@@ -63,7 +62,7 @@ class HybridConnectAppRelay @Inject constructor(
     }
 
     override fun unregisterListeners() {
-        webSocketClient?.offEvent("command.app.get_state")
+        webSocketClient?.offEvent("app.status")
         webSocketClient?.offEvent("command.app.set_state")
         webSocketClient?.offEvent("connected")
     }
@@ -132,11 +131,11 @@ class HybridConnectAppRelay @Inject constructor(
             if (!deviceModel.isNullOrBlank()) {
                 encryptedPreferencesManager.saveLinkedDevice(deviceModel)
             }
+
+            handleAppStateQuery()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save linked device", e)
         }
-        
-        handleAppStateQuery()
     }
 
     private suspend fun handleAppStateChanged() {
@@ -163,13 +162,6 @@ class HybridConnectAppRelay @Inject constructor(
             tokenRepository.validateAccessToken()
         } catch (_: TokenExpiredException) {
             try {
-                val refreshToken = tokenRepository.getRefreshToken()
-                    ?: throw Exception("Refresh token not available")
-
-                if (refreshToken.isBlank()) {
-                    throw Exception("Refresh token is blank")
-                }
-
                 if (!tokenRefreshService.refreshAccessToken()) {
                     throw Exception("Token refresh failed")
                 }

@@ -63,9 +63,10 @@ class HybridConnectAirtimeRelay @Inject constructor(
 
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val payload = message.get("payload")
+        val device = payload.asJsonObject?.get("device")?.asString
 
         when {
-            payload == null -> {
+            device == currentConnectId -> {
                 try {
                     val balance = balanceRepository.refreshAirtimeBalance()
                     val dataJson = JSONObject().apply {
@@ -88,43 +89,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
                     )
                 }
             }
-            payload.isJsonObject -> {
-                val balance = payload.asJsonObject.get("balance")?.asDouble
-                if (balance != null) {
-                    Log.d(TAG, "Server set balance to: $balance")
-                }
-            }
-            payload.isJsonPrimitive && payload.asJsonPrimitive.isString -> {
-                try {
-                    val parsedData = JsonParser.parseString(payload.asString).asJsonObject
-                    val balance = parsedData.get("balance")?.asDouble
-                    if (balance != null) {
-                        Log.d(TAG, "Server set balance to: $balance")
-                    }
-                } catch (e: Exception) {
-                    try {
-                        val balance = balanceRepository.refreshAirtimeBalance()
-                        val dataJson = JSONObject().apply {
-                            put("balance", balance)
-                        }
-                        webSocketClient?.sendMessage(
-                            event = "airtime_balance.sync",
-                            connectId = currentConnectId,
-                            data = dataJson.toString()
-                        )
-                    } catch (ex: Exception) {
-                        val balance = balanceRepository.getAirtimeBalance().value
-                        val dataJson = JSONObject().apply {
-                            put("balance", balance)
-                        }
-                        webSocketClient?.sendMessage(
-                            event = "airtime_balance.sync",
-                            connectId = currentConnectId,
-                            data = dataJson.toString()
-                        )
-                    }
-                }
-            }
         }
     }
 
@@ -135,9 +99,10 @@ class HybridConnectAirtimeRelay @Inject constructor(
 
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val payload = message.get("payload")
+        val device = payload.asJsonObject?.get("device")?.asString
 
         when {
-            payload == null -> {
+            device == currentConnectId -> {
                 try {
                     val used = statisticsRepository.getAirtimeUsedToday().first()
                     val dataJson = JSONObject().apply {
@@ -150,35 +115,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "Error syncing airtime used: ${e.message}", e)
-                }
-            }
-            payload.isJsonObject -> {
-                val used = payload.asJsonObject.get("used")?.asDouble
-                if (used != null) {
-                    Log.d(TAG, "Server set airtime used to: $used")
-                }
-            }
-            payload.isJsonPrimitive && payload.asJsonPrimitive.isString -> {
-                try {
-                    val parsedData = JsonParser.parseString(payload.asString).asJsonObject
-                    val used = parsedData.get("used")?.asDouble
-                    if (used != null) {
-                        Log.d(TAG, "Server set airtime used to: $used")
-                    }
-                } catch (e: Exception) {
-                    try {
-                        val used = statisticsRepository.getAirtimeUsedToday().first()
-                        val dataJson = JSONObject().apply {
-                            put("used", used)
-                        }
-                        webSocketClient?.sendMessage(
-                            event = "airtime_used.sync",
-                            connectId = currentConnectId,
-                            data = dataJson.toString()
-                        )
-                    } catch (ex: Exception) {
-                        Log.e(TAG, "Error syncing airtime used: ${ex.message}", ex)
-                    }
                 }
             }
         }

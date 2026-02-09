@@ -5,7 +5,6 @@ import com.example.bingwahybrid.infrastructure.hybridconnect.HybridConnectWebSoc
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectAirtimeRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectAppRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectMessageRelay
-import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectOfferRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
@@ -47,29 +46,27 @@ abstract class HybridConnectModule {
 
     @Binds
     @IntoSet
+    @Singleton
     abstract fun bindHybridConnectAppRelayAsHybridConnectRelay(
         appRelay: HybridConnectAppRelay,
     ): HybridConnectRelay
 
     @Binds
     @IntoSet
+    @Singleton
     abstract fun bindHybridConnectAirtimeRelayAsHybridConnectRelay(
         airtimeRelay: HybridConnectAirtimeRelay,
     ): HybridConnectRelay
 
     @Binds
     @IntoSet
-    abstract fun bindHybridConnectOfferRelayAsHybridConnectRelay(
-        offerRelay: HybridConnectOfferRelay,
-    ): HybridConnectRelay
-
-    @Binds
-    @IntoSet
+    @Singleton
     abstract fun bindHybridConnectMessageRelayAsHybridConnectRelay(
         messageRelay: HybridConnectMessageRelay,
     ): HybridConnectRelay
 
     @Binds
+    @Singleton
     abstract fun bindOnOnHybridConnectMessageListener(
         relay: HybridConnectMessageRelay
     ): OnHybridConnectMessageListener
