@@ -66,8 +66,8 @@ fun CustomTopAppBar(
 @Composable
 fun CustomTopAppBarPreview() {
     CustomTopAppBar(
-        topBarTitle = "Good Morning, Agent",
-        subText = "Welcome",
+        topBarTitle = "Good Morning,",
+        subText = "Agent",
         onQrCodeClick = { /* Preview action */ },
         onMenuClick = { /* Preview action */ })
 }
