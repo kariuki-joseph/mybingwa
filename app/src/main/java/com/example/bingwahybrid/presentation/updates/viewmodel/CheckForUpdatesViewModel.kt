@@ -1,8 +1,8 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.updates.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.updates.enums.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +16,8 @@ class CheckForUpdatesViewModel @Inject constructor(
 ) : ViewModel() {
     val updateState: StateFlow<UpdateState> = appUpdateRepository.updateState
 
-    private val _snackbarMessage = MutableStateFlow<String?>(null)
-    val snackbarMessage: StateFlow<String?> = _snackbarMessage
+    private val _uiMessage = MutableStateFlow<String?>(null)
+    val uiMessage: StateFlow<String?> = _uiMessage
 
 
     init {
@@ -33,30 +33,15 @@ class CheckForUpdatesViewModel @Inject constructor(
     fun installUpdate() {
         when (updateState.value) {
             is UpdateState.UpdateRequired -> {
-                val updateRequired = updateState.value as UpdateState.UpdateRequired
-                val apkUrl = updateRequired.apkUrl
-                
+                val apkUrl = (updateState.value as UpdateState.UpdateRequired).apkUrl
                 if (apkUrl.isBlank()) {
-                    // Offline scenario - show message to connect to internet
-                    val versionText = if (updateRequired.versionCode == "Latest") {
-                        "a new version"
-                    } else {
-                        "version ${updateRequired.versionCode}"
-                    }
-                    _snackbarMessage.value = "Please connect to the internet to download the update. $versionText is available."
+                    _uiMessage.value = "Unable to update app. Something is missing."
                     return
                 }
-                
                 appUpdateRepository.downloadAndInstall(apkUrl)
             }
 
             else -> {}
         }
     }
-
-    fun resetSnackbarMessage() {
-        _snackbarMessage.value = null
-    }
-
 }
-

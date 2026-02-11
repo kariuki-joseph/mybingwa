@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.updates.enums
 
 sealed class UpdateState {
     data object Loading : UpdateState()
@@ -9,6 +9,7 @@ sealed class UpdateState {
         val isMandatory: Boolean,
         val versionCode: String,
     ) : UpdateState()
-    data object Downloading : UpdateState()
+    data class Downloading(val progress: Int) : UpdateState()
+    data object Installing: UpdateState()
     data class Error(val message: String) : UpdateState()
 }

@@ -3,7 +3,7 @@ package com.example.bingwahybrid.data.di
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
-import com.example.bingwahybrid.data.repository.AppUpdateRepositoryImpl
+import com.example.bingwahybrid.data.updates.repository.AppUpdateRepositoryImpl
 import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository

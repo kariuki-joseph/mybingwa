@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 
+import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
@@ -47,6 +48,7 @@ class HybridConnectMessageRelay @Inject constructor(
     }
     private suspend fun handleTransactionReceived(message: JsonObject) {
         if (!isPortalActive()) return
+        Log.d(TAG, "Received message: $message")
 
         try {
             val payload = message["payload"]?.asJsonObject ?: return

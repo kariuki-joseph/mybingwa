@@ -17,7 +17,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceChec
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
-import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.updates.enums.UpdateState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
