@@ -201,31 +201,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 throw Exception(signedResponse.message)
             }
 
-            val subscriptionData = signedResponse.data
-            val signature = signedResponse.signature
-
-            val subscription = Subscription(
-                featureCode = subscriptionData.featureCode,
-                type = subscriptionData.type,
-                limit = subscriptionData.limit,
-                deviceId = subscriptionData.deviceId
-            )
-
-            val signedSubscription = SignedSubscription(
-                data = subscription,
-                signature = signature
-            )
-
-            if (!hasValidSignature(signedSubscription)) {
-                throw Exception("Invalid subscription signature. Please update your app or contact support.")
-            }
-
-            val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
-            val compositeKey = createCompositeKey(subscription.featureCode, subscription.type)
-            currentSubscriptions[compositeKey] = signedSubscription
-
-            saveSubscriptionsToEncryptedPrefs(currentSubscriptions)
-
+            val subscription = validateAndSaveSignedSubscription(signedResponse)
             return subscription
 
         } catch (e: Exception) {
@@ -244,22 +220,43 @@ class SubscriptionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun redeemCoupon(couponCode: String, featureCode: String): RedeemCouponResult {
-        val request = RedeemCouponRequest(couponCode, featureCode)
-        val response = apiService.redeemCoupon(request)
-        if (!response.isSuccessful) {
-            val errorMessage = response.errorBody()?.toApiError()?.message
-            throw Exception(errorMessage ?: "Error redeeming coupon")
+        try {
+            val request = RedeemCouponRequest(couponCode, featureCode)
+            val response = apiService.redeemCoupon(request)
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody()?.toApiError()?.message
+                throw Exception(errorMessage ?: "Error redeeming coupon")
+            }
+
+            val result =
+                response.body()?.data ?: throw Exception("Empty response from redeem coupon API")
+
+            if (result.durationHours > 0) {
+                val incrementMillis = (result.durationHours * 60 * 60 * 1000).toLong()
+
+                val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
+                val compositeKey = createCompositeKey(featureCode, SubscriptionType.UNLIMITED)
+                val existingSignedSubscription = currentSubscriptions[compositeKey]
+
+                val newLimit = if (existingSignedSubscription != null) {
+                    if (!hasValidSignature(existingSignedSubscription)) {
+                        throw Exception("Invalid subscription signature. Possible tampering detected.")
+                    }
+                    val currentSubscription = existingSignedSubscription.data
+                    currentSubscription.limit + incrementMillis
+                } else {
+                    val currentTime = System.currentTimeMillis()
+                    currentTime + incrementMillis
+                }
+
+                // Always sign the subscription afresh via API after coupon redemption
+                signAndSaveUnlimitedSubscription(newLimit)
+            }
+
+            return result
+        } catch (e: Exception) {
+            throw e
         }
-
-        val result =
-            response.body()?.data ?: throw Exception("Empty response from redeem coupon API")
-
-        if (result.durationHours > 0) {
-            val incrementMillis = (result.durationHours * 60 * 60 * 1000).toLong()
-            incrementUnlimitedSubscriptionLimit(featureCode, incrementMillis)
-        }
-
-        return result
     }
 
     override suspend fun decrementTokens(featureCode: String, count: Int) {
@@ -301,34 +298,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
         return unlimited != null || (limited != null && limited.data.limit > 0)
     }
 
-    private fun incrementUnlimitedSubscriptionLimit(
-        featureCode: String,
-        increment: Long,
-    ) {
-        try {
-            val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
-            val compositeKey = createCompositeKey(featureCode, SubscriptionType.UNLIMITED)
-            val existingSignedSubscription = currentSubscriptions[compositeKey]
-
-            if (existingSignedSubscription != null) {
-                if (!hasValidSignature(existingSignedSubscription)) {
-                    throw Exception("Invalid subscription signature. Subscription may have been tampered with.")
-                }
-                val currentSubscription = existingSignedSubscription.data
-                val newLimit = currentSubscription.limit + increment
-
-                val updatedSubscription = currentSubscription.copy(limit = newLimit)
-                val updatedSignedSubscription =
-                    existingSignedSubscription.copy(data = updatedSubscription)
-
-                currentSubscriptions[compositeKey] = updatedSignedSubscription
-                saveSubscriptionsToEncryptedPrefs(currentSubscriptions)
-            }
-        } catch (e: Exception) {
-            throw e
-        }
-    }
-
     override suspend fun migrateExistingSubscription(type: SubscriptionType) {
         try {
             val subscriptionEntity = subscriptionPlanDao.getByType(type.name)
@@ -357,40 +326,86 @@ class SubscriptionRepositoryImpl @Inject constructor(
                 throw Exception(signedResponse.message)
             }
 
-            val subscriptionData = signedResponse.data
-            val signature = signedResponse.signature
-
-            val subscription = Subscription(
-                featureCode = subscriptionData.featureCode,
-                type = subscriptionData.type,
-                limit = subscriptionData.limit,
-                deviceId = subscriptionData.deviceId
+            val subscription = validateAndSaveSignedSubscription(signedResponse)
+            Log.d(
+                TAG,
+                "Migrated subscription: ${
+                    SignedSubscription(
+                        data = subscription,
+                        signature = signedResponse.signature
+                    )
+                }"
             )
-
-            val signedSubscription = SignedSubscription(
-                data = subscription,
-                signature = signature
-            )
-
-            if (!hasValidSignature(signedSubscription)) {
-                throw Exception("Invalid subscription signature. Please update your app or contact support.")
-            }
-
-            Log.d(TAG, "Migrated subscription: $signedSubscription")
-
-            val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
-            val compositeKey = createCompositeKey(subscription.featureCode, subscription.type)
-            currentSubscriptions[compositeKey] = signedSubscription
-
-            saveSubscriptionsToEncryptedPrefs(currentSubscriptions)
-
-            Log.d(TAG, "Current subscriptions after migration: $currentSubscriptions")
+            Log.d(TAG, "Current subscriptions after migration: ${_subscriptionsStateFlow.value}")
 
             // Delete from Room database after successful migration
             subscriptionPlanDao.deletePlan(subscriptionEntity)
         } catch (e: Exception) {
             throw e
         }
+    }
+
+    private suspend fun signAndSaveUnlimitedSubscription(
+        limit: Long,
+    ) {
+        try {
+            val deviceId = deviceIdProvider.getDeviceId()
+
+            val request = SignExistingSubscriptionRequest(
+                type = SubscriptionType.UNLIMITED,
+                currentLimit = limit,
+                deviceId = deviceId
+            )
+
+            val response = apiService.signExistingSubscription(request)
+
+            if (!response.isSuccessful) {
+                val errorMessage = response.errorBody()?.toApiError()?.message
+                throw Exception(errorMessage ?: "Error signing subscription")
+            }
+
+            val signedResponse: SignedSubscriptionResponse = response.body()
+                ?: throw Exception("Received empty response while signing subscription")
+
+            if (!signedResponse.success) {
+                throw Exception(signedResponse.message)
+            }
+
+            validateAndSaveSignedSubscription(signedResponse)
+        } catch (e: Exception) {
+            throw e
+        }
+    }
+
+    private fun validateAndSaveSignedSubscription(
+        signedResponse: SignedSubscriptionResponse
+    ): Subscription {
+        val subscriptionData = signedResponse.data
+        val signature = signedResponse.signature
+
+        val subscription = Subscription(
+            featureCode = subscriptionData.featureCode,
+            type = subscriptionData.type,
+            limit = subscriptionData.limit,
+            deviceId = subscriptionData.deviceId
+        )
+
+        val signedSubscription = SignedSubscription(
+            data = subscription,
+            signature = signature
+        )
+
+        if (!hasValidSignature(signedSubscription)) {
+            throw Exception("Invalid subscription signature. Please update your app or contact support.")
+        }
+
+        val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
+        val compositeKey = createCompositeKey(subscription.featureCode, subscription.type)
+        currentSubscriptions[compositeKey] = signedSubscription
+
+        saveSubscriptionsToEncryptedPrefs(currentSubscriptions)
+
+        return subscription
     }
 
     private fun createCompositeKey(featureCode: String, type: SubscriptionType): String {
