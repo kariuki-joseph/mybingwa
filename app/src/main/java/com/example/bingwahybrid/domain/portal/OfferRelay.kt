@@ -43,23 +43,23 @@ class OfferRelay @Inject constructor(
     }
 
     override fun registerListeners() {
-//        socketService?.on("offers.sync") { _ ->
-//            coroutineScope.launch {
-//                handleSyncOffers()
-//            }
-//        }
-//
-//        socketService?.on("offer.update") { args ->
-//            coroutineScope.launch {
-//                handleUpdateOffer(args)
-//            }
-//        }
-//
-//        socketService?.on("offer.delete") { args ->
-//            coroutineScope.launch {
-//                handleDeleteOffer(args)
-//            }
-//        }
+        socketService?.on("offers.sync") { _ ->
+            coroutineScope.launch {
+                handleSyncOffers()
+            }
+        }
+
+        socketService?.on("offer.update") { args ->
+            coroutineScope.launch {
+                handleUpdateOffer(args)
+            }
+        }
+
+        socketService?.on("offer.delete") { args ->
+            coroutineScope.launch {
+                handleDeleteOffer(args)
+            }
+        }
     }
 
     private suspend fun handleSyncOffers() {

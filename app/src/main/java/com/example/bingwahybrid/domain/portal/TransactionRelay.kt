@@ -82,21 +82,21 @@ class TransactionRelay(
     }
 
     override fun registerListeners() {
-//        socketService?.on("transaction.retry") { args ->
-//            coroutineScope.launch {
-//                handleRetryTransaction(args)
-//            }
-//        }
-//
-//        socketService?.on("transactions.sync") { args ->
-//            coroutineScope.launch {
-//                handleTransactionsSync(args)
-//            }
-//        }
-//
-//        socketService?.on("transaction.delete") { args ->
-//            coroutineScope.launch { handleTransactionDelete(args) }
-//        }
+        socketService?.on("transaction.retry") { args ->
+            coroutineScope.launch {
+                handleRetryTransaction(args)
+            }
+        }
+
+        socketService?.on("transactions.sync") { args ->
+            coroutineScope.launch {
+                handleTransactionsSync(args)
+            }
+        }
+
+        socketService?.on("transaction.delete") { args ->
+            coroutineScope.launch { handleTransactionDelete(args) }
+        }
     }
 
     override fun unregisterListeners() {
