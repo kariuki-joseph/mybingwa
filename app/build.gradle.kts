@@ -17,7 +17,7 @@ android {
         minSdk = 28
         targetSdk = 36
         versionCode = 7
-        versionName = "2.4.6"
+        versionName = "2.5.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -57,6 +57,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
+        
         release {
             isDebuggable = false
             isMinifyEnabled = false
