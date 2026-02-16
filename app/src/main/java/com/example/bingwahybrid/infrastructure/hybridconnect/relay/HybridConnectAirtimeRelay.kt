@@ -29,10 +29,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
     private var webSocketClient: HybridConnectWebSocketClient? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private fun isPortalActive(): Boolean {
-        return settingsRepository.hybridPortalActive.value
-    }
-
     override fun setup(webSocketClient: HybridConnectWebSocketClient) {
         this.webSocketClient = webSocketClient
     }
@@ -57,10 +53,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
     }
 
     private suspend fun handleAirtimeBalanceSync(message: JsonObject) {
-        if (!isPortalActive()) {
-            return
-        }
-
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val payload = message.get("payload")
         val device = payload.asJsonObject?.get("device")?.asString
@@ -93,10 +85,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
     }
 
     private suspend fun handleAirtimeUsedSync(message: JsonObject) {
-        if (!isPortalActive()) {
-            return
-        }
-
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val payload = message.get("payload")
         val device = payload.asJsonObject?.get("device")?.asString

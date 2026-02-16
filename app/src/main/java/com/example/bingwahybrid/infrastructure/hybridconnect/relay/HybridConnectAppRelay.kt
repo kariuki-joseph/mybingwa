@@ -33,10 +33,6 @@ class HybridConnectAppRelay @Inject constructor(
     private var webSocketClient: HybridConnectWebSocketClient? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    private fun isPortalActive(): Boolean {
-        return settingsRepository.hybridPortalActive.value
-    }
-
     override fun setup(webSocketClient: HybridConnectWebSocketClient) {
         this.webSocketClient = webSocketClient
     }
@@ -76,10 +72,6 @@ class HybridConnectAppRelay @Inject constructor(
     }
 
     private suspend fun handleAppStateQuery() {
-        if (!isPortalActive()) {
-            return
-        }
-
         val currentState = appControl.appState.value
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
@@ -95,8 +87,6 @@ class HybridConnectAppRelay @Inject constructor(
     }
 
     private suspend fun handleAppStateSet(message: JsonObject) {
-        if (!isPortalActive()) return
-
         try {
             val stateString = message["payload"]
                 .asJsonObject["state"]
@@ -139,10 +129,6 @@ class HybridConnectAppRelay @Inject constructor(
     }
 
     private suspend fun handleAppStateChanged() {
-        if (!isPortalActive()) {
-            return
-        }
-
         val currentState = appControl.appState.value
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 

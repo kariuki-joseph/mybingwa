@@ -27,10 +27,6 @@ class HybridConnectMessageRelay @Inject constructor(
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private var newMessageCallback: ((message: String) -> Unit)? = null
 
-    private fun isPortalActive(): Boolean {
-        return settingsRepository.hybridPortalActive.value
-    }
-
     override fun setup(webSocketClient: HybridConnectWebSocketClient) {
         this.webSocketClient = webSocketClient
     }
@@ -47,7 +43,6 @@ class HybridConnectMessageRelay @Inject constructor(
         webSocketClient?.offEvent("transaction.received")
     }
     private suspend fun handleTransactionReceived(message: JsonObject) {
-        if (!isPortalActive()) return
         Log.d(TAG, "Received message: $message")
 
         try {
