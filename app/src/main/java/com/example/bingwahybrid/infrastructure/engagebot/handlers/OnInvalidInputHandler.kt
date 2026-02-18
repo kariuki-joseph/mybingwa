@@ -6,8 +6,10 @@ import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -24,7 +26,8 @@ class OnInvalidInputHandler @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
-    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase
+    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : OnInvalidInput {
     override suspend fun onInvalidInput(
         customerId: UUID,
@@ -40,10 +43,10 @@ class OnInvalidInputHandler @Inject constructor(
             val message = if (currentAttempt < maxAttempts) {
                 "$invalidInputMessage Attempt $currentAttempt of $maxAttempts."
             } else {
-                val transaction = transactionRepository.getTransactionById(transactionId)
+                val transaction = transactionRepository.getTransactionById(transactionId) ?: return
                 var endMessage = "Session auto-closed. You have exceeded the maximum number of invalid attempts."
                 
-                val offer = transaction?.offer
+                val offer = transaction.offer
                 if (offer?.autoReschedule == true) {
                     val rescheduleTime = formatTimeToAmPm(offer.autoRescheduleRunTime)
                     endMessage += " Your offer will be processed tomorrow at $rescheduleTime."
@@ -63,6 +66,12 @@ class OnInvalidInputHandler @Inject constructor(
                         reason = "Rescheduled. Maximum invalid attempts on EngageBot. Customer has been recommended this offer today",
                         incrementExternalRetries = false
                     )
+                } else {
+                    val failedTransaction = transaction.copy(
+                        status = TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+                        responseMessage = "Failed: Maximum invalid attempts exceeded on EngageBot. Customer has been recommended this offer today"
+                    )
+                    updateTransactionUseCase(failedTransaction)
                 }
                 
                 endMessage

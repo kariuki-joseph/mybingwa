@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.repository
 
-import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.updates.enums.UpdateState
 import kotlinx.coroutines.flow.StateFlow
 
 interface AppUpdateRepository {

@@ -6,8 +6,10 @@ import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -24,7 +26,8 @@ class EngageBotTimeoutHandler @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
-    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase
+    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : OnEngageBotTimeout {
     override suspend fun onSessionTimeout(
         customerId: UUID,
@@ -65,6 +68,12 @@ class EngageBotTimeoutHandler @Inject constructor(
                     reason = "Rescheduled. EngageBot session timed out. Customer has already been recommended this offer today",
                     incrementExternalRetries = false
                 )
+            } else {
+                val failedTransaction = transaction.copy(
+                    status = TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+                    responseMessage = "Failed: EngageBot session timed out. Customer has been recommended this offer today"
+                )
+                updateTransactionUseCase(failedTransaction)
             }
         } catch (e: Exception) {
             Log.e(TAG, "EngageBotTimeout: ${e.localizedMessage}", e)

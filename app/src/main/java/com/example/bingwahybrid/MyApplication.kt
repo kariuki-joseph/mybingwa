@@ -35,8 +35,6 @@ class MyApplication : Application(), Configuration.Provider {
     private fun initializePKI() {
         try {
             pkiInitializer.ensureInitialized()
-            val base64 = Base64.encodeToString(publicKeyProvider.getLocalPublicKey(), Base64.NO_WRAP)
-            Log.d("MyApplication", "Public Key: $base64")
         } catch (e: Exception) {
             Log.e("MyApplication", "Failed to initialize PKI", e)
         }

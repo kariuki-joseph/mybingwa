@@ -32,6 +32,10 @@ class KpiRelay @Inject constructor(
     private var socketService: SocketService? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private fun isPortalActive(): Boolean {
+        return settingsRepository.hybridPortalActive.value
+    }
+
     override fun setup(socketService: SocketService) {
         this.socketService = socketService
         startSyncOnChange()
@@ -64,13 +68,19 @@ class KpiRelay @Inject constructor(
         }
             .distinctUntilChanged()
             .onEach {
-                Log.d(TAG, "KPI change detected: success=${it.first}, failed=${it.second}")
-                handleKpiSync()
+                if (isPortalActive()) {
+                    Log.d(TAG, "KPI change detected: success=${it.first}, failed=${it.second}")
+                    handleKpiSync()
+                }
             }
             .launchIn(coroutineScope)
     }
 
     private suspend fun handleKpiSync() {
+        if (!isPortalActive()) {
+            return
+        }
+
         val successCount = transactionRepository.getSuccessCount().first()
         val failedCount = transactionRepository.getFailedCount().first()
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)

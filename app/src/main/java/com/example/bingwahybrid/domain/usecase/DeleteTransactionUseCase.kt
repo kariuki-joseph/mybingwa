@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewal
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.portal.events.TransactionEvent
+import com.example.bingwahybrid.infrastructure.engagebot.workers.managers.EngageBotTimeoutWorkManager
 import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
@@ -33,6 +34,7 @@ class DeleteTransactionUseCase @Inject constructor(
                     childTransactions.forEach { trans ->
                         transactionRepository.deleteTransaction(trans.id, softDelete = false)
                         cancelScheduledTransactionWork(trans.id)
+                        EngageBotTimeoutWorkManager.cancelTimeoutWorker(context, trans.id)
                     }
                 }
             }
@@ -40,6 +42,7 @@ class DeleteTransactionUseCase @Inject constructor(
             transactionRepository.deleteTransaction(transactionId, softDelete)
             transactionRepository.transactionQueue.removeIf { it.id == transactionId }
             cancelScheduledTransactionWork(transactionId)
+            EngageBotTimeoutWorkManager.cancelTimeoutWorker(context, transactionId)
 
             val deleteEvent = TransactionEvent.Deleted(transactionId)
             transactionRelay.send(deleteEvent)

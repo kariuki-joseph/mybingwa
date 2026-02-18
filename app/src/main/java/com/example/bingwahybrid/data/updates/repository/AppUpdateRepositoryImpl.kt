@@ -1,16 +1,15 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.data.updates.repository
 
-import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Environment
 import android.provider.Settings
 import android.util.Log
 import androidx.core.content.FileProvider
+import androidx.core.net.toUri
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.updates.enums.UpdateState
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.Constants
@@ -20,21 +19,28 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import java.net.UnknownHostException
 import javax.inject.Inject
+import kotlin.coroutines.coroutineContext
 
 private const val TAG = "AppUpdateRepositoryImpl"
+
 class AppUpdateRepositoryImpl @Inject constructor(
     private val context: Context,
     private val apiService: ApiService,
     private val settingsRepository: SettingsRepository,
 ) : AppUpdateRepository {
     private val currentAppVersion = Constants.APP_VERSION
+    private val okHttpClient = OkHttpClient()
 
     private val _updateState = MutableStateFlow<UpdateState>(UpdateState.Loading)
     override val updateState: StateFlow<UpdateState> = _updateState.asStateFlow()
+
 
     override suspend fun checkForUpdates() {
         _updateState.value = UpdateState.Loading
@@ -42,71 +48,47 @@ class AppUpdateRepositoryImpl @Inject constructor(
             val response = apiService.getLatestAppVersion()
             if (response.isSuccessful) {
                 response.body()?.data?.let { latestVersion ->
-                    val latestVersionString = latestVersion.versionCode
-                    val comparisonResult =
-                        compareVersionStrings(currentAppVersion, latestVersionString)
+                    val comparison =
+                        compareVersionStrings(currentAppVersion, latestVersion.versionCode)
                     when {
-                        comparisonResult < 0 -> {
-                            _updateState.value =
-                                UpdateState.UpdateRequired(
-                                    latestVersion.apkUrl,
-                                    latestVersion.changelog,
-                                    latestVersion.isMandatory,
-                                    latestVersion.versionCode
-                                )
-                            settingsRepository.saveSetting(
-                                AppSetting.APP_UPDATE_REQUIRED,
-                                true.toString()
+                        comparison < 0 -> {
+                            _updateState.value = UpdateState.UpdateRequired(
+                                latestVersion.apkUrl,
+                                latestVersion.changelog,
+                                latestVersion.isMandatory,
+                                latestVersion.versionCode
                             )
-                        }
-
-                        comparisonResult == 0 -> {
-                            _updateState.value = UpdateState.UpToDate
-                            settingsRepository.saveSetting(
-                                AppSetting.APP_UPDATE_REQUIRED,
-                                false.toString()
-                            )
+                            settingsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, "true")
                         }
 
                         else -> {
                             _updateState.value = UpdateState.UpToDate
-                            settingsRepository.saveSetting(
-                                AppSetting.APP_UPDATE_REQUIRED,
-                                false.toString()
-                            )
+                            settingsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, "false")
                         }
                     }
-                } ?: run {
-                    // API returned empty response, fallback to local check
-                    checkForUpdatesLocally()
-                }
+                } ?: run { _updateState.value = UpdateState.Error("Empty response") }
             } else {
-                // API call failed, fallback to local check
-                checkForUpdatesLocally()
+                _updateState.value = UpdateState.Error("Failed to fetch update info")
             }
-        } catch(e: UnknownHostException){
-            checkForUpdatesLocally()
         } catch (e: Exception) {
-            _updateState.value = UpdateState.Error("${e.message}")
+            _updateState.value = UpdateState.Error(e.message ?: "Unknown error")
         }
     }
 
     private suspend fun checkForUpdatesLocally() {
         try {
-            // Check if we have a stored update requirement
-            val isUpdateRequired = settingsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
+            val isUpdateRequired =
+                settingsRepository.getSetting(AppSetting.APP_UPDATE_REQUIRED).toBoolean()
 
             if (isUpdateRequired) {
-                // Show update required based on stored setting
                 _updateState.value = UpdateState.UpdateRequired(
-                    apkUrl = "", // No URL available locally
+                    apkUrl = "",
                     changelog = "A new version is available. Please connect to the internet to download the update.",
                     isMandatory = true,
-                    versionCode = "Latest" // Generic version since we don't have the actual version
+                    versionCode = "Latest"
                 )
                 Log.d(TAG, "Local check: Update required (based on stored setting)")
             } else {
-                // No update required based on stored setting
                 _updateState.value = UpdateState.UpToDate
                 Log.d(TAG, "Local check: No update required (based on stored setting)")
             }
@@ -117,7 +99,6 @@ class AppUpdateRepositoryImpl @Inject constructor(
     }
 
     private fun compareVersionStrings(currentVersion: String, latestVersion: String): Int {
-        // Split versions by '.' (dot) to get components like major, minor, patch
         val currentVersionParts = currentVersion.split(".")
         val latestVersionParts = latestVersion.split(".")
 
@@ -136,30 +117,61 @@ class AppUpdateRepositoryImpl @Inject constructor(
     }
 
     override fun downloadAndInstall(apkUrl: String) {
-        if (!hasInstallPermission(context)) {
-            Log.d(TAG, "You do not have permissions to install from unknown sources")
-            requestInstallPermission(context)
+        if (!context.packageManager.canRequestPackageInstalls()) {
+            requestInstallPermission()
             return
         }
 
-        deleteOldApk(context)
+        deleteOldApk()
+        _updateState.value = UpdateState.Downloading(0)
 
-        _updateState.value = UpdateState.Downloading
-        Log.d("App Update", "Updating app from URL: $apkUrl")
-        val request = DownloadManager.Request(Uri.parse(apkUrl))
-            .setTitle("Downloading Update")
-            .setDescription("Please wait...")
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-            .setDestinationInExternalFilesDir(
-                context,
-                Environment.DIRECTORY_DOWNLOADS,
-                "app_update.apk"
-            )
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                downloadApkWithProgress(apkUrl)
+                _updateState.value = UpdateState.Installing
+                installApk()
+            } catch (_: UnknownHostException) {
+                _updateState.value =
+                    UpdateState.Error("No internet connection. Please check your connection and try again.")
+            } catch (e: Exception) {
+                _updateState.value = UpdateState.Error(e.message ?: "Download failed")
+            }
+        }
+    }
 
-        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-        val downloadId = manager.enqueue(request)
 
-        trackDownloadProgress(manager, downloadId)
+    private suspend fun downloadApkWithProgress(apkUrl: String) {
+        val request = Request.Builder().url(apkUrl).build()
+        val response = okHttpClient.newCall(request).execute()
+
+        if (!response.isSuccessful) throw Exception("Server returned ${response.code}")
+
+        val body = response.body
+
+        val apkFile =
+            File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "app_update.apk")
+
+        body.byteStream().use { input ->
+            apkFile.outputStream().use { output ->
+                val buffer = ByteArray(8 * 1024)
+                var bytesRead: Int
+                var totalRead = 0L
+                val contentLength = body.contentLength()
+
+                while (input.read(buffer)
+                        .also { bytesRead = it } != -1 && coroutineContext.isActive
+                ) {
+                    output.write(buffer, 0, bytesRead)
+                    totalRead += bytesRead
+
+                    val progress =
+                        if (contentLength > 0) (100 * totalRead / contentLength).toInt() else 0
+                    _updateState.value = UpdateState.Downloading(progress)
+                }
+
+                output.flush()
+            }
+        }
     }
 
     override fun hideInstallDialog(time: Long) {
@@ -180,12 +192,13 @@ class AppUpdateRepositoryImpl @Inject constructor(
                             latestVersion.versionCode
                         )
                     } else {
-                        // API returned empty response, fallback to local check
                         checkForUpdatesLocally()
                     }
                 } catch (e: Exception) {
-                    // API call failed, fallback to local check
-                    Log.w(TAG, "API check failed in hideInstallDialog: ${e.message}, falling back to local check")
+                    Log.w(
+                        TAG,
+                        "API check failed in hideInstallDialog: ${e.message}, falling back to local check"
+                    )
                     checkForUpdatesLocally()
                 }
             }
@@ -193,17 +206,11 @@ class AppUpdateRepositoryImpl @Inject constructor(
     }
 
     private fun installApk() {
-        Log.d("DownloadHelper", "Preparing to install apk file...")
         val apkFile =
             File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "app_update.apk")
-
-        if (!apkFile.exists()) {
-            Log.e("DownloadHelper", "APK file not found!")
-            return
-        }
+        if (!apkFile.exists()) return
 
         val apkUri = FileProvider.getUriForFile(context, "${context.packageName}.provider", apkFile)
-
         val installIntent = Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(apkUri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -212,25 +219,19 @@ class AppUpdateRepositoryImpl @Inject constructor(
         context.startActivity(installIntent)
 
         CoroutineScope(Dispatchers.IO).launch {
-            settingsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, false.toString())
+            settingsRepository.saveSetting(AppSetting.APP_UPDATE_REQUIRED, "false")
         }
     }
 
-    private fun hasInstallPermission(context: Context): Boolean {
-        return context.packageManager.canRequestPackageInstalls()
-    }
-
-    private fun requestInstallPermission(context: Context) {
-        if (!hasInstallPermission(context)) {
-            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                data = Uri.parse("package:${context.packageName}")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
+    private fun requestInstallPermission() {
+        val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+            data = "package:${context.packageName}".toUri()
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        context.startActivity(intent)
     }
 
-    private fun deleteOldApk(context: Context) {
+    private fun deleteOldApk() {
         val apkFile =
             File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "app_update.apk")
         if (apkFile.exists()) {
@@ -239,26 +240,4 @@ class AppUpdateRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun trackDownloadProgress(manager: DownloadManager, downloadId: Long) {
-        CoroutineScope(Dispatchers.IO).launch {
-            val query = DownloadManager.Query().setFilterById(downloadId)
-
-            while (true) {
-                delay(1000)
-                val cursor = manager.query(query)
-                if (cursor.moveToFirst()) {
-                    val status =
-                        cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-
-                    if (status == DownloadManager.STATUS_SUCCESSFUL) {
-                        _updateState.value =
-                            UpdateState.UpToDate
-                        installApk()
-                        break
-                    }
-                }
-                cursor.close()
-            }
-        }
-    }
 }

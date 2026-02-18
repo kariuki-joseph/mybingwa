@@ -20,11 +20,19 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
-# Preserve Remote API Models
--keep class com.example.bingwahybrid.data.remote.** { *; }
+# Preserve Jackson TypeReference generics
+-keepattributes Signature,*Annotation*,EnclosingMethod
+
+# Keep selected API models only
+-keep @com.example.bingwahybrid.core.proguard.KeepApiModel class * { *; }
 
 # Preserve Gson Annotations
 -keepclassmembernames class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+
+# Keep constructors for classes Gson instantiates
+-keepclasseswithmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
 
@@ -33,4 +41,8 @@
     @retrofit2.http.* <methods>;
 }
 
--dontwarn com.example.bingwahybrid.data.remote.**
+# Preserve Auth0 JWT library classes that use Jackson TypeReference
+-keep class com.auth0.jwt.** { *; }
+# Preserve Jackson TypeReference and all its subclasses (including anonymous inner classes)
+-keep class com.fasterxml.jackson.core.type.TypeReference { *; }
+-keep class * extends com.fasterxml.jackson.core.type.TypeReference { *; }

@@ -29,12 +29,13 @@ import com.example.bingwahybrid.presentation.autorenewal.screens.AddAutoRenewTra
 import com.example.bingwahybrid.presentation.ui.screens.AuthorizedSendersScreen
 import com.example.bingwahybrid.presentation.autorenewal.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
-import com.example.bingwahybrid.presentation.ui.screens.CheckForUpdatesScreen
+import com.example.bingwahybrid.presentation.updates.screens.CheckForUpdatesScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
-import com.example.bingwahybrid.presentation.ui.screens.HybridConnectScreen
+import com.example.bingwahybrid.presentation.qr.screens.QrScannerScreen
+import com.example.bingwahybrid.presentation.hybridconnect.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.subscriptions.MySubscriptionScreen
@@ -268,6 +269,9 @@ fun NavGraph(
         }
         composable(Route.HybridConnect.name) {
             HybridConnectScreen(navController = navController)
+        }
+        composable(Route.QrScanner.name) {
+            QrScannerScreen(navController = navController)
         }
         composable(Route.AutoRenew.name) {
             AutoRenewScreen(navController = navController)

@@ -2,6 +2,7 @@ package com.example.bingwahybrid.presentation.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -24,23 +26,39 @@ import java.util.Calendar
 @Composable
 fun CustomTopAppBar(
     topBarTitle: String = "",
+    subText: String = "",
+    onQrCodeClick: () -> Unit = {},
     onMenuClick: () -> Unit,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Start
+            .padding(horizontal = 4.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.Top,
     ) {
-        IconButton(onClick = onMenuClick) {
-            Icon(Icons.Default.Menu, contentDescription = "Menu")
+        Row {
+            IconButton(onClick = onMenuClick) {
+                Icon(Icons.Default.Menu, contentDescription = "Menu")
+            }
+            Spacer(modifier = Modifier.width(4.dp))
+            Column {
+                Text(
+                    text = topBarTitle,
+                    style = MaterialTheme.typography.titleSmall
+                )
+                if (subText.isNotEmpty()) {
+                    Text(
+                        text = subText,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+            }
         }
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = topBarTitle,
-            style = MaterialTheme.typography.titleLarge
-        )
+        Spacer(modifier = Modifier.weight(1f))
+
+        IconButton(onClick = onQrCodeClick) {
+            Icon(Icons.Default.QrCodeScanner, contentDescription = "Scan QR Code")
+        }
     }
 }
 
@@ -48,6 +66,8 @@ fun CustomTopAppBar(
 @Composable
 fun CustomTopAppBarPreview() {
     CustomTopAppBar(
-        topBarTitle = "Good Morning, Agent",
+        topBarTitle = "Good Morning,",
+        subText = "Agent",
+        onQrCodeClick = { /* Preview action */ },
         onMenuClick = { /* Preview action */ })
 }

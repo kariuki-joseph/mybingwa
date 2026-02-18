@@ -1,5 +1,8 @@
 package com.example.bingwahybrid.data.subscriptions.requests
 
+import com.example.bingwahybrid.core.proguard.KeepApiModel
+
+@KeepApiModel
 data class SubscriptionRequest(
     val featurePassId: String,
     val deviceId: String,

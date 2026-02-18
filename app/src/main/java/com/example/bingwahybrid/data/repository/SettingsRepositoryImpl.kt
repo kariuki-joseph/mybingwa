@@ -11,6 +11,7 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,9 +29,32 @@ class SettingsRepositoryImpl @Inject constructor(
     private val _processingMode = MutableStateFlow(ProcessingMode.EXPRESS)
     override val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
 
+    private val _hybridPortalActive = MutableStateFlow(false)
+    override val hybridPortalActive: StateFlow<Boolean> = _hybridPortalActive.asStateFlow()
+
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    init {
+        repositoryScope.launch {
+            val initialValue = prefsDao.getSetting(AppSetting.HYBRID_PORTAL_ACTIVE.name)
+            _hybridPortalActive.value = initialValue?.value?.toBoolean() ?: false
+        }
+
+        repositoryScope.launch {
+            prefsDao.observeSetting(AppSetting.HYBRID_PORTAL_ACTIVE.name)
+                .collect { prefEntity ->
+                    _hybridPortalActive.value = prefEntity?.value?.toBoolean() ?: false
+                }
+        }
+    }
+
     override suspend fun saveSetting(setting: AppSetting, value: String) {
         val pref = PrefEntity(setting.name, value)
         prefsDao.set(pref)
+
+        if (setting == AppSetting.HYBRID_PORTAL_ACTIVE) {
+            _hybridPortalActive.value = value.toBoolean()
+        }
     }
 
     override suspend fun getSetting(setting: AppSetting): String {

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.hybridconnect.viewmodel
 
 import android.content.Context
 import android.content.Intent
@@ -6,14 +6,18 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SocketEvent
+import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.SocketService
 import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -27,7 +31,9 @@ class HybridConnectViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val socketService: SocketService,
     private val settingsRepository: SettingsRepository,
-    private val hybridConnectRepository: HybridConnectRepository
+    private val hybridConnectRepository: HybridConnectRepository,
+    private val encryptedPreferencesManager: EncryptedPreferencesManager,
+    private val hybridConnectWebSocketClient: HybridConnectWebSocketClient
 ) : ViewModel() {
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
@@ -49,9 +55,31 @@ class HybridConnectViewModel @Inject constructor(
     private val _connectionStatusProgress = MutableStateFlow(false)
     val connectionStatusProgress: StateFlow<Boolean> = _connectionStatusProgress.asStateFlow()
 
+    private val _linkedDevices = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    val linkedDevices: StateFlow<List<Pair<String, String>>> = _linkedDevices.asStateFlow()
+    
+    private val _deviceConnectionStates = MutableStateFlow<Map<String, ConnectionState>>(emptyMap())
+    val deviceConnectionStates: StateFlow<Map<String, ConnectionState>> = _deviceConnectionStates.asStateFlow()
+
+    val hybridConnectWebSocketState: StateFlow<ConnectionState> = hybridConnectWebSocketClient.connectionState
+
     init {
         socketConnectionStatusListeners()
         fetchConnectId()
+        fetchLinkedDevice()
+        observeDeviceConnectionStates()
+    }
+    
+    private fun observeDeviceConnectionStates() {
+        viewModelScope.launch {
+            while (true) {
+                val currentStates = hybridConnectWebSocketClient.connectionStates
+                    .filterKeys { !it.startsWith("temp_") }
+                    .mapValues { (_, flow) -> flow.value }
+                _deviceConnectionStates.value = currentStates
+                delay(200)
+            }
+        }
     }
 
     private fun socketConnectionStatusListeners() {
@@ -125,6 +153,35 @@ class HybridConnectViewModel @Inject constructor(
 
     fun resetSuccessMessage() {
         _successMessage.value = null
+    }
+
+    private fun fetchLinkedDevice() {
+        viewModelScope.launch {
+            try {
+                val connections = encryptedPreferencesManager.getDeviceConnections()
+                val devices = connections.map { (serverId, deviceModel) -> serverId to deviceModel }
+                _linkedDevices.value = devices
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to fetch linked devices", e)
+            }
+        }
+    }
+
+    fun deleteLinkedDevice(serverId: String) {
+        viewModelScope.launch {
+            try {
+                encryptedPreferencesManager.removeDeviceConnection(serverId)
+                encryptedPreferencesManager.removeServerUrl(serverId)
+                fetchLinkedDevice()
+                _successMessage.value = "Linked device removed successfully"
+            } catch (e: Exception) {
+                _errorMessage.value = "Failed to remove linked device: ${e.message}"
+            }
+        }
+    }
+
+    fun refreshLinkedDevice() {
+        fetchLinkedDevice()
     }
 
 }

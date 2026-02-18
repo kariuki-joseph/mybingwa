@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 fun DrawerScaffoldScreen(
     navController: NavHostController,
     topBarTitle: String,
+    subText: String = "",
     onLogout: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -81,6 +82,10 @@ fun DrawerScaffoldScreen(
         ) {
             CustomTopAppBar(
                 topBarTitle = topBarTitle,
+                subText = subText,
+                onQrCodeClick = {
+                    navController.navigate(Route.QrScanner.name)
+                },
                 onMenuClick = { scope.launch { drawerState.open() } },
             )
             Column(

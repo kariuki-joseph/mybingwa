@@ -17,7 +17,7 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceChec
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
-import com.example.bingwahybrid.domain.model.UpdateState
+import com.example.bingwahybrid.domain.updates.enums.UpdateState
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
@@ -43,6 +43,9 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.util.Log
+import com.example.bingwahybrid.domain.portal.TransactionRelay
+import com.example.bingwahybrid.domain.portal.events.TransactionEvent
 import com.example.bingwahybrid.infrastructure.subscriptions.workers.managers.SubscriptionMigrationWorkManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -54,12 +57,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
+import java.util.UUID
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.uuid.Uuid
 
 private const val TAG = "HomeViewModel"
 
@@ -82,6 +89,7 @@ class HomeViewModel @Inject constructor(
     private val accountHealthRepository: AccountHealthRepository,
     private val tokenRepository: TokenRepository,
     private val tokenRefreshService: TokenRefreshService,
+    private val transactionRelay: TransactionRelay
 ) : ViewModel() {
     val appState: StateFlow<AppState> = appControl.appState
 
@@ -119,7 +127,7 @@ class HomeViewModel @Inject constructor(
                 .filterNot { it.isProcessing() }
                 .filterNot { it.isBalanceCheck() }
                 .sortedByDescending { it.createdAt }.toList()
-        }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val successCount: StateFlow<Int> = transactionRepository.getSuccessCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
@@ -183,6 +191,14 @@ class HomeViewModel @Inject constructor(
         observeActivePlans()
         syncAccessibilityStatus()
         observeStateTransitions()
+    }
+
+    fun testSetting(){
+        viewModelScope.launch {
+            val latestTransaction = transactionRepository.getTransactionById(UUID.fromString("0f19756b-47f3-4cab-b545-d7233371eab4"))
+            transactionRelay.send(TransactionEvent.New(latestTransaction!!))
+            Log.d("HomeViewModel", "Sent test transaction event" )
+        }
     }
 
     private fun checkForUpdates() {
@@ -396,7 +412,7 @@ class HomeViewModel @Inject constructor(
     private fun startGreetingTimer() {
         viewModelScope.launch {
             while (true) {
-                delay(1000 * 60)
+                delay(1.minutes)
                 createGreetings()
             }
         }
