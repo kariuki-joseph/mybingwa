@@ -4,7 +4,6 @@ import android.util.Log
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnEngageBotTimeout
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
-import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
@@ -22,25 +21,25 @@ import javax.inject.Inject
 private const val TAG = "EngageBotTimeOutHandler"
 
 class EngageBotTimeoutHandler @Inject constructor(
-    private val customerRepository: CustomerRepository,
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : OnEngageBotTimeout {
-    override suspend fun onSessionTimeout(
-        customerId: UUID,
-        transactionId: UUID
-    ) {
+    override suspend fun onSessionTimeout(transactionId: UUID) {
         try {
-            val customer = customerRepository.getCustomerByStableId(customerId) ?: return
             val transaction = transactionRepository.getTransactionById(transactionId) ?: return
+            
+            if (transaction.status != TransactionStatus.ENGAGE_BOT_ACTIVE) {
+                return
+            }
+            
+            val customer = transaction.customer
             val engageBot = engageBotRepository.getEngageBot()
             val timeoutMessage = engageBot.sessionTimeoutResponse.ifEmpty { EngageBotDefaults.SESSION_TIMEOUT_RESPONSE }
 
             var message = timeoutMessage
-
             val offer = transaction.offer
             if (offer?.autoReschedule == true) {
                 val rescheduleTime = formatTimeToAmPm(offer.autoRescheduleRunTime)
