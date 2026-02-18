@@ -38,7 +38,7 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
 
             engageBotSessionDao.startSession(session.toEntity())
 
-            onStartEngageBotHandler.onStartEngageBot(customerId, transactionId)
+            onStartEngageBotHandler.onStartEngageBot(transactionId)
         } catch (e: Exception) {
             throw e
         }
@@ -56,15 +56,9 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
             engageBotSessionDao.endSession(customerId.toString())
 
             if (reason == SessionTerminationReason.TIMEOUT) {
-                onEngageBotTimeout.onSessionTimeout(
-                    customerId = customerId,
-                    transactionId = transactionId
-                )
+                onEngageBotTimeout.onSessionTimeout(transactionId)
             } else if (reason == SessionTerminationReason.MULTIPLE_SESSIONS) {
-                onMultipleSessions.onMultipleSessions(
-                    customerId = customerId,
-                    transactionId = transactionId
-                )
+                onMultipleSessions.onMultipleSessions(transactionId)
             }
 
             engageBotSessionDao.deleteSessionForCustomer(customerId.toString())
@@ -105,7 +99,6 @@ class EngageBotSessionRepositoryImpl @Inject constructor(
             val shouldEndSession = currentAttemptCount >= 3
 
             invalidInputHandler.onInvalidInput(
-                customerId = customerId,
                 transactionId = transactionId,
                 currentAttempt = currentAttemptCount
             )

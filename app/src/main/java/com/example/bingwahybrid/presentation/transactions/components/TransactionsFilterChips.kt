@@ -40,7 +40,8 @@ fun TransactionsFilterChips(
             FilterChipState.Pending,
             FilterChipState.Unmatched,
             FilterChipState.Scheduled,
-            FilterChipState.SiteLink
+            FilterChipState.SiteLink,
+            FilterChipState.EngageBot
         ).forEach { chip ->
             val labelText = when (chip) {
                 is FilterChipState.Live -> "Live"
@@ -50,6 +51,7 @@ fun TransactionsFilterChips(
                 is FilterChipState.Pending -> "Pending"
                 is FilterChipState.Unmatched -> "Unmatched"
                 is FilterChipState.Scheduled -> "Scheduled"
+                is FilterChipState.EngageBot -> "EngageBot"
                 is FilterChipState.SiteLink -> "SiteLink"
             }
 

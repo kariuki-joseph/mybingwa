@@ -97,6 +97,7 @@ class TransactionsViewModel @Inject constructor(
                 is FilterChipState.Unmatched -> listOf(TransactionStatus.UNMATCHED)
                 is FilterChipState.Scheduled -> listOf(TransactionStatus.RESCHEDULED)
                 is FilterChipState.Pending -> listOf(TransactionStatus.SCHEDULED)
+                is FilterChipState.EngageBot -> listOf(TransactionStatus.ENGAGE_BOT_ACTIVE)
                 else -> emptyList()
             }
 

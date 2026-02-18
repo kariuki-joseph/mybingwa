@@ -4,7 +4,6 @@ import android.util.Log
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnInvalidInput
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
-import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
@@ -22,7 +21,6 @@ import javax.inject.Inject
 private const val TAG = "ProcessInvalidEngageBotInput"
 
 class OnInvalidInputHandler @Inject constructor(
-    private val customerRepository: CustomerRepository,
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
@@ -30,20 +28,19 @@ class OnInvalidInputHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : OnInvalidInput {
     override suspend fun onInvalidInput(
-        customerId: UUID,
         transactionId: UUID,
         currentAttempt: Int,
         maxAttempts: Int
     ) {
         try {
-            val customer = customerRepository.getCustomerByStableId(customerId) ?: return
+            val transaction = transactionRepository.getTransactionById(transactionId) ?: return
+            val customer = transaction.customer
             val engageBot = engageBotRepository.getEngageBot()
             val invalidInputMessage = engageBot.invalidInputResponse.ifEmpty { EngageBotDefaults.INVALID_INPUT_RESPONSE }
 
             val message = if (currentAttempt < maxAttempts) {
                 "$invalidInputMessage Attempt $currentAttempt of $maxAttempts."
             } else {
-                val transaction = transactionRepository.getTransactionById(transactionId) ?: return
                 var endMessage = "Session auto-closed. You have exceeded the maximum number of invalid attempts."
                 
                 val offer = transaction.offer

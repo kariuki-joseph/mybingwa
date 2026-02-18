@@ -5,7 +5,6 @@ import com.example.bingwahybrid.domain.engagebot.eventhandler.OnMultipleSessions
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
@@ -22,27 +21,23 @@ import javax.inject.Inject
 private const val TAG = "OnMultipleSessionsHandler"
 
 class OnMultipleSessionsHandler @Inject constructor(
-    private val customerRepository: CustomerRepository,
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : OnMultipleSessions {
-    override suspend fun onMultipleSessions(
-        customerId: UUID,
-        transactionId: UUID
-    ) {
+    override suspend fun onMultipleSessions(transactionId: UUID) {
         try {
-            val customer = customerRepository.getCustomerByStableId(customerId) ?: return
             val transaction = transactionRepository.getTransactionById(transactionId) ?: return
+            val customer = transaction.customer
 
             var message = "Multiple sessions. Auto-closing the previous session."
 
             val offer = transaction.offer
             if (offer?.autoReschedule == true) {
                 val rescheduleTime = formatTimeToAmPm(offer.autoRescheduleRunTime)
-                message += ". Your previous offer will be processed tomorrow at $rescheduleTime."
+                message += " Your previous offer will be processed tomorrow at $rescheduleTime."
             }
 
             sendSmsUseCase(
