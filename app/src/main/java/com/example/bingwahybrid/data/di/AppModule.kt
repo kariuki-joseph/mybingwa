@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.google.gson.Gson
 import com.example.bingwahybrid.data.auth.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.auth.repository.TokenRepositoryImpl
 import com.example.bingwahybrid.data.devices.repository.CurrentDeviceRepositoryImpl
@@ -133,8 +134,11 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideEncryptedPreferencesManager(@ApplicationContext context: Context): EncryptedPreferencesManager {
-        return EncryptedPreferencesManager(context)
+    fun provideEncryptedPreferencesManager(
+        @ApplicationContext context: Context,
+        gson: Gson
+    ): EncryptedPreferencesManager {
+        return EncryptedPreferencesManager(context, gson)
     }
 
     @Provides

@@ -42,10 +42,12 @@ class HybridConnectMessageRelay @Inject constructor(
     override fun unregisterListeners() {
         webSocketClient?.offEvent("transaction.received")
     }
+    
     private suspend fun handleTransactionReceived(message: JsonObject) {
-        Log.d(TAG, "Received message: $message")
-
         try {
+            val source = message.get("source")?.asJsonObject
+            val serverId = source?.get("connectId")?.asString ?: return
+            
             val payload = message["payload"]?.asJsonObject ?: return
             val messageText = payload["message"]?.asString ?: return
 
@@ -56,7 +58,7 @@ class HybridConnectMessageRelay @Inject constructor(
             val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val dataJson = JSONObject().apply { put("mpesaCode", mpesaCode) }.toString()
 
-            webSocketClient?.sendMessage("EVENT_ACK_MESSAGE", connectId, dataJson)
+            webSocketClient?.sendMessage(serverId, "EVENT_ACK_MESSAGE", connectId, dataJson)
             newMessageCallback?.invoke(messageText)
         } catch (_: Exception) {
         }

@@ -40,21 +40,32 @@ class HybridConnectAppRelay @Inject constructor(
     override fun registerListeners() {
         webSocketClient?.onEvent("app.status") { message ->
             coroutineScope.launch {
-                handleAppStateQuery()
+                extractServerId(message)?.let { serverId ->
+                    handleAppStateQuery(serverId)
+                }
             }
         }
 
         webSocketClient?.onEvent("command.app.set_state") { message ->
             coroutineScope.launch {
-                handleAppStateSet(message)
+                extractServerId(message)?.let { serverId ->
+                    handleAppStateSet(serverId, message)
+                }
             }
         }
 
         webSocketClient?.onEvent("connected") { message ->
             coroutineScope.launch {
-                handleConnected(message)
+                extractServerId(message)?.let { serverId ->
+                    handleConnected(serverId, message)
+                }
             }
         }
+    }
+    
+    private fun extractServerId(message: JsonObject): String? {
+        val source = message.get("source")?.asJsonObject
+        return source?.get("connectId")?.asString
     }
 
     override fun unregisterListeners() {
@@ -71,7 +82,7 @@ class HybridConnectAppRelay @Inject constructor(
         }
     }
 
-    private suspend fun handleAppStateQuery() {
+    private suspend fun handleAppStateQuery(serverId: String) {
         val currentState = appControl.appState.value
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
@@ -80,13 +91,14 @@ class HybridConnectAppRelay @Inject constructor(
         }
 
         webSocketClient?.sendMessage(
+            serverId = serverId,
             event = "app_state.changed",
             connectId = currentConnectId,
             data = dataJson.toString()
         )
     }
 
-    private suspend fun handleAppStateSet(message: JsonObject) {
+    private suspend fun handleAppStateSet(serverId: String, message: JsonObject) {
         try {
             val stateString = message["payload"]
                 .asJsonObject["state"]
@@ -105,7 +117,7 @@ class HybridConnectAppRelay @Inject constructor(
                 AppState.STATE_STOPPED -> appControl.stopApp()
             }
 
-            handleAppStateQuery()
+            handleAppStateQuery(serverId)
         } catch (e: IllegalArgumentException) {
             Log.e(TAG, "Invalid app state", e)
         } catch (e: Exception) {
@@ -113,16 +125,16 @@ class HybridConnectAppRelay @Inject constructor(
         }
     }
 
-    private suspend fun handleConnected(message: JsonObject) {
+    private suspend fun handleConnected(serverId: String, message: JsonObject) {
         try {
             val payload = message["payload"]?.asJsonObject
             val deviceModel = payload?.get("deviceModel")?.asString
             
             if (!deviceModel.isNullOrBlank()) {
-                encryptedPreferencesManager.saveLinkedDevice(deviceModel)
+                encryptedPreferencesManager.saveDeviceConnection(serverId, deviceModel)
             }
 
-            handleAppStateQuery()
+            handleAppStateQuery(serverId)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to save linked device", e)
         }

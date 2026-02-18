@@ -36,15 +36,24 @@ class HybridConnectAirtimeRelay @Inject constructor(
     override fun registerListeners() {
         webSocketClient?.onEvent("airtime_balance.sync") { message ->
             coroutineScope.launch {
-                handleAirtimeBalanceSync(message)
+                extractServerId(message)?.let { serverId ->
+                    handleAirtimeBalanceSync(serverId, message)
+                }
             }
         }
 
         webSocketClient?.onEvent("airtime_used.sync") { message ->
             coroutineScope.launch {
-                handleAirtimeUsedSync(message)
+                extractServerId(message)?.let { serverId ->
+                    handleAirtimeUsedSync(serverId, message)
+                }
             }
         }
+    }
+    
+    private fun extractServerId(message: JsonObject): String? {
+        val source = message.get("source")?.asJsonObject
+        return source?.get("connectId")?.asString
     }
 
     override fun unregisterListeners() {
@@ -52,58 +61,48 @@ class HybridConnectAirtimeRelay @Inject constructor(
         webSocketClient?.offEvent("airtime_used.sync")
     }
 
-    private suspend fun handleAirtimeBalanceSync(message: JsonObject) {
+    private suspend fun handleAirtimeBalanceSync(serverId: String, message: JsonObject) {
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val payload = message.get("payload")
         val device = payload.asJsonObject?.get("device")?.asString
 
-        when {
-            device == currentConnectId -> {
-                try {
-                    val balance = balanceRepository.refreshAirtimeBalance()
-                    val dataJson = JSONObject().apply {
-                        put("balance", balance)
-                    }
-                    webSocketClient?.sendMessage(
-                        event = "airtime_balance.sync",
-                        connectId = currentConnectId,
-                        data = dataJson.toString()
-                    )
-                } catch (_: Exception) {
-                    val balance = balanceRepository.getAirtimeBalance().value
-                    val dataJson = JSONObject().apply {
-                        put("balance", balance)
-                    }
-                    webSocketClient?.sendMessage(
-                        event = "airtime_balance.sync",
-                        connectId = currentConnectId,
-                        data = dataJson.toString()
-                    )
-                }
+        if (device == currentConnectId) {
+            val balance = try {
+                balanceRepository.refreshAirtimeBalance()
+            } catch (_: Exception) {
+                balanceRepository.getAirtimeBalance().value
             }
+            val dataJson = JSONObject().apply {
+                put("balance", balance)
+            }
+            webSocketClient?.sendMessage(
+                serverId = serverId,
+                event = "airtime_balance.sync",
+                connectId = currentConnectId,
+                data = dataJson.toString()
+            )
         }
     }
 
-    private suspend fun handleAirtimeUsedSync(message: JsonObject) {
+    private suspend fun handleAirtimeUsedSync(serverId: String, message: JsonObject) {
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val payload = message.get("payload")
         val device = payload.asJsonObject?.get("device")?.asString
 
-        when {
-            device == currentConnectId -> {
-                try {
-                    val used = statisticsRepository.getAirtimeUsedToday().first()
-                    val dataJson = JSONObject().apply {
-                        put("used", used)
-                    }
-                    webSocketClient?.sendMessage(
-                        event = "airtime_used.sync",
-                        connectId = currentConnectId,
-                        data = dataJson.toString()
-                    )
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error syncing airtime used: ${e.message}", e)
+        if (device == currentConnectId) {
+            try {
+                val used = statisticsRepository.getAirtimeUsedToday().first()
+                val dataJson = JSONObject().apply {
+                    put("used", used)
                 }
+                webSocketClient?.sendMessage(
+                    serverId = serverId,
+                    event = "airtime_used.sync",
+                    connectId = currentConnectId,
+                    data = dataJson.toString()
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Error syncing airtime used: ${e.message}", e)
             }
         }
     }

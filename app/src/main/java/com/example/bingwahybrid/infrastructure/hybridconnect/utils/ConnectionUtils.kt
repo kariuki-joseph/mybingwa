@@ -1,5 +1,4 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.utils
-
 object ConnectionUtils {
     fun normalizeUrl(url: String): String {
         val secure = url.startsWith("https") || url.startsWith("wss")

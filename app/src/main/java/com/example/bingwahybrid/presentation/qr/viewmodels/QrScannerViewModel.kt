@@ -37,34 +37,44 @@ class QrScannerViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
+            var wasConnected = false
             webSocketClient.connectionState.collect { state ->
-                _isConnected.value = state is ConnectionState.Connected
+                val isCurrentlyConnected = state is ConnectionState.Connected
+                _isConnected.value = isCurrentlyConnected
 
                 when (state) {
                     is ConnectionState.Connected -> {
                         _isConnecting.value = false
                         _connectionError.value = null
-                        unlockProcessing()
+                        // Only unlock processing if we just transitioned to connected (not if already connected)
+                        if (!wasConnected && _isProcessingQrCode.value) {
+                            unlockProcessing()
+                        }
+                        wasConnected = true
                     }
 
                     is ConnectionState.Connecting -> {
                         _isConnecting.value = true
+                        wasConnected = false
                     }
 
                     is ConnectionState.Reconnecting -> {
                         _isConnecting.value = true
+                        wasConnected = false
                     }
 
                     is ConnectionState.FatalError -> {
                         _isConnecting.value = false
                         _connectionError.value = state.message
+                        wasConnected = false
                     }
 
                     is ConnectionState.Disconnected -> {
                         _isConnecting.value = false
-                        if (_isProcessingQrCode.value && !_isConnected.value) {
+                        if (_isProcessingQrCode.value && !isCurrentlyConnected) {
                             unlockProcessing()
                         }
+                        wasConnected = false
                     }
                 }
             }

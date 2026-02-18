@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.hybridconnect.screens
 
 import android.content.Context
 import android.content.Intent
@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.CircularProgressIndicator
@@ -59,7 +60,7 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.viewmodel.HybridConnectViewModel
+import com.example.bingwahybrid.presentation.hybridconnect.viewmodel.HybridConnectViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -78,9 +79,9 @@ fun HybridConnectScreen(
     val errorMessage by viewModel.errorMessage.collectAsState()
     val successMessage by viewModel.successMessage.collectAsState()
     val connectionStatusProgress by viewModel.connectionStatusProgress.collectAsState()
-    val linkedDevice by viewModel.linkedDevice.collectAsState()
-    val hybridConnectWebSocketState by viewModel.hybridConnectWebSocketState.collectAsState()
-    var showLinkedDeviceBottomSheet by remember { mutableStateOf(false) }
+    val linkedDevices by viewModel.linkedDevices.collectAsState()
+    var showLinkedDevicesBottomSheet by remember { mutableStateOf(false) }
+    var deviceToDelete by remember { mutableStateOf<String?>(null) }
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(errorMessage) {
@@ -114,7 +115,7 @@ fun HybridConnectScreen(
         )
     }) { paddingValues ->
         Column(
-            modifier = Modifier.padding(paddingValues)
+            modifier = modifier.padding(paddingValues)
                 .padding(horizontal = 16.dp)
         ) {
             HybridConnectScreenContent(
@@ -125,30 +126,40 @@ fun HybridConnectScreen(
                 onGenerateConnectId = { viewModel.generateConnectId() },
                 onOnlineStatusToggle = { prevStatus -> viewModel.toggleConnectionStatus(prevStatus) },
                 isOnline = isOnline,
-                linkedDevice = linkedDevice,
-                onLinkedDeviceClick = { showLinkedDeviceBottomSheet = true }
+                linkedDevices = linkedDevices,
+                onLinkedDevicesClick = { showLinkedDevicesBottomSheet = true }
             )
         }
     }
 
 
-    if (showLinkedDeviceBottomSheet && linkedDevice != null) {
-        LinkedDeviceBottomSheet(
-            device = linkedDevice!!,
-            connectionState = hybridConnectWebSocketState,
-            onDismiss = { showLinkedDeviceBottomSheet = false },
-            onDelete = { showDeleteConfirmationDialog = true }
+    if (showLinkedDevicesBottomSheet) {
+        LinkedDevicesBottomSheet(
+            devices = linkedDevices,
+            deviceConnectionStates = viewModel.deviceConnectionStates.collectAsState().value,
+            onDismiss = { showLinkedDevicesBottomSheet = false },
+            onDelete = { serverId -> 
+                deviceToDelete = serverId
+                showDeleteConfirmationDialog = true
+            }
         )
     }
 
-    if (showDeleteConfirmationDialog) {
+    if (showDeleteConfirmationDialog && deviceToDelete != null) {
         DeleteLinkedDeviceConfirmationDialog(
+            deviceName = linkedDevices.find { it.first == deviceToDelete }?.second ?: "device",
             onConfirm = {
-                viewModel.deleteLinkedDevice()
+                viewModel.deleteLinkedDevice(deviceToDelete!!)
+                deviceToDelete = null
                 showDeleteConfirmationDialog = false
-                showLinkedDeviceBottomSheet = false
+                if (linkedDevices.size <= 1) {
+                    showLinkedDevicesBottomSheet = false
+                }
             },
-            onDismiss = { showDeleteConfirmationDialog = false }
+            onDismiss = { 
+                showDeleteConfirmationDialog = false
+                deviceToDelete = null
+            }
         )
     }
 }
@@ -163,8 +174,8 @@ fun HybridConnectScreenContent(
     onGenerateConnectId: () -> Unit,
     onOnlineStatusToggle: (prevStatus: Boolean) -> Unit,
     isOnline: Boolean = false,
-    linkedDevice: String? = null,
-    onLinkedDeviceClick: () -> Unit = {},
+    linkedDevices: List<Pair<String, String>> = emptyList(),
+    onLinkedDevicesClick: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -303,19 +314,19 @@ fun HybridConnectScreenContent(
             }
         }
 
-        if (linkedDevice != null) {
+        if (linkedDevices.isNotEmpty()) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 24.dp)
             ) {
                 Text(
-                    text = "Linked Device",
+                    text = "Linked Devices",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
                     ),
-                    modifier = Modifier.clickable { onLinkedDeviceClick() }
+                    modifier = Modifier.clickable { onLinkedDevicesClick() }
                 )
             }
         }
@@ -343,32 +354,24 @@ private fun openCustomShareSheet(context: Context, connectId: String) {
 @Composable
 private fun Dot(
     color: Color,
+    modifier: Modifier = Modifier
 ) {
     Box(
-        modifier = Modifier
-            .size(10.dp)
+        modifier = modifier
             .background(color, CircleShape)
     )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LinkedDeviceBottomSheet(
-    device: String,
-    connectionState: ConnectionState,
+private fun LinkedDevicesBottomSheet(
+    devices: List<Pair<String, String>>,
+    deviceConnectionStates: Map<String, ConnectionState>,
     onDismiss: () -> Unit,
-    onDelete: () -> Unit,
+    onDelete: (String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-
-    val (statusText, statusColor) = when (connectionState) {
-        is ConnectionState.Connected -> "Connected" to MaterialTheme.colorScheme.primary
-        is ConnectionState.Connecting -> "Connecting..." to MaterialTheme.colorScheme.primary
-        is ConnectionState.Reconnecting -> "Reconnecting..." to MaterialTheme.colorScheme.primary
-        is ConnectionState.FatalError -> "Disconnected" to MaterialTheme.colorScheme.error
-        is ConnectionState.Disconnected -> "Disconnected" to MaterialTheme.colorScheme.error
-    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -380,39 +383,89 @@ private fun LinkedDeviceBottomSheet(
                 .padding(horizontal = 24.dp, vertical = 16.dp)
         ) {
             Text(
-                text = "HybridConnect on $device",
+                text = if (devices.size == 1) {
+                    "Linked Device"
+                } else {
+                    "Linked Devices"
+                },
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold
                 ),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp)
             )
 
             Text(
-                text = statusText,
+                text = "Tap a device to unlink",
                 style = MaterialTheme.typography.bodySmall,
-                color = statusColor,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp)
+                    .padding(top = 4.dp)
             )
 
-            TextButton(
-                onClick = {
-                    scope.launch {
-                        sheetState.hide()
+            Spacer(modifier = Modifier.height(16.dp))
+
+            devices.forEachIndexed { index, (serverId, deviceModel) ->
+                val connectionState = deviceConnectionStates[serverId] ?: ConnectionState.Disconnected
+                val (statusText, statusColor) = when (connectionState) {
+                    is ConnectionState.Connected -> "Connected" to MaterialTheme.colorScheme.primary
+                    is ConnectionState.Connecting -> "Connecting..." to MaterialTheme.colorScheme.primary
+                    is ConnectionState.Reconnecting -> "Reconnecting..." to MaterialTheme.colorScheme.primary
+                    is ConnectionState.FatalError -> "Disconnected" to MaterialTheme.colorScheme.error
+                    is ConnectionState.Disconnected -> "Disconnected" to MaterialTheme.colorScheme.error
+                }
+                
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            scope.launch {
+                                sheetState.hide()
+                            }
+                            onDelete(serverId)
+                        }
+                        .padding(vertical = 12.dp),
+                    horizontalArrangement = Arrangement.Start,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhoneAndroid,
+                        contentDescription = "Device Icon",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .padding(end = 12.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = deviceModel,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontWeight = FontWeight.Medium
+                            )
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            Dot(
+                                color = statusColor,
+                                modifier = Modifier.size(8.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = statusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = statusColor
+                            )
+                        }
                     }
-                    onDelete()
-                },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Delete Linked Device",
-                    color = MaterialTheme.colorScheme.error
-                )
+                }
+                if (index < devices.size - 1) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
             }
         }
     }
@@ -420,6 +473,7 @@ private fun LinkedDeviceBottomSheet(
 
 @Composable
 private fun DeleteLinkedDeviceConfirmationDialog(
+    deviceName: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -429,7 +483,7 @@ private fun DeleteLinkedDeviceConfirmationDialog(
             Text("Delete Linked Device")
         },
         text = {
-            Text("Are you sure you want to delete the linked device? You can always add it back by scanning its QR code")
+            Text("Are you sure you want to delete \"$deviceName\"? You can always add it back by scanning its QR code")
         },
         confirmButton = {
             TextButton(
@@ -460,6 +514,8 @@ private fun HybridConnectScreenPreview() {
         isOnline = true,
         connectionStatusProgress = false,
         onGenerateConnectId = {},
-        onOnlineStatusToggle = {}
+        onOnlineStatusToggle = {},
+        linkedDevices = listOf("server-123" to "Pixel 8 Pro"),
+        onLinkedDevicesClick = {}
     )
 }

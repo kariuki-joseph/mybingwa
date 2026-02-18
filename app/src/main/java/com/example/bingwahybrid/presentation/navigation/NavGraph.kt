@@ -35,7 +35,7 @@ import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.qr.screens.QrScannerScreen
-import com.example.bingwahybrid.presentation.ui.screens.HybridConnectScreen
+import com.example.bingwahybrid.presentation.hybridconnect.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.subscriptions.MySubscriptionScreen
