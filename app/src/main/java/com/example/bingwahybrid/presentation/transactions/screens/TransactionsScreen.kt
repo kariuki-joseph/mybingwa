@@ -83,6 +83,7 @@ fun TransactionsScreen(
                     TransactionStatus.SCHEDULED -> FilterChipState.Pending
                     TransactionStatus.UNMATCHED -> FilterChipState.Unmatched
                     TransactionStatus.RESCHEDULED -> FilterChipState.Scheduled
+                    TransactionStatus.ENGAGE_BOT_ACTIVE -> FilterChipState.EngageBot
                     else -> null
                 }
                 chip?.let(viewModel::setSelectedChip)
@@ -364,6 +365,7 @@ private fun EmptyState(
                             is FilterChipState.Pending -> "No pending transactions"
                             is FilterChipState.Unmatched -> "No unmatched transactions"
                             is FilterChipState.Scheduled -> "No scheduled transactions"
+                            is FilterChipState.EngageBot -> "No EngageBot transactions"
                             is FilterChipState.SiteLink -> "No SiteLink transactions"
                         }
                     },
