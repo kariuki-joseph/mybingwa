@@ -37,7 +37,7 @@ class OnMultipleSessionsHandler @Inject constructor(
             val offer = transaction.offer
             if (offer?.autoReschedule == true) {
                 val rescheduleTime = formatTimeToAmPm(offer.autoRescheduleRunTime)
-                message += ". Your previous offer will be processed tomorrow at $rescheduleTime."
+                message += " Your previous offer will be processed tomorrow at $rescheduleTime."
             }
 
             sendSmsUseCase(
