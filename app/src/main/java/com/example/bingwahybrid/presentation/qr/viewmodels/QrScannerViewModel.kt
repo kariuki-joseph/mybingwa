@@ -1,15 +1,17 @@
 package com.example.bingwahybrid.presentation.qr.viewmodels
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
+import com.example.bingwahybrid.infrastructure.security.QRCodeDecryption
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,53 +37,13 @@ class QrScannerViewModel @Inject constructor(
     private val _isProcessingQrCode = MutableStateFlow(false)
     val isProcessingQrCode: StateFlow<Boolean> = _isProcessingQrCode.asStateFlow()
 
-    init {
-        viewModelScope.launch {
-            var wasConnected = false
-            webSocketClient.connectionState.collect { state ->
-                val isCurrentlyConnected = state is ConnectionState.Connected
-                _isConnected.value = isCurrentlyConnected
-
-                when (state) {
-                    is ConnectionState.Connected -> {
-                        _isConnecting.value = false
-                        _connectionError.value = null
-                        // Only unlock processing if we just transitioned to connected (not if already connected)
-                        if (!wasConnected && _isProcessingQrCode.value) {
-                            unlockProcessing()
-                        }
-                        wasConnected = true
-                    }
-
-                    is ConnectionState.Connecting -> {
-                        _isConnecting.value = true
-                        wasConnected = false
-                    }
-
-                    is ConnectionState.Reconnecting -> {
-                        _isConnecting.value = true
-                        wasConnected = false
-                    }
-
-                    is ConnectionState.FatalError -> {
-                        _isConnecting.value = false
-                        _connectionError.value = state.message
-                        wasConnected = false
-                    }
-
-                    is ConnectionState.Disconnected -> {
-                        _isConnecting.value = false
-                        if (_isProcessingQrCode.value && !isCurrentlyConnected) {
-                            unlockProcessing()
-                        }
-                        wasConnected = false
-                    }
-                }
-            }
-        }
-    }
+    private var currentConnectJob: Job? = null
+    private var currentUrlHash: String? = null
+    private var connectionStateJob: Job? = null
 
     fun resetConnectionState() {
+        connectionStateJob?.cancel()
+        currentUrlHash = null
         _isConnecting.value = false
         _isConnected.value = false
         _connectionError.value = null
@@ -89,44 +51,115 @@ class QrScannerViewModel @Inject constructor(
     }
 
     fun handleQrCodeScanned(qrCodeData: String) {
+        if (_isProcessingQrCode.value || currentConnectJob?.isActive == true) return
+
         lockProcessing()
-        viewModelScope.launch {
+        _isConnecting.value = true
+        _connectionError.value = null
+
+        currentConnectJob = viewModelScope.launch {
             try {
-                _connectionError.value = null
-                webSocketClient.disconnect()
+                connectionStateJob?.cancel()
+
+                val decryptedUrl = QRCodeDecryption.decrypt(qrCodeData)
+                val wsUrl = ConnectionUtils.normalizeUrl(decryptedUrl)
+                currentUrlHash = ConnectionUtils.urlHash(wsUrl)
+
+                observeConnectionState(currentUrlHash!!)
+
                 val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
                 val appName = DeviceUtils.getDeviceModel()
+
                 webSocketClient.connectFromQr(
                     encryptedQrCode = qrCodeData,
                     connectId = connectId,
                     appName = appName
                 )
             } catch (_: CancellationException) {
-                unlockProcessing()
+                // Job was cancelled
             } catch (e: TimeoutException) {
                 _connectionError.value = e.message ?: "Connection timeout."
-                _isConnecting.value = false
-                unlockProcessing()
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                _connectionError.value = e.message ?: "Unknown error."
+            } finally {
+                if (!_isConnected.value) {
+                    _isConnecting.value = false
+                    unlockProcessing()
+                }
+                currentConnectJob = null
+            }
+        }
+    }
+
+    private fun observeConnectionState(urlHash: String) {
+        connectionStateJob?.cancel()
+        connectionStateJob = viewModelScope.launch {
+            var wasConnected = false
+            var retries = 0
+            val maxRetries = 50
+
+            while (retries < maxRetries) {
+                val stateFlow = webSocketClient.connectionStates[urlHash]
+                if (stateFlow != null) {
+                    stateFlow.collect { state ->
+                        val isCurrentlyConnected = state is ConnectionState.Connected
+                        _isConnected.value = isCurrentlyConnected
+
+                        when (state) {
+                            is ConnectionState.Connected -> {
+                                _isConnecting.value = false
+                                _connectionError.value = null
+                                if (!wasConnected && _isProcessingQrCode.value) {
+                                    unlockProcessing()
+                                }
+                                wasConnected = true
+                            }
+
+                            is ConnectionState.Connecting,
+                            is ConnectionState.Reconnecting -> {
+                                _isConnecting.value = true
+                                wasConnected = false
+                            }
+
+                            is ConnectionState.FatalError -> {
+                                _isConnecting.value = false
+                                _connectionError.value = state.message
+                                if (_isProcessingQrCode.value) unlockProcessing()
+                                wasConnected = false
+                            }
+
+                            is ConnectionState.Disconnected -> {
+                                _isConnecting.value = false
+                                if (_isProcessingQrCode.value) {
+                                    unlockProcessing()
+                                }
+                                wasConnected = false
+                            }
+                        }
+                    }
+                } else {
+                    retries++
+                    kotlinx.coroutines.delay(100)
+                }
             }
         }
     }
 
     fun clearError() {
         _connectionError.value = null
-        unlockProcessing()
+        if (!_isConnected.value) unlockProcessing()
     }
 
     fun setError(error: String) {
         _connectionError.value = error
-        unlockProcessing() // Unlock when error is set
+        if (!_isConnected.value) unlockProcessing()
     }
 
-    fun lockProcessing() {
+    private fun lockProcessing() {
         _isProcessingQrCode.value = true
     }
 
-    fun unlockProcessing() {
+    private fun unlockProcessing() {
         _isProcessingQrCode.value = false
     }
 }

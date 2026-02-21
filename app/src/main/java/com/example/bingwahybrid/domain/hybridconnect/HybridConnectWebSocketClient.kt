@@ -10,6 +10,7 @@ interface HybridConnectWebSocketClient {
     suspend fun connect(connectId: String, appName: String): Boolean
     suspend fun connectFromQr(encryptedQrCode: String, connectId: String, appName: String)
     suspend fun disconnect()
+    suspend fun unlinkServer(serverId: String)
     suspend fun sendMessage(event: String, connectId: String, data: Any? = null)
     suspend fun sendMessage(serverId: String, event: String, connectId: String, data: Any? = null)
     fun onEvent(event: String, listener: (JsonObject) -> Unit)
