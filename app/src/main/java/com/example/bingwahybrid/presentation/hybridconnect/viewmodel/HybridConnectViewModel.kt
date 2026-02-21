@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -61,8 +62,6 @@ class HybridConnectViewModel @Inject constructor(
     private val _deviceConnectionStates = MutableStateFlow<Map<String, ConnectionState>>(emptyMap())
     val deviceConnectionStates: StateFlow<Map<String, ConnectionState>> = _deviceConnectionStates.asStateFlow()
 
-    val hybridConnectWebSocketState: StateFlow<ConnectionState> = hybridConnectWebSocketClient.connectionState
-
     init {
         socketConnectionStatusListeners()
         fetchConnectId()
@@ -72,7 +71,7 @@ class HybridConnectViewModel @Inject constructor(
     
     private fun observeDeviceConnectionStates() {
         viewModelScope.launch {
-            while (true) {
+            while (isActive) {
                 val currentStates = hybridConnectWebSocketClient.connectionStates
                     .filterKeys { !it.startsWith("temp_") }
                     .mapValues { (_, flow) -> flow.value }

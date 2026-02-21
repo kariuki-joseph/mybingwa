@@ -115,7 +115,8 @@ fun HybridConnectScreen(
         )
     }) { paddingValues ->
         Column(
-            modifier = modifier.padding(paddingValues)
+            modifier = modifier
+                .padding(paddingValues)
                 .padding(horizontal = 16.dp)
         ) {
             HybridConnectScreenContent(
@@ -138,7 +139,7 @@ fun HybridConnectScreen(
             devices = linkedDevices,
             deviceConnectionStates = viewModel.deviceConnectionStates.collectAsState().value,
             onDismiss = { showLinkedDevicesBottomSheet = false },
-            onDelete = { serverId -> 
+            onDelete = { serverId ->
                 deviceToDelete = serverId
                 showDeleteConfirmationDialog = true
             }
@@ -156,7 +157,7 @@ fun HybridConnectScreen(
                     showLinkedDevicesBottomSheet = false
                 }
             },
-            onDismiss = { 
+            onDismiss = {
                 showDeleteConfirmationDialog = false
                 deviceToDelete = null
             }
@@ -193,7 +194,7 @@ fun HybridConnectScreenContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = if(isOnline) "Connected" else "Disconnected",
+                text = if (isOnline) "Connected" else "Disconnected",
                 style = MaterialTheme.typography.bodySmall
             )
             Spacer(modifier = Modifier.width(4.dp))
@@ -203,10 +204,11 @@ fun HybridConnectScreenContent(
             Spacer(modifier = Modifier.width(8.dp))
             Box(
                 modifier = Modifier.size(40.dp)
-            ){
+            ) {
                 if (connectionStatusProgress) {
                     CircularProgressIndicator(
-                        modifier = Modifier.scale(.6f)
+                        modifier = Modifier
+                            .scale(.6f)
                             .align(Alignment.Center)
                     )
                 } else {
@@ -227,7 +229,8 @@ fun HybridConnectScreenContent(
         ) {
             if (connectId != null) {
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .padding(start = 50.dp),
                     horizontalArrangement = Arrangement.Start
                 ) {
@@ -240,7 +243,8 @@ fun HybridConnectScreenContent(
                 }
                 Spacer(modifier = Modifier.height(2.dp))
                 Row(
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .padding(start = 50.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -409,7 +413,8 @@ private fun LinkedDevicesBottomSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             devices.forEachIndexed { index, (serverId, deviceModel) ->
-                val connectionState = deviceConnectionStates[serverId] ?: ConnectionState.Disconnected
+                val connectionState =
+                    deviceConnectionStates[serverId] ?: ConnectionState.Disconnected
                 val (statusText, statusColor) = when (connectionState) {
                     is ConnectionState.Connected -> "Connected" to MaterialTheme.colorScheme.primary
                     is ConnectionState.Connecting -> "Connecting..." to MaterialTheme.colorScheme.primary
@@ -417,7 +422,7 @@ private fun LinkedDevicesBottomSheet(
                     is ConnectionState.FatalError -> "Disconnected" to MaterialTheme.colorScheme.error
                     is ConnectionState.Disconnected -> "Disconnected" to MaterialTheme.colorScheme.error
                 }
-                
+
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
