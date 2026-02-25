@@ -16,7 +16,7 @@ import com.example.bingwahybrid.MainActivity
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
 import com.example.bingwahybrid.domain.model.SmsSender
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase

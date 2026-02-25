@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,7 +33,7 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
-import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
+import com.example.bingwahybrid.infrastructure.socket.services.SocketForegroundService
 import com.example.bingwahybrid.domain.workers.AppUpdateWorkerManager
 import com.example.bingwahybrid.infrastructure.accountHealth.workers.managers.AccountHealthCheckWorkManager
 import com.example.bingwahybrid.infrastructure.security.workers.managers.TokenExpirationCheckWorkManager
@@ -213,10 +214,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun connectToSocketService() {
-        val intent = Intent(this, SocketForegroundService::class.java).apply {
-            action = SocketForegroundService.ACTION_CONNECT
-        }
+        try {
+            val intent = Intent(this, SocketForegroundService::class.java).apply {
+                action = SocketForegroundService.ACTION_CONNECT
+            }
 
-        ContextCompat.startForegroundService(this, intent)
+            ContextCompat.startForegroundService(this, intent)
+        } catch (e: Exception) {
+            Log.e("MainActivity", "Failed to start foreground service: ${e.message}", e)
+        }
     }
 }

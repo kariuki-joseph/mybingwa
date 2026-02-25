@@ -11,7 +11,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
+import com.example.bingwahybrid.infrastructure.socket.services.SocketForegroundService
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers

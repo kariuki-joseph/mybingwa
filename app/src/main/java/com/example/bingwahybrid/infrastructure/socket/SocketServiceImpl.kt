@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.remote.socket
+package com.example.bingwahybrid.infrastructure.socket
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
@@ -13,7 +13,7 @@ import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
@@ -52,7 +52,7 @@ class SocketServiceImpl(
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
-    private val _activeConnectionType = MutableStateFlow<ConnectionType>(ConnectionType.NONE)
+    private val _activeConnectionType = MutableStateFlow(ConnectionType.NONE)
     private val _socketIoConnected = MutableStateFlow(false)
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()

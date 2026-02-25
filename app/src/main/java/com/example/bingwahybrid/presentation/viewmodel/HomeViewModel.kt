@@ -27,7 +27,7 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException

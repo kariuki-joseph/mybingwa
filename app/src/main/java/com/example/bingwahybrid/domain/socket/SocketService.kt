@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.services
+package com.example.bingwahybrid.domain.socket
 
 import kotlinx.coroutines.flow.StateFlow
 

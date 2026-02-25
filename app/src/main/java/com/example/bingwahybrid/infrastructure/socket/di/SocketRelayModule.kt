@@ -1,5 +1,6 @@
-package com.example.bingwahybrid.data.di
+package com.example.bingwahybrid.infrastructure.socket.di
 
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.AirtimeRelay
 import com.example.bingwahybrid.domain.portal.AppRelay
 import com.example.bingwahybrid.domain.portal.KpiRelay
@@ -8,7 +9,6 @@ import com.example.bingwahybrid.domain.portal.SocketRelay
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository

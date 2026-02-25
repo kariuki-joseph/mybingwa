@@ -16,7 +16,7 @@ import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.subscriptions.requests.SubscriptionRequest
 import com.example.bingwahybrid.data.auth.requests.UpdateProfileRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
+import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.auth.requests.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult

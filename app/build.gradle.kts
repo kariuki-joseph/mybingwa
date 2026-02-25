@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "com.example.bingwahybrid"
-        minSdk = 28
+        minSdk = 29
         targetSdk = 36
         versionCode = 7
         versionName = "2.5.3"
@@ -58,7 +58,7 @@ android {
 
     buildTypes {
         debug {
-            isDebuggable = false
+            isDebuggable = true
             isMinifyEnabled = false
             isShrinkResources = false
         }
@@ -122,6 +122,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.messaging)
     // JWT
     implementation(libs.java.jwt)
     // Ktor Client for WebSocket

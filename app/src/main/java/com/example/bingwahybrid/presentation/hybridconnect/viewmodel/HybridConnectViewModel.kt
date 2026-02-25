@@ -13,8 +13,8 @@ import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClien
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.repository.HybridConnectRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.services.SocketService
-import com.example.bingwahybrid.domain.services.socket.SocketForegroundService
+import com.example.bingwahybrid.domain.socket.SocketService
+import com.example.bingwahybrid.infrastructure.socket.services.SocketForegroundService
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
@@ -125,11 +125,11 @@ class HybridConnectViewModel @Inject constructor(
         }
     }
 
-    fun toggleConnectionStatus(prevStatus: Boolean) {
+    fun toggleConnectionStatus(isConnected: Boolean) {
         viewModelScope.launch {
             try {
                 _connectionStatusProgress.value = true
-                val action = if (prevStatus) {
+                val action = if (isConnected) {
                     SocketForegroundService.ACTION_DISCONNECT
                 } else {
                     SocketForegroundService.ACTION_CONNECT

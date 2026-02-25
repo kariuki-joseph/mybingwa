@@ -2,7 +2,7 @@ package com.example.bingwahybrid.data.di
 
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.remote.socket.SocketServiceImpl
+import com.example.bingwahybrid.infrastructure.socket.SocketServiceImpl
 import com.example.bingwahybrid.data.updates.repository.AppUpdateRepositoryImpl
 import com.example.bingwahybrid.data.repository.HybridConnectRepositoryImpl
 import com.example.bingwahybrid.domain.repository.AppUpdateRepository
@@ -15,7 +15,7 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.accountHealth.ConnectIdSchedulerImpl
