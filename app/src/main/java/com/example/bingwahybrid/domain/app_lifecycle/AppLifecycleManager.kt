@@ -6,6 +6,7 @@ import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.engine.UssdDialerService
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import com.example.bingwahybrid.infrastructure.sms.services.SmsProcessingService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
@@ -24,6 +25,7 @@ class AppLifecycleManager @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
+    private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
 ) {
     private var previousAppState: AppState? = null
 
@@ -37,6 +39,7 @@ class AppLifecycleManager @Inject constructor(
                             startUssdDialerService()
                             dialSkippedTransactionsUseCase()
                             dialPausedTransactionsUseCase()
+                            fcmTokenRegistrationHelper.registerFcmToken()
                         }
                     }
 
@@ -59,7 +62,7 @@ class AppLifecycleManager @Inject constructor(
 
 
     private fun startUssdDialerService() {
-        if(UssdDialerService.isRunning){
+        if (UssdDialerService.isRunning) {
             return
         }
 
@@ -73,7 +76,7 @@ class AppLifecycleManager @Inject constructor(
     }
 
     private fun startSmsProcessingService() {
-        if(SmsProcessingService.isRunning){
+        if (SmsProcessingService.isRunning) {
             return
         }
 

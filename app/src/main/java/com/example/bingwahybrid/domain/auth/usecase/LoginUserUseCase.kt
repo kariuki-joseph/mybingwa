@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.socket.SocketService
+import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import javax.inject.Inject
 
 private const val TAG = "LoginUserUseCase"
@@ -17,7 +18,8 @@ class LoginUserUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val tokenRepository: TokenRepository,
     private val socketService: SocketService,
-    private val connectIdScheduler: ConnectIdScheduler
+    private val connectIdScheduler: ConnectIdScheduler,
+    private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
 ) {
     suspend operator fun invoke(email: String, pin: String): AuthDetails {
         try {
@@ -28,6 +30,7 @@ class LoginUserUseCase @Inject constructor(
             settingsRepository.saveSetting(AppSetting.AGENT_ID, authDetails.agent.id.toString())
             socketService.connect()
             connectIdScheduler.scheduleConnectIdGeneration()
+            fcmTokenRegistrationHelper.registerFcmToken()
             return authDetails
         } catch (e: Exception) {
             Log.e(TAG, e.toString())

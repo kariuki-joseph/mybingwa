@@ -15,20 +15,20 @@ class FcmMessagingRepository @Inject constructor(
 ) : MessagingRepository {
     override suspend fun sendMessageToDevice(
         token: String,
-        payload: RemoteMessage
+        message: RemoteMessage
     ) {
 
         val request = FcmMessageRequest(
             token = token,
-            payload = MessagePayloadDto(
+            message = MessagePayloadDto(
                 source = SourceDto(
-                    connectId = payload.source.connectId,
-                    deviceId = payload.source.deviceId
+                    connectId = message.source.connectId,
+                    deviceId = message.source.deviceId
                 ),
                 destination = DestinationDto(
-                    deviceId = payload.destination.deviceId
+                    deviceId = message.destination.deviceId
                 ),
-                payload = payload.payload
+                payload = message.payload
             )
         )
 

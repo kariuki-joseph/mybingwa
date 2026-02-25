@@ -2,7 +2,7 @@ package com.example.bingwahybrid.data.messaging.requests
 
 data class FcmMessageRequest(
     val token: String,
-    val payload: MessagePayloadDto
+    val message: MessagePayloadDto
 )
 
 data class MessagePayloadDto(

@@ -83,6 +83,7 @@ import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCas
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackagesUseCase
 import com.example.bingwahybrid.domain.validation.usecase.ValidateStartupUseCase
+import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -137,14 +138,16 @@ object DomainModule {
         settingsRepository: SettingsRepository,
         tokenRepository: TokenRepository,
         socketService: SocketService,
-        connectIdScheduler: ConnectIdScheduler
+        connectIdScheduler: ConnectIdScheduler,
+        fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
     ): LoginUserUseCase {
         return LoginUserUseCase(
             authRepository,
             settingsRepository,
             tokenRepository,
             socketService,
-            connectIdScheduler
+            connectIdScheduler,
+            fcmTokenRegistrationHelper
         )
     }
 
@@ -602,6 +605,7 @@ object DomainModule {
         transactionRepository: TransactionRepository,
         dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
         dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
+        fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
     ): AppLifecycleManager {
         return AppLifecycleManager(
             context,
@@ -609,6 +613,7 @@ object DomainModule {
             transactionRepository,
             dialSkippedTransactionsUseCase,
             dialPausedTransactionsUseCase,
+            fcmTokenRegistrationHelper
         )
     }
 }
