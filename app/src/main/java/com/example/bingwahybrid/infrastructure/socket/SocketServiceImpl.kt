@@ -18,6 +18,7 @@ import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.enums.ConnectionType
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
@@ -49,6 +50,7 @@ class SocketServiceImpl(
     private val offerRepository: OfferRepository,
     private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
     private val hybridConnectWebSocketClient: HybridConnectWebSocketClient,
+    private val connectionManager: ConnectionManager,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -70,7 +72,7 @@ class SocketServiceImpl(
 
     private fun observeConnectionStates() {
         socketScope.launch {
-            hybridConnectWebSocketClient.connectionState.collect { state ->
+            connectionManager.qrConnectionState.collect { state ->
                 val directConnected = state is ConnectionState.Connected
                 updateConnectionStatus(directConnected, _socketIoConnected.value)
             }
@@ -151,7 +153,7 @@ class SocketServiceImpl(
                 socket.on(Socket.EVENT_CONNECT) {
                     Log.d(TAG, "Socket.IO connected")
                     _socketIoConnected.value = socket.connected()
-                    val directState = hybridConnectWebSocketClient.connectionState.value
+                    val directState = connectionManager.qrConnectionState.value
                     val directConnected = directState is ConnectionState.Connected
                     updateConnectionStatus(directConnected, _socketIoConnected.value)
                     setupMessageHandlers()
@@ -163,7 +165,7 @@ class SocketServiceImpl(
 
                 socket.on(Socket.EVENT_DISCONNECT) {
                     _socketIoConnected.value = socket.connected()
-                    val directState = hybridConnectWebSocketClient.connectionState.value
+                    val directState = connectionManager.qrConnectionState.value
                     val directConnected = directState is ConnectionState.Connected
                     updateConnectionStatus(directConnected, _socketIoConnected.value)
                     socketRelays.forEach { it.unregisterListeners() }
@@ -198,7 +200,7 @@ class SocketServiceImpl(
             socket.emit(event, data)
         }
 
-        val directState = hybridConnectWebSocketClient.connectionState.value
+        val directState = connectionManager.qrConnectionState.value
         if (directState is ConnectionState.Connected) {
             socketScope.launch {
                 if (connectId != null) {

@@ -146,7 +146,8 @@ object NetworkModule {
         statisticsRepository: StatisticsRepository,
         offerRepository: OfferRepository,
         socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
-        hybridConnectWebSocketClient: HybridConnectWebSocketClient
+        hybridConnectWebSocketClient: HybridConnectWebSocketClient,
+        connectionManager: com.example.bingwahybrid.domain.devices.ConnectionManager
     ): SocketService {
         return SocketServiceImpl(
             BASE_URL,
@@ -159,7 +160,8 @@ object NetworkModule {
             statisticsRepository,
             offerRepository,
             socketRelays,
-            hybridConnectWebSocketClient
+            hybridConnectWebSocketClient,
+            connectionManager
         )
     }
 

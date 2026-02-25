@@ -1,7 +1,8 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 
 import android.util.Log
-import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
+import com.example.bingwahybrid.domain.devices.model.LinkedDevice
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -28,7 +29,7 @@ class HybridConnectAppRelay @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val tokenRepository: TokenRepository,
     private val tokenRefreshService: TokenRefreshService,
-    private val encryptedPreferencesManager: EncryptedPreferencesManager,
+    private val linkedDevicesRepository: LinkedDevicesRepository,
 ) : HybridConnectRelay {
     private var webSocketClient: HybridConnectWebSocketClient? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -129,9 +130,16 @@ class HybridConnectAppRelay @Inject constructor(
         try {
             val payload = message["payload"]?.asJsonObject
             val deviceModel = payload?.get("deviceModel")?.asString
+            val url = webSocketClient?.getUrlForDeviceId(serverId)
             
-            if (!deviceModel.isNullOrBlank()) {
-                encryptedPreferencesManager.saveDeviceConnection(serverId, deviceModel)
+            if (!deviceModel.isNullOrBlank() && !url.isNullOrBlank()) {
+                val linkedDevice = LinkedDevice(
+                    deviceId = serverId,
+                    fcmToken = null,
+                    deviceName = deviceModel,
+                    url = url
+                )
+                linkedDevicesRepository.addLinkedDevice(linkedDevice)
             }
 
             handleAppStateQuery(serverId)

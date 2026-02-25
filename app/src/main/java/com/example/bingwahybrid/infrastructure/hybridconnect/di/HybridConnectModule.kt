@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.di
 
+import com.example.bingwahybrid.domain.devices.ConnectionManager
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.hybridconnect.HybridConnectWebSocketClientImpl
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectAirtimeRelay
@@ -32,11 +34,15 @@ abstract class HybridConnectModule {
         fun provideHybridConnectWebSocketClient(
             gson: Gson,
             encryptedPreferencesManager: EncryptedPreferencesManager,
+            linkedDevicesRepository: LinkedDevicesRepository,
+            connectionManager: ConnectionManager,
             hybridConnectRelays: Set<@JvmSuppressWildcards HybridConnectRelay>
         ): HybridConnectWebSocketClient {
             val client = HybridConnectWebSocketClientImpl(
                 gson,
                 encryptedPreferencesManager,
+                linkedDevicesRepository,
+                connectionManager,
                 hybridConnectRelays
             )
             hybridConnectRelays.forEach { it.setup(client) }

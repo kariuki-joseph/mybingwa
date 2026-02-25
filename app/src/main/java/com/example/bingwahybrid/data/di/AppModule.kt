@@ -437,4 +437,16 @@ object AppModule {
     ): TokenRepository {
         return TokenRepositoryImpl(prefsManager)
     }
+
+    @Provides
+    @Singleton
+    fun provideLinkedDevicesRepository(
+        encryptedPrefsManager: EncryptedPreferencesManager,
+        gson: Gson
+    ): com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository {
+        return com.example.bingwahybrid.data.devices.repository.LinkedDevicesRepositoryImpl(
+            encryptedPrefsManager,
+            gson
+        )
+    }
 }

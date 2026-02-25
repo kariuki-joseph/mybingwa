@@ -2,6 +2,7 @@ package com.example.bingwahybrid.presentation.qr.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
@@ -15,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeoutException
 import javax.inject.Inject
@@ -23,6 +25,7 @@ import javax.inject.Inject
 class QrScannerViewModel @Inject constructor(
     private val webSocketClient: HybridConnectWebSocketClient,
     private val settingsRepository: SettingsRepository,
+    private val connectionManager: ConnectionManager,
 ) : ViewModel() {
 
     private val _isConnecting = MutableStateFlow(false)
@@ -95,53 +98,45 @@ class QrScannerViewModel @Inject constructor(
         connectionStateJob?.cancel()
         connectionStateJob = viewModelScope.launch {
             var wasConnected = false
-            var retries = 0
-            val maxRetries = 50
 
-            while (retries < maxRetries) {
-                val stateFlow = webSocketClient.connectionStates[urlHash]
-                if (stateFlow != null) {
-                    stateFlow.collect { state ->
-                        val isCurrentlyConnected = state is ConnectionState.Connected
-                        _isConnected.value = isCurrentlyConnected
+            connectionManager.connectionStates
+                .map { it[urlHash] ?: ConnectionState.Disconnected }
+                .collect { state ->
+                    val isCurrentlyConnected = state is ConnectionState.Connected
+                    _isConnected.value = isCurrentlyConnected
 
-                        when (state) {
-                            is ConnectionState.Connected -> {
-                                _isConnecting.value = false
-                                _connectionError.value = null
-                                if (!wasConnected && _isProcessingQrCode.value) {
-                                    unlockProcessing()
-                                }
-                                wasConnected = true
+                    when (state) {
+                        is ConnectionState.Connected -> {
+                            _isConnecting.value = false
+                            _connectionError.value = null
+                            if (!wasConnected && _isProcessingQrCode.value) {
+                                unlockProcessing()
                             }
+                            wasConnected = true
+                        }
 
-                            is ConnectionState.Connecting,
-                            is ConnectionState.Reconnecting -> {
-                                _isConnecting.value = true
-                                wasConnected = false
-                            }
+                        is ConnectionState.Connecting,
+                        is ConnectionState.Reconnecting -> {
+                            _isConnecting.value = true
+                            wasConnected = false
+                        }
 
-                            is ConnectionState.FatalError -> {
-                                _isConnecting.value = false
-                                _connectionError.value = state.message
-                                if (_isProcessingQrCode.value) unlockProcessing()
-                                wasConnected = false
-                            }
+                        is ConnectionState.FatalError -> {
+                            _isConnecting.value = false
+                            _connectionError.value = state.message
+                            if (_isProcessingQrCode.value) unlockProcessing()
+                            wasConnected = false
+                        }
 
-                            is ConnectionState.Disconnected -> {
-                                _isConnecting.value = false
-                                if (_isProcessingQrCode.value) {
-                                    unlockProcessing()
-                                }
-                                wasConnected = false
+                        is ConnectionState.Disconnected -> {
+                            _isConnecting.value = false
+                            if (_isProcessingQrCode.value) {
+                                unlockProcessing()
                             }
+                            wasConnected = false
                         }
                     }
-                } else {
-                    retries++
-                    kotlinx.coroutines.delay(100)
                 }
-            }
         }
     }
 

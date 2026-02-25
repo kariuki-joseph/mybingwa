@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.utils
 import com.example.bingwahybrid.domain.enums.AppMode
 
 object Constants {
-    private val APP_MODE = AppMode.DEVELOPMENT
+    private val APP_MODE = AppMode.TESTING
     const val APP_NAME = "Bingwa Hybrid"
     const val CLIENT_TYPE = "BingwaHybrid"
     const val APP_VERSION = "2.5.3"
