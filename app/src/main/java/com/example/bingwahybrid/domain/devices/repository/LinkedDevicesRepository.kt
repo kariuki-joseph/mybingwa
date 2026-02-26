@@ -7,5 +7,5 @@ interface LinkedDevicesRepository {
     fun getAllLinkedDevices(): Flow<List<LinkedDevice>>
     fun addLinkedDevice(device: LinkedDevice)
     fun deleteLinkedDevice(deviceId: String)
-    suspend fun getUrlForDeviceId(deviceId: String): String?
+    suspend fun getDevice(deviceId: String): LinkedDevice?
 }

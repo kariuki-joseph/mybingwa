@@ -30,23 +30,12 @@ class ConnectionManager @Inject constructor() {
     fun getConnectionState(key: String): ConnectionState {
         return _connectionStates.value[key] ?: ConnectionState.Disconnected
     }
-
-    fun migrateKey(oldKey: String, newKey: String) {
-        val currentStates = _connectionStates.value.toMutableMap()
-        val state = currentStates[oldKey]
-        if (state != null) {
-            currentStates[newKey] = state
-            currentStates.remove(oldKey)
-            _connectionStates.value = currentStates
-        }
+    fun updateQrConnectionState(state: ConnectionState) {
+        _qrConnectionState.value = state
     }
 
     fun clearAll() {
         _connectionStates.value = emptyMap()
         _qrConnectionState.value = ConnectionState.Disconnected
-    }
-
-    fun updateQrConnectionState(state: ConnectionState) {
-        _qrConnectionState.value = state
     }
 }

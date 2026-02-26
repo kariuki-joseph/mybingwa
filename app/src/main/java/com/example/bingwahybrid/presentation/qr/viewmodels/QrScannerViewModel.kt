@@ -6,10 +6,13 @@ import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
+import com.example.bingwahybrid.domain.qr.model.ConnectionPayload
+import com.example.bingwahybrid.domain.qr.model.QrCodePayload
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import com.example.bingwahybrid.infrastructure.security.QRCodeDecryption
+import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -41,12 +44,12 @@ class QrScannerViewModel @Inject constructor(
     val isProcessingQrCode: StateFlow<Boolean> = _isProcessingQrCode.asStateFlow()
 
     private var currentConnectJob: Job? = null
-    private var currentUrlHash: String? = null
+    private var currentServerId: String? = null
     private var connectionStateJob: Job? = null
 
     fun resetConnectionState() {
         connectionStateJob?.cancel()
-        currentUrlHash = null
+        currentServerId = null
         _isConnecting.value = false
         _isConnected.value = false
         _connectionError.value = null
@@ -64,19 +67,35 @@ class QrScannerViewModel @Inject constructor(
             try {
                 connectionStateJob?.cancel()
 
-                val decryptedUrl = QRCodeDecryption.decrypt(qrCodeData)
-                val wsUrl = ConnectionUtils.normalizeUrl(decryptedUrl)
-                currentUrlHash = ConnectionUtils.urlHash(wsUrl)
+                val decryptedJson = QRCodeDecryption.decrypt(qrCodeData)
 
-                observeConnectionState(currentUrlHash!!)
+                val qrPayload = Gson().fromJson(decryptedJson, QrCodePayload::class.java)
+
+                val wsUrl = ConnectionUtils.normalizeUrl(qrPayload.url)
+                val deviceId = qrPayload.deviceId
+                val fcmToken = qrPayload.fcmToken
+                val deviceName = qrPayload.deviceName
+
+                currentServerId = deviceId
+
+                observeConnectionState(currentServerId!!)
 
                 val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
                 val appName = DeviceUtils.getDeviceModel()
 
-                webSocketClient.connectFromQr(
-                    encryptedQrCode = qrCodeData,
+                val connectionPayload = ConnectionPayload(
+                    deviceId = deviceId,
                     connectId = connectId,
-                    appName = appName
+                    fcmToken = fcmToken,
+                    appName = appName,
+                    deviceName = deviceName,
+                    url = wsUrl
+                )
+
+                webSocketClient.connect(
+                    wsUrl = wsUrl,
+                    payload = connectionPayload,
+                    autoReconnect = false
                 )
             } catch (_: CancellationException) {
                 // Job was cancelled
@@ -94,13 +113,13 @@ class QrScannerViewModel @Inject constructor(
         }
     }
 
-    private fun observeConnectionState(urlHash: String) {
+    private fun observeConnectionState(serverId: String) {
         connectionStateJob?.cancel()
         connectionStateJob = viewModelScope.launch {
             var wasConnected = false
 
             connectionManager.connectionStates
-                .map { it[urlHash] ?: ConnectionState.Disconnected }
+                .map { it[serverId] ?: ConnectionState.Disconnected }
                 .collect { state ->
                     val isCurrentlyConnected = state is ConnectionState.Connected
                     _isConnected.value = isCurrentlyConnected

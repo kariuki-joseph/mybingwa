@@ -78,7 +78,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
             webSocketClient?.sendMessage(
                 serverId = serverId,
                 event = "airtime_balance.sync",
-                connectId = currentConnectId,
                 data = dataJson.toString()
             )
         }
@@ -98,7 +97,6 @@ class HybridConnectAirtimeRelay @Inject constructor(
                 webSocketClient?.sendMessage(
                     serverId = serverId,
                     event = "airtime_used.sync",
-                    connectId = currentConnectId,
                     data = dataJson.toString()
                 )
             } catch (e: Exception) {

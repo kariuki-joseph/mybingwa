@@ -58,7 +58,7 @@ class HybridConnectMessageRelay @Inject constructor(
             val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val dataJson = JSONObject().apply { put("mpesaCode", mpesaCode) }.toString()
 
-            webSocketClient?.sendMessage(serverId, "EVENT_ACK_MESSAGE", connectId, dataJson)
+            webSocketClient?.sendMessage(serverId, "EVENT_ACK_MESSAGE", dataJson)
             newMessageCallback?.invoke(messageText)
         } catch (_: Exception) {
         }

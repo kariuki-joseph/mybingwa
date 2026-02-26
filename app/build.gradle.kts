@@ -107,7 +107,7 @@ dependencies {
     // work manager
     implementation(libs.androidx.work.runtime.ktx)
     // AndroidX Security Crypto for encrypted shared preferences
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("androidx.security:security-crypto:1.1.0")
     // Retrofit
     implementation(libs.retrofit)
     implementation(libs.converter.gson)

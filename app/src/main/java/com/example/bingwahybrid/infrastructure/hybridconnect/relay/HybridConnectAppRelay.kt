@@ -16,6 +16,7 @@ import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import javax.inject.Inject
@@ -78,7 +79,10 @@ class HybridConnectAppRelay @Inject constructor(
     init {
         coroutineScope.launch {
             appControl.appState.collect {
-                handleAppStateChanged()
+                val linkedDevices = linkedDevicesRepository.getAllLinkedDevices().first()
+                linkedDevices.forEach { device ->
+                    handleAppStateChanged(device.deviceId)
+                }
             }
         }
     }
@@ -94,7 +98,6 @@ class HybridConnectAppRelay @Inject constructor(
         webSocketClient?.sendMessage(
             serverId = serverId,
             event = "app_state.changed",
-            connectId = currentConnectId,
             data = dataJson.toString()
         )
     }
@@ -128,37 +131,23 @@ class HybridConnectAppRelay @Inject constructor(
 
     private suspend fun handleConnected(serverId: String, message: JsonObject) {
         try {
-            val payload = message["payload"]?.asJsonObject
-            val deviceModel = payload?.get("deviceModel")?.asString
-            val url = webSocketClient?.getUrlForDeviceId(serverId)
-            
-            if (!deviceModel.isNullOrBlank() && !url.isNullOrBlank()) {
-                val linkedDevice = LinkedDevice(
-                    deviceId = serverId,
-                    fcmToken = null,
-                    deviceName = deviceModel,
-                    url = url
-                )
-                linkedDevicesRepository.addLinkedDevice(linkedDevice)
-            }
-
+            // Only update connection status, LinkedDevice is already saved from QR payload
             handleAppStateQuery(serverId)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to save linked device", e)
+            Log.e(TAG, "Failed to handle connected event", e)
         }
     }
 
-    private suspend fun handleAppStateChanged() {
+    private suspend fun handleAppStateChanged(serverId: String) {
         val currentState = appControl.appState.value
-        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
         val dataJson = JSONObject().apply {
             put("state", currentState.name)
         }
 
         webSocketClient?.sendMessage(
+            serverId = serverId,
             event = "app_state.changed",
-            connectId = currentConnectId,
             data = dataJson.toString()
         )
     }

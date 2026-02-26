@@ -19,9 +19,12 @@ import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.domain.devices.ConnectionManager
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.qr.model.ConnectionPayload
 import com.example.bingwahybrid.domain.enums.ConnectionType
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
+import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
@@ -51,6 +54,7 @@ class SocketServiceImpl(
     private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
     private val hybridConnectWebSocketClient: HybridConnectWebSocketClient,
     private val connectionManager: ConnectionManager,
+    private val linkedDevicesRepository: LinkedDevicesRepository,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
@@ -111,10 +115,20 @@ class SocketServiceImpl(
                     throw Exception(error)
                 }
 
-                hybridConnectWebSocketClient.connect(
-                    connectId = connectId ?: throw Exception("Connect ID cannot be null"),
-                    appName = DeviceUtils.getDeviceModel()
-                )
+                val linkedDevices = linkedDevicesRepository.getAllLinkedDevices().first()
+                val appName = DeviceUtils.getDeviceModel()
+                linkedDevices.forEach { device ->
+                    val normalizedUrl = ConnectionUtils.normalizeUrl(device.url)
+                    val connectionPayload = ConnectionPayload(
+                        deviceId = device.deviceId,
+                        connectId = connectId ?: "",
+                        fcmToken = device.fcmToken ?: "",
+                        appName = appName,
+                        deviceName = device.deviceName,
+                        url = normalizedUrl
+                    )
+                    hybridConnectWebSocketClient.connect(normalizedUrl, connectionPayload)
+                }
 
                 // Disconnect any existing socket
                 if (::socket.isInitialized) {
@@ -179,10 +193,6 @@ class SocketServiceImpl(
     }
 
     override fun disconnect() {
-        socketScope.launch {
-            hybridConnectWebSocketClient.disconnect()
-        }
-
         if (::socket.isInitialized) {
             socketRelays.forEach { it.unregisterListeners() }
             socket.off()
@@ -198,15 +208,6 @@ class SocketServiceImpl(
     override fun sendMessage(event: String, data: Any) {
         if (::socket.isInitialized) {
             socket.emit(event, data)
-        }
-
-        val directState = connectionManager.qrConnectionState.value
-        if (directState is ConnectionState.Connected) {
-            socketScope.launch {
-                if (connectId != null) {
-                    hybridConnectWebSocketClient.sendMessage(event, connectId!!, data)
-                }
-            }
         }
     }
 
