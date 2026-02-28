@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.devices.repository
 
+import android.util.Log
 import com.example.bingwahybrid.data.local.preferences.SecurePreferencesManager
 import com.example.bingwahybrid.domain.devices.model.LinkedDevice
 import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
@@ -47,6 +48,22 @@ class LinkedDevicesRepositoryImpl @Inject constructor(
         val devices = _linkedDevicesFlow.value.toMutableList()
         devices.removeAll { it.deviceId == deviceId }
         saveLinkedDevices(devices)
+    }
+
+    override fun updateServerUrl(deviceId: String, serverUrl: String) {
+        try {
+            val devices = _linkedDevicesFlow.value.toMutableList()
+            val index = devices.indexOfFirst { it.deviceId == deviceId }
+
+            if (index >= 0) {
+                val device = devices[index]
+                devices[index] = device.copy(url = serverUrl)
+                saveLinkedDevices(devices)
+            }
+        } catch (e: Exception) {
+            android.util.Log.e(TAG, "Failed to update server URL for device: $deviceId", e)
+            throw e
+        }
     }
 
     override suspend fun getDevice(deviceId: String): LinkedDevice? {

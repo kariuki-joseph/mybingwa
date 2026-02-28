@@ -47,8 +47,14 @@ class SocketForegroundService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_CONNECT -> socketService.connect()
-            ACTION_DISCONNECT -> socketService.disconnect()
+            ACTION_CONNECT -> {
+                Log.d(TAG, "Received CONNECT action")
+                socketService.connect()
+            }
+            ACTION_DISCONNECT ->  {
+                Log.d(TAG, "Received DISCONNECT action")
+                socketService.disconnect()
+            }
         }
         return START_STICKY
     }

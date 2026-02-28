@@ -413,8 +413,12 @@ object AppModule {
     @Provides
     fun provideDeviceRepository(
         apiService: ApiService,
+        securePreferencesManager: SecurePreferencesManager
     ): DeviceRepository {
-        return DeviceRepositoryImpl(apiService)
+        return DeviceRepositoryImpl(
+            apiService,
+            securePreferencesManager
+        )
     }
 
     @Provides

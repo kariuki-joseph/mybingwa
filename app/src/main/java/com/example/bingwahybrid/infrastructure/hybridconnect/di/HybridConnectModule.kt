@@ -6,6 +6,7 @@ import com.example.bingwahybrid.infrastructure.hybridconnect.HybridConnectWebSoc
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectAirtimeRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectAppRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectMessageRelay
+import com.example.bingwahybrid.infrastructure.hybridconnect.relay.HybridConnectPingPongRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import dagger.Binds
 import dagger.Module
@@ -43,6 +44,13 @@ abstract class HybridConnectModule {
     @Singleton
     abstract fun bindHybridConnectMessageRelayAsHybridConnectRelay(
         messageRelay: HybridConnectMessageRelay,
+    ): HybridConnectRelay
+
+    @Binds
+    @IntoSet
+    @Singleton
+    abstract fun bindHybridConnectPingPongRelayAsHybridConnectRelay(
+        pingPongRelay: HybridConnectPingPongRelay,
     ): HybridConnectRelay
 
     @Binds

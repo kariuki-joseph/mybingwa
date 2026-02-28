@@ -1,20 +1,21 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect
 
+import android.util.Log
 import com.example.bingwahybrid.domain.devices.ConnectionManager
-import com.example.bingwahybrid.domain.devices.model.LinkedDevice
+import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
-import com.example.bingwahybrid.domain.qr.model.ConnectionPayload
+import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
+import com.example.bingwahybrid.domain.messaging.model.Destination
+import com.example.bingwahybrid.domain.messaging.model.Source
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
+import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import com.google.gson.Gson
-import kotlinx.coroutines.runBlocking
-import javax.inject.Inject
-import javax.inject.Singleton
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import io.ktor.client.HttpClient
@@ -38,11 +39,14 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
 @Singleton
@@ -52,7 +56,8 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     private val linkedDevicesRepository: LinkedDevicesRepository,
     private val connectionManager: ConnectionManager,
     private val relays: Set<@JvmSuppressWildcards HybridConnectRelay>,
-    private val deviceIdProvider: DeviceIdProvider
+    private val deviceIdProvider: DeviceIdProvider,
+    private val deviceRepository: DeviceRepository
 ) : HybridConnectWebSocketClient {
 
     private val client = HttpClient(CIO) {
@@ -74,7 +79,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         ConcurrentHashMap<DefaultWebSocketSession, String>() // session -> serverId
     private val reconnectJobs = ConcurrentHashMap<String, Job>() // serverId -> reconnect job
 
-    private val eventListeners = ConcurrentHashMap<String, MutableList<(JsonObject) -> Unit>>()
+    private val eventListeners = ConcurrentHashMap<String, MutableList<(DeviceMessage) -> Unit>>()
 
     init {
         relays.forEach { it.setup(this) }
@@ -82,18 +87,18 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
     override suspend fun connect(
         wsUrl: String,
-        payload: ConnectionPayload,
+        deviceId: String,
         autoReconnect: Boolean
     ): Boolean {
         connectionManager.updateQrConnectionState(ConnectionState.Connecting)
 
         try {
             val normalizedUrl = ConnectionUtils.normalizeUrl(wsUrl)
-            connectInternal(normalizedUrl, payload, autoReconnect = autoReconnect)
+            connectInternal(normalizedUrl, deviceId, autoReconnect = autoReconnect)
             try {
-                withTimeout(10_000L) {
+                withTimeout(30_000L) {
                     while (true) {
-                        val state = connectionManager.getConnectionState(payload.deviceId)
+                        val state = connectionManager.getConnectionState(deviceId)
                         when (state) {
                             is ConnectionState.Connected -> return@withTimeout
                             is ConnectionState.FatalError -> throw TimeoutException(
@@ -108,12 +113,12 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
                 }
                 delay(1000L)
             } catch (_: TimeoutCancellationException) {
-                sessions[payload.deviceId]?.let { session ->
+                sessions[deviceId]?.let { session ->
                     try {
                         session.close()
                     } catch (e: Exception) {
                     }
-                    sessions.remove(payload.deviceId)
+                    sessions.remove(deviceId)
                     sessionToServerId.remove(session)
                 }
                 sessionToServerId.keys.forEach { session ->
@@ -122,7 +127,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
                     } catch (e: Exception) {
                     }
                 }
-                throw TimeoutException("Connection timeout. Please check your network connection and try again.")
+                throw TimeoutException("Connection timeout. Please check your WiFi network then try again.")
             }
         } catch (e: CancellationException) {
             connectionManager.updateQrConnectionState(ConnectionState.Disconnected)
@@ -136,12 +141,12 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         return true
     }
 
-    private suspend fun connectInternal(
+    private fun connectInternal(
         wsUrl: String,
-        payload: ConnectionPayload,
+        deviceId: String,
         autoReconnect: Boolean = true
     ) {
-        val serverId = payload.deviceId
+        val serverId = deviceId
 
         synchronized(reconnectJobs) {
             val existingJob = reconnectJobs[serverId]
@@ -189,16 +194,6 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
                             updateGlobalConnectionState()
 
-                            // Update LinkedDevice on successful connection from QR payload
-                            val linkedDevice = LinkedDevice(
-                                deviceId = serverId,
-                                fcmToken = payload.fcmToken,
-                                deviceName = payload.deviceName,
-                                url = payload.url
-                            )
-
-                            linkedDevicesRepository.addLinkedDevice(linkedDevice)
-
                             backoff = 1000L
 
                             relays.forEach { it.unregisterListeners() }
@@ -208,7 +203,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
                             sessions[serverId] = session
                             sessionToServerId[session] = serverId
 
-                            sendConnectMessage(session, payload)
+                            sendConnectMessage(session, serverId)
 
                             receiveLoop(session)
                         }
@@ -311,24 +306,23 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
     private suspend fun sendConnectMessage(
         session: DefaultWebSocketSession,
-        payload: ConnectionPayload
+        serverId: String
     ) {
-        val message = JsonObject().apply {
-            addProperty("event", "connect")
-            add("source", JsonObject().apply {
-                addProperty("connectId", connectId)
-                addProperty("deviceId", payload.deviceId)
-            })
-            add("destination", JsonObject().apply {
-                addProperty("deviceId", "HybridConnect")
-            })
-            add("payload", JsonObject().apply {
-                addProperty("deviceId", payload.deviceId)
-                addProperty("connectId", connectId)
-                addProperty("fcmToken", payload.fcmToken)
-                addProperty("appName", payload.appName)
-            })
-        }
+        val deviceId = deviceIdProvider.getDeviceId()
+        val appName = DeviceUtils.getDeviceModel()
+        val fcmToken = deviceRepository.getMyFcmToken() ?: ""
+
+        val message = DeviceMessage(
+            event = "connect",
+            source = Source(connectId = connectId, deviceId = deviceId),
+            destination = Destination(deviceId = serverId),
+            payload = mapOf(
+                "deviceId" to deviceId,
+                "connectId" to connectId,
+                "fcmToken" to fcmToken,
+                "appName" to appName
+            )
+        )
 
         try {
             session.send(Frame.Text(gson.toJson(message)))
@@ -404,9 +398,15 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
             sessions.remove(serverId)
             sessionToServerId.remove(session)
         }
-
         connectionManager.updateConnectionState(serverId, ConnectionState.Disconnected)
         updateGlobalConnectionState()
+    }
+
+    override suspend fun disconnectAll() {
+        val allServerIds = sessions.keys.toList()
+        allServerIds.forEach { serverId ->
+            disconnect(serverId)
+        }
     }
 
     override suspend fun unlinkServer(serverId: String) {
@@ -415,26 +415,8 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         linkedDevicesRepository.deleteLinkedDevice(serverId)
     }
 
-    override suspend fun sendMessage(serverId: String, event: String, data: Any?) {
+    override suspend fun sendMessage(serverId: String, message: DeviceMessage) {
         val session = sessions[serverId] ?: return
-
-        val message = JsonObject().apply {
-            addProperty("event", event)
-            add("source", JsonObject().apply {
-                addProperty("connectId", connectId)
-                addProperty("deviceId", deviceIdProvider.getDeviceId())
-            })
-            add("destination", JsonObject().apply {
-                addProperty("deviceId", serverId)
-            })
-            data?.let {
-                val element = (it as? String)?.let { str ->
-                    runCatching { JsonParser.parseString(str) }.getOrNull()
-                } ?: gson.toJsonTree(it)
-
-                add("payload", element)
-            }
-        }
 
         try {
             session.send(Frame.Text(gson.toJson(message)))
@@ -442,7 +424,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         }
     }
 
-    override fun onEvent(event: String, listener: (JsonObject) -> Unit) {
+    override fun onEvent(event: String, listener: (DeviceMessage) -> Unit) {
         eventListeners.getOrPut(event) { mutableListOf() }.add(listener)
     }
 
@@ -452,12 +434,12 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
     private fun handleIncomingMessage(text: String) {
         val message = runCatching {
-            JsonParser.parseString(text).asJsonObject
+            gson.fromJson(text, DeviceMessage::class.java)
         }.getOrNull() ?: return
 
-        val event = message.get("event")?.asString ?: return
-
-        eventListeners[event]?.forEach { it(message) }
+        Log.d("HybridConnectClient", "Received message: $text")
+        // Dispatch to listeners
+        eventListeners[message.event]?.forEach { it(message) }
         eventListeners["*"]?.forEach { it(message) }
     }
 

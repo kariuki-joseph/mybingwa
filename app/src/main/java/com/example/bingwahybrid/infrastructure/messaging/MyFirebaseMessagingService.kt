@@ -3,9 +3,12 @@ package com.example.bingwahybrid.infrastructure.messaging
 import android.util.Log
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.google.gson.Gson
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -23,18 +26,38 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     @Inject
     lateinit var deviceRepository: DeviceRepository
 
+    @Inject
+    lateinit var messageHandlers: Set<@JvmSuppressWildcards FcmMessageHandler>
+
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     override fun onMessageReceived(message: RemoteMessage) {
-        super.onMessageReceived(message)
+        val messageJson = message.data["message"] ?: return
 
-        message.data.isNotEmpty().let {
-            Log.d(TAG, "Message data payload: ${message.data}")
-        }
+        Log.d(TAG, "FCM message: $messageJson")
 
-        message.notification?.let {
-            Log.d(TAG, "Message Notification Title: ${it.title}")
-            Log.d(TAG, "Message Notification Body: ${it.body}")
+        try {
+            val domainMessage = Gson().fromJson(
+                messageJson,
+                DeviceMessage::class.java
+            )
+
+            val event = domainMessage.event
+            if (event.isBlank()) return
+
+            messageHandlers.forEach { handler ->
+                try {
+                    val supportedEvents = handler.getSupportedEvents()
+                    if (supportedEvents.isEmpty() || event in supportedEvents) {
+                        handler.handleMessage(domainMessage)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error in message handler for event: $event", e)
+                }
+            }
+
+        } catch (e: Exception) {
+            Log.e(TAG, "Invalid FCM message format", e)
         }
     }
 

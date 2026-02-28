@@ -21,7 +21,6 @@ import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
-import com.example.bingwahybrid.domain.qr.model.ConnectionPayload
 import com.example.bingwahybrid.domain.enums.ConnectionType
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
@@ -97,11 +96,6 @@ class SocketServiceImpl(
     override fun connect() {
         socketScope.launch {
             try {
-                if (_isConnected.value || (::socket.isInitialized && socket.connected())) {
-                    Log.d(TAG, "Socket is already connected or connecting")
-                    return@launch
-                }
-
                 agent = authRepository.getLoggedInAgent()
                 connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
@@ -115,25 +109,15 @@ class SocketServiceImpl(
                     throw Exception(error)
                 }
 
-                val linkedDevices = linkedDevicesRepository.getAllLinkedDevices().first()
-                val appName = DeviceUtils.getDeviceModel()
-                linkedDevices.forEach { device ->
-                    val normalizedUrl = ConnectionUtils.normalizeUrl(device.url)
-                    val connectionPayload = ConnectionPayload(
-                        deviceId = device.deviceId,
-                        connectId = connectId ?: "",
-                        fcmToken = device.fcmToken ?: "",
-                        appName = appName,
-                        deviceName = device.deviceName,
-                        url = normalizedUrl
-                    )
-                    hybridConnectWebSocketClient.connect(normalizedUrl, connectionPayload)
-                }
-
-                // Disconnect any existing socket
+                // Disconnect any existing socket first to allow reconnection to different IP
                 if (::socket.isInitialized) {
+                    socketRelays.forEach { it.unregisterListeners() }
+                    socket.off()
                     socket.disconnect()
                     socket.close()
+                    _socketIoConnected.value = false
+                    _isConnected.value = false
+                    _activeConnectionType.value = ConnectionType.NONE
                 }
 
                 val clientType = Constants.CLIENT_TYPE
@@ -187,7 +171,6 @@ class SocketServiceImpl(
 
                 socket.connect()
             } catch (e: Exception) {
-                Log.e(TAG, "Socket connection error: ${e.message}", e)
             }
         }
     }
@@ -199,6 +182,10 @@ class SocketServiceImpl(
             socket.disconnect()
             socket.close()
             _socketIoConnected.value = false
+        }
+
+        socketScope.launch {
+            hybridConnectWebSocketClient.disconnectAll()
         }
 
         _activeConnectionType.value = ConnectionType.NONE

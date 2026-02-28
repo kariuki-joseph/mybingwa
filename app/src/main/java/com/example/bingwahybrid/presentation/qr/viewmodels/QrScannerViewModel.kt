@@ -3,13 +3,9 @@ package com.example.bingwahybrid.presentation.qr.viewmodels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.devices.ConnectionManager
-import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
-import com.example.bingwahybrid.domain.qr.model.ConnectionPayload
 import com.example.bingwahybrid.domain.qr.model.QrCodePayload
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import com.example.bingwahybrid.infrastructure.security.QRCodeDecryption
 import com.google.gson.Gson
@@ -27,7 +23,6 @@ import javax.inject.Inject
 @HiltViewModel
 class QrScannerViewModel @Inject constructor(
     private val webSocketClient: HybridConnectWebSocketClient,
-    private val settingsRepository: SettingsRepository,
     private val connectionManager: ConnectionManager,
 ) : ViewModel() {
 
@@ -73,28 +68,14 @@ class QrScannerViewModel @Inject constructor(
 
                 val wsUrl = ConnectionUtils.normalizeUrl(qrPayload.url)
                 val deviceId = qrPayload.deviceId
-                val fcmToken = qrPayload.fcmToken
-                val deviceName = qrPayload.deviceName
 
                 currentServerId = deviceId
 
                 observeConnectionState(currentServerId!!)
 
-                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-                val appName = DeviceUtils.getDeviceModel()
-
-                val connectionPayload = ConnectionPayload(
-                    deviceId = deviceId,
-                    connectId = connectId,
-                    fcmToken = fcmToken,
-                    appName = appName,
-                    deviceName = deviceName,
-                    url = wsUrl
-                )
-
                 webSocketClient.connect(
                     wsUrl = wsUrl,
-                    payload = connectionPayload,
+                    deviceId = deviceId,
                     autoReconnect = false
                 )
             } catch (_: CancellationException) {

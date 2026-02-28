@@ -6,7 +6,7 @@ import com.example.bingwahybrid.data.messaging.requests.FcmMessageRequest
 import com.example.bingwahybrid.data.messaging.requests.MessagePayloadDto
 import com.example.bingwahybrid.data.messaging.requests.SourceDto
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.domain.messaging.model.RemoteMessage
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.messaging.repository.MessagingRepository
 import javax.inject.Inject
 
@@ -15,7 +15,7 @@ class FcmMessagingRepository @Inject constructor(
 ) : MessagingRepository {
     override suspend fun sendMessageToDevice(
         token: String,
-        message: RemoteMessage
+        message: DeviceMessage
     ) {
 
         val request = FcmMessageRequest(
