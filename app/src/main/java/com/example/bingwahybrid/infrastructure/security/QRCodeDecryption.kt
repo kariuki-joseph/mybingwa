@@ -37,11 +37,11 @@ object QRCodeDecryption {
         } catch (e: BadPaddingException) {
             throw Exception("Invalid QR code. The decryption key may be incorrect or the QR code is corrupted.")
         } catch (e: IllegalArgumentException) {
-            throw Exception("Invalid QR code format: ${e.message}")
+            throw Exception("Invalid QR code format")
         } catch (e: IllegalFormatException) {
             throw Exception("Invalid QR code format: Unable to decode Base64 data.")
         } catch (e: Exception) {
-            throw Exception("Failed to decrypt QR code: ${e.message ?: "Unknown error"}")
+            throw Exception("Failed to decrypt QR code")
         }
     }
 
