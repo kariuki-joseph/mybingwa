@@ -6,8 +6,6 @@ import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepositor
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.messaging.model.Destination
-import com.example.bingwahybrid.domain.messaging.model.Source
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
@@ -94,17 +92,12 @@ class HybridConnectAppRelay @Inject constructor(
         val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val deviceId = deviceIdProvider.getDeviceId()
 
-        val deviceMessage = DeviceMessage(
-            event = "app_state.changed",
-            source = Source(
-                connectId = connectId,
-                deviceId = deviceId
-            ),
-            destination = Destination(
-                deviceId = serverId
-            ),
-            payload = mapOf("state" to currentState.name)
-        )
+        val deviceMessage = DeviceMessage.Builder()
+            .event("app.status")
+            .source(connectId = connectId, deviceId = deviceId)
+            .destination(deviceId = serverId)
+            .addPayload("state", currentState.name)
+            .build()
 
         webSocketClient?.sendMessage(serverId, deviceMessage)
     }
@@ -167,17 +160,13 @@ class HybridConnectAppRelay @Inject constructor(
         val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         val deviceId = deviceIdProvider.getDeviceId()
 
-        val deviceMessage = DeviceMessage(
-            event = "app_state.changed",
-            source = Source(
-                connectId = connectId,
-                deviceId = deviceId
-            ),
-            destination = Destination(
-                deviceId = serverId
-            ),
-            payload = mapOf("state" to currentState.name)
-        )
+
+        val deviceMessage = DeviceMessage.Builder()
+            .event("app_state.changed")
+            .source(connectId = connectId, deviceId = deviceId)
+            .destination(deviceId = serverId)
+            .addPayload("state", currentState.name)
+            .build()
 
         webSocketClient?.sendMessage(serverId, deviceMessage)
     }

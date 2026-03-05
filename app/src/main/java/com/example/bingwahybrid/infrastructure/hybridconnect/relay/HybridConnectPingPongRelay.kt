@@ -6,8 +6,6 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.messaging.model.Destination
-import com.example.bingwahybrid.domain.messaging.model.Source
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
@@ -60,17 +58,12 @@ class HybridConnectPingPongRelay @Inject constructor(
         val serverId = message.source.deviceId
         val deviceId = deviceIdProvider.getDeviceId()
 
-        val deviceMessage = DeviceMessage(
-            event = "pong",
-            source = Source(
-                connectId = connectId,
-                deviceId = deviceId
-            ),
-            destination = Destination(
-                deviceId = serverId
-            ),
-            payload = mapOf("timestamp" to System.currentTimeMillis())
-        )
+        val deviceMessage = DeviceMessage.Builder()
+            .event("pong")
+            .source(deviceId = deviceId, connectId = connectId)
+            .destination(deviceId = serverId)
+            .payload(mapOf("timestamp" to System.currentTimeMillis()))
+            .build()
 
         webSocketClient?.sendMessage(serverId, deviceMessage)
     }

@@ -3,8 +3,6 @@ package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.messaging.model.Destination
-import com.example.bingwahybrid.domain.messaging.model.Source
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
@@ -52,7 +50,7 @@ class HybridConnectAirtimeRelay @Inject constructor(
             }
         }
     }
-    
+
     private fun extractServerId(message: DeviceMessage): String? {
         return message.source.connectId
     }
@@ -75,19 +73,14 @@ class HybridConnectAirtimeRelay @Inject constructor(
             val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val deviceId = deviceIdProvider.getDeviceId()
 
-            val deviceMessage = DeviceMessage(
-                event = "airtime_balance.sync",
-                source = Source(
-                    connectId = connectId,
-                    deviceId = deviceId
-                ),
-                destination = Destination(
-                    deviceId = serverId
-                ),
-                payload = mapOf("balance" to balance)
-            )
+            val message = DeviceMessage.Builder()
+                .event("airtime_balance.sync")
+                .source(deviceId = deviceId, connectId = connectId)
+                .destination(deviceId = serverId)
+                .addPayload("balance", balance)
+                .build()
 
-            webSocketClient?.sendMessage(serverId, deviceMessage)
+            webSocketClient?.sendMessage(serverId, message)
         }
     }
 
@@ -101,19 +94,14 @@ class HybridConnectAirtimeRelay @Inject constructor(
                 val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
                 val deviceId = deviceIdProvider.getDeviceId()
 
-                val deviceMessage = DeviceMessage(
-                    event = "airtime_used.sync",
-                    source = Source(
-                        connectId = connectId,
-                        deviceId = deviceId
-                    ),
-                    destination = Destination(
-                        deviceId = serverId
-                    ),
-                    payload = mapOf("used" to used)
-                )
+                val message = DeviceMessage.Builder()
+                    .event("airtime_used.sync")
+                    .source(deviceId = deviceId, connectId = connectId)
+                    .destination(deviceId = serverId)
+                    .addPayload("used", used)
+                    .build()
 
-                webSocketClient?.sendMessage(serverId, deviceMessage)
+                webSocketClient?.sendMessage(serverId, message)
             } catch (e: Exception) {
                 Log.e(TAG, "Error syncing airtime used: ${e.message}", e)
             }

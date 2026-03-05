@@ -21,6 +21,7 @@ class FcmMessagingRepository @Inject constructor(
         val request = FcmMessageRequest(
             token = token,
             message = MessagePayloadDto(
+                event = message.event,
                 source = SourceDto(
                     connectId = message.source.connectId,
                     deviceId = message.source.deviceId

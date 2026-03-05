@@ -8,16 +8,13 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.messaging.model.Destination
-import com.example.bingwahybrid.domain.messaging.model.Source
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessageParser
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import com.google.gson.Gson
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.WebSockets
@@ -70,6 +67,9 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     }
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    private val messageParser = DeviceMessageParser()
+
     private val connectId: String = runBlocking {
         settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
     }
@@ -312,20 +312,18 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         val appName = DeviceUtils.getDeviceModel()
         val fcmToken = deviceRepository.getMyFcmToken() ?: ""
 
-        val message = DeviceMessage(
-            event = "connect",
-            source = Source(connectId = connectId, deviceId = deviceId),
-            destination = Destination(deviceId = serverId),
-            payload = mapOf(
-                "deviceId" to deviceId,
-                "connectId" to connectId,
-                "fcmToken" to fcmToken,
-                "appName" to appName
-            )
-        )
+        val message = DeviceMessage.Builder()
+            .event("connect")
+            .source(deviceId, connectId)
+            .destination(serverId)
+            .addPayload("deviceId", deviceId)
+            .addPayload("connectId", connectId)
+            .addPayload("fcmToken", fcmToken)
+            .addPayload("appName", appName)
+            .build()
 
         try {
-            session.send(Frame.Text(gson.toJson(message)))
+            session.send(Frame.Text(messageParser.toJsonString(message)))
         } catch (e: Exception) {
         }
     }

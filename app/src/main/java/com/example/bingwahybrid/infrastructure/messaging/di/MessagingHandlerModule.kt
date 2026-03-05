@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.infrastructure.messaging.di
 
 import com.example.bingwahybrid.infrastructure.messaging.handlers.SocketReconnectHandler
+import com.example.bingwahybrid.infrastructure.messaging.handlers.TransactionReceivedHandler
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
 import dagger.Binds
 import dagger.Module
@@ -16,7 +17,14 @@ abstract class MessagingHandlerModule {
     @Binds
     @IntoSet
     @Singleton
-    abstract fun bindSocketReconnectHandlerAsFcmMessageHandler(
+    abstract fun bindSocketReconnectionHandler(
         handler: SocketReconnectHandler
+    ): FcmMessageHandler
+
+    @Binds
+    @IntoSet
+    @Singleton
+    abstract fun bindTransactionReceivedHandler(
+        handler: TransactionReceivedHandler
     ): FcmMessageHandler
 }

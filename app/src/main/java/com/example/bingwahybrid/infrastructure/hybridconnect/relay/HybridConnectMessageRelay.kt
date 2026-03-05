@@ -1,12 +1,9 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 
-import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.messaging.model.Destination
-import com.example.bingwahybrid.domain.messaging.model.Source
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
@@ -45,12 +42,12 @@ class HybridConnectMessageRelay @Inject constructor(
     override fun unregisterListeners() {
         webSocketClient?.offEvent("transaction.received")
     }
-    
+
     private suspend fun handleTransactionReceived(message: DeviceMessage) {
         try {
             val serverId = message.source.connectId
-            
-            val messageText = message.payload["message"] as? String ?: return
+
+            val messageText = message.payload["mpesaMessage"] as? String ?: return
 
             val mpesaCode = runCatching {
                 extractMessageDetailsUseCase(messageText).mpesaCode
@@ -59,17 +56,12 @@ class HybridConnectMessageRelay @Inject constructor(
             val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
             val deviceId = deviceIdProvider.getDeviceId()
 
-            val deviceMessage = DeviceMessage(
-                event = "EVENT_ACK_MESSAGE",
-                source = Source(
-                    connectId = connectId,
-                    deviceId = deviceId
-                ),
-                destination = Destination(
-                    deviceId = serverId
-                ),
-                payload = mapOf("mpesaCode" to mpesaCode)
-            )
+            val deviceMessage = DeviceMessage.Builder()
+                .event("EVENT_ACK_MESSAGE")
+                .source(deviceId = deviceId, connectId = connectId)
+                .destination(deviceId = serverId)
+                .payload(mapOf("mpesaCode" to mpesaCode))
+                .build()
 
             webSocketClient?.sendMessage(serverId, deviceMessage)
             newMessageCallback?.invoke(messageText)
