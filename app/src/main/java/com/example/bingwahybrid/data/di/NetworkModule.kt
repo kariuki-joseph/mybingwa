@@ -162,8 +162,7 @@ object NetworkModule {
             offerRepository,
             socketRelays,
             hybridConnectWebSocketClient,
-            connectionManager,
-            linkedDevicesRepository
+            connectionManager
         )
     }
 
