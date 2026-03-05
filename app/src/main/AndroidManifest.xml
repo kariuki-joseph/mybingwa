@@ -5,7 +5,7 @@
     <uses-feature
         android:name="android.hardware.telephony"
         android:required="false" />
-    
+
     <uses-feature
         android:name="android.hardware.camera"
         android:required="true" />
@@ -63,6 +63,15 @@
             android:foregroundServiceType="phoneCall"
             android:stopWithTask="false" />
 
+
+        <service
+            android:name=".infrastructure.messaging.MyFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".domain.engine.UssdDialerService"
             android:exported="false"
@@ -82,7 +91,7 @@
         </service>
 
         <service
-            android:name=".domain.services.socket.SocketForegroundService"
+            android:name=".infrastructure.socket.services.SocketForegroundService"
             android:enabled="true"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging|dataSync" />

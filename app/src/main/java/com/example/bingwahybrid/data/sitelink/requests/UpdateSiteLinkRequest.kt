@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.remote.api.request
+package com.example.bingwahybrid.data.sitelink.requests
 
 import com.example.bingwahybrid.core.proguard.KeepApiModel
 

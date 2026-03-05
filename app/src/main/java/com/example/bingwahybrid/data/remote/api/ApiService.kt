@@ -16,7 +16,7 @@ import com.example.bingwahybrid.data.remote.api.request.StkRequest
 import com.example.bingwahybrid.data.subscriptions.requests.SubscriptionRequest
 import com.example.bingwahybrid.data.auth.requests.UpdateProfileRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
+import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.auth.requests.VerifyOtpRequest
 import com.example.bingwahybrid.data.remote.api.request.RedeemCouponRequest
 import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
@@ -35,6 +35,9 @@ import com.example.bingwahybrid.data.sitelink.response.SiteLinkResponse
 import com.example.bingwahybrid.data.remote.api.response.SubscriptionPackageResponse
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
 import com.example.bingwahybrid.data.auth.requests.UpdatePinRequest
+import com.example.bingwahybrid.data.devices.requests.UpdateDeviceTokenRequest
+import com.example.bingwahybrid.data.devices.response.UpdateDeviceTokenResponse
+import com.example.bingwahybrid.data.messaging.requests.FcmMessageRequest
 import com.example.bingwahybrid.data.offers.request.OfferChannelDto
 import com.example.bingwahybrid.data.sitelink.response.UsernameAvailabilityResponse
 import com.example.bingwahybrid.data.subscriptions.requests.SignExistingSubscriptionRequest
@@ -225,6 +228,12 @@ interface ApiService {
     @GET("devices/agent/me")
     suspend fun getMyDevices(): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
 
+    @PUT("api/v1/devices/{connectId}/token")
+    suspend fun updateDeviceToken(
+        @Path("connectId") connectId: String,
+        @Body request: UpdateDeviceTokenRequest
+    ): retrofit2.Response<ApiResponse<UpdateDeviceTokenResponse>>
+
     // Features
     @GET("features/code/{code}")
     suspend fun getFeatureByCode(
@@ -235,4 +244,11 @@ interface ApiService {
     suspend fun getPassesForFeatureId(
         @Path("featureId") featureId: String
     ): retrofit2.Response<ApiResponse<List<FeaturePassResponse>>>
+
+
+    // Messaging
+    @POST("api/v1/messaging/device")
+    suspend fun sendMessageToDevice(
+        @Body request: FcmMessageRequest
+    ): retrofit2.Response<ApiResponse<Unit>>
 }

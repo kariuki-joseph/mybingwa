@@ -1,6 +1,5 @@
-package com.example.bingwahybrid.data.remote.socket
+package com.example.bingwahybrid.infrastructure.socket
 
-import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
@@ -13,11 +12,12 @@ import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import com.example.bingwahybrid.domain.services.SocketService
+import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.enums.ConnectionType
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
@@ -35,8 +35,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
-private const val TAG = "SocketServiceImpl"
-
 class SocketServiceImpl(
     private val serverUrl: String,
     private val settingsRepository: SettingsRepository,
@@ -49,10 +47,11 @@ class SocketServiceImpl(
     private val offerRepository: OfferRepository,
     private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
     private val hybridConnectWebSocketClient: HybridConnectWebSocketClient,
+    private val connectionManager: ConnectionManager,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
-    private val _activeConnectionType = MutableStateFlow<ConnectionType>(ConnectionType.NONE)
+    private val _activeConnectionType = MutableStateFlow(ConnectionType.NONE)
     private val _socketIoConnected = MutableStateFlow(false)
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
@@ -70,7 +69,7 @@ class SocketServiceImpl(
 
     private fun observeConnectionStates() {
         socketScope.launch {
-            hybridConnectWebSocketClient.connectionState.collect { state ->
+            connectionManager.qrConnectionState.collect { state ->
                 val directConnected = state is ConnectionState.Connected
                 updateConnectionStatus(directConnected, _socketIoConnected.value)
             }
@@ -91,8 +90,7 @@ class SocketServiceImpl(
     override fun connect() {
         socketScope.launch {
             try {
-                if (_isConnected.value || (::socket.isInitialized && socket.connected())) {
-                    Log.d(TAG, "Socket is already connected or connecting")
+                if (::socket.isInitialized && socket.connected()) {
                     return@launch
                 }
 
@@ -109,84 +107,86 @@ class SocketServiceImpl(
                     throw Exception(error)
                 }
 
-                hybridConnectWebSocketClient.connect(
-                    connectId = connectId ?: throw Exception("Connect ID cannot be null"),
-                    appName = DeviceUtils.getDeviceModel()
-                )
+                disconnectExistingSocket()
 
-                // Disconnect any existing socket
-                if (::socket.isInitialized) {
-                    socket.disconnect()
-                    socket.close()
-                }
-
-                val clientType = Constants.CLIENT_TYPE
-                val clientVersion = Constants.APP_VERSION
-                val accessToken = tokenRepository.getAccessToken() ?: ""
-
-                val options = IO.Options().apply {
-                    auth = mapOf(
-                        "clientType" to clientType,
-                        "clientVersion" to clientVersion,
-                        "deviceModel" to DeviceUtils.getDeviceModel(),
-                        "connectId" to connectId.orEmpty(),
-                        "userId" to agent?.id.toString(),
-                        "token" to accessToken,
-                    )
-
-                    reconnection = true
-                    reconnectionAttempts = Int.MAX_VALUE
-                    reconnectionDelay = 1000
-                    reconnectionDelayMax = 10000
-                    timeout = 20000
-                }
-
+                val options = createSocketOptions()
                 socket = IO.socket(serverUrl, options)
 
-                // Add this for logging all events
-                socket.onAnyIncoming { args ->
-                    Log.d(TAG, "Socket event: ${args[0]}, args: ${args.joinToString()}")
-                }
-
-                socket.on(Socket.EVENT_CONNECT) {
-                    Log.d(TAG, "Socket.IO connected")
-                    _socketIoConnected.value = socket.connected()
-                    val directState = hybridConnectWebSocketClient.connectionState.value
-                    val directConnected = directState is ConnectionState.Connected
-                    updateConnectionStatus(directConnected, _socketIoConnected.value)
-                    setupMessageHandlers()
-                    setupHybridConnectHandlers()
-
-                    socketRelays.forEach { it.unregisterListeners() }
-                    socketRelays.forEach { it.registerListeners() }
-                }
-
-                socket.on(Socket.EVENT_DISCONNECT) {
-                    _socketIoConnected.value = socket.connected()
-                    val directState = hybridConnectWebSocketClient.connectionState.value
-                    val directConnected = directState is ConnectionState.Connected
-                    updateConnectionStatus(directConnected, _socketIoConnected.value)
-                    socketRelays.forEach { it.unregisterListeners() }
-                }
-
+                setupSocketEventHandlers()
                 socket.connect()
             } catch (e: Exception) {
-                Log.e(TAG, "Socket connection error: ${e.message}", e)
             }
         }
     }
 
-    override fun disconnect() {
-        socketScope.launch {
-            hybridConnectWebSocketClient.disconnect()
-        }
-
+    private fun disconnectExistingSocket() {
         if (::socket.isInitialized) {
             socketRelays.forEach { it.unregisterListeners() }
             socket.off()
             socket.disconnect()
             socket.close()
             _socketIoConnected.value = false
+            _isConnected.value = false
+            _activeConnectionType.value = ConnectionType.NONE
+        }
+    }
+
+    private suspend fun createSocketOptions(): IO.Options {
+        val clientType = Constants.CLIENT_TYPE
+        val clientVersion = Constants.APP_VERSION
+        val accessToken = tokenRepository.getAccessToken() ?: ""
+
+        return IO.Options().apply {
+            auth = mapOf(
+                "clientType" to clientType,
+                "clientVersion" to clientVersion,
+                "deviceModel" to DeviceUtils.getDeviceModel(),
+                "connectId" to connectId.orEmpty(),
+                "userId" to agent?.id.toString(),
+                "token" to accessToken,
+            )
+
+            reconnection = true
+            reconnectionAttempts = Int.MAX_VALUE
+            reconnectionDelay = 1000
+            reconnectionDelayMax = 10000
+            timeout = 20000
+        }
+    }
+
+    private fun setupSocketEventHandlers() {
+        socket.on(Socket.EVENT_CONNECT) {
+            _socketIoConnected.value = socket.connected()
+            val directState = connectionManager.qrConnectionState.value
+            val directConnected = directState is ConnectionState.Connected
+            updateConnectionStatus(directConnected, _socketIoConnected.value)
+            setupMessageHandlers()
+            setupHybridConnectHandlers()
+
+            socketRelays.forEach { it.unregisterListeners() }
+            socketRelays.forEach { it.registerListeners() }
+        }
+
+        socket.on(Socket.EVENT_DISCONNECT) {
+            _socketIoConnected.value = socket.connected()
+            val directState = connectionManager.qrConnectionState.value
+            val directConnected = directState is ConnectionState.Connected
+            updateConnectionStatus(directConnected, _socketIoConnected.value)
+            socketRelays.forEach { it.unregisterListeners() }
+        }
+    }
+
+    override fun disconnect() {
+        if (::socket.isInitialized) {
+            socketRelays.forEach { it.unregisterListeners() }
+            socket.off()
+            socket.disconnect()
+            socket.close()
+            _socketIoConnected.value = false
+        }
+
+        socketScope.launch {
+            hybridConnectWebSocketClient.disconnectAll()
         }
 
         _activeConnectionType.value = ConnectionType.NONE
@@ -197,15 +197,6 @@ class SocketServiceImpl(
         if (::socket.isInitialized) {
             socket.emit(event, data)
         }
-
-        val directState = hybridConnectWebSocketClient.connectionState.value
-        if (directState is ConnectionState.Connected) {
-            socketScope.launch {
-                if (connectId != null) {
-                    hybridConnectWebSocketClient.sendMessage(event, connectId!!, data)
-                }
-            }
-        }
     }
 
     override fun on(event: String, listener: (List<Any>) -> Unit) {
@@ -213,8 +204,6 @@ class SocketServiceImpl(
             socket.on(event) { args ->
                 listener(args.toList())
             }
-        } else {
-            Log.w(TAG, "Socket not initialized when registering listener for $event")
         }
     }
 
@@ -234,7 +223,6 @@ class SocketServiceImpl(
                     val message = json.optString("message", "")
                     val mpesaCode = extractMessageDetailsUseCase(message).mpesaCode
 
-                    // Send ACK immediately
                     val response = JSONObject().apply {
                         put("mpesaCode", mpesaCode)
                         put("agentId", agent?.id.toString())
@@ -290,13 +278,11 @@ class SocketServiceImpl(
     }
 
     private fun setupHybridConnectHandlers() {
-        // Command to control app
         socket.on("command.app.set_state") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
                 val json = args[0] as JSONObject
                 val state = json.optString("state", "")
 
-                // Send acknowledgement
                 val response = JSONObject().apply {
                     put("connectId", connectId)
                     put("agentId", agent?.id.toString())
@@ -309,7 +295,6 @@ class SocketServiceImpl(
                             if (appControl.appState.value == AppState.STATE_PAUSED) {
                                 appControl.resumeApp()
                             } else if (appControl.appState.value == AppState.STATE_STOPPED) {
-                                // If the app is stopped, we need to start it
                                 appControl.startApp()
                             }
 
@@ -341,13 +326,10 @@ class SocketServiceImpl(
             }
         }
 
-        // Command to get app state
         socket.on("command.app.get_state") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
-                // Get current app state
                 val currentState = appControl.appState.value.name
 
-                // Send acknowledgement with current state
                 val response = JSONObject().apply {
                     put("connectId", connectId)
                     put("agentId", agent?.id.toString())
@@ -358,15 +340,13 @@ class SocketServiceImpl(
             }
         }
 
-        // Get airtime balance
         socket.on("task.airtime_balance.get") { args ->
             if (args.isNotEmpty()) {
                 socketScope.launch {
                     try {
                         balanceRepository.refreshAirtimeBalance()
                         val airtimeBalance = balanceRepository.getAirtimeBalance().value
-                        Log.d(TAG, "Airtime balance retrieved: $airtimeBalance")
-                        // Send acknowledgement with balance
+
                         val response = JSONObject().apply {
                             put("connectId", connectId)
                             put("agentId", agent?.id.toString())
@@ -375,21 +355,17 @@ class SocketServiceImpl(
 
                         socket.emit("task.airtime_balance.get_ack", response)
                     } catch (_: Exception) {
-
                     }
                 }
             }
         }
 
-        // Get airtime used
         socket.on("task.airtime_used.get") { args ->
             if (args.isNotEmpty()) {
-                // Retrieve airtime used
                 socketScope.launch {
                     val airtimeUsed =
                         statisticsRepository.getAirtimeUsedToday()
                             .first() ?: 0.0
-                    // Send acknowledgement with used amount
                     val response = JSONObject().apply {
                         put("connectId", connectId)
                         put("agentId", agent?.id.toString())
@@ -400,10 +376,8 @@ class SocketServiceImpl(
             }
         }
 
-        // Get all offers
         socket.on("task.offers.get") { args ->
             if (args.isNotEmpty()) {
-                // Retrieve all offers
                 socketScope.launch {
                     val offers = offerRepository.getAllOffers()
 
@@ -413,7 +387,6 @@ class SocketServiceImpl(
                         }
                     }
 
-                    // Send acknowledgement with offers as JSON array
                     val response = JSONObject().apply {
                         put("connectId", connectId)
                         put("agentId", agent?.id.toString())
@@ -424,10 +397,8 @@ class SocketServiceImpl(
             }
         }
 
-        // New: Sync offers command
         socket.on("command.offers.sync") { args ->
             if (args.isNotEmpty()) {
-                // Retrieve all offers
                 socketScope.launch {
                     val offers = offerRepository.getAllOffers()
 
@@ -437,7 +408,6 @@ class SocketServiceImpl(
                         }
                     }
 
-                    // Send acknowledgement with offers as JSON array
                     val response = JSONObject().apply {
                         put("connectId", connectId)
                         put("agentId", agent?.id.toString())
@@ -448,7 +418,6 @@ class SocketServiceImpl(
             }
         }
 
-        // Update offer
         socket.on("task.offers.update") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
                 val json = args[0] as JSONObject
@@ -456,19 +425,16 @@ class SocketServiceImpl(
                 val offerJson = try {
                     JSONObject(offerString)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error parsing offer JSON: ${e.message}", e)
                     null
                 }
 
                 if (offerJson != null) {
                     socketScope.launch {
                         try {
-                            // First get existing offer
                             val offerId = UUID.fromString(offerJson.getString("id"))
                             val existingOffer = offerRepository.getOfferById(offerId)
 
                             if (existingOffer != null) {
-                                // Parse new offer data but copy missing fields from existing offer
                                 val newOffer = Offer.fromJson(offerJson)
                                 val updatedOffer = newOffer.copy(
                                     autoReschedule = existingOffer.autoReschedule,
@@ -482,18 +448,14 @@ class SocketServiceImpl(
                                     put("offer", savedOffer.toJson())
                                 }
                                 socket.emit("task.offers.update_ack", response)
-                            } else {
-                                Log.e(TAG, "Offer with ID $offerId not found")
                             }
                         } catch (e: Exception) {
-                            Log.e(TAG, "Error updating offer: ${e.message}", e)
                         }
                     }
                 }
             }
         }
 
-        // New: Update offer command
         socket.on("command.offers.update") { args ->
             if (args.isNotEmpty() && args[0] is JSONObject) {
                 val json = args[0] as JSONObject
@@ -501,19 +463,16 @@ class SocketServiceImpl(
                 val offerJson = try {
                     JSONObject(offerString)
                 } catch (e: Exception) {
-                    Log.e(TAG, "Error parsing offer JSON: ${e.message}", e)
                     null
                 }
 
                 if (offerJson != null) {
                     socketScope.launch {
                         try {
-                            // First get existing offer
                             val offerId = UUID.fromString(offerJson.getString("id"))
                             val existingOffer = offerRepository.getOfferById(offerId)
 
                             if (existingOffer != null) {
-                                // Parse new offer data but copy missing fields from existing offer
                                 val newOffer = Offer.fromJson(offerJson)
                                 val updatedOffer = newOffer.copy(
                                     autoReschedule = existingOffer.autoReschedule,
@@ -527,11 +486,8 @@ class SocketServiceImpl(
                                     put("offer", savedOffer.toJson())
                                 }
                                 socket.emit("command.offers.update_ack", response)
-                            } else {
-                                Log.e(TAG, "Offer with ID $offerId not found")
                             }
                         } catch (e: Exception) {
-                            Log.e(TAG, "Error updating offer: ${e.message}", e)
                         }
                     }
                 }

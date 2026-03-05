@@ -1,22 +1,24 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 
 import android.util.Log
-import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
+import com.example.bingwahybrid.domain.devices.model.LinkedDevice
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
+import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
-import com.google.gson.JsonObject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,7 +30,8 @@ class HybridConnectAppRelay @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val tokenRepository: TokenRepository,
     private val tokenRefreshService: TokenRefreshService,
-    private val encryptedPreferencesManager: EncryptedPreferencesManager,
+    private val linkedDevicesRepository: LinkedDevicesRepository,
+    private val deviceIdProvider: DeviceIdProvider,
 ) : HybridConnectRelay {
     private var webSocketClient: HybridConnectWebSocketClient? = null
     private val coroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -62,10 +65,9 @@ class HybridConnectAppRelay @Inject constructor(
             }
         }
     }
-    
-    private fun extractServerId(message: JsonObject): String? {
-        val source = message.get("source")?.asJsonObject
-        return source?.get("connectId")?.asString
+
+    private fun extractServerId(message: DeviceMessage): String? {
+        return message.source.deviceId
     }
 
     override fun unregisterListeners() {
@@ -77,32 +79,32 @@ class HybridConnectAppRelay @Inject constructor(
     init {
         coroutineScope.launch {
             appControl.appState.collect {
-                handleAppStateChanged()
+                val linkedDevices = linkedDevicesRepository.getAllLinkedDevices().first()
+                linkedDevices.forEach { device ->
+                    handleAppStateChanged(device.deviceId)
+                }
             }
         }
     }
 
     private suspend fun handleAppStateQuery(serverId: String) {
         val currentState = appControl.appState.value
-        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+        val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+        val deviceId = deviceIdProvider.getDeviceId()
 
-        val dataJson = JSONObject().apply {
-            put("state", currentState.name)
-        }
+        val deviceMessage = DeviceMessage.Builder()
+            .event("app.status")
+            .source(connectId = connectId, deviceId = deviceId)
+            .destination(deviceId = serverId)
+            .addPayload("state", currentState.name)
+            .build()
 
-        webSocketClient?.sendMessage(
-            serverId = serverId,
-            event = "app_state.changed",
-            connectId = currentConnectId,
-            data = dataJson.toString()
-        )
+        webSocketClient?.sendMessage(serverId, deviceMessage)
     }
 
-    private suspend fun handleAppStateSet(serverId: String, message: JsonObject) {
+    private suspend fun handleAppStateSet(serverId: String, message: DeviceMessage) {
         try {
-            val stateString = message["payload"]
-                .asJsonObject["state"]
-                .asString
+            val stateString = message.payload["state"] as? String ?: return
 
             when (AppState.fromString(stateString)) {
                 AppState.STATE_RUNNING -> {
@@ -125,34 +127,48 @@ class HybridConnectAppRelay @Inject constructor(
         }
     }
 
-    private suspend fun handleConnected(serverId: String, message: JsonObject) {
+    private suspend fun handleConnected(serverId: String, message: DeviceMessage) {
         try {
-            val payload = message["payload"]?.asJsonObject
-            val deviceModel = payload?.get("deviceModel")?.asString
-            
-            if (!deviceModel.isNullOrBlank()) {
-                encryptedPreferencesManager.saveDeviceConnection(serverId, deviceModel)
+            val fcmToken = message.payload["fcmToken"] as? String
+            val deviceName = message.payload["deviceName"] as? String
+            val url = message.payload["url"] as? String
+
+            val existingDevice = linkedDevicesRepository.getDevice(serverId)
+
+            val finalUrl = url ?: existingDevice?.url ?: ""
+            val finalFcmToken = fcmToken ?: existingDevice?.fcmToken
+            val finalDeviceName = deviceName ?: existingDevice?.deviceName ?: ""
+
+            if (finalUrl.isNotEmpty()) {
+                val linkedDevice = LinkedDevice(
+                    deviceId = serverId,
+                    fcmToken = finalFcmToken,
+                    deviceName = finalDeviceName,
+                    url = finalUrl
+                )
+                linkedDevicesRepository.addLinkedDevice(linkedDevice)
             }
 
             handleAppStateQuery(serverId)
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to save linked device", e)
+            Log.e(TAG, "Failed to handle connected event", e)
         }
     }
 
-    private suspend fun handleAppStateChanged() {
+    private suspend fun handleAppStateChanged(serverId: String) {
         val currentState = appControl.appState.value
-        val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+        val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+        val deviceId = deviceIdProvider.getDeviceId()
 
-        val dataJson = JSONObject().apply {
-            put("state", currentState.name)
-        }
 
-        webSocketClient?.sendMessage(
-            event = "app_state.changed",
-            connectId = currentConnectId,
-            data = dataJson.toString()
-        )
+        val deviceMessage = DeviceMessage.Builder()
+            .event("app_state.changed")
+            .source(connectId = connectId, deviceId = deviceId)
+            .destination(deviceId = serverId)
+            .addPayload("state", currentState.name)
+            .build()
+
+        webSocketClient?.sendMessage(serverId, deviceMessage)
     }
 
     private suspend fun validateAndRefreshAccessToken() {

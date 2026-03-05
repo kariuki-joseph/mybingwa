@@ -2,19 +2,20 @@ package com.example.bingwahybrid.presentation.qr.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.domain.qr.model.QrCodePayload
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
 import com.example.bingwahybrid.infrastructure.security.QRCodeDecryption
+import com.google.gson.Gson
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeoutException
 import javax.inject.Inject
@@ -22,7 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class QrScannerViewModel @Inject constructor(
     private val webSocketClient: HybridConnectWebSocketClient,
-    private val settingsRepository: SettingsRepository,
+    private val connectionManager: ConnectionManager,
 ) : ViewModel() {
 
     private val _isConnecting = MutableStateFlow(false)
@@ -38,12 +39,12 @@ class QrScannerViewModel @Inject constructor(
     val isProcessingQrCode: StateFlow<Boolean> = _isProcessingQrCode.asStateFlow()
 
     private var currentConnectJob: Job? = null
-    private var currentUrlHash: String? = null
+    private var currentServerId: String? = null
     private var connectionStateJob: Job? = null
 
     fun resetConnectionState() {
         connectionStateJob?.cancel()
-        currentUrlHash = null
+        currentServerId = null
         _isConnecting.value = false
         _isConnected.value = false
         _connectionError.value = null
@@ -61,19 +62,21 @@ class QrScannerViewModel @Inject constructor(
             try {
                 connectionStateJob?.cancel()
 
-                val decryptedUrl = QRCodeDecryption.decrypt(qrCodeData)
-                val wsUrl = ConnectionUtils.normalizeUrl(decryptedUrl)
-                currentUrlHash = ConnectionUtils.urlHash(wsUrl)
+                val decryptedJson = QRCodeDecryption.decrypt(qrCodeData)
 
-                observeConnectionState(currentUrlHash!!)
+                val qrPayload = Gson().fromJson(decryptedJson, QrCodePayload::class.java)
 
-                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-                val appName = DeviceUtils.getDeviceModel()
+                val wsUrl = ConnectionUtils.normalizeUrl(qrPayload.url)
+                val deviceId = qrPayload.deviceId
 
-                webSocketClient.connectFromQr(
-                    encryptedQrCode = qrCodeData,
-                    connectId = connectId,
-                    appName = appName
+                currentServerId = deviceId
+
+                observeConnectionState(currentServerId!!)
+
+                webSocketClient.connect(
+                    wsUrl = wsUrl,
+                    deviceId = deviceId,
+                    autoReconnect = false
                 )
             } catch (_: CancellationException) {
                 // Job was cancelled
@@ -91,57 +94,49 @@ class QrScannerViewModel @Inject constructor(
         }
     }
 
-    private fun observeConnectionState(urlHash: String) {
+    private fun observeConnectionState(serverId: String) {
         connectionStateJob?.cancel()
         connectionStateJob = viewModelScope.launch {
             var wasConnected = false
-            var retries = 0
-            val maxRetries = 50
 
-            while (retries < maxRetries) {
-                val stateFlow = webSocketClient.connectionStates[urlHash]
-                if (stateFlow != null) {
-                    stateFlow.collect { state ->
-                        val isCurrentlyConnected = state is ConnectionState.Connected
-                        _isConnected.value = isCurrentlyConnected
+            connectionManager.connectionStates
+                .map { it[serverId] ?: ConnectionState.Disconnected }
+                .collect { state ->
+                    val isCurrentlyConnected = state is ConnectionState.Connected
+                    _isConnected.value = isCurrentlyConnected
 
-                        when (state) {
-                            is ConnectionState.Connected -> {
-                                _isConnecting.value = false
-                                _connectionError.value = null
-                                if (!wasConnected && _isProcessingQrCode.value) {
-                                    unlockProcessing()
-                                }
-                                wasConnected = true
+                    when (state) {
+                        is ConnectionState.Connected -> {
+                            _isConnecting.value = false
+                            _connectionError.value = null
+                            if (!wasConnected && _isProcessingQrCode.value) {
+                                unlockProcessing()
                             }
+                            wasConnected = true
+                        }
 
-                            is ConnectionState.Connecting,
-                            is ConnectionState.Reconnecting -> {
-                                _isConnecting.value = true
-                                wasConnected = false
-                            }
+                        is ConnectionState.Connecting,
+                        is ConnectionState.Reconnecting -> {
+                            _isConnecting.value = true
+                            wasConnected = false
+                        }
 
-                            is ConnectionState.FatalError -> {
-                                _isConnecting.value = false
-                                _connectionError.value = state.message
-                                if (_isProcessingQrCode.value) unlockProcessing()
-                                wasConnected = false
-                            }
+                        is ConnectionState.FatalError -> {
+                            _isConnecting.value = false
+                            _connectionError.value = state.message
+                            if (_isProcessingQrCode.value) unlockProcessing()
+                            wasConnected = false
+                        }
 
-                            is ConnectionState.Disconnected -> {
-                                _isConnecting.value = false
-                                if (_isProcessingQrCode.value) {
-                                    unlockProcessing()
-                                }
-                                wasConnected = false
+                        is ConnectionState.Disconnected -> {
+                            _isConnecting.value = false
+                            if (_isProcessingQrCode.value) {
+                                unlockProcessing()
                             }
+                            wasConnected = false
                         }
                     }
-                } else {
-                    retries++
-                    kotlinx.coroutines.delay(100)
                 }
-            }
         }
     }
 

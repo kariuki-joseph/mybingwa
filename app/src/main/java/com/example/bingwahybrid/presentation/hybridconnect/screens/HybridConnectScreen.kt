@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
+import com.example.bingwahybrid.domain.devices.model.LinkedDevice
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
@@ -98,9 +99,6 @@ fun HybridConnectScreen(
         }
     }
 
-    LaunchedEffect(isOnline) {
-        viewModel.refreshLinkedDevice()
-    }
 
     Scaffold(topBar = {
         TopAppBar(
@@ -139,8 +137,8 @@ fun HybridConnectScreen(
             devices = linkedDevices,
             deviceConnectionStates = viewModel.deviceConnectionStates.collectAsState().value,
             onDismiss = { showLinkedDevicesBottomSheet = false },
-            onDelete = { serverId ->
-                deviceToDelete = serverId
+            onDelete = { deviceId ->
+                deviceToDelete = deviceId
                 showDeleteConfirmationDialog = true
             }
         )
@@ -148,7 +146,7 @@ fun HybridConnectScreen(
 
     if (showDeleteConfirmationDialog && deviceToDelete != null) {
         DeleteLinkedDeviceConfirmationDialog(
-            deviceName = linkedDevices.find { it.first == deviceToDelete }?.second ?: "device",
+            deviceName = linkedDevices.find { it.deviceId == deviceToDelete }?.deviceName ?: "device",
             onConfirm = {
                 viewModel.deleteLinkedDevice(deviceToDelete!!)
                 deviceToDelete = null
@@ -175,7 +173,7 @@ fun HybridConnectScreenContent(
     onGenerateConnectId: () -> Unit,
     onOnlineStatusToggle: (prevStatus: Boolean) -> Unit,
     isOnline: Boolean = false,
-    linkedDevices: List<Pair<String, String>> = emptyList(),
+    linkedDevices: List<LinkedDevice> = emptyList(),
     onLinkedDevicesClick: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -369,7 +367,7 @@ private fun Dot(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LinkedDevicesBottomSheet(
-    devices: List<Pair<String, String>>,
+    devices: List<LinkedDevice>,
     deviceConnectionStates: Map<String, ConnectionState>,
     onDismiss: () -> Unit,
     onDelete: (String) -> Unit,
@@ -412,9 +410,9 @@ private fun LinkedDevicesBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            devices.forEachIndexed { index, (serverId, deviceModel) ->
+            devices.forEachIndexed { index, device ->
                 val connectionState =
-                    deviceConnectionStates[serverId] ?: ConnectionState.Disconnected
+                    deviceConnectionStates[device.deviceId] ?: ConnectionState.Disconnected
                 val (statusText, statusColor) = when (connectionState) {
                     is ConnectionState.Connected -> "Connected" to MaterialTheme.colorScheme.primary
                     is ConnectionState.Connecting -> "Connecting..." to MaterialTheme.colorScheme.primary
@@ -430,7 +428,7 @@ private fun LinkedDevicesBottomSheet(
                             scope.launch {
                                 sheetState.hide()
                             }
-                            onDelete(serverId)
+                            onDelete(device.deviceId)
                         }
                         .padding(vertical = 12.dp),
                     horizontalArrangement = Arrangement.Start,
@@ -446,7 +444,7 @@ private fun LinkedDevicesBottomSheet(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = deviceModel,
+                            text = device.deviceName,
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontWeight = FontWeight.Medium
                             )
@@ -520,7 +518,14 @@ private fun HybridConnectScreenPreview() {
         connectionStatusProgress = false,
         onGenerateConnectId = {},
         onOnlineStatusToggle = {},
-        linkedDevices = listOf("server-123" to "Pixel 8 Pro"),
+        linkedDevices = listOf(
+            LinkedDevice(
+                deviceId = "server-123",
+                fcmToken = null,
+                deviceName = "Pixel 8 Pro",
+                url = "ws://example.com"
+            )
+        ),
         onLinkedDevicesClick = {}
     )
 }

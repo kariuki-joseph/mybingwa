@@ -7,7 +7,7 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.remote.api.request.AddRemoteOfferRequest
-import com.example.bingwahybrid.data.remote.api.request.UpdateSiteLinkRequest
+import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkRequest
 import com.example.bingwahybrid.data.sitelink.requests.CreateSiteLinkRequest
 import com.example.bingwahybrid.data.sitelink.requests.UpdateSiteLinkOfferRequest
 import com.example.bingwahybrid.domain.offers.model.Offer

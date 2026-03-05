@@ -14,10 +14,10 @@ android {
 
     defaultConfig {
         applicationId = "com.example.bingwahybrid"
-        minSdk = 28
+        minSdk = 29
         targetSdk = 36
         versionCode = 7
-        versionName = "2.5.2"
+        versionName = "2.5.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -58,7 +58,7 @@ android {
 
     buildTypes {
         debug {
-            isDebuggable = false
+            isDebuggable = true
             isMinifyEnabled = false
             isShrinkResources = false
         }
@@ -107,7 +107,7 @@ dependencies {
     // work manager
     implementation(libs.androidx.work.runtime.ktx)
     // AndroidX Security Crypto for encrypted shared preferences
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    implementation("androidx.security:security-crypto:1.1.0")
     // Retrofit
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
@@ -122,6 +122,7 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.crashlytics)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.messaging)
     // JWT
     implementation(libs.java.jwt)
     // Ktor Client for WebSocket

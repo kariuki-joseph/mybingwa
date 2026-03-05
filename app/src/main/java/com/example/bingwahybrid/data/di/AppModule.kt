@@ -10,6 +10,7 @@ import com.example.bingwahybrid.data.auth.repository.AuthRepositoryImpl
 import com.example.bingwahybrid.data.auth.repository.TokenRepositoryImpl
 import com.example.bingwahybrid.data.devices.repository.CurrentDeviceRepositoryImpl
 import com.example.bingwahybrid.data.devices.repository.DeviceRepositoryImpl
+import com.example.bingwahybrid.data.devices.repository.LinkedDevicesRepositoryImpl
 import com.example.bingwahybrid.data.features.repository.FeaturePassRepositoryImpl
 import com.example.bingwahybrid.data.features.repository.FeatureRepositoryImpl
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
@@ -27,6 +28,7 @@ import com.example.bingwahybrid.data.local.dao.TransactionDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
+import com.example.bingwahybrid.data.local.preferences.SecurePreferencesManager
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
@@ -52,6 +54,7 @@ import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionReposi
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.features.repository.FeaturePassRepository
 import com.example.bingwahybrid.domain.features.repository.FeatureRepository
@@ -95,7 +98,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(app: Application): AppDatabase {
         return Room.databaseBuilder(app, AppDatabase::class.java, Constants.DATABASE_NAME)
-            .fallbackToDestructiveMigration().addCallback(object : RoomDatabase.Callback() {
+            .fallbackToDestructiveMigration(false).addCallback(object : RoomDatabase.Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     super.onCreate(db)
                 }
@@ -130,6 +133,12 @@ object AppModule {
     @Singleton
     fun provideSharedPrefsManager(@ApplicationContext context: Context): SharedPrefsManager {
         return SharedPrefsManager(context)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGson(): Gson {
+        return Gson()
     }
 
     @Provides
@@ -211,7 +220,7 @@ object AppModule {
     fun provideAccountHealthDao(db: AppDatabase): AccountHealthDao {
         return db.accountHealthDao()
     }
-    
+
     @Provides
     fun provideAuthorizedSenderDao(db: AppDatabase): AuthorizedSenderDao {
         return db.authorizedSenderDao()
@@ -404,8 +413,12 @@ object AppModule {
     @Provides
     fun provideDeviceRepository(
         apiService: ApiService,
+        securePreferencesManager: SecurePreferencesManager
     ): DeviceRepository {
-        return DeviceRepositoryImpl(apiService)
+        return DeviceRepositoryImpl(
+            apiService,
+            securePreferencesManager
+        )
     }
 
     @Provides
@@ -436,5 +449,17 @@ object AppModule {
         prefsManager: EncryptedPreferencesManager
     ): TokenRepository {
         return TokenRepositoryImpl(prefsManager)
+    }
+
+    @Provides
+    @Singleton
+    fun provideLinkedDevicesRepository(
+        securePreferencesManager: SecurePreferencesManager,
+        gson: Gson
+    ): LinkedDevicesRepository {
+        return LinkedDevicesRepositoryImpl(
+            gson,
+            securePreferencesManager,
+        )
     }
 }

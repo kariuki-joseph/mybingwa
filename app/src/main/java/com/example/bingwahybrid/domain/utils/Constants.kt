@@ -3,15 +3,15 @@ package com.example.bingwahybrid.domain.utils
 import com.example.bingwahybrid.domain.enums.AppMode
 
 object Constants {
-    private val APP_MODE = AppMode.PRODUCTION
+    private val APP_MODE = AppMode.TESTING
     const val APP_NAME = "Bingwa Hybrid"
     const val CLIENT_TYPE = "BingwaHybrid"
-    const val APP_VERSION = "2.5.2"
+    const val APP_VERSION = "2.5.4"
     const val DATABASE_NAME = "app_database"
     val BASE_URL = when (APP_MODE) {
         AppMode.PRODUCTION -> "https://api.bingwahybrid.com"
         AppMode.TESTING -> "https://test.api.bingwahybrid.com"
-        AppMode.DEVELOPMENT -> "http://192.168.100.87:4500"
+        AppMode.DEVELOPMENT -> "http://10.225.54.155:4500"
     }
 
     const val KEY_PREFS_NAME = "bingwa_prefs"

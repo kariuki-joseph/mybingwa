@@ -1,14 +1,20 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect
 
-import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
-import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
+import android.util.Log
+import com.example.bingwahybrid.domain.devices.ConnectionManager
+import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
+import com.example.bingwahybrid.domain.messaging.model.DeviceMessageParser
+import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.security.DeviceIdProvider
+import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
-import com.example.bingwahybrid.infrastructure.security.QRCodeDecryption
 import com.google.gson.Gson
-import com.google.gson.JsonObject
-import com.google.gson.JsonParser
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.websocket.WebSockets
@@ -28,467 +34,206 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
 
-private data class ConnectionInfo(
-    val url: String,
-    val serverId: String? = null,
-    val session: DefaultWebSocketSession,
-    val connectionJob: Job,
-    val connectId: String,
-    val appName: String,
-    val connectionStateFlow: MutableStateFlow<ConnectionState>
-)
-
-class HybridConnectWebSocketClientImpl(
+@Singleton
+class HybridConnectWebSocketClientImpl @Inject constructor(
     private val gson: Gson,
-    private val encryptedPreferencesManager: EncryptedPreferencesManager,
-    private val relays: Set<HybridConnectRelay> = emptySet()
+    private val settingsRepository: SettingsRepository,
+    private val linkedDevicesRepository: LinkedDevicesRepository,
+    private val connectionManager: ConnectionManager,
+    private val relays: Set<@JvmSuppressWildcards HybridConnectRelay>,
+    private val deviceIdProvider: DeviceIdProvider,
+    private val deviceRepository: DeviceRepository
 ) : HybridConnectWebSocketClient {
 
     private val client = HttpClient(CIO) {
-        install(WebSockets) {
-            pingInterval = 5.seconds
-        }
-        engine {
-            requestTimeout = 10_000L
-        }
+        install(WebSockets) { pingInterval = 5.seconds }
+        engine { requestTimeout = 10_000 }
     }
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-    private val connections = ConcurrentHashMap<String, ConnectionInfo>()
-    private val connectionStatesMap = ConcurrentHashMap<String, MutableStateFlow<ConnectionState>>()
-    private val sessionToServerId = ConcurrentHashMap<DefaultWebSocketSession, String>()
-    private val reconnectJobs = ConcurrentHashMap<String, Job>()
-    private val sessionToConnectionInfo =
-        ConcurrentHashMap<DefaultWebSocketSession, ConnectionInfo>()
+    private val messageParser = DeviceMessageParser()
 
-    private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
-    override val connectionState: StateFlow<ConnectionState> = _connectionState.asStateFlow()
-
-    override val connectionStates: Map<String, StateFlow<ConnectionState>>
-        get() = connectionStatesMap.mapValues { it.value }
-
-    private val eventListeners = ConcurrentHashMap<String, MutableList<(JsonObject) -> Unit>>()
-
-    override suspend fun connectFromQr(
-        encryptedQrCode: String,
-        connectId: String,
-        appName: String
-    ) {
-        _connectionState.value = ConnectionState.Connecting
-        try {
-            val decryptedUrl = QRCodeDecryption.decrypt(encryptedQrCode)
-            val wsUrl = ConnectionUtils.normalizeUrl(decryptedUrl)
-
-            val connectionStateFlow =
-                connectInternal(wsUrl, connectId, appName, autoReconnect = true)
-            try {
-                withTimeout(10_000L) {
-                    connectionStateFlow.first { it is ConnectionState.Connected }
-                }
-                delay(1000L)
-            } catch (_: TimeoutCancellationException) {
-                val urlHashKey = ConnectionUtils.urlHash(wsUrl)
-                connections[urlHashKey]?.let { info ->
-                    try {
-                        info.session.close()
-                    } catch (e: Exception) {
-                    }
-                    sessionToServerId.remove(info.session)
-                    connections.remove(urlHashKey)
-                }
-                sessionToServerId.keys.forEach { session ->
-                    try {
-                        session.close()
-                    } catch (e: Exception) {
-                    }
-                }
-                throw TimeoutException("Connection timeout. Please check your network connection and try again.")
-            }
-        } catch (e: CancellationException) {
-            _connectionState.value = ConnectionState.Disconnected
-            throw e
-        } catch (e: TimeoutException) {
-            throw e
-        } catch (e: Exception) {
-            _connectionState.value = ConnectionState.FatalError("Invalid HybridConnect QR Code")
-            throw e
-        }
+    private val connectId: String = runBlocking {
+        settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
     }
 
-    override suspend fun connect(connectId: String, appName: String): Boolean {
-        val serverIds = encryptedPreferencesManager.getAllServerIds()
-        if (serverIds.isEmpty()) {
-            val storedUrl = encryptedPreferencesManager.getHybridConnectWsUrl() ?: return false
-            connectInternal(storedUrl, connectId, appName)
-            return true
-        }
+    private val connectionJobs = ConcurrentHashMap<String, Job>()
+    private val sessions = ConcurrentHashMap<String, DefaultWebSocketSession>()
+    private val eventListeners =
+        ConcurrentHashMap<String, MutableList<(DeviceMessage) -> Unit>>()
 
-        serverIds.forEach { serverId ->
-            val url = encryptedPreferencesManager.getUrlForServerId(serverId)
-            if (url != null) {
-                connectInternal(url, connectId, appName)
-            }
-        }
+    init {
+        relays.forEach { it.setup(this) }
+    }
+
+    override suspend fun connect(
+        wsUrl: String,
+        deviceId: String,
+        autoReconnect: Boolean
+    ): Boolean {
+        val normalizedUrl = ConnectionUtils.normalizeUrl(wsUrl)
+        disconnect(deviceId)
+        startConnectionLoop(normalizedUrl, deviceId, autoReconnect)
         return true
     }
 
-    private fun connectInternal(
+    private fun startConnectionLoop(
         wsUrl: String,
-        connectId: String,
-        appName: String,
-        autoReconnect: Boolean = true
-    ): MutableStateFlow<ConnectionState> {
-        val storedServerId = encryptedPreferencesManager.getAllServerIds()
-            .firstOrNull { serverId ->
-                encryptedPreferencesManager.getUrlForServerId(serverId) == wsUrl
-            }
+        serverId: String,
+        autoReconnect: Boolean
+    ) {
+        val job = scope.launch {
 
-        val urlHashKey = ConnectionUtils.urlHash(wsUrl)
-        val jobKey = storedServerId ?: urlHashKey
+            var backoff = 1000L
+            val maxBackoff = 5000L
 
-        val connectionStateFlow = if (storedServerId != null) {
-            connectionStatesMap[storedServerId] ?: connectionStatesMap[urlHashKey]
-            ?: MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
-        } else {
-            connectionStatesMap[urlHashKey]
-                ?: MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
-        }
+            while (isActive) {
+                try {
+                    connectionManager.updateConnectionState(
+                        serverId,
+                        ConnectionState.Connecting
+                    )
 
-        synchronized(reconnectJobs) {
-            val existingJob = reconnectJobs[jobKey]
-            if (existingJob != null && existingJob.isActive) {
-                val existingStateFlow = if (storedServerId != null) {
-                    connectionStatesMap[storedServerId] ?: connectionStatesMap[urlHashKey]
-                } else {
-                    connectionStatesMap[urlHashKey]
-                }
-                return existingStateFlow
-                    ?: MutableStateFlow(ConnectionState.Disconnected)
-            }
+                    client.webSocket(urlString = wsUrl) {
 
-            val reconnectJob = scope.launch {
-                var backoff = 1000L
-                val maxBackoff = 5000L
-                val connectionJob = this.coroutineContext[Job]!!
-                var currentSession: DefaultWebSocketSession? = null
+                        val session = this
+                        sessions[serverId] = session
 
-                reconnectJobs[jobKey] = connectionJob
+                        connectionManager.updateConnectionState(
+                            serverId,
+                            ConnectionState.Connected
+                        )
 
-                while (isActive) {
-                    if (connectionStateFlow.value is ConnectionState.FatalError) {
-                        break
+                        relays.forEach { it.unregisterListeners() }
+                        relays.forEach { it.registerListeners() }
+
+                        sendConnectMessage(session, serverId)
+                        backoff = 1000
+
+                        receiveLoop(serverId, session)
                     }
 
-                    try {
-                        connectionStateFlow.value = ConnectionState.Connecting
-                        updateGlobalConnectionState()
-
-                        client.webSocket(urlString = wsUrl) {
-                            val session = this
-                            currentSession = session
-                            connectionStateFlow.value = ConnectionState.Connected
-                            updateGlobalConnectionState()
-
-                            backoff = 1000L
-
-                            relays.forEach { it.unregisterListeners() }
-                            relays.forEach { it.registerListeners() }
-
-                            val connectionInfo = ConnectionInfo(
-                                url = wsUrl,
-                                serverId = storedServerId,
-                                session = session,
-                                connectionJob = connectionJob,
-                                connectId = connectId,
-                                appName = appName,
-                                connectionStateFlow = connectionStateFlow
-                            )
-
-                            connections[urlHashKey] = connectionInfo
-                            connectionStatesMap[urlHashKey] = connectionStateFlow
-                            if (storedServerId != null) {
-                                connectionStatesMap[storedServerId] = connectionStateFlow
-                            }
-                            sessionToServerId[session] = storedServerId ?: ""
-                            sessionToConnectionInfo[session] = connectionInfo
-
-                            sendConnectMessage(session, connectId, appName)
-
-                            receiveLoop(session, connectionStateFlow)
-                        }
-
-                        if (autoReconnect) {
-                            connectionStateFlow.value = ConnectionState.Disconnected
-                            updateGlobalConnectionState()
-                        }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        if (autoReconnect) {
-                            handleConnectionError(e, connectionStateFlow)
-                        }
-                    } finally {
-                        currentSession?.let { session ->
-                            sessionToConnectionInfo[session]?.let { info ->
-                                connections.remove(ConnectionUtils.urlHash(info.url))
-                                sessionToServerId.remove(session)
-                                sessionToConnectionInfo.remove(session)
-                            }
-                        }
-                        currentSession = null
-                    }
-
-                    if (!autoReconnect || !isActive) break
-
-                    connectionStateFlow.value = ConnectionState.Reconnecting
-                    updateGlobalConnectionState()
-                    delay(backoff)
-                    backoff = (backoff + 1000L).coerceAtMost(maxBackoff)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    handleConnectionError(e, serverId)
+                    if (!autoReconnect) break
+                } finally {
+                    sessions.remove(serverId)
                 }
 
-                synchronized(reconnectJobs) {
-                    reconnectJobs.remove(jobKey)
-                }
+                if (!autoReconnect) break
+
+                connectionManager.updateConnectionState(
+                    serverId,
+                    ConnectionState.Reconnecting
+                )
+
+                delay(backoff)
+                backoff = (backoff + 1000).coerceAtMost(maxBackoff)
             }
+
+            connectionManager.updateConnectionState(
+                serverId,
+                ConnectionState.Disconnected
+            )
+
+            connectionJobs.remove(serverId)
         }
-        return connectionStateFlow
-    }
 
-    private fun updateGlobalConnectionState() {
-        val states = connectionStatesMap.values.map { it.value }
-
-        _connectionState.value = when {
-            states.any { it is ConnectionState.FatalError } -> {
-                states.first { it is ConnectionState.FatalError }
-            }
-
-            states.any { it is ConnectionState.Connected } -> {
-                ConnectionState.Connected
-            }
-
-            states.any { it is ConnectionState.Connecting } -> ConnectionState.Connecting
-            states.any { it is ConnectionState.Reconnecting } -> ConnectionState.Reconnecting
-            else -> ConnectionState.Disconnected
-        }
+        connectionJobs[serverId] = job
     }
 
     private suspend fun receiveLoop(
-        session: DefaultWebSocketSession,
-        connectionStateFlow: MutableStateFlow<ConnectionState>
+        serverId: String,
+        session: DefaultWebSocketSession
     ) {
-        try {
-            for (frame in session.incoming) {
-                if (!scope.isActive) break
-                when (frame) {
-                    is Frame.Text -> handleIncomingMessage(session, frame.readText())
-                    is Frame.Close -> {
-                        val serverId = sessionToServerId[session]
-                        if (serverId != null && serverId.isNotEmpty()) {
-                            handleRemoteClose(serverId, frame.readReason(), connectionStateFlow)
-                        } else {
-                            val code = frame.readReason()?.code?.toInt()
-                            if (code != null && (code in 1000..1003 || code == 1006)) {
-                                connectionStateFlow.value = ConnectionState.Disconnected
-                            } else {
-                                connectionStateFlow.value =
-                                    ConnectionState.FatalError("Connection closed by server")
-                            }
-                            updateGlobalConnectionState()
-                        }
-                        break
-                    }
-
-                    else -> Unit
+        for (frame in session.incoming) {
+            when (frame) {
+                is Frame.Text -> handleIncomingMessage(frame.readText())
+                is Frame.Close -> {
+                    handleRemoteClose(serverId, frame.readReason())
+                    break
                 }
+
+                else -> {}
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleConnectionError(e, connectionStateFlow)
         }
     }
 
     private suspend fun sendConnectMessage(
         session: DefaultWebSocketSession,
-        connectId: String,
-        appName: String
+        serverId: String
     ) {
-        val message = JsonObject().apply {
-            addProperty("event", "connect")
-            add("source", JsonObject().apply {
-                addProperty("connectId", connectId)
-            })
-            add("destination", JsonObject().apply {
-                addProperty("device", "HybridConnect")
-            })
-            add("payload", JsonObject().apply {
-                addProperty("appName", appName)
-            })
-        }
+        val deviceId = deviceIdProvider.getDeviceId()
+        val appName = DeviceUtils.getDeviceModel()
+        val fcmToken = deviceRepository.getMyFcmToken() ?: ""
+
+        val message = DeviceMessage.Builder()
+            .event("connect")
+            .source(deviceId, connectId)
+            .destination(serverId)
+            .addPayload("deviceId", deviceId)
+            .addPayload("connectId", connectId)
+            .addPayload("fcmToken", fcmToken)
+            .addPayload("appName", appName)
+            .build()
+
+        session.send(Frame.Text(messageParser.toJsonString(message)))
+    }
+
+    override suspend fun sendMessage(serverId: String, message: DeviceMessage) {
+        val session = sessions[serverId] ?: return
         try {
             session.send(Frame.Text(gson.toJson(message)))
-        } catch (e: Exception) {
+        } catch (_: Exception) {
         }
     }
 
-    private fun handleRemoteClose(
-        serverId: String,
-        reason: CloseReason?,
-        connectionStateFlow: MutableStateFlow<ConnectionState>
-    ) {
-        val code = reason?.code?.toInt()
-        if (code != null && (code in 1000..1003 || code == 1006)) {
-            connectionStateFlow.value = ConnectionState.Disconnected
-        } else {
-            connectionStateFlow.value = ConnectionState.FatalError("Connection closed by server")
-        }
-        updateGlobalConnectionState()
-    }
+    override suspend fun disconnect(serverId: String) {
+        connectionJobs[serverId]?.cancel()
+        connectionJobs.remove(serverId)
 
-    private fun handleConnectionError(
-        e: Exception,
-        connectionStateFlow: MutableStateFlow<ConnectionState>?
-    ) {
-        when (e) {
-            is CancellationException -> throw e
-            is SocketTimeoutException,
-            is TimeoutException,
-            is IOException -> {
-                connectionStateFlow?.value = ConnectionState.Reconnecting
-                updateGlobalConnectionState()
-            }
-
-            else -> {
-                val message = when {
-                    e.message?.contains("401", ignoreCase = true) == true -> "Authentication failed"
-                    e.message?.contains("403", ignoreCase = true) == true -> "Access denied"
-                    e.message?.contains(
-                        "404",
-                        ignoreCase = true
-                    ) == true -> "Server endpoint not found"
-
-                    e.message?.contains("protocol", ignoreCase = true) == true -> "Protocol error"
-                    e.message?.contains(
-                        "version",
-                        ignoreCase = true
-                    ) == true -> "Unsupported client version"
-
-                    else -> "Connection failed"
-                }
-                connectionStateFlow?.value = ConnectionState.FatalError(message)
-                updateGlobalConnectionState()
-            }
-        }
-    }
-
-    override suspend fun disconnect() {
-        connections.values.forEach { connectionInfo ->
-            connectionInfo.connectionJob.cancel()
+        sessions[serverId]?.let {
             try {
-                connectionInfo.session.close()
-            } catch (e: Exception) {
+                it.close()
+            } catch (_: Exception) {
             }
         }
-        reconnectJobs.values.forEach { it.cancel() }
-        connections.clear()
-        connectionStatesMap.clear()
-        reconnectJobs.clear()
-        sessionToServerId.clear()
-        sessionToConnectionInfo.clear()
-        _connectionState.value = ConnectionState.Disconnected
+
+        sessions.remove(serverId)
+
+        connectionManager.updateConnectionState(
+            serverId,
+            ConnectionState.Disconnected
+        )
+    }
+
+    override suspend fun disconnectAll() {
+        connectionJobs.keys.toList().forEach {
+            disconnect(it)
+        }
     }
 
     override suspend fun unlinkServer(serverId: String) {
-        reconnectJobs[serverId]?.cancel()
-        reconnectJobs.remove(serverId)
-
-        connectionStatesMap[serverId]?.let { stateFlow ->
-            val urlHashKey =
-                connections.entries.find { it.value.connectionStateFlow == stateFlow }?.key
-            urlHashKey?.let { key ->
-                connections[key]?.let { info ->
-                    info.connectionJob.cancel()
-                    try {
-                        info.session.close()
-                    } catch (e: Exception) {
-                    }
-                    connections.remove(key)
-                    sessionToServerId.remove(info.session)
-                    sessionToConnectionInfo.remove(info.session)
-                }
-                connectionStatesMap.remove(key)
-            }
-            connectionStatesMap.remove(serverId)
-        }
-
-        encryptedPreferencesManager.removeServerUrl(serverId)
-        encryptedPreferencesManager.removeDeviceConnection(serverId)
-
-        updateGlobalConnectionState()
+        disconnect(serverId)
+        linkedDevicesRepository.deleteLinkedDevice(serverId)
+        connectionManager.removeConnectionState(serverId)
     }
 
-    override suspend fun sendMessage(event: String, connectId: String, data: Any?) {
-        connections.values.forEach { connectionInfo ->
-            sendMessageToConnection(connectionInfo, event, connectId, data)
-        }
-    }
-
-    override suspend fun sendMessage(
-        serverId: String,
-        event: String,
-        connectId: String,
-        data: Any?
-    ) {
-        connectionStatesMap[serverId]?.let { stateFlow ->
-            connections.values.find { it.connectionStateFlow == stateFlow }?.let { connectionInfo ->
-                sendMessageToConnection(connectionInfo, event, connectId, data)
-            }
-        }
-    }
-
-    private suspend fun sendMessageToConnection(
-        connectionInfo: ConnectionInfo,
-        event: String,
-        connectId: String,
-        data: Any?
-    ) {
-        val message = JsonObject().apply {
-            addProperty("event", event)
-            add("source", JsonObject().apply {
-                addProperty("connectId", connectId)
-            })
-            add("destination", JsonObject().apply {
-                addProperty("device", "HybridConnect")
-            })
-            data?.let {
-                val element = (it as? String)?.let { str ->
-                    runCatching { JsonParser.parseString(str) }.getOrNull()
-                } ?: gson.toJsonTree(it)
-
-                add("payload", element)
-            }
-        }
-
-        try {
-            connectionInfo.session.send(Frame.Text(gson.toJson(message)))
-        } catch (e: Exception) {
-        }
-    }
-
-    override fun onEvent(event: String, listener: (JsonObject) -> Unit) {
+    override fun onEvent(event: String, listener: (DeviceMessage) -> Unit) {
         eventListeners.getOrPut(event) { mutableListOf() }.add(listener)
     }
 
@@ -496,84 +241,59 @@ class HybridConnectWebSocketClientImpl(
         eventListeners.remove(event)
     }
 
-    private fun handleIncomingMessage(session: DefaultWebSocketSession, text: String) {
+    private fun handleIncomingMessage(text: String) {
         val message = runCatching {
-            JsonParser.parseString(text).asJsonObject
+            gson.fromJson(text, DeviceMessage::class.java)
         }.getOrNull() ?: return
 
-        val event = message.get("event")?.asString ?: return
-
-        val source = message.get("source")?.asJsonObject
-        val serverId = source?.get("connectId")?.asString
-
-        if (serverId == null || serverId.isEmpty()) {
-            return
-        }
-
-        val existingServerId = sessionToServerId[session]
-        if (existingServerId == null || existingServerId.isEmpty() || existingServerId != serverId) {
-            migrateSessionToServerId(session, serverId)
-        }
-
-        eventListeners[event]?.forEach { it(message) }
+        eventListeners[message.event]?.forEach { it(message) }
         eventListeners["*"]?.forEach { it(message) }
     }
 
-    private fun migrateSessionToServerId(session: DefaultWebSocketSession, serverId: String) {
-        synchronized(this) {
-            val connectionInfo = sessionToConnectionInfo[session] ?: return
-            val urlHashKey = ConnectionUtils.urlHash(connectionInfo.url)
-
-            connectionStatesMap[serverId]?.let { existingStateFlow ->
-                if (existingStateFlow != connectionInfo.connectionStateFlow) {
-                    val existingUrlHashKey =
-                        connections.entries.find { it.value.connectionStateFlow == existingStateFlow }?.key
-                    existingUrlHashKey?.let { key ->
-                        connections[key]?.let { existingConnection ->
-                            existingConnection.connectionJob.cancel()
-                            scope.launch {
-                                try {
-                                    existingConnection.session.close()
-                                } catch (e: Exception) {
-                                }
-                            }
-                        }
-                    }
-                }
+    private fun handleConnectionError(
+        e: Exception,
+        serverId: String
+    ) {
+        when (e) {
+            is SocketTimeoutException,
+            is TimeoutException,
+            is IOException -> {
+                connectionManager.updateConnectionState(
+                    serverId,
+                    ConnectionState.Reconnecting
+                )
             }
 
-            val updatedConnectionInfo = connectionInfo.copy(serverId = serverId)
-            connections[urlHashKey] = updatedConnectionInfo
-            sessionToConnectionInfo[session] = updatedConnectionInfo
-
-            connectionStatesMap[urlHashKey] = connectionInfo.connectionStateFlow
-            connectionStatesMap[serverId] = connectionInfo.connectionStateFlow
-
-            sessionToServerId[session] = serverId
-
-            encryptedPreferencesManager.saveServerUrl(serverId, connectionInfo.url)
-
-            updateGlobalConnectionState()
+            else -> {
+                connectionManager.updateConnectionState(
+                    serverId,
+                    ConnectionState.FatalError(
+                        e.message ?: "Connection failed"
+                    )
+                )
+            }
         }
     }
 
+    private fun handleRemoteClose(
+        serverId: String,
+        reason: CloseReason?
+    ) {
+        val code = reason?.code?.toInt()
+
+        val state =
+            if (code in 1000..1003 || code == 1006)
+                ConnectionState.Disconnected
+            else
+                ConnectionState.FatalError("Connection closed by server")
+
+        connectionManager.updateConnectionState(serverId, state)
+    }
+
     override suspend fun cleanup() {
-        connections.values.forEach { connectionInfo ->
-            connectionInfo.connectionJob.cancel()
-            try {
-                connectionInfo.session.close()
-            } catch (e: Exception) {
-            }
-        }
-        reconnectJobs.values.forEach { it.cancel() }
-        connections.clear()
-        connectionStatesMap.clear()
-        reconnectJobs.clear()
-        sessionToServerId.clear()
-        sessionToConnectionInfo.clear()
-        scope.cancel()
+        disconnectAll()
         eventListeners.clear()
+        scope.cancel()
         client.close()
-        _connectionState.value = ConnectionState.Disconnected
     }
 }
