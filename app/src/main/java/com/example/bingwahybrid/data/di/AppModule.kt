@@ -47,7 +47,7 @@ import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
-import com.example.bingwahybrid.data.repository.UssdStepsRepositoryImpl
+import com.example.bingwahybrid.data.ussd.repository.UssdStepsRepositoryImpl
 import com.example.bingwahybrid.data.sitelink.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionJsonSerializer
 import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionRepositoryImpl
@@ -72,7 +72,7 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.domain.security.SignatureVerifier
@@ -229,17 +229,6 @@ object AppModule {
     @Provides
     fun provideOfferSettingDao(db: AppDatabase): OfferSettingDao {
         return db.offerSettingDao()
-    }
-
-    // Repositories
-    @Provides
-    @Singleton
-    fun provideOfferRepository(
-        @ApplicationContext context: Context,
-        db: AppDatabase,
-        apiService: ApiService,
-    ): OfferRepository {
-        return OfferRepositoryImpl(context, db.offerDao(), apiService)
     }
 
     @Provides

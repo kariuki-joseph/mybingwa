@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.offers.repository
 
 import com.example.bingwahybrid.domain.offers.model.Offer
+import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -22,4 +23,5 @@ interface OfferRepository {
     fun createSubscriptionOffer(amount: Int): Offer
     suspend fun addChannelToOffer(offerId: UUID, channel: String)
     suspend fun removeChannelFromOffer(offerId: UUID, channel: String)
+    suspend fun getVerifiedOffers(): List<Pair<Offer, OfferVerificationInfo>>
 }

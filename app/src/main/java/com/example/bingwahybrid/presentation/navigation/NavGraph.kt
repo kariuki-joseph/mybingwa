@@ -36,6 +36,8 @@ import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.qr.screens.QrScannerScreen
 import com.example.bingwahybrid.presentation.hybridconnect.screens.HybridConnectScreen
+import com.example.bingwahybrid.presentation.community.screens.CommunityScreen
+import com.example.bingwahybrid.presentation.community.screens.CommunityOffersScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.subscriptions.MySubscriptionScreen
@@ -269,6 +271,12 @@ fun NavGraph(
         }
         composable(Route.HybridConnect.name) {
             HybridConnectScreen(navController = navController)
+        }
+        composable(Route.Community.name) {
+            CommunityScreen(navController = navController)
+        }
+        composable(Route.CommunityOffers.name) {
+            CommunityOffersScreen(navController = navController)
         }
         composable(Route.QrScanner.name) {
             QrScannerScreen(navController = navController)

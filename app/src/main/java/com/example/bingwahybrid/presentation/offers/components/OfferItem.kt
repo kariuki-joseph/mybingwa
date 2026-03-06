@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -67,12 +69,25 @@ fun OfferItem(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(
-                            text = offer.name,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                color = MaterialTheme.colorScheme.primary
-                            ),
-                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = offer.name,
+                                style = MaterialTheme.typography.bodyLarge.copy(
+                                    color = MaterialTheme.colorScheme.primary
+                                ),
+                            )
+                            if (offer.isVerified) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Verified,
+                                    contentDescription = "Verified Offer",
+                                    modifier = Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
 
                         Text(
                             text = "KES ${offer.price}",
@@ -116,7 +131,8 @@ fun OfferItemPreview() {
             price = 100,
             ussdCode = "*123*1#",
             type = OfferType.VOICE,
-            isActive = true
+            isActive = true,
+            isVerified = true
         ),
         onEditClick = { /* Preview action */ },
         onToggleActive = { _, _ -> /* Preview action */ }

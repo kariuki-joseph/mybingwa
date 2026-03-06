@@ -9,8 +9,8 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.UssdSessionManager
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import javax.inject.Inject
 

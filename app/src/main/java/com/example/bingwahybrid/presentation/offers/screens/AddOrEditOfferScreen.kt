@@ -62,12 +62,14 @@ fun AddOrEditOfferScreen(
 ) {
     val scope = rememberCoroutineScope()
     val offerDetails by viewModel.offerDetails.collectAsState()
+    val selectedOffer by viewModel.selectedOffer.collectAsState()
     val snackBarMessage by viewModel.snackBarMessage.collectAsState()
     val editOfferSuccess by viewModel.editOfferSuccess.collectAsState()
     val addOfferSuccess by viewModel.addOfferSuccess.collectAsState()
     val isDeleting by viewModel.isDeleting.collectAsState()
     val deleteSuccess by viewModel.deleteSuccess.collectAsState()
     val isUpdate = offerId != null
+    val isOfferVerified = selectedOffer?.isVerified == true
 
     var showDeleteConfirmationDialog by remember { mutableStateOf(false) }
 
@@ -148,6 +150,7 @@ fun AddOrEditOfferScreen(
                 onValueChange = { viewModel.updateOfferDetails(offerDetails.copy(ussdCode = it)) },
                 label = { Text("USSD Code e.g. *188*6*1*BH*1#") },
                 keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Characters),
+                enabled = !isOfferVerified,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(8.dp))

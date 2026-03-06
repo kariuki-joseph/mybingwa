@@ -17,11 +17,12 @@ import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
-import com.example.bingwahybrid.domain.enums.UssdSessionState
+import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.UssdSessionManager
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.repository.OfferSession
+import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Deferred
@@ -37,6 +38,7 @@ class UssdDialingHandler @Inject constructor(
     private val subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
     private val ussdSessionManager: UssdSessionManager,
     private val ussdStepsRepository: UssdStepsRepository,
+    private val offerSession: OfferSession,
 ) : TransactionHandler {
 
     override suspend fun handle(
@@ -144,6 +146,7 @@ class UssdDialingHandler @Inject constructor(
         // reset advanced USSD session state regardless of outcome
         ussdStepsRepository.clearSteps()
         ussdSessionManager.resetSession()
+        offerSession.clear()
 
         return context.copy(transaction = updatedTransaction)
     }
@@ -157,8 +160,6 @@ class UssdDialingHandler @Inject constructor(
 
         val firstStep = UssdUtils.formatFirstStep(steps.first())
         val encodedFirstStep = Uri.encode(firstStep)
-
-        ussdSessionManager.resetSession()
 
         val ussdIntent = Intent(Intent.ACTION_CALL).apply {
             data = "tel:$encodedFirstStep".toUri()

@@ -6,6 +6,7 @@ import com.example.bingwahybrid.data.features.response.FeaturePassResponse
 import com.example.bingwahybrid.data.features.response.FeatureResponse
 import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
 import com.example.bingwahybrid.data.offers.response.ApiOffer
+import com.example.bingwahybrid.data.offers.response.ApiOfferVerificationInfo
 import com.example.bingwahybrid.data.remote.api.request.AccountHealthRequest
 import com.example.bingwahybrid.data.remote.api.request.AddRemoteOfferRequest
 import com.example.bingwahybrid.data.auth.requests.ResendOtpRequest
@@ -233,6 +234,10 @@ interface ApiService {
         @Path("connectId") connectId: String,
         @Body request: UpdateDeviceTokenRequest
     ): retrofit2.Response<ApiResponse<UpdateDeviceTokenResponse>>
+
+    // Verified Offers
+    @GET("api/v1/offers/verified")
+    suspend fun getVerifiedOffers(): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
 
     // Features
     @GET("features/code/{code}")

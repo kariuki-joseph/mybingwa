@@ -11,11 +11,17 @@ import android.view.accessibility.AccessibilityNodeInfo
 import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import com.example.bingwahybrid.domain.enums.ProcessingMode
-import com.example.bingwahybrid.domain.enums.UssdSessionState
+import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
+import com.example.bingwahybrid.domain.offers.enums.InputMode
+import com.example.bingwahybrid.domain.offers.enums.StepType
+import com.example.bingwahybrid.domain.offers.utils.processDynamicInput
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.UssdSessionManager
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.enums.StepAction
+import com.example.bingwahybrid.domain.ussd.repository.OfferSession
+import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.utils.OfferScanner
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +49,12 @@ class UssdAccessibilityService : AccessibilityService() {
 
     @Inject
     lateinit var currentDeviceRepository: CurrentDeviceRepository
+
+    @Inject
+    lateinit var offerSession: OfferSession
+
+    @Inject
+    lateinit var offerScanner: OfferScanner
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -94,14 +106,69 @@ class UssdAccessibilityService : AccessibilityService() {
         val hasInputField = hasInputField(event)
 
         if (hasInputField) {
-            if (ussdStepsRepository.isEmpty()) {
-                val response = getFinalResponse(event)
-                dismissCurrentDialog(event)
-                completeSession(response)
+            if (offerSession.isActive()) {
+                val currentStep = offerSession.currentStep()
+                if (currentStep == null || offerSession.isComplete()) {
+                    val response = getFinalResponse(event)
+                    dismissCurrentDialog(event)
+                    completeSession(response)
+                } else {
+                    val inputValue = when (currentStep.type) {
+                        StepType.SELECT -> {
+                            val screenText = collectAllTexts(event).joinToString("\n")
+                            val action = offerScanner.findAction(
+                                screenText,
+                                currentStep.pattern ?: ""
+                            )
+                            when (action) {
+                                is StepAction.TargetFound -> Pair(action.index, false)
+                                is StepAction.More -> {
+                                    offerSession.incrementPagination()
+                                    Pair(action.index, true)
+                                }
+                                null -> null
+                            }
+                        }
+
+                        StepType.INPUT -> {
+                            val value = when (currentStep.inputMode) {
+                                InputMode.STATIC -> currentStep.inputValue
+                                InputMode.DYNAMIC -> {
+                                    val currentTransaction = sessionManager.getCurrentTransaction()
+                                    currentTransaction?.let { currentStep.processDynamicInput(it) }
+                                }
+                                null -> null
+                            }
+                            if (value != null) Pair(value, false) else null
+                        }
+                    }
+
+                    if (inputValue != null) {
+                        val (value, isMoreAction) = inputValue
+                        if (value == null) {
+                            completeSessionWithResponse(event)
+                            return
+                        }
+                        enterText(event, value)
+                        clickButton(event, "SEND")
+                        if (!isMoreAction) {
+                            offerSession.moveToNextStep()
+                        }
+                    } else {
+                        completeSessionWithResponse(event)
+                    }
+                }
             } else {
-                val currentStep = ussdStepsRepository.pollStep()!!
-                enterText(event, currentStep)
-                clickButton(event, "SEND")
+                // Use regular UssdStepsRepository (existing logic)
+                if (ussdStepsRepository.isEmpty()) {
+                    val response = getFinalResponse(event)
+                    dismissCurrentDialog(event)
+                    completeSession(response)
+                } else {
+                    val currentStep = ussdStepsRepository.pollStep()!!
+                    enterText(event, currentStep)
+                    clickButton(event, "SEND")
+                }
             }
             return
         }
@@ -297,6 +364,12 @@ class UssdAccessibilityService : AccessibilityService() {
         } else {
             sessionManager.completeSession(UssdSessionState.Failure(finalResponse))
         }
+    }
+
+    private fun completeSessionWithResponse(event: AccessibilityEvent) {
+        val response = getFinalResponse(event)
+        dismissCurrentDialog(event)
+        completeSession(response)
     }
 
     override fun onDestroy() {
