@@ -76,6 +76,7 @@ import com.example.bingwahybrid.domain.auth.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.auth.usecase.VerifyOtpUseCase
+import com.example.bingwahybrid.domain.engine.validation.TransactionValidator
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
@@ -125,6 +126,7 @@ object DomainModule {
     ): PaymentRepository {
         return PaymentRepositoryImpl(apiService, settingsRepository)
     }
+
     @Provides
     @Singleton
     fun provideRegisterUserUseCase(authRepository: AuthRepository): RegisterUserUseCase {
@@ -244,25 +246,15 @@ object DomainModule {
     @Singleton
     fun provideDialUssdUseCase(
         @ApplicationContext context: Context,
-        permissionHandler: PermissionHandlerUseCase,
+        validators: Set<@JvmSuppressWildcards TransactionValidator>,
         transactionRepository: TransactionRepository,
-        subscriptionRepository: SubscriptionRepository,
-        updateTransactionUseCase: UpdateTransactionUseCase,
-        settingsRepository: SettingsRepository,
-        accessibilityRepository: AccessibilityRepository,
-        deviceSettingsRepository: DeviceSettingsRepository,
-        sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
+        updateTransactionUseCase: UpdateTransactionUseCase
     ): DialUssdUseCase {
         return DialUssdUseCase(
-            context,
-            permissionHandler,
-            transactionRepository,
-            subscriptionRepository,
-            updateTransactionUseCase,
-            settingsRepository,
-            accessibilityRepository,
-            deviceSettingsRepository,
-            sendAutoReplyMessageUseCase,
+            context = context,
+            validators = validators,
+            transactionRepository = transactionRepository,
+            updateTransactionUseCase = updateTransactionUseCase
         )
     }
 
@@ -404,6 +396,7 @@ object DomainModule {
             transactionRepository, statisticsRepository, transactionRelay
         )
     }
+
     @Provides
     @Singleton
     fun provideUpdateAgentUseCase(authRepository: AuthRepository): UpdateAgentUseCase {
