@@ -90,9 +90,14 @@ fun CommunityOffersScreen(
                     onClick = { selectedTabIndex = 0 },
                     text = { Text("Hakikisha Offers") }
                 )
+                Tab(
+                    selected = selectedTabIndex == 1,
+                    onClick = { selectedTabIndex = 1 },
+                    text = { Text("Community Offers") }
+                )
             }
 
-                when (selectedTabIndex) {
+            when (selectedTabIndex) {
                 0 -> {
                     HakikishaOffersContent(
                         loadingState = loadingState,
@@ -105,6 +110,9 @@ fun CommunityOffersScreen(
                             navController.navigate("${Route.MySubscription.name}/$featureCode")
                         }
                     )
+                }
+                1 -> {
+                    CommunityOffersContent()
                 }
             }
         }
@@ -191,6 +199,33 @@ fun HakikishaOffersContent(
                     Spacer(modifier = Modifier.height(16.dp))
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun CommunityOffersContent() {
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Inbox,
+                contentDescription = "Empty Community Offers",
+                modifier = Modifier.padding(bottom = 16.dp),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+            )
+            Text(
+                text = "No Community Offers at the moment",
+                style = MaterialTheme.typography.titleMedium.copy(
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                ),
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
