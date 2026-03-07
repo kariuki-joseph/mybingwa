@@ -197,6 +197,14 @@ fun NavGraph(
         )) {
             MySubscriptionScreen(navController = navController)
         }
+        composable(
+            "${Route.MySubscription.name}/{featureCode}", arguments = listOf(
+            navArgument("featureCode") {
+                type = NavType.StringType
+            }
+        )) {
+            MySubscriptionScreen(navController = navController)
+        }
         composable(Route.EditProfile.name) {
             EditProfileScreen(navController = navController)
         }

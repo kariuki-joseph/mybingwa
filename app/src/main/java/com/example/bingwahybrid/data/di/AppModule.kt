@@ -419,9 +419,11 @@ object AppModule {
     @Provides
     @Singleton
     fun provideFeatureRepository(
-        apiService: ApiService
+        apiService: ApiService,
+        securePreferencesManager: SecurePreferencesManager,
+        gson: Gson
     ): FeatureRepository {
-        return FeatureRepositoryImpl(apiService)
+        return FeatureRepositoryImpl(apiService, securePreferencesManager, gson)
     }
 
     @Provides

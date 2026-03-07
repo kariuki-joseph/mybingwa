@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.presentation.community.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,12 +37,23 @@ import java.util.UUID
 fun CommunityOfferItem(
     offer: Offer,
     isDownloading: Boolean = false,
+    isLocked: Boolean = false,
+    requiresPurchase: Boolean = false,
     onDownloadClick: (Offer) -> Unit,
+    onItemClick: (() -> Unit)? = null,
+    onNavigateToSubscription: (() -> Unit)? = null,
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp),
+            .padding(vertical = 8.dp)
+            .then(
+                if (onItemClick != null && requiresPurchase) {
+                    Modifier.clickable { onItemClick() }
+                } else {
+                    Modifier
+                }
+            ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
         )
@@ -107,23 +121,42 @@ fun CommunityOfferItem(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                         )
-                        IconButton(
-                            onClick = { onDownloadClick(offer) },
-                            enabled = !isDownloading,
-                            modifier = Modifier.size(40.dp)
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(20.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (isDownloading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
+                            if (requiresPurchase) {
                                 Icon(
-                                    imageVector = Icons.Default.Download,
-                                    contentDescription = "Download Offer",
-                                    modifier = Modifier.size(24.dp),
-                                    tint = MaterialTheme.colorScheme.primary
+                                    imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                                    contentDescription = if (isLocked) "Locked" else "Unlocked",
+                                    modifier = Modifier.size(20.dp),
+                                    tint = if (isLocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
                                 )
+                            }
+                            IconButton(
+                                onClick = {
+                                    if (requiresPurchase && isLocked && onNavigateToSubscription != null) {
+                                        onNavigateToSubscription()
+                                    } else {
+                                        onDownloadClick(offer)
+                                    }
+                                },
+                                enabled = !isDownloading,
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                if (isDownloading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        strokeWidth = 2.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Download,
+                                        contentDescription = "Download Offer",
+                                        modifier = Modifier.size(24.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
                             }
                         }
                     }
@@ -146,6 +179,8 @@ fun CommunityOfferItemPreview() {
             isVerified = true
         ),
         isDownloading = false,
+        isLocked = false,
+        requiresPurchase = false,
         onDownloadClick = { }
     )
 }

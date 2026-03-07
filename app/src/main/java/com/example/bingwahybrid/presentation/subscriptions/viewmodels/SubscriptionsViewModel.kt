@@ -123,7 +123,7 @@ class SubscriptionsViewModel @Inject constructor(
         viewModelScope.launch {
             _isLoadingPasses.value = true
             try {
-                val feature = featureRepository.getFeatureByCode(featureCode)
+                val feature = featureRepository.fetchFeatureByCode(featureCode)
                     ?: throw Exception("Feature not found.")
 
                 _currentFeature.value = feature

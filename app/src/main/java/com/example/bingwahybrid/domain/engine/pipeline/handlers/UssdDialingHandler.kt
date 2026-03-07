@@ -91,7 +91,6 @@ class UssdDialingHandler @Inject constructor(
                         responseMessage = response
                     )
 
-                    Log.d(TAG, "USSD Success: $response")
                     if (cont.isActive) cont.resume(context.copy(transaction = updated))
                 },
                 onFailure = { trans, _, response ->
@@ -100,7 +99,6 @@ class UssdDialingHandler @Inject constructor(
                         responseMessage = response
                     )
 
-                    Log.d(TAG, "USSD Failure: $response")
                     if (cont.isActive) cont.resume(context.copy(transaction = updated))
                 }
             )
@@ -126,7 +124,6 @@ class UssdDialingHandler @Inject constructor(
 
         val updatedTransaction = when (sessionState) {
             is UssdSessionState.Success -> {
-                Log.d(TAG, "USSD Success: ${sessionState.response}")
                 context.transaction.copy(
                     status = TransactionStatus.SUCCESS,
                     responseMessage = sessionState.response
@@ -134,12 +131,12 @@ class UssdDialingHandler @Inject constructor(
             }
 
             is UssdSessionState.Failure -> {
-                Log.d(TAG, "USSD Failed: ${sessionState.reason}")
                 context.transaction.copy(
                     status = TransactionStatus.FAILED,
                     responseMessage = sessionState.reason
                 )
             }
+
             else -> context.transaction
         }
 

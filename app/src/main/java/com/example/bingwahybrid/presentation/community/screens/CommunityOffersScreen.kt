@@ -41,6 +41,8 @@ import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.presentation.community.components.CommunityOfferItem
 import com.example.bingwahybrid.presentation.community.components.OverwriteOfferDialog
 import com.example.bingwahybrid.presentation.community.viewmodel.CommunityOffersViewModel
+import com.example.bingwahybrid.presentation.community.viewmodel.HakikishaOfferWithStatus
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,7 +92,7 @@ fun CommunityOffersScreen(
                 )
             }
 
-            when (selectedTabIndex) {
+                when (selectedTabIndex) {
                 0 -> {
                     HakikishaOffersContent(
                         loadingState = loadingState,
@@ -98,6 +100,9 @@ fun CommunityOffersScreen(
                         downloadingOfferIds = downloadingOfferIds,
                         onDownloadClick = { offer, verificationInfo ->
                             viewModel.downloadOffer(offer, verificationInfo)
+                        },
+                        onOfferClick = { featureCode ->
+                            navController.navigate("${Route.MySubscription.name}/$featureCode")
                         }
                     )
                 }
@@ -115,9 +120,10 @@ fun CommunityOffersScreen(
 @Composable
 fun HakikishaOffersContent(
     loadingState: LoadingState,
-    offers: List<Pair<com.example.bingwahybrid.domain.offers.model.Offer, com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo>>,
+    offers: List<HakikishaOfferWithStatus>,
     downloadingOfferIds: Set<java.util.UUID>,
     onDownloadClick: (com.example.bingwahybrid.domain.offers.model.Offer, com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo) -> Unit,
+    onOfferClick: (String) -> Unit,
 ) {
     when {
         loadingState == LoadingState.Loading -> {
@@ -159,12 +165,24 @@ fun HakikishaOffersContent(
                     .fillMaxSize()
                     .padding(horizontal = 12.dp)
             ) {
-                items(offers) { (offer, verificationInfo) ->
+                items(offers) { offerWithStatus ->
                     CommunityOfferItem(
-                        offer = offer,
-                        isDownloading = downloadingOfferIds.contains(offer.id),
+                        offer = offerWithStatus.offer,
+                        isDownloading = downloadingOfferIds.contains(offerWithStatus.offer.id),
+                        isLocked = offerWithStatus.isLocked,
+                        requiresPurchase = offerWithStatus.requiresPurchase,
                         onDownloadClick = {
-                            onDownloadClick(offer, verificationInfo)
+                            onDownloadClick(offerWithStatus.offer, offerWithStatus.verificationInfo)
+                        },
+                        onItemClick = if (offerWithStatus.requiresPurchase) {
+                            { onOfferClick(offerWithStatus.verificationInfo.code) }
+                        } else {
+                            null
+                        },
+                        onNavigateToSubscription = if (offerWithStatus.requiresPurchase && offerWithStatus.isLocked) {
+                            { onOfferClick(offerWithStatus.verificationInfo.code) }
+                        } else {
+                            null
                         }
                     )
                     Spacer(modifier = Modifier.height(8.dp))

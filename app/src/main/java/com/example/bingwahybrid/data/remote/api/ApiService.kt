@@ -240,6 +240,9 @@ interface ApiService {
     suspend fun getVerifiedOffers(): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
 
     // Features
+    @GET("features")
+    suspend fun getAllFeatures(): retrofit2.Response<ApiResponse<List<FeatureResponse>>>
+
     @GET("features/code/{code}")
     suspend fun getFeatureByCode(
         @Path("code") code: String

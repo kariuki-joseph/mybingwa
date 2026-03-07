@@ -3,11 +3,13 @@ package com.example.bingwahybrid.presentation.community.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.LoadingState
+import com.example.bingwahybrid.domain.features.repository.FeatureRepository
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.usecase.CreateVerifiedOfferUseCase
 import com.example.bingwahybrid.domain.offers.usecase.DeleteOfferUseCase
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,18 +18,27 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 import javax.inject.Inject
 
+data class HakikishaOfferWithStatus(
+    val offer: Offer,
+    val verificationInfo: OfferVerificationInfo,
+    val isLocked: Boolean,
+    val requiresPurchase: Boolean
+)
+
 @HiltViewModel
 class CommunityOffersViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
     private val createVerifiedOfferUseCase: CreateVerifiedOfferUseCase,
     private val deleteOfferUseCase: DeleteOfferUseCase,
+    private val featureRepository: FeatureRepository,
+    private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
     private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     val loadingState: StateFlow<LoadingState> = _loadingState.asStateFlow()
 
     private val _hakikishaOffers =
-        MutableStateFlow<List<Pair<Offer, OfferVerificationInfo>>>(emptyList())
-    val hakikishaOffers: StateFlow<List<Pair<Offer, OfferVerificationInfo>>> =
+        MutableStateFlow<List<HakikishaOfferWithStatus>>(emptyList())
+    val hakikishaOffers: StateFlow<List<HakikishaOfferWithStatus>> =
         _hakikishaOffers.asStateFlow()
 
     private val _downloadingOfferIds = MutableStateFlow<Set<UUID>>(emptySet())
@@ -48,9 +59,33 @@ class CommunityOffersViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _loadingState.value = LoadingState.Loading
+                
+                val features = featureRepository.fetchAllFeatures()
+                featureRepository.saveFeatures(features)
+                
                 val verifiedOffers = offerRepository.getVerifiedOffers()
-                _hakikishaOffers.value = verifiedOffers
-                _loadingState.value = LoadingState.Success("Loaded ${verifiedOffers.size} offers")
+                
+                val offersWithStatus = verifiedOffers.map { (offer, verificationInfo) ->
+                    val feature = featureRepository.getFeatureByCode(verificationInfo.code)
+                    val requiresPurchase = feature?.requiresPurchase ?: false
+                    val hasSubscription = if (requiresPurchase) {
+                        subscriptionRepository.hasSubscriptionForFeature(verificationInfo.code)
+                    } else {
+                        false
+                    }
+                    
+                    val isLocked = requiresPurchase && !hasSubscription
+                    
+                    HakikishaOfferWithStatus(
+                        offer = offer,
+                        verificationInfo = verificationInfo,
+                        isLocked = isLocked,
+                        requiresPurchase = requiresPurchase
+                    )
+                }
+                
+                _hakikishaOffers.value = offersWithStatus
+                _loadingState.value = LoadingState.Success("Loaded ${offersWithStatus.size} offers")
             } catch (e: Exception) {
                 _loadingState.value = LoadingState.Failure(e.message ?: "Failed to load offers")
                 _snackBarMessage.value = "Failed to load offers: ${e.message}"
