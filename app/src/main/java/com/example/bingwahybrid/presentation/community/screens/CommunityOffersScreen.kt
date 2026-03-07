@@ -97,7 +97,7 @@ fun CommunityOffersScreen(
                 )
             }
 
-            when (selectedTabIndex) {
+                when (selectedTabIndex) {
                 0 -> {
                     HakikishaOffersContent(
                         loadingState = loadingState,
