@@ -65,10 +65,6 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val messageParser = DeviceMessageParser()
 
-    private val connectId: String = runBlocking {
-        settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-    }
-
     private val connectionJobs = ConcurrentHashMap<String, Job>()
     private val sessions = ConcurrentHashMap<String, DefaultWebSocketSession>()
     private val eventListeners =
@@ -180,6 +176,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         val deviceId = deviceIdProvider.getDeviceId()
         val appName = DeviceUtils.getDeviceModel()
         val fcmToken = deviceRepository.getMyFcmToken() ?: ""
+        val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
         val message = DeviceMessage.Builder()
             .event("connect")
