@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.enums
+package com.example.bingwahybrid.domain.ussd.enums
 
 sealed class UssdSessionState {
     data object Processing: UssdSessionState()

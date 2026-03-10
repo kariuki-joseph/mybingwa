@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.request.OfferChannelDto
 import com.example.bingwahybrid.data.offers.request.SyncOfferRequest
@@ -158,5 +159,15 @@ class OfferRepositoryImpl @Inject constructor(
 
     override suspend fun deleteOfferRemote(offerId: UUID) {
         apiService.deleteOffer(offerId.toString())
+    }
+
+    override suspend fun getVerifiedOffers(): List<Pair<Offer, OfferVerificationInfo>> {
+        val response = apiService.getVerifiedOffers()
+        if (!response.isSuccessful) {
+            val message =
+                response.errorBody()?.toApiError()?.message ?: "Error fetching verified offers"
+            throw Exception(message)
+        }
+        return response.body()?.data?.map { it.toDomain() } ?: emptyList()
     }
 }

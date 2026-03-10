@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.repository
+package com.example.bingwahybrid.domain.ussd.repository
 
 import java.util.Queue
 

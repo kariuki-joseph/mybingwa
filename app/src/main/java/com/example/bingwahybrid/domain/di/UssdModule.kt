@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.di
 
-import com.example.bingwahybrid.data.repository.UssdSessionManagerImpl
-import com.example.bingwahybrid.domain.repository.UssdSessionManager
+import com.example.bingwahybrid.data.ussd.repository.UssdSessionManagerImpl
+import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

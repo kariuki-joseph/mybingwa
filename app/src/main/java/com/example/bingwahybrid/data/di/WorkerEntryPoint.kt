@@ -12,9 +12,9 @@ import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -163,15 +164,29 @@ fun TransactionItem(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = transaction.offer?.name ?: "Unavailable",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.primary
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = transaction.offer?.name ?: "Unavailable",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                     )
-                )
+                    if (transaction.offer?.isVerified == true) {
+                        Icon(
+                            imageVector = Icons.Outlined.Verified,
+                            contentDescription = "Verified Offer",
+                            modifier = Modifier.size(12.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
                 Text(
                     text = "Ksh. ${transaction.amount}",
                     style = MaterialTheme.typography.titleSmall.copy(

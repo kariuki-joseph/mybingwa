@@ -15,6 +15,7 @@ data class Offer(
     val autoReschedule: Boolean = false,
     val autoRescheduleRunTime: String = "00:01",
     val isActive: Boolean = true,
+    val isVerified: Boolean = false,
     val isDirty: Boolean = true,
     val autoRetryConnectionProblems: Boolean = true,
     val autoRetry: Boolean = true,

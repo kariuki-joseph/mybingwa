@@ -23,6 +23,9 @@ data class OfferEntity(
     val isActive: Boolean = true,
 
     @ColumnInfo(defaultValue = "0")
+    val isVerified: Boolean = false,
+
+    @ColumnInfo(defaultValue = "0")
     val autoReschedule: Boolean? = false,
 
     @ColumnInfo(defaultValue = "'00:01'")

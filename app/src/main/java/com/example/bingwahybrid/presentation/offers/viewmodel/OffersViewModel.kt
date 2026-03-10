@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.SharedOffersRepository
+import com.example.bingwahybrid.domain.offers.usecase.DeleteOfferUseCase
 import com.example.bingwahybrid.domain.utils.NavigationManager
 import com.example.bingwahybrid.presentation.offers.dto.OfferDetails
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,6 +32,7 @@ private const val TAG = "OffersViewModel"
 class OffersViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
     private val sharedOffersRepository: SharedOffersRepository,
+    private val deleteOfferUseCase: DeleteOfferUseCase,
 ) : ViewModel() {
     private val _offersLoadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     val offersLoadingState: StateFlow<LoadingState> = _offersLoadingState.asStateFlow()
@@ -61,6 +63,7 @@ class OffersViewModel @Inject constructor(
     val editOfferSuccess: StateFlow<Boolean> = _editOfferSuccess
 
     private val _selectedOffer = MutableStateFlow<Offer?>(null)
+    val selectedOffer: StateFlow<Offer?> = _selectedOffer.asStateFlow()
 
     private val _offerDetails = MutableStateFlow(OfferDetails())
     val offerDetails: StateFlow<OfferDetails> = _offerDetails
@@ -161,7 +164,7 @@ class OffersViewModel @Inject constructor(
 
                 val updatedOffer = offer.copy(
                     name = _offerDetails.value.offerName,
-                    ussdCode = _offerDetails.value.ussdCode,
+                    ussdCode = if (offer.isVerified) offer.ussdCode else _offerDetails.value.ussdCode,
                     price = _offerDetails.value.price.toIntOrNull() ?: 0,
                     type = _offerDetails.value.type,
                     autoReschedule = _offerDetails.value.autoReschedule,
@@ -192,7 +195,9 @@ class OffersViewModel @Inject constructor(
                 try {
                     _deleteSuccess.value = false
                     _isDeleting.value = true
-                    offerRepository.deleteOffer(offer)
+                    
+                    deleteOfferUseCase(offer)
+                    
                     _deleteSuccess.value = true
                     _snackBarMessage.value = "Offer deleted successfully"
                     NavigationManager.back()

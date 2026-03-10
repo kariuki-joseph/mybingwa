@@ -1,6 +1,6 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.data.ussd.repository
 
-import com.example.bingwahybrid.domain.repository.UssdStepsRepository
+import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
 import java.util.LinkedList
 import java.util.Queue
 import javax.inject.Inject

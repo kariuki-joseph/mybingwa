@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.data.subscriptions.repository
 
 import android.os.Build
-import android.util.Log
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
 import com.example.bingwahybrid.data.mappers.toApiError
@@ -32,7 +31,6 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 private const val SUBSCRIPTIONS_KEY = "encrypted_subscriptions"
-private const val TAG = "SharedPrefsSubscriptionRepository"
 
 class SubscriptionRepositoryImpl @Inject constructor(
     private val apiService: ApiService,
@@ -66,10 +64,10 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     private fun loadSubscriptionsFromEncryptedPrefs() {
         try {
-            cleanupExpiredSubscriptions()
             val json = encryptedPrefsManager.getString(SUBSCRIPTIONS_KEY)
             val subscriptions = jsonSerializer.deserialize(json)
             _subscriptionsStateFlow.value = subscriptions
+            cleanupExpiredSubscriptions()
         } catch (e: Exception) {
             _subscriptionsStateFlow.value = emptyMap()
         }
@@ -249,7 +247,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
                     currentTime + incrementMillis
                 }
 
-                // Always sign the subscription afresh via API after coupon redemption
                 signAndSaveUnlimitedSubscription(newLimit)
             }
 
@@ -261,7 +258,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
 
     override suspend fun decrementTokens(featureCode: String, count: Int) {
         try {
-            val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
+            val json = encryptedPrefsManager.getString(SUBSCRIPTIONS_KEY)
+            val currentSubscriptions = jsonSerializer.deserialize(json).toMutableMap()
             val compositeKey = createCompositeKey(featureCode, SubscriptionType.LIMITED)
             val existingSignedSubscription = currentSubscriptions[compositeKey]
 
@@ -327,18 +325,6 @@ class SubscriptionRepositoryImpl @Inject constructor(
             }
 
             val subscription = validateAndSaveSignedSubscription(signedResponse)
-            Log.d(
-                TAG,
-                "Migrated subscription: ${
-                    SignedSubscription(
-                        data = subscription,
-                        signature = signedResponse.signature
-                    )
-                }"
-            )
-            Log.d(TAG, "Current subscriptions after migration: ${_subscriptionsStateFlow.value}")
-
-            // Delete from Room database after successful migration
             subscriptionPlanDao.deletePlan(subscriptionEntity)
         } catch (e: Exception) {
             throw e
@@ -399,7 +385,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
             throw Exception("Invalid subscription signature. Please update your app or contact support.")
         }
 
-        val currentSubscriptions = _subscriptionsStateFlow.value.toMutableMap()
+        val json = encryptedPrefsManager.getString(SUBSCRIPTIONS_KEY)
+        val currentSubscriptions = jsonSerializer.deserialize(json).toMutableMap()
         val compositeKey = createCompositeKey(subscription.featureCode, subscription.type)
         currentSubscriptions[compositeKey] = signedSubscription
 

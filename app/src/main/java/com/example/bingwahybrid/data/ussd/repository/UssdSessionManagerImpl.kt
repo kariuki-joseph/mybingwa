@@ -1,7 +1,8 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.data.ussd.repository
 
-import com.example.bingwahybrid.domain.enums.UssdSessionState
-import com.example.bingwahybrid.domain.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
+import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,8 @@ class UssdSessionManagerImpl @Inject constructor() : UssdSessionManager {
 
     private val _sessionStateFlow = MutableStateFlow<UssdSessionState?>(null)
     override val sessionStateFlow: StateFlow<UssdSessionState?> = _sessionStateFlow
+
+    private var currentTransaction: Transaction? = null
 
     override fun isSessionActive(): Boolean {
         return !sessionCompletion.isCompleted
@@ -34,5 +37,14 @@ class UssdSessionManagerImpl @Inject constructor() : UssdSessionManager {
             sessionCompletion = CompletableDeferred()
         }
         _sessionStateFlow.value = null
+        currentTransaction = null
+    }
+
+    override fun setCurrentTransaction(transaction: Transaction?) {
+        currentTransaction = transaction
+    }
+
+    override fun getCurrentTransaction(): Transaction? {
+        return currentTransaction
     }
 }

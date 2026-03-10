@@ -56,6 +56,8 @@ sealed class Route(val name: String, val title: String) {
     data object CreateSiteLink : Route("site-link/create", "Create SiteLink")
     data object EditSiteLink : Route("site-link/edit", "EditSiteLink")
     data object HybridConnect : Route("hybrid-connect", "Hybrid Connect")
+    data object Community : Route("community", "Community")
+    data object CommunityOffers : Route("community/offers", "Community Offers")
     data object QrScanner : Route("qr-scanner", "QR Scanner")
     data object CheckForUpdates : Route("updates-check", "Check For Updates")
     data object AccessibilityInfo : Route("accessibility-info", "Accessibility Service Required")

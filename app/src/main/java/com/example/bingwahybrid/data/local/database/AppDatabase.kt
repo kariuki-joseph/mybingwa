@@ -68,7 +68,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         EngageBotEntity::class,
         EngageBotSessionEntity::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -125,7 +125,11 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AutoMigration(
             from = 22,
             to = 23,
-        ) //  engage bot and engage bot session
+        ), //  engage bot and engage bot session
+        AutoMigration(
+            from = 23,
+            to = 24
+        ) // added isVerified column to offers
     ]
 )
 
