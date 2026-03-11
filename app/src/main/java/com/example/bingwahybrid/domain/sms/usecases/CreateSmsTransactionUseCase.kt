@@ -31,6 +31,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
             val transactionType = when(val smsType  = getSmsType(sms.message)){
                 SmsType.MPESA -> TransactionType.MPESA
                 SmsType.TILL -> TransactionType.TILL
+                SmsType.PAY_BILL -> TransactionType.PAY_BILL
                 SmsType.SITE_LINK -> TransactionType.SITE_LINK
                 else -> throw Exception("Cannot create transaction from sms type: ${smsType.name}")
             }

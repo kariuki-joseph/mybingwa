@@ -16,7 +16,7 @@ enum class SmsType(
         errorMessage = "Not allowed to process Till messages"
     ),
     PAY_BILL(
-        pattern = "received from ([A-Za-z ]+) (\\d{9,12})\\. Account Number",
+        pattern = "Account Number \\d{9,12}",
         settingKey = AppSetting.PROCESS_PAY_BILL_MESSAGES,
         errorMessage = "Not allowed to process Pay Bill messages"
     ),
