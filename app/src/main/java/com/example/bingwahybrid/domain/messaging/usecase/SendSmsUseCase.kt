@@ -4,24 +4,21 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
 private const val TAG = "SendSmsUseCase"
 
 class SendSmsUseCase @Inject constructor(
-    private val context: Context,
+    @ApplicationContext private val context: Context,
     private val subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
 ) {
     suspend operator fun invoke(receiverPhone: String, message: String) {
-        if (!hasSmsPermissions()) {
-            Log.e(TAG, "Missing SMS permissions. Cannot send message.")
-            return
-        }
+        if (!hasSmsPermissions()) return
 
         try {
             val subscriptionId =
@@ -29,8 +26,6 @@ class SendSmsUseCase @Inject constructor(
             val smsManager = getSmsManager(subscriptionId)
                 ?: throw Exception("Could not get SMS Manger instance")
 
-
-            // For long messages, use sendMultipartTextMessage
             if (message.length > 160) {
                 val messageParts = smsManager.divideMessage(message)
                 smsManager.sendMultipartTextMessage(
@@ -40,10 +35,8 @@ class SendSmsUseCase @Inject constructor(
                     null,
                     null
                 )
-                Log.d(TAG, "Sent multipart message to $receiverPhone")
             } else {
                 smsManager.sendTextMessage(receiverPhone, null, message, null, null)
-                Log.d(TAG, "Sent message to $receiverPhone")
             }
 
         } catch (e: Exception) {
@@ -54,17 +47,13 @@ class SendSmsUseCase @Inject constructor(
     @SuppressLint("NewApi")
     private fun getSmsManager(subscriptionId: Int): SmsManager? {
         return try {
-            when {
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-                    SmsManager.getSmsManagerForSubscriptionId(subscriptionId)
-                }
-
-                else -> {
-                    SmsManager.getDefault().createForSubscriptionId(subscriptionId)
-                }
+            val smsManager = context.getSystemService(SmsManager::class.java)
+            if (subscriptionId != -1) {
+                smsManager.createForSubscriptionId(subscriptionId)
+            } else {
+                smsManager
             }
-        } catch (e: Exception) {
-            Log.e(TAG, "Error getting SmsManager: ${e.message}")
+        } catch (_: Exception) {
             null
         }
     }
