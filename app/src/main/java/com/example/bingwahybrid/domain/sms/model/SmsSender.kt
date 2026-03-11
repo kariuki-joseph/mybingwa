@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.sms.model
 
 object SmsSender {
     const val MPESA = "MPESA"

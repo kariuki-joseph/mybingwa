@@ -1,13 +1,12 @@
-package com.example.bingwahybrid.domain.services
+package com.example.bingwahybrid.domain.sms.messageextractor
 
-import android.util.Log
-import com.example.bingwahybrid.domain.model.MpesaMessage
-import com.example.bingwahybrid.domain.model.SmsMessage
-import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
+import com.example.bingwahybrid.domain.sms.model.MpesaMessage
+import com.example.bingwahybrid.domain.sms.model.SmsMessage
 import java.text.SimpleDateFormat
 import java.util.Locale
+import javax.inject.Inject
 
-class TillMessageExtractor : MessageExtractor {
+class TillMessageExtractor @Inject constructor() : MessageExtractor {
     override fun extractDetails(message: String): SmsMessage {
         val mpesaCode = extractMpesaCode(message)
         val senderName = extractSenderName(message)

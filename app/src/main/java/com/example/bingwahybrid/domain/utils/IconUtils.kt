@@ -3,14 +3,12 @@ package com.example.bingwahybrid.domain.utils
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Message
 import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.ChangeCircle
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.outlined.AutoFixHigh
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Close
@@ -20,6 +18,7 @@ import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.sms.utils.isAlreadyRecommendedResponse
 
 fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: String): ImageVector {
     return when (status) {

@@ -1,29 +1,35 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.sms.usecases
 
 import android.util.Log
+import androidx.navigation.Navigator
 import com.example.bingwahybrid.domain.enums.SmsType
-import com.example.bingwahybrid.domain.model.SmsMessage
-import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
-import com.example.bingwahybrid.domain.utils.getSmsType
+import com.example.bingwahybrid.domain.sms.model.SmsMessage
+import com.example.bingwahybrid.domain.sms.messageextractor.MessageExtractor
+import com.example.bingwahybrid.domain.sms.utils.getSmsType
 import javax.inject.Inject
 import javax.inject.Named
 
 private const val TAG = "ExtractMessageUseCase"
 
 class ExtractMessageDetailsUseCase @Inject constructor(
-    @Named("mpesaMessageExtractor") private val messageExtractor: MessageExtractor,
+    @Named("mpesaMessageExtractor") private val mpesaMessageExtractor: MessageExtractor,
     @Named("tillMessageExtractor") private val tillMessageExtractor: MessageExtractor,
+    @Named("payBillMessageExtractor") private val payBillMessageExtractor: MessageExtractor,
     @Named("siteLinkMessageExtractor") private val siteLinkMessageExtractor: MessageExtractor,
 ) {
     operator fun invoke(message: String): SmsMessage {
         try {
             return when (getSmsType(message)) {
+                SmsType.MPESA -> {
+                    mpesaMessageExtractor.extractDetails(message)
+                }
+
                 SmsType.TILL -> {
                     tillMessageExtractor.extractDetails(message)
                 }
 
-                SmsType.MPESA -> {
-                    messageExtractor.extractDetails(message)
+                SmsType.PAY_BILL -> {
+                    payBillMessageExtractor.extractDetails(message)
                 }
 
                 SmsType.SITE_LINK -> {

@@ -6,12 +6,10 @@ import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
@@ -21,13 +19,10 @@ import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.services.DefaultAppControl
-import com.example.bingwahybrid.domain.services.DefaultMessageExtractor
-import com.example.bingwahybrid.domain.services.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.socket.SocketService
-import com.example.bingwahybrid.domain.services.TillMessageExtractor
 import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
+import com.example.bingwahybrid.domain.sms.messageextractor.MessageExtractor
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkUseCase
@@ -35,14 +30,14 @@ import com.example.bingwahybrid.domain.sitelink.usecase.GetSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.RequestSiteLinkUseCase
 import com.example.bingwahybrid.domain.sitelink.usecase.UpdateSiteLinkUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
-import com.example.bingwahybrid.domain.usecase.CreateSmsTransactionUseCase
+import com.example.bingwahybrid.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DecrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
-import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
@@ -57,24 +52,23 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionsForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementCustomerBalanceUseCase
-import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.auth.usecase.LoginUserUseCase
 import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
-import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ReadMpesaMessagesUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
 import com.example.bingwahybrid.domain.auth.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.auth.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
-import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.auth.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.ValidateMessageUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.auth.usecase.VerifyOtpUseCase
 import com.example.bingwahybrid.domain.engine.validation.TransactionValidator
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
@@ -96,28 +90,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object DomainModule {
-
-    @Provides
-    @Singleton
-    @Named("mpesaMessageExtractor")
-    fun provideMessageExtractor(): MessageExtractor {
-        return DefaultMessageExtractor()
-    }
-
-    @Provides
-    @Singleton
-    @Named("tillMessageExtractor")
-    fun provideTillMessageExtractor(): MessageExtractor {
-        return TillMessageExtractor()
-    }
-
-    @Provides
-    @Singleton
-    @Named("siteLinkMessageExtractor")
-    fun provideSiteLinkMessageExtractor(): MessageExtractor {
-        return SiteLinkMessageExtractor()
-    }
-
     @Provides
     @Singleton
     fun providePaymentRepository(
@@ -208,18 +180,6 @@ object DomainModule {
         authorizedSenderRepository: AuthorizedSenderRepository,
     ): ValidateMessageUseCase {
         return ValidateMessageUseCase(settingsRepository, authorizedSenderRepository)
-    }
-
-    @Provides
-    @Singleton
-    fun provideExtractMessageDetailsUseCase(
-        @Named("mpesaMessageExtractor") mpesaMessageExtractor: MessageExtractor,
-        @Named("tillMessageExtractor") tillMessagesExtractor: MessageExtractor,
-        @Named("siteLinkMessageExtractor") siteLinkMessageExtractor: MessageExtractor,
-    ): ExtractMessageDetailsUseCase {
-        return ExtractMessageDetailsUseCase(
-            mpesaMessageExtractor, tillMessagesExtractor, siteLinkMessageExtractor
-        )
     }
 
     @Provides

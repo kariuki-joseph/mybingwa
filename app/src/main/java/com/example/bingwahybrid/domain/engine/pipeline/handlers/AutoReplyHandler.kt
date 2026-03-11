@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionContext
-import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

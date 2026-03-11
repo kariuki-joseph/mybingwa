@@ -9,7 +9,7 @@ import javax.inject.Inject
 
 class EngageBotSmsHandler @Inject constructor(
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
-    private val sessionRepository: EngageBotSessionRepository,
+    private val engageBotSessionRepository: EngageBotSessionRepository,
     private val engageBotService: EngageBotService
 ) : PrioritizedSmsHandler {
 
@@ -19,7 +19,7 @@ class EngageBotSmsHandler @Inject constructor(
         val customer = getOrCreateCustomerUseCase(context.sender, context.sender)
         val customerId = customer.stableId ?: return false
 
-        return sessionRepository.hasActiveSession(customerId)
+        return engageBotSessionRepository.hasActiveSession(customerId)
     }
 
     override suspend fun handle(context: SmsContext) {

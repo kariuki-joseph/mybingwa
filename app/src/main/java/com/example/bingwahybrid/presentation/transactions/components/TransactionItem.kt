@@ -37,7 +37,7 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.utils.formatTimeAgo
 import com.example.bingwahybrid.domain.utils.getColorForTransactionStatus
 import com.example.bingwahybrid.domain.utils.getIconForTransactionStatus
-import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
+import com.example.bingwahybrid.domain.sms.utils.isAlreadyRecommendedResponse
 import java.util.UUID
 
 @OptIn(ExperimentalFoundationApi::class)

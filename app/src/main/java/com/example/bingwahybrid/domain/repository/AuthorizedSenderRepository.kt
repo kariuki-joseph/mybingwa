@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.repository
 
-import com.example.bingwahybrid.domain.model.AuthorizedSender
+import com.example.bingwahybrid.domain.sms.model.AuthorizedSender
 import kotlinx.coroutines.flow.Flow
 
 interface AuthorizedSenderRepository {

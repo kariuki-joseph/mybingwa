@@ -2,7 +2,7 @@ package com.example.bingwahybrid.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.bingwahybrid.domain.model.AuthorizedSender
+import com.example.bingwahybrid.domain.sms.model.AuthorizedSender
 import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow

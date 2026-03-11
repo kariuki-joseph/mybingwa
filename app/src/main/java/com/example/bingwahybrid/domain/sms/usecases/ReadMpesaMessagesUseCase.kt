@@ -1,10 +1,10 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.sms.usecases
 
 import android.content.Context
-import android.net.Uri
 import android.util.Log
-import com.example.bingwahybrid.domain.model.RawSmsMessage
+import com.example.bingwahybrid.domain.sms.model.RawSmsMessage
 import androidx.core.net.toUri
+import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 
 private const val TAG = "ReadMpesaMessagesUseCase"
 class ReadMpesaMessagesUseCase(
