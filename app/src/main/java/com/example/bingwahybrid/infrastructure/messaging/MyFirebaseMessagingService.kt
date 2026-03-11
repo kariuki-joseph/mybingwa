@@ -64,12 +64,15 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         scope.launch {
-            val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-            if (connectId.isNotBlank()) {
-                deviceRepository.updateDeviceToken(connectId, token)
+            try {
+                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+                if (connectId.isNotBlank()) {
+                    deviceRepository.updateDeviceToken(connectId, token)
+                }
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to update device token", e)
             }
         }
-
-        Log.d(TAG, "Refreshed token: $token")
     }
 }
