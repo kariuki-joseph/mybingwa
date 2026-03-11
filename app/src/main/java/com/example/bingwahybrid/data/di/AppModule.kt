@@ -32,7 +32,6 @@ import com.example.bingwahybrid.data.local.preferences.SecurePreferencesManager
 import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
-import com.example.bingwahybrid.data.offers.repository.OfferRepositoryImpl
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
 import com.example.bingwahybrid.data.repository.AccountHealthRepositoryImpl
@@ -144,10 +143,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideEncryptedPreferencesManager(
-        @ApplicationContext context: Context,
-        gson: Gson
+        @ApplicationContext context: Context
     ): EncryptedPreferencesManager {
-        return EncryptedPreferencesManager(context, gson)
+        return EncryptedPreferencesManager(context)
     }
 
     @Provides
