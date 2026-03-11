@@ -62,7 +62,7 @@ fun SettingsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val agent by viewModel.agent.collectAsState()
-    val snackbarMessage by viewModel.snackBarMessage.collectAsState()
+    val snackBarMessage by viewModel.snackBarMessage.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val processingMode by viewModel.processingMode.collectAsState()
     val engageBotActive by viewModel.engageBotActive.collectAsState()
@@ -84,8 +84,8 @@ fun SettingsScreen(
     }
 
 
-    LaunchedEffect(snackbarMessage) {
-        snackbarMessage?.let {
+    LaunchedEffect(snackBarMessage) {
+        snackBarMessage?.let {
             SnackbarManager.showMessage(scope, it)
             viewModel.resetSnackbarMessage()
         }
@@ -111,7 +111,8 @@ fun SettingsScreen(
         )
     }) { paddingValues ->
         Column(
-            modifier = modifier.padding(paddingValues)
+            modifier = modifier
+                .padding(paddingValues)
                 .padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.Start,
         ) {
@@ -162,8 +163,7 @@ fun SettingsScreen(
                 },
                 onOpenBlackList = {
                     navController.navigate(Route.BlackList.name)
-                }
-                ,
+                },
                 openAuthorizedSenders = {
                     navController.navigate(Route.AuthorizedSenders.name)
                 }
@@ -285,6 +285,15 @@ fun SettingsScreenContent(
                 setting = AppSetting.PROCESS_TILL_MESSAGES,
                 title = "Process Till Messages",
                 isChecked = settings[AppSetting.PROCESS_TILL_MESSAGES] ?: false,
+                onCheckedChange = onSettingChange
+            )
+        }
+
+        SettingItem {
+            SwitchSettingItem(
+                setting = AppSetting.PROCESS_PAY_BILL_MESSAGES,
+                title = "Process PayBill Messages",
+                isChecked = settings[AppSetting.PROCESS_PAY_BILL_MESSAGES] ?: false,
                 onCheckedChange = onSettingChange
             )
         }

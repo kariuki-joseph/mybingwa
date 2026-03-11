@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.sms.model
 
 data class BingwaSokoniCommissionMessage(
     override val mpesaCode: String = "",

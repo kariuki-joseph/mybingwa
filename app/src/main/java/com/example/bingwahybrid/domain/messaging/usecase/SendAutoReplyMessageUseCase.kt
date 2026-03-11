@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.messaging.usecase
 
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AutoReplyType

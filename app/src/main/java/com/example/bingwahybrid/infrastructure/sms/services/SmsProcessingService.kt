@@ -15,14 +15,15 @@ import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.MainActivity
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
-import com.example.bingwahybrid.domain.model.SmsSender
+import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
-import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
-import com.example.bingwahybrid.domain.usecase.ReadMpesaMessagesUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ReadMpesaMessagesUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -52,7 +53,7 @@ class SmsProcessingService : Service() {
     @Inject
     lateinit var readMpesaMessagesUseCase: ReadMpesaMessagesUseCase
 
-    private val serviceScope = CoroutineScope(Dispatchers.IO)
+    private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
     private val notificationList = listOf(
         "You bring the connection. We power the platform.",
@@ -112,7 +113,6 @@ class SmsProcessingService : Service() {
                 // Increment the number of messages to read for next time (up to maxMessagesToRead)
                 if (messagesToRead < maxMessagesToRead) {
                     messagesToRead++
-                    Log.d(TAG, "Increased messages to read to: $messagesToRead")
                 }
             }
         }
@@ -139,7 +139,7 @@ class SmsProcessingService : Service() {
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setOngoing(true) // Make notification persistent
-            .setPriority(NotificationCompat.PRIORITY_HIGH) // High priority
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
             .build()
 
         startForeground(1, notification)
@@ -186,7 +186,7 @@ class SmsProcessingService : Service() {
         }
     }
 
-    private fun processHybridConnectMessages(){
+    private fun processHybridConnectMessages() {
         serviceScope.launch {
             try {
                 onHybridConnectMessageListener.setOnMessageReceivedListener { message: String ->

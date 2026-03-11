@@ -4,11 +4,11 @@ import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepositor
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.messaging.repository.MessagingRepository
-import com.example.bingwahybrid.domain.model.SmsSender
+import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
-import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

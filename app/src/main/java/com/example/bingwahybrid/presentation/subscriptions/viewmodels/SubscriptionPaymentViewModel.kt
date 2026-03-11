@@ -16,14 +16,13 @@ import com.example.bingwahybrid.domain.repository.PaymentRepository
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.utils.isInsufficientBalanceResponse
+import com.example.bingwahybrid.domain.sms.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch

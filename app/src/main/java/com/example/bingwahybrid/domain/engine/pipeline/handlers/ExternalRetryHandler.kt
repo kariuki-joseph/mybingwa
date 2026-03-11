@@ -9,7 +9,7 @@ import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
-import com.example.bingwahybrid.domain.utils.isConnectionProblemResponse
+import com.example.bingwahybrid.domain.sms.utils.isConnectionProblemResponse
 import javax.inject.Inject
 
 private const val TAG = "ExternalRetryHandler"

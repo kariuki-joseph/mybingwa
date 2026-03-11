@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.data.local.entity.AuthorizedSenderEntity
-import com.example.bingwahybrid.domain.model.AuthorizedSender
+import com.example.bingwahybrid.domain.sms.model.AuthorizedSender
 
 fun AuthorizedSenderEntity.toDomain(): AuthorizedSender {
     return AuthorizedSender(

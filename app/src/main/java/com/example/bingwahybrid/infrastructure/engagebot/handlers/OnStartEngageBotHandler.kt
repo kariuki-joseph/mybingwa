@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.engagebot.eventhandler.OnStartEngageBot
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.infrastructure.engagebot.workers.managers.EngageBotTimeoutWorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.UUID

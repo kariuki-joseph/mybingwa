@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListe
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
-import com.example.bingwahybrid.domain.usecase.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

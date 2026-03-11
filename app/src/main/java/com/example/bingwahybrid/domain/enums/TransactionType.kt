@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.enums
 enum class TransactionType {
     TILL,
     MPESA,
+    PAY_BILL,
     SITE_LINK,
     SUBSCRIPTION_RENEWAL,
     QUICK_DIAL,

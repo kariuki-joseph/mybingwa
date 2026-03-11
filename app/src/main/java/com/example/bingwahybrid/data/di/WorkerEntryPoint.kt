@@ -25,8 +25,8 @@ import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepo
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.SendAutoReplyMessageUseCase
-import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn

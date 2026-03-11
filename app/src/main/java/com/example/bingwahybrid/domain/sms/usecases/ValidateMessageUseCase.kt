@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.sms.usecases
 
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SmsType
@@ -7,11 +7,11 @@ import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
-import com.example.bingwahybrid.domain.model.SmsSender
+import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
-import com.example.bingwahybrid.domain.utils.getSmsType
+import com.example.bingwahybrid.domain.sms.utils.getSmsType
 import javax.inject.Inject
 
 private const val TAG = "ValidateMessageUseCase"

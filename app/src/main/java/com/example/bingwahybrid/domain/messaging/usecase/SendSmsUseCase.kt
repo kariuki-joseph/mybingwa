@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.messaging.usecase
 
 import android.Manifest
 import android.annotation.SuppressLint
@@ -8,6 +8,7 @@ import android.os.Build
 import android.telephony.SmsManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import javax.inject.Inject
 
 private const val TAG = "SendSmsUseCase"

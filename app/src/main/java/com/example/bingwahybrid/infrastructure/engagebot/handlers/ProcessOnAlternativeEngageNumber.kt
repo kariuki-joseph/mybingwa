@@ -3,12 +3,11 @@ package com.example.bingwahybrid.infrastructure.engagebot.handlers
 import android.util.Log
 import com.example.bingwahybrid.domain.engagebot.eventhandler.OnAlternativeEngageNumber
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import java.util.UUID
 import javax.inject.Inject

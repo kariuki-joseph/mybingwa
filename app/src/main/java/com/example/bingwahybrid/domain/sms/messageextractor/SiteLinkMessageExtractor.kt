@@ -1,12 +1,12 @@
-package com.example.bingwahybrid.domain.services
+package com.example.bingwahybrid.domain.sms.messageextractor
 
-import com.example.bingwahybrid.domain.model.SmsMessage
-import com.example.bingwahybrid.domain.services.interfaces.MessageExtractor
 import com.example.bingwahybrid.domain.sitelink.model.SiteLinkMessage
+import com.example.bingwahybrid.domain.sms.model.SmsMessage
 import java.text.SimpleDateFormat
 import java.util.Locale
+import javax.inject.Inject
 
-class SiteLinkMessageExtractor : MessageExtractor {
+class SiteLinkMessageExtractor @Inject constructor() : MessageExtractor {
     // Sample Messages:
     // Old: BHSL TI52G4FK0C Confirmed. You have received Ksh10.00 from 0114662464 for 0758826552 on 21/11/22 at 10:30AM. New M-PESA App. Download now from https://safaricom.co.ke/dl
     // New: BHSL QWERTY123 Confirmed. You have received Ksh20.00 from 0758898777 on 20/12/25 at 12:45PM. Keep Selling. Be a Bingwa Sokoni Champion!

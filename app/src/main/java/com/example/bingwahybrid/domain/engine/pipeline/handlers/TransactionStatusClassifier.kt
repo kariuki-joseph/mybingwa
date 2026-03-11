@@ -4,7 +4,7 @@ import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.TransactionContext
-import com.example.bingwahybrid.domain.utils.isAlreadyRecommendedResponse
+import com.example.bingwahybrid.domain.sms.utils.isAlreadyRecommendedResponse
 import javax.inject.Inject
 
 class TransactionStatusClassifier @Inject constructor() : TransactionHandler {

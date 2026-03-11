@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.utils
+package com.example.bingwahybrid.domain.sms.utils
 
 import com.example.bingwahybrid.domain.enums.SmsType
 
