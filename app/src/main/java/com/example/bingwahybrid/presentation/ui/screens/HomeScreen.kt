@@ -346,9 +346,7 @@ fun HomeScreen(
         ) {
             if (appState == AppState.STATE_PAUSED) {
                 LongPressFloatingActionButton(
-                    onClick = {
-                        viewModel.testSetting()
-                    },
+                    onClick = {},
                     onLongPress = {
                         showStopAppWarningDialog = true
                     },
