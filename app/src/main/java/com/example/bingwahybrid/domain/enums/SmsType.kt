@@ -5,6 +5,17 @@ enum class SmsType(
     val settingKey: AppSetting? = null,
     val errorMessage: String = "Not allowed to process messages"
 ) {
+    // order here matters because of overlapping patterns - more specific patterns should come first
+    SITE_LINK(
+        pattern = "^BHSL",
+        settingKey = AppSetting.PROCESS_SITE_LINK_MESSAGES,
+        errorMessage = "Not allowed to process SiteLink messages"
+    ),
+    PAY_BILL(
+        pattern = "Account Number \\d{9,12}",
+        settingKey = AppSetting.PROCESS_PAY_BILL_MESSAGES,
+        errorMessage = "Not allowed to process Pay Bill messages"
+    ),
     MPESA(
         pattern = "received Ksh\\d+(\\.\\d{2})?",
         settingKey = AppSetting.PROCESS_MPESA_MESSAGES,
@@ -14,16 +25,6 @@ enum class SmsType(
         pattern = "received from \\d{9,12}",
         settingKey = AppSetting.PROCESS_TILL_MESSAGES,
         errorMessage = "Not allowed to process Till messages"
-    ),
-    PAY_BILL(
-        pattern = "Account Number \\d{9,12}",
-        settingKey = AppSetting.PROCESS_PAY_BILL_MESSAGES,
-        errorMessage = "Not allowed to process Pay Bill messages"
-    ),
-    SITE_LINK(
-        pattern = "^BHSL",
-        settingKey = AppSetting.PROCESS_SITE_LINK_MESSAGES,
-        errorMessage = "Not allowed to process SiteLink messages"
     ),
     RECOMMENDATION_TIMEOUT(
         pattern = "Recommendation for (\\d{9,12}) timed out"

@@ -2,10 +2,12 @@ package com.example.bingwahybrid.domain.sms.utils
 
 import com.example.bingwahybrid.domain.enums.SmsType
 
-fun getSmsType(message: String): SmsType =
-    SmsType.entries
-        .firstOrNull { it.matches(message) }
+fun getSmsType(message: String): SmsType {
+    val normalized = message.trim()
+    return SmsType.entries
+        .firstOrNull { it.matches(normalized) }
         ?: throw IllegalArgumentException("Unknown SMS type")
+}
 
 fun isAlreadyRecommendedResponse(responseMessage: String): Boolean {
     return responseMessage.contains("already been recommended", ignoreCase = true)
