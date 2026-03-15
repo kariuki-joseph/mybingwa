@@ -48,22 +48,30 @@ class SocketForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_CONNECT -> {
-                Log.d(TAG, "Received CONNECT action")
                 socketService.connect()
             }
-            ACTION_DISCONNECT ->  {
-                Log.d(TAG, "Received DISCONNECT action")
+
+            ACTION_DISCONNECT -> {
                 socketService.disconnect()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
             }
         }
+
         return START_STICKY
     }
 
     override fun onDestroy() {
-        socketService.disconnect()
-        super.onDestroy()
+        try {
+            socketService.disconnect()
+        } catch (_: Exception) {
+        }
+        
+        stopForeground(STOP_FOREGROUND_REMOVE)
 
         SocketWorkManager.scheduleSocketRestart(applicationContext)
+
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null

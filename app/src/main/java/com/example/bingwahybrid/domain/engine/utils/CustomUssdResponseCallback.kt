@@ -14,13 +14,13 @@ class CustomUssdResponseCallback(
     override fun onReceiveUssdResponse(
         telephonyManager: TelephonyManager,
         request: String,
-        response: CharSequence,
+        response: CharSequence?,
     ) {
-        val responseText = response.toString()
-        if (UssdUtils.Companion.isSuccessfulResponse(responseText)) {
+        val responseText = response?.toString() ?: ""
+        if (responseText.isNotEmpty() && UssdUtils.Companion.isSuccessfulResponse(responseText)) {
             onSuccess(transaction, responseText)
         } else {
-            onFailure(transaction, -1, responseText)
+            onFailure(transaction, -1, responseText.ifEmpty { "No response received" })
         }
     }
 

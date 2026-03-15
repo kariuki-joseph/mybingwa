@@ -103,16 +103,20 @@ class SmsProcessingService : Service() {
             val sender = intent.getStringExtra("sender") ?: ""
             val simSlot = intent.getIntExtra("simSlot", -1)
             serviceScope.launch {
-                smsProcessor.processMessage(message, sender, simSlot)
+                try {
+                    smsProcessor.processMessage(message, sender, simSlot)
 
-                // re-scan missed M-Pesa messages with progressive reading
-                readMpesaMessagesUseCase(messagesToRead).forEach { msg ->
-                    smsProcessor.processMessage(msg.message, msg.sender, msg.simSlot)
-                }
+                    // re-scan missed M-Pesa messages with progressive reading
+                    readMpesaMessagesUseCase(messagesToRead).forEach { msg ->
+                        smsProcessor.processMessage(msg.message, msg.sender, msg.simSlot)
+                    }
 
-                // Increment the number of messages to read for next time (up to maxMessagesToRead)
-                if (messagesToRead < maxMessagesToRead) {
-                    messagesToRead++
+                    // Increment the number of messages to read for next time (up to maxMessagesToRead)
+                    if (messagesToRead < maxMessagesToRead) {
+                        messagesToRead++
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error processing message: ${e.toString()}")
                 }
             }
         }

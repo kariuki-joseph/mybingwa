@@ -31,12 +31,14 @@ class TransactionReceivedHandler @Inject constructor(
     override fun getSupportedEvents(): Set<String> = setOfNotNull("transaction.received")
 
     override fun handleMessage(message: DeviceMessage): Boolean {
+        try {
+            val mpesaMessage = message.payload["mpesaMessage"]?.toString() ?: return false
+            val sender = SmsSender.HYBRID_CONNECT
+            val simSlot = 1
 
-        val mpesaMessage = message.payload["mpesaMessage"]?.toString() ?: return false
-        val sender = SmsSender.HYBRID_CONNECT
-        val simSlot = 1
-
-        smsProcessor.processMessage(mpesaMessage, sender, simSlot)
+            smsProcessor.processMessage(mpesaMessage, sender, simSlot)
+        } catch (_: Exception) {
+        }
 
         ack(message)
         return false
@@ -44,34 +46,37 @@ class TransactionReceivedHandler @Inject constructor(
 
     private fun ack(originalMessage: DeviceMessage) {
         scope.launch {
-            val connectId =
-                settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+            try {
+                val connectId =
+                    settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
-            val deviceId = deviceIdProvider.getDeviceId()
+                val deviceId = deviceIdProvider.getDeviceId()
 
-            val destinationFcmToken =
-                linkedDevicesRepository.getDevice(originalMessage.source.deviceId)?.fcmToken
-                    ?: return@launch
+                val destinationFcmToken =
+                    linkedDevicesRepository.getDevice(originalMessage.source.deviceId)?.fcmToken
+                        ?: return@launch
 
-            val mpesaCode = try {
-                extractMessageDetailsUseCase(
-                    message = originalMessage.payload["mpesaMessage"].toString(),
-                ).mpesaCode
-            } catch (e: Exception) {
-                null
-            } ?: return@launch
+                val mpesaCode = try {
+                    extractMessageDetailsUseCase(
+                        message = originalMessage.payload["mpesaMessage"].toString(),
+                    ).mpesaCode
+                } catch (e: Exception) {
+                    null
+                } ?: return@launch
 
-            val ackMessage = DeviceMessage.Builder()
-                .event("transaction.received.ack")
-                .source(deviceId, connectId)
-                .destination(originalMessage.source.deviceId)
-                .addPayload("mpesaCode", mpesaCode)
-                .build()
+                val ackMessage = DeviceMessage.Builder()
+                    .event("transaction.received.ack")
+                    .source(deviceId, connectId)
+                    .destination(originalMessage.source.deviceId)
+                    .addPayload("mpesaCode", mpesaCode)
+                    .build()
 
-            messagingRepository.sendMessageToDevice(
-                destinationFcmToken,
-                ackMessage
-            )
+                messagingRepository.sendMessageToDevice(
+                    destinationFcmToken,
+                    ackMessage
+                )
+            } catch (_: Exception) {
+            }
         }
     }
 }

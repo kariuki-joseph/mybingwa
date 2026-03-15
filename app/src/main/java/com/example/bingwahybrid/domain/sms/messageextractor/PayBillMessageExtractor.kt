@@ -28,7 +28,7 @@ class PayBillMessageExtractor @Inject constructor() : MessageExtractor {
     private fun extractSenderName(message: String): String {
         val targetGroup = 1
         val sender =
-            extractWithRegex(message, "received from ([A-Za-z ]+)\\s+\\d{9,12}", targetGroup) ?: "Unknown"
+            extractWithRegex(message, "received from ([A-Za-z ]+)\\s+\\d{9,12}\\.?", targetGroup) ?: "Unknown"
         return sender.trim()
     }
 

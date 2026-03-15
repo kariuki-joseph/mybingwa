@@ -12,7 +12,7 @@ object SocketWorkManager {
 
     private const val WORK_NAME = "socket_restart_work"
 
-    fun scheduleSocketRestart(context: Context, delaySeconds: Long = 15L) {
+    fun scheduleSocketRestart(context: Context, delaySeconds: Long = 5L) {
         val workRequest = OneTimeWorkRequestBuilder<SocketRestartWorker>()
             .setInitialDelay(delaySeconds, TimeUnit.SECONDS)
             .setBackoffCriteria(
@@ -28,9 +28,5 @@ object SocketWorkManager {
                 ExistingWorkPolicy.REPLACE,
                 workRequest
             )
-    }
-    
-    fun cancelSocketRestart(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
     }
 }
