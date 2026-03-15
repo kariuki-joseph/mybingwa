@@ -33,7 +33,8 @@ class ObserveTransactionStatusUseCase @Inject constructor(
             if (hasChanged && transaction.status.isTerminal()) {
                 emit(
                     Pair(
-                        transaction.status == TransactionStatus.SUCCESS,
+                        transaction.status == TransactionStatus.SUCCESS || 
+                        transaction.status == TransactionStatus.PENDING_AWAITING_COMMISSION,
                         transaction.responseMessage
                     )
                 )

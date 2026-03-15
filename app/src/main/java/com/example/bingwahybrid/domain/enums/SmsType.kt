@@ -36,7 +36,7 @@ enum class SmsType(
         pattern = "Airtime Bal: "
     ),
     BINGWA_SOKONI_COMMISSION(
-        pattern = "You have successfully recommended offer to \\d+"
+        pattern = "You have successfully recommended offer to \\d+\\.?"
     );
 
     fun matches(message: String): Boolean =

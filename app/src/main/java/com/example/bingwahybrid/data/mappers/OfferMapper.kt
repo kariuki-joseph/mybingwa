@@ -30,7 +30,8 @@ fun OfferEntity.toDomain(): Offer {
         ussdTimeoutMillis = this.ussdTimeoutMillis,
         isActive = this.isActive,
         isVerified = this.isVerified,
-        isDirty = this.isDirty
+        isDirty = this.isDirty,
+        strictMode = this.strictMode
     )
 }
 
@@ -51,7 +52,8 @@ fun Offer.toEntity(): OfferEntity {
         ussdTimeoutMillis = this.ussdTimeoutMillis,
         isActive = this.isActive,
         isVerified = this.isVerified,
-        isDirty = this.isDirty
+        isDirty = this.isDirty,
+        strictMode = this.strictMode
     )
 }
 
@@ -101,7 +103,8 @@ fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
         ussdCode = this.ussdCode,
         price = this.price,
         type = OfferType.valueOf(this.type),
-        isVerified = true
+        isVerified = true,
+        strictMode = true
     )
     val verificationInfo = OfferVerificationInfo(
         offerId = offerId,

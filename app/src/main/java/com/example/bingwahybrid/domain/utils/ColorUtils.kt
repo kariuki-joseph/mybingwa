@@ -19,5 +19,6 @@ fun getColorForTransactionStatus(transactionStatus: TransactionStatus): Color {
         TransactionStatus.PAUSED -> MaterialTheme.colorScheme.tertiary
         TransactionStatus.BLOCKED -> MaterialTheme.colorScheme.error
         TransactionStatus.ENGAGE_BOT_ACTIVE -> MaterialTheme.colorScheme.tertiary
+        TransactionStatus.PENDING_AWAITING_COMMISSION -> MaterialTheme.colorScheme.tertiary
     }
 }

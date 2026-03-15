@@ -6,9 +6,6 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import com.example.bingwahybrid.data.local.dao.TransactionDao
-import com.example.bingwahybrid.data.devices.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -499,7 +496,7 @@ class TransactionRepositoryImpl(
 
     override suspend fun getTransactionsPaged(offset: Int, limit: Int): List<Transaction> {
         val entities = transactionDao.getTransactionsPaged(offset, limit)
-        return kotlinx.coroutines.coroutineScope {
+        return coroutineScope {
             entities.map { entity ->
                 val customerDeferred =
                     async { customerRepository.getCustomerById(entity.customerId) }
@@ -507,6 +504,21 @@ class TransactionRepositoryImpl(
                     async { entity.offerId?.let { offerRepository.getOfferById(it) } }
                 entity.toDomain(customerDeferred.await(), offerDeferred.await())
             }
+        }
+    }
+
+    override suspend fun getLastBingwaTransactionForCustomer(customer: Customer): Transaction? {
+        try {
+            val entity = transactionDao.getLastBingwaTransactionForCustomer(customer.id)
+                ?: return null
+
+            return coroutineScope {
+                val offerDeferred =
+                    async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                entity.toDomain(customer, offerDeferred.await())
+            }
+        } catch (e: Exception) {
+            throw e
         }
     }
 }

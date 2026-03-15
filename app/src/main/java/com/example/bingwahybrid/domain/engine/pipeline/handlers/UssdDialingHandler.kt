@@ -17,6 +17,7 @@ import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -86,10 +87,18 @@ class UssdDialingHandler @Inject constructor(
             val callback = CustomUssdResponseCallback(
                 context.transaction,
                 onSuccess = { trans, response ->
-                    val updated = trans.copy(
-                        status = TransactionStatus.SUCCESS,
-                        responseMessage = response
-                    )
+                    val offer = trans.offer
+                    val updated = if (offer != null && offer.supportsStrictMode() && offer.strictMode) {
+                        trans.copy(
+                            status = TransactionStatus.PENDING_AWAITING_COMMISSION,
+                            responseMessage = "$response\nAwaiting commission message from safaricom"
+                        )
+                    } else {
+                        trans.copy(
+                            status = TransactionStatus.SUCCESS,
+                            responseMessage = response
+                        )
+                    }
 
                     if (cont.isActive) cont.resume(context.copy(transaction = updated))
                 },
@@ -124,10 +133,18 @@ class UssdDialingHandler @Inject constructor(
 
         val updatedTransaction = when (sessionState) {
             is UssdSessionState.Success -> {
-                context.transaction.copy(
-                    status = TransactionStatus.SUCCESS,
-                    responseMessage = sessionState.response
-                )
+                val offer = context.transaction.offer
+                if (offer != null && offer.supportsStrictMode() && offer.strictMode) {
+                    context.transaction.copy(
+                        status = TransactionStatus.PENDING_AWAITING_COMMISSION,
+                        responseMessage = "${sessionState.response}\nAwaiting commission message from Safaricom"
+                    )
+                } else {
+                    context.transaction.copy(
+                        status = TransactionStatus.SUCCESS,
+                        responseMessage = sessionState.response
+                    )
+                }
             }
 
             is UssdSessionState.Failure -> {

@@ -9,13 +9,9 @@ data class BingwaSokoniCommissionMessage(
     override val time: Long = System.currentTimeMillis(),
 ) : SmsMessage {
     val customerNumber: String
-        get() = CUSTOMER_PATTERN.find(message)?.groupValues?.get(1) ?: ""
-
-    val totalCommission: Double
-        get() = COMMISSION_PATTERN.find(message)?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+        get() = CUSTOMER_PATTERN.find(message)?.groupValues?.get(1)?.takeLast(9)?.let { "0$it" } ?: ""
 
     companion object {
-        private val CUSTOMER_PATTERN = """successfully recommended offer to (\d+)""".toRegex()
-        private val COMMISSION_PATTERN = """Commission this week is Ksh\.([\d.]+)""".toRegex()
+        private val CUSTOMER_PATTERN = """successfully recommended offer to (\d+)\.?""".toRegex()
     }
 }

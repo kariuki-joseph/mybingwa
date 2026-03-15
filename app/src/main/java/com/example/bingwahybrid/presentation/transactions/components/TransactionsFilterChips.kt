@@ -36,6 +36,7 @@ fun TransactionsFilterChips(
             FilterChipState.Live,
             FilterChipState.All,
             FilterChipState.Successful,
+            FilterChipState.AwaitingCommission,
             FilterChipState.Failed,
             FilterChipState.Pending,
             FilterChipState.Unmatched,
@@ -47,6 +48,7 @@ fun TransactionsFilterChips(
                 is FilterChipState.Live -> "Live"
                 is FilterChipState.All -> "All"
                 is FilterChipState.Successful -> "Successful"
+                is FilterChipState.AwaitingCommission -> "Awaiting Commission"
                 is FilterChipState.Failed -> "Failed"
                 is FilterChipState.Pending -> "Pending"
                 is FilterChipState.Unmatched -> "Unmatched"

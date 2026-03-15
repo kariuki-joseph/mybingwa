@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.offers.components.Incrementer
 import com.example.bingwahybrid.presentation.offers.viewmodel.OfferSettingsViewModel
@@ -232,6 +233,19 @@ fun OfferSettingsScreen(
                     onCheckedChange = { viewModel.updateAutoRetryConnectionProblems(it) })
             }
 
+            if (currentOffer?.supportsStrictMode() == true) {
+                item {
+                    HorizontalDivider()
+                }
+
+                item {
+                    SettingSwitch(
+                        title = "Strict Mode",
+                        subtitle = "Only mark successful on receiving commission",
+                        checked = state.strictMode,
+                        onCheckedChange = { viewModel.updateStrictMode(it) })
+                }
+            }
             item {
                 state.errorMessage?.let { error ->
                     Text(

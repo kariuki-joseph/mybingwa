@@ -76,10 +76,10 @@ fun TransactionsScreen(
             TransactionStatus.fromString(it)?.let { status ->
                 val chip = when (status) {
                     TransactionStatus.SUCCESS -> FilterChipState.Successful
+                    TransactionStatus.PENDING_AWAITING_COMMISSION -> FilterChipState.AwaitingCommission
                     TransactionStatus.FAILED,
                     TransactionStatus.FAILED_ALREADY_RECOMMENDED,
                     TransactionStatus.FAILED_OFFER_DEACTIVATED -> FilterChipState.Failed
-
                     TransactionStatus.SCHEDULED -> FilterChipState.Pending
                     TransactionStatus.UNMATCHED -> FilterChipState.Unmatched
                     TransactionStatus.RESCHEDULED -> FilterChipState.Scheduled
@@ -361,6 +361,7 @@ private fun EmptyState(
                             is FilterChipState.Live -> "No live transactions"
                             is FilterChipState.All -> "No transactions found"
                             is FilterChipState.Successful -> "No successful transactions"
+                            is FilterChipState.AwaitingCommission -> "No pending commission transactions"
                             is FilterChipState.Failed -> "No failed transactions"
                             is FilterChipState.Pending -> "No pending transactions"
                             is FilterChipState.Unmatched -> "No unmatched transactions"

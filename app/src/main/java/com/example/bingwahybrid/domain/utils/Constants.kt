@@ -7,7 +7,7 @@ object Constants {
 
     const val APP_NAME = "Bingwa Hybrid"
     const val CLIENT_TYPE = "BingwaHybrid"
-    const val APP_VERSION = "2.5.9"
+    const val APP_VERSION = "2.5.10"
     const val DATABASE_NAME = "app_database"
     val BASE_URL = when (APP_MODE) {
         AppMode.PRODUCTION -> "https://api.bingwahybrid.com"

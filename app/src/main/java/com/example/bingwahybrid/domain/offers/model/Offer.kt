@@ -23,6 +23,7 @@ data class Offer(
     val retryIntervalMins: Int = 1,
     val ussdTimeoutMillis: Long = 40_000L,
     val relayDevice: String? = null,
+    val strictMode: Boolean = false
 ) {
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -41,6 +42,7 @@ data class Offer(
             put("ussdTimeoutMillis", ussdTimeoutMillis)
             put("isActive", isActive)
             put("relayDevice", relayDevice ?: JSONObject.NULL)
+            put("strictMode", strictMode)
         }
     }
 
@@ -62,7 +64,12 @@ data class Offer(
                 ussdTimeoutMillis = json.optLong("ussdTimeoutMillis", 40_000L),
                 isActive = json.optBoolean("isActive", false),
                 relayDevice = if (json.isNull("relayDevice")) null else json.getString("relayDevice"),
+                strictMode = json.optBoolean("strictMode", false)
             )
         }
     }
+}
+
+fun Offer.supportsStrictMode(): Boolean {
+    return type == OfferType.DATA && ussdCode.startsWith("*180")
 }
