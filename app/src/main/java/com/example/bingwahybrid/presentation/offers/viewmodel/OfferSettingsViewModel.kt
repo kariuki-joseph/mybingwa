@@ -55,6 +55,7 @@ class OfferSettingsViewModel @Inject constructor(
                 numberOfRetries = offer.numberOfRetries,
                 retryIntervalMins = offer.retryIntervalMins,
                 autoRetryConnectionProblems = offer.autoRetryConnectionProblems,
+                strictMode = offer.strictMode,
             )
         }
     }
@@ -109,6 +110,11 @@ class OfferSettingsViewModel @Inject constructor(
         updateOffer()
     }
 
+    fun updateStrictMode(enabled: Boolean) {
+        _uiState.update { it.copy(strictMode = enabled) }
+        updateOffer()
+    }
+
     private fun updateOffer() {
         viewModelScope.launch {
             try {
@@ -123,6 +129,7 @@ class OfferSettingsViewModel @Inject constructor(
                     numberOfRetries = _uiState.value.numberOfRetries,
                     retryIntervalMins = _uiState.value.retryIntervalMins,
                     autoRetryConnectionProblems = _uiState.value.autoRetryConnectionProblems,
+                    strictMode = _uiState.value.strictMode,
                 )
 
                 offerRepository.updateOffer(updatedOffer)

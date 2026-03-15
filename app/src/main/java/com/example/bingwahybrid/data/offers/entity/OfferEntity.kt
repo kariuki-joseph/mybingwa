@@ -48,4 +48,7 @@ data class OfferEntity(
 
     @ColumnInfo(defaultValue = "0")
     val isDirty: Boolean = false,
+
+    @ColumnInfo(defaultValue = "0")
+    val strictMode: Boolean = false
 )

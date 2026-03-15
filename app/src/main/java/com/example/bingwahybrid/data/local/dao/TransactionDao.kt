@@ -8,6 +8,7 @@ import androidx.room.Update
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.offers.enums.OfferType
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -190,4 +191,22 @@ interface TransactionDao {
 
     @Query("UPDATE transactions SET externalRetries = :retries WHERE id = :transactionId")
     suspend fun updateExternalRetries(transactionId: UUID, retries: Int)
+
+    @Query(
+        """
+    SELECT t.*
+    FROM transactions t
+    INNER JOIN offers o ON t.offerId = o.id
+    WHERE t.customerId = :customerId
+      AND o.type = :offerType
+      AND o.ussdCode LIKE :ussdPrefix || '%'
+    ORDER BY t.time DESC
+    LIMIT 1
+    """
+    )
+    suspend fun getLastBingwaTransactionForCustomer(
+        customerId: Int,
+        offerType: OfferType = OfferType.DATA,
+        ussdPrefix: String = "*180"
+    ): TransactionEntity?
 }

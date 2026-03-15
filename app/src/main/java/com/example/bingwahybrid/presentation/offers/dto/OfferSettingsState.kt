@@ -10,4 +10,5 @@ data class OfferSettingsState(
     val numberOfRetries: Int = 1,
     val retryIntervalMins: Int = 1,
     val autoRetryConnectionProblems: Boolean = true,
+    val strictMode: Boolean = false,
 )

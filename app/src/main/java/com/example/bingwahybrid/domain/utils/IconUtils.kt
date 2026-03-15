@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Error
 import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.ModeStandby
 import androidx.compose.material.icons.outlined.Phone
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.example.bingwahybrid.domain.offers.enums.OfferType
@@ -33,6 +34,7 @@ fun getIconForTransactionStatus(status: TransactionStatus, responseMessage: Stri
         TransactionStatus.BLOCKED -> Icons.Filled.Block
         TransactionStatus.FAILED_OFFER_DEACTIVATED -> Icons.Outlined.Cancel
         TransactionStatus.ENGAGE_BOT_ACTIVE -> Icons.Outlined.AutoFixHigh
+        TransactionStatus.PENDING_AWAITING_COMMISSION -> Icons.Outlined.ModeStandby
     }
 }
 

@@ -4,6 +4,7 @@ sealed class FilterChipState {
     data object Live : FilterChipState()
     data object All : FilterChipState()
     data object Successful : FilterChipState()
+    data object AwaitingCommission : FilterChipState()
     data object Failed : FilterChipState()
     data object Pending : FilterChipState() // For skipped transactions
     data object Unmatched : FilterChipState()

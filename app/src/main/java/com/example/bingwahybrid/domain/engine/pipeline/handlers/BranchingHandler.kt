@@ -9,6 +9,7 @@ import com.example.bingwahybrid.domain.engine.pipeline.chains.InternalRetryChain
 import com.example.bingwahybrid.domain.engine.pipeline.chains.SuccessChain
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.TransactionContext
+import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import javax.inject.Inject
 
 private const val TAG = "BranchingHandler"
@@ -18,7 +19,8 @@ class BranchingHandler @Inject constructor(
     private val failureChain: FailureChain,
     private val internalRetryChain: InternalRetryChain,
     private val externalRetryChain: ExternalRetryChain,
-    private val alreadyRecommendedChain: AlreadyRecommendedChain
+    private val alreadyRecommendedChain: AlreadyRecommendedChain,
+    private val updateTransactionUseCase: UpdateTransactionUseCase
 ) : TransactionHandler {
 
     override suspend fun handle(
@@ -46,6 +48,11 @@ class BranchingHandler @Inject constructor(
 
             TransactionStatus.FAILED_ALREADY_RECOMMENDED -> {
                 alreadyRecommendedChain.proceed(context)
+            }
+
+            TransactionStatus.PENDING_AWAITING_COMMISSION -> {
+                updateTransactionUseCase(context.transaction)
+                context.copy(stopPipeline = true)
             }
 
             else -> {

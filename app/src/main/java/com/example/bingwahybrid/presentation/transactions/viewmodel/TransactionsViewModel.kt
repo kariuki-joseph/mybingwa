@@ -94,6 +94,7 @@ class TransactionsViewModel @Inject constructor(
             val statusList = when (chip) {
                 is FilterChipState.Failed -> TransactionStatus.entries.filter { it.isFailed() }
                 is FilterChipState.Successful -> listOf(TransactionStatus.SUCCESS)
+                is FilterChipState.AwaitingCommission -> listOf(TransactionStatus.PENDING_AWAITING_COMMISSION)
                 is FilterChipState.Unmatched -> listOf(TransactionStatus.UNMATCHED)
                 is FilterChipState.Scheduled -> listOf(TransactionStatus.RESCHEDULED)
                 is FilterChipState.Pending -> listOf(TransactionStatus.SCHEDULED)
@@ -274,4 +275,3 @@ class TransactionsViewModel @Inject constructor(
         _selectedTransactions.value += transactions.toSet()
     }
 }
-

@@ -1,6 +1,9 @@
 package com.example.bingwahybrid.infrastructure.sms.processor
 
+import android.content.Context
 import android.util.Log
+import androidx.work.WorkManager
+import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
@@ -9,21 +12,22 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
-import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
-import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
+import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
-import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
+import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
+import com.example.bingwahybrid.domain.sms.utils.getSmsType
+import com.example.bingwahybrid.domain.transactions.usecase.GetLastBingwaTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
-import com.example.bingwahybrid.domain.sms.utils.getSmsType
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +36,7 @@ import javax.inject.Inject
 private const val TAG = "SmsProcessor"
 
 class TransactionFlowCoordinator @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val validateMessageUseCase: ValidateMessageUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
@@ -39,12 +44,13 @@ class TransactionFlowCoordinator @Inject constructor(
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
-    private val getLastTransactionForCustomerUseCase: GetLastTransactionForCustomerUseCase,
+    private val getLastBingwaTransactionForCustomerUseCase: GetLastBingwaTransactionForCustomerUseCase,
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val balanceRepository: BalanceRepository,
     private val saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val engageBotSessionRepository: EngageBotSessionRepository
 ) {
 
     fun process(message: String, sender: String, simSlot: Int) {
@@ -116,15 +122,20 @@ class TransactionFlowCoordinator @Inject constructor(
     private fun processRecommendationTimeoutMessage(phoneNumber: String) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val customer = getOrCreateCustomerUseCase(phoneNumber, "AlreadyRecommendedCustomer")
-                val transaction = getLastTransactionForCustomerUseCase(customer) ?: return@launch
+                val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
+                val transaction =
+                    getLastBingwaTransactionForCustomerUseCase(customer) ?: return@launch
 
-                if (transaction.status == TransactionStatus.FAILED || transaction.status == TransactionStatus.RESCHEDULED) {
+                if (transaction.status in setOf(
+                        TransactionStatus.FAILED,
+                        TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+                        TransactionStatus.RESCHEDULED
+                    )
+                ) {
                     transaction.offer?.let {
                         retryTransactionUseCase(transaction)
                     }
                 }
-
             } catch (e: Exception) {
                 Log.e(TAG, e.message.toString())
             }
@@ -135,7 +146,8 @@ class TransactionFlowCoordinator @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
-                val transaction = getLastTransactionForCustomerUseCase(customer) ?: return@launch
+                val transaction =
+                    getLastBingwaTransactionForCustomerUseCase(customer) ?: return@launch
                 if (transaction.deletedAt != null) {
                     return@launch
                 }
@@ -158,30 +170,40 @@ class TransactionFlowCoordinator @Inject constructor(
                 val commissionMessage = BingwaSokoniCommissionMessage(message = message)
                 val customerPhone = commissionMessage.customerNumber
 
-                if (customerPhone.isEmpty()) {
-                    Log.e(TAG, "Failed to extract customer phone from commission message")
-                    return@launch
-                }
+                if (customerPhone.isEmpty()) return@launch
 
                 val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
+
                 val lastTransaction =
-                    getLastTransactionForCustomerUseCase(customer) ?: return@launch
+                    getLastBingwaTransactionForCustomerUseCase(customer) ?: return@launch
 
-                if (lastTransaction.offer?.type != OfferType.DATA) {
-                    return@launch
-                }
-
-                if (lastTransaction.status == TransactionStatus.FAILED || lastTransaction.status == TransactionStatus.RESCHEDULED) {
+                if (lastTransaction.status != TransactionStatus.SUCCESS) {
                     updateTransactionUseCase(
                         lastTransaction.copy(
                             status = TransactionStatus.SUCCESS,
                             responseMessage = "Transaction completed successfully via Bingwa Sokoni Commission",
                         )
                     )
+
+                    cleanupTransactionWorkers(lastTransaction)
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to process commission message", e)
             }
+        }
+    }
+
+    private suspend fun cleanupTransactionWorkers(transaction: Transaction) {
+        when (transaction.status) {
+            TransactionStatus.RESCHEDULED -> {
+                WorkManager.getInstance(context).cancelAllWorkByTag(transaction.id.toString())
+            }
+
+            TransactionStatus.ENGAGE_BOT_ACTIVE -> {
+                transaction.customer.stableId?.let { engageBotSessionRepository.endSession(it) }
+            }
+
+            else -> {}
         }
     }
 }
