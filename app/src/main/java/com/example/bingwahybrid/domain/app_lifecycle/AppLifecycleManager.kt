@@ -8,7 +8,7 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import com.example.bingwahybrid.infrastructure.sms.services.SmsProcessingService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext

@@ -16,7 +16,7 @@ import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUse
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase

@@ -27,9 +27,6 @@ class ConnectionManager @Inject constructor() {
         _connectionStates.value = currentStates
     }
 
-    fun getConnectionState(key: String): ConnectionState {
-        return _connectionStates.value[key] ?: ConnectionState.Disconnected
-    }
     fun updateQrConnectionState(state: ConnectionState) {
         _qrConnectionState.value = state
     }

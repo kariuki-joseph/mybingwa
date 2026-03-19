@@ -18,10 +18,10 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.services.DefaultAppControl
+import com.example.bingwahybrid.domain.app_lifecycle.DefaultAppControl
 import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.sms.messageextractor.MessageExtractor
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.sitelink.usecase.DeleteSiteLinkOfferUseCase
