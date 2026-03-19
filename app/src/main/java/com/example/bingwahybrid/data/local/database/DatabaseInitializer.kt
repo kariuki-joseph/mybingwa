@@ -42,6 +42,7 @@ class DatabaseInitializer(
         settingsRepository.saveSetting(AppSetting.PROCESS_TILL_MESSAGES, "true")
         settingsRepository.saveSetting(AppSetting.PROCESS_MPESA_MESSAGES, "true")
         settingsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, "true")
+        settingsRepository.saveSetting(AppSetting.AUTO_SAVE_CONTACTS_SUFFIX, "Bingwa")
     }
 
     private suspend fun initializeDefaultOffers() {

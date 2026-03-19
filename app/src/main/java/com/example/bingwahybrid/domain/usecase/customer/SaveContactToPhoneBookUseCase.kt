@@ -32,7 +32,10 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
             val parts = customer.name.split(" ")
             val firstName = parts.firstOrNull() ?: ""
             val lastName = if (parts.size > 1) parts.last() else ""
-            val finalName = "$firstName $lastName Bingwa".trim()
+            val suffix = settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS_SUFFIX)
+                .trim()
+                .ifBlank { "Bingwa" }
+            val finalName = "$firstName $lastName $suffix".trim()
             val saved = saveContact(phone, finalName)
             if (saved) {
                 customerRepository.markCustomerAsSavedInContacts(phone)

@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.presentation.ui.screens
 
 import android.app.Activity
-import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -46,9 +45,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
-import com.example.bingwahybrid.domain.utils.PermissionHelper
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.settings.autosave.components.handleAutoSaveContactsToggle
 import com.example.bingwahybrid.presentation.ui.components.ProfileScreenContent
 import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -166,6 +165,9 @@ fun SettingsScreen(
                 },
                 openAuthorizedSenders = {
                     navController.navigate(Route.AuthorizedSenders.name)
+                },
+                onOpenAutoSaveContactsSettings = {
+                    navController.navigate(Route.AutoSaveContactsSettings.name)
                 }
             )
 
@@ -183,6 +185,7 @@ fun SettingsScreenContent(
     onEngageBotActiveChanged: (Boolean) -> Unit,
     onOpenBlackList: () -> Unit = {},
     openAuthorizedSenders: () -> Unit = {},
+    onOpenAutoSaveContactsSettings: () -> Unit = {},
 ) {
     val scrollState = rememberScrollState()
 
@@ -344,12 +347,39 @@ fun SettingsScreenContent(
         Spacer(modifier = Modifier.height(16.dp))
         SectionTitle("My Customers")
         SettingItem {
-            SwitchSettingItem(
-                setting = AppSetting.AUTO_SAVE_CONTACTS,
-                title = "Auto-Save Contacts",
-                isChecked = settings[AppSetting.AUTO_SAVE_CONTACTS] ?: false,
-                onCheckedChange = onSettingChange
-            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onOpenAutoSaveContactsSettings() }
+                        .padding(vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "Auto-Save Contacts",
+                        style = MaterialTheme.typography.bodyLarge
+                    )
+                    Text(
+                        text = "Tap to configure the name suffix",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+
+
+                Switch(
+                    checked = settings[AppSetting.AUTO_SAVE_CONTACTS] ?: false,
+                    onCheckedChange = { enabled ->
+                        onSettingChange(AppSetting.AUTO_SAVE_CONTACTS, enabled)
+                    },
+                    modifier = Modifier.padding(start = 8.dp).scale(.8f)
+                )
+            }
         }
         SettingItem {
             Column(
@@ -563,29 +593,6 @@ fun SwitchSettingItem(
         )
     }
 }
-
-fun handleAutoSaveContactsToggle(
-    isChecked: Boolean,
-    activity: Activity?,
-    permissionsLauncher: ManagedActivityResultLauncher<Array<String>, Map<String, @JvmSuppressWildcards Boolean>>,
-    updateSetting: (AppSetting, Boolean) -> Unit,
-) {
-    if (isChecked) {
-        val requiredPermissions = listOf(
-            android.Manifest.permission.READ_CONTACTS,
-            android.Manifest.permission.WRITE_CONTACTS
-        )
-        if (activity != null && PermissionHelper.hasPermissions(activity, requiredPermissions)) {
-            updateSetting(AppSetting.AUTO_SAVE_CONTACTS, true)
-        } else {
-            permissionsLauncher.launch(requiredPermissions.toTypedArray())
-        }
-    } else {
-        updateSetting(AppSetting.AUTO_SAVE_CONTACTS, false)
-    }
-}
-
-
 @Preview(showBackground = true)
 @Composable
 fun SettingsScreenPreview() {
@@ -598,6 +605,7 @@ fun SettingsScreenPreview() {
         engageBotActive = false,
         onEngageBotActiveChanged = {},
         onOpenBlackList = {},
-        openAuthorizedSenders = {}
+        openAuthorizedSenders = {},
+        onOpenAutoSaveContactsSettings = {}
     )
 }
