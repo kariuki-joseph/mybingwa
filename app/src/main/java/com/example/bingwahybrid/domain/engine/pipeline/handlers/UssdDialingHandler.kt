@@ -8,7 +8,6 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
-import android.util.Log
 import androidx.core.net.toUri
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
@@ -17,14 +16,14 @@ import com.example.bingwahybrid.domain.engine.utils.UssdUtils
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
-import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
-import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
 import com.example.bingwahybrid.domain.model.TransactionContext
+import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
+import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
 import com.example.bingwahybrid.domain.ussd.repository.OfferSession
 import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
-import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.suspendCancellableCoroutine
