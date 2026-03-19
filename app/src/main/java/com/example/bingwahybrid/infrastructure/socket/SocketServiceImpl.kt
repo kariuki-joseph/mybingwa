@@ -18,7 +18,6 @@ import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import com.example.bingwahybrid.domain.devices.ConnectionManager
-import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.enums.ConnectionType
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import io.socket.client.IO
@@ -46,7 +45,6 @@ class SocketServiceImpl(
     private val statisticsRepository: StatisticsRepository,
     private val offerRepository: OfferRepository,
     private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
-    private val hybridConnectWebSocketClient: HybridConnectWebSocketClient,
     private val connectionManager: ConnectionManager,
 ) : SocketService {
     private lateinit var socket: Socket
@@ -184,11 +182,6 @@ class SocketServiceImpl(
             socket.close()
             _socketIoConnected.value = false
         }
-
-        socketScope.launch {
-            hybridConnectWebSocketClient.disconnectAll()
-        }
-
         _activeConnectionType.value = ConnectionType.NONE
         _isConnected.value = false
     }
