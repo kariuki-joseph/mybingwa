@@ -91,9 +91,9 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         autoReconnect: Boolean
     ) {
         val job = scope.launch {
-
             var backoff = 1000L
             val maxBackoff = 5000L
+            var reconnectEnabled = autoReconnect
 
             while (isActive) {
                 try {
@@ -112,10 +112,12 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
                             ConnectionState.Connected
                         )
 
+                        reconnectEnabled = true
+
                         relays.forEach { it.unregisterListeners() }
                         relays.forEach { it.registerListeners() }
 
-                        sendConnectMessage(session, serverId)
+                        sendConnectMessage(serverId, session)
                         backoff = 1000
 
                         receiveLoop(serverId, session)
@@ -125,12 +127,19 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
                     throw e
                 } catch (e: Exception) {
                     handleConnectionError(e, serverId)
-                    if (!autoReconnect) break
+
+                    if (!reconnectEnabled) {
+                        connectionManager.updateConnectionState(
+                            serverId,
+                            ConnectionState.Disconnected
+                        )
+                        break
+                    }
                 } finally {
                     sessions.remove(serverId)
                 }
 
-                if (!autoReconnect) break
+                if (!reconnectEnabled) break
 
                 connectionManager.updateConnectionState(
                     serverId,
@@ -170,8 +179,8 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     }
 
     private suspend fun sendConnectMessage(
+        serverId: String,
         session: DefaultWebSocketSession,
-        serverId: String
     ) {
         val deviceId = deviceIdProvider.getDeviceId()
         val appName = DeviceUtils.getDeviceModel()
