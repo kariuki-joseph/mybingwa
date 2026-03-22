@@ -146,6 +146,7 @@ class HybridConnectAppRelay @Inject constructor(
                     deviceName = finalDeviceName,
                     url = finalUrl
                 )
+                linkedDevicesRepository.deleteLinkedDevice(serverId)
                 linkedDevicesRepository.addLinkedDevice(linkedDevice)
             }
 
