@@ -26,7 +26,6 @@ import com.example.bingwahybrid.domain.transactions.usecase.GetLastBingwaTransac
 import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.customer.SaveContactToPhoneBookUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +47,6 @@ class TransactionFlowCoordinator @Inject constructor(
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val balanceRepository: BalanceRepository,
-    private val saveContactToPhoneBookUseCase: SaveContactToPhoneBookUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val engageBotSessionRepository: EngageBotSessionRepository
 ) {
@@ -77,7 +75,6 @@ class TransactionFlowCoordinator @Inject constructor(
                 val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
                 val offer = offerRepository.getOfferByPrice(sms.amount)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
-                saveContactToPhoneBookUseCase(customer.phone)
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
                     if (offer != null) {

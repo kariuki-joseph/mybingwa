@@ -364,13 +364,12 @@ fun SettingsScreenContent(
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Text(
-                        text = "Tap to configure the name suffix",
+                        text = "Customize how customer contacts are saved",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
-
 
                 Switch(
                     checked = settings[AppSetting.AUTO_SAVE_CONTACTS] ?: false,

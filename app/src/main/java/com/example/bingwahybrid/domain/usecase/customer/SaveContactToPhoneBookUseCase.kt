@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.domain.usecase.customer
 
+import android.accounts.Account
+import android.accounts.AccountManager
 import android.content.ContentProviderOperation
 import android.content.Context
 import android.net.Uri
@@ -11,13 +13,15 @@ import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerAlreadySavedInPhoneBookException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val TAG = "SaveContactToPhoneBook"
 
+@Singleton
 class SaveContactToPhoneBookUseCase @Inject constructor(
-    private val customerRepository: CustomerRepository,
-    private val settingsRepository: SettingsRepository,
     @ApplicationContext private val context: Context,
+    private val settingsRepository: SettingsRepository,
+    private val customerRepository: CustomerRepository,
 ) {
     suspend operator fun invoke(phone: String) {
         if (!settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS).toBoolean()) {
@@ -26,17 +30,24 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
 
         try {
             val customer = customerRepository.getCustomerByPhone(phone)
-            if (customer.name == customer.phone) {
-                return
-            }
-            val parts = customer.name.split(" ")
-            val firstName = parts.firstOrNull() ?: ""
-            val lastName = if (parts.size > 1) parts.last() else ""
+            val baseName = customer.name
+                .trim()
+                .takeIf { it.isNotBlank() && it != customer.phone }
+                ?: customer.phone
+
+            val parts = baseName.split(" ").filter { it.isNotBlank() }
+            val firstName = parts.firstOrNull().orEmpty()
+            val lastName = parts.drop(1).joinToString(" ")
             val suffix = settingsRepository.getSetting(AppSetting.AUTO_SAVE_CONTACTS_SUFFIX)
                 .trim()
                 .ifBlank { "Bingwa" }
-            val finalName = "$firstName $lastName $suffix".trim()
+
+            val finalName = listOf(firstName, lastName, suffix)
+                .filter { it.isNotBlank() }
+                .joinToString(" ")
+
             val saved = saveContact(phone, finalName)
+
             if (saved) {
                 customerRepository.markCustomerAsSavedInContacts(phone)
             }
@@ -45,7 +56,6 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
         } catch (e: SecurityException) {
             Log.e(TAG, "Permission denied while saving contact for $phone: ${e.message}", e)
         } catch (e: Exception) {
-//            Log.e(TAG, "Failed to save contact for $phone: ${e.message}", e)
         }
     }
 
@@ -53,12 +63,14 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
         if (isNumberInContacts(phone)) {
             throw CustomerAlreadySavedInPhoneBookException(phone)
         }
+
+        val defaultAccount = getDefaultContactsAccount()
         val ops = ArrayList<ContentProviderOperation>().apply {
             // Insert raw contact
             add(
                 ContentProviderOperation.newInsert(ContactsContract.RawContacts.CONTENT_URI)
-                    .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, null)
-                    .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, null)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_TYPE, defaultAccount?.type)
+                    .withValue(ContactsContract.RawContacts.ACCOUNT_NAME, defaultAccount?.name)
                     .build()
             )
             // Insert name
@@ -119,9 +131,13 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
             null,
             null
         )?.use {
-            val exists = it.count > 0
-            return exists
+            return it.moveToFirst()
         }
         return false
+    }
+
+    private fun getDefaultContactsAccount(): Account? {
+        val accounts = AccountManager.get(context).accounts
+        return accounts.firstOrNull { it.type == "com.google" }
     }
 } 

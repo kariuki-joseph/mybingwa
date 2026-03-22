@@ -1,4 +1,4 @@
- package com.example.bingwahybrid.domain.engine
+package com.example.bingwahybrid.domain.engine
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionPipeline
 import com.example.bingwahybrid.domain.engine.pipeline.chains.FailureChain
+import com.example.bingwahybrid.domain.engine.pipeline.chains.PostProcessingChain
 import com.example.bingwahybrid.domain.engine.pipeline.chains.TimeoutChain
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -57,6 +58,9 @@ class UssdDialerService : Service() {
 
     @Inject
     lateinit var timeoutChain: TimeoutChain
+
+    @Inject
+    lateinit var postProcessingChain: PostProcessingChain
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val mutex = Mutex()
@@ -145,6 +149,10 @@ class UssdDialerService : Service() {
                         }
 
                         lastProcessedTransactionTime = System.currentTimeMillis()
+                        try {
+                            postProcessingChain.proceed(transaction)
+                        } catch (_: Exception) {
+                        }
                     }
                 }
             }
