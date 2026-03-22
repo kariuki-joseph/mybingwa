@@ -4,10 +4,10 @@ import android.util.Log
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import javax.inject.Inject
 
 private const val TAG = "UpdateTransactionUC"
@@ -48,7 +48,6 @@ class UpdateTransactionUseCase @Inject constructor(
             )
 
             transactionRelay.send(event)
-
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)
         }

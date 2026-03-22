@@ -16,8 +16,7 @@ import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.socket.SocketService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
-import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.infrastructure.accountHealth.ConnectIdSchedulerImpl
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.portal.SocketRelay
@@ -146,9 +145,7 @@ object NetworkModule {
         statisticsRepository: StatisticsRepository,
         offerRepository: OfferRepository,
         socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
-        hybridConnectWebSocketClient: HybridConnectWebSocketClient,
-        connectionManager: com.example.bingwahybrid.domain.devices.ConnectionManager,
-        linkedDevicesRepository: com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
+        connectionManager: com.example.bingwahybrid.domain.devices.ConnectionManager
     ): SocketService {
         return SocketServiceImpl(
             BASE_URL,
@@ -161,7 +158,6 @@ object NetworkModule {
             statisticsRepository,
             offerRepository,
             socketRelays,
-            hybridConnectWebSocketClient,
             connectionManager
         )
     }

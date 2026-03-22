@@ -8,7 +8,7 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.security.exceptions.TokenNotFoundException
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -1,4 +1,6 @@
-package com.example.bingwahybrid.domain.services.interfaces
+package com.example.bingwahybrid.domain.app_lifecycle.interfaces
+
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppStateProvider
 
 interface AppControl : AppStateProvider {
     suspend fun startApp()

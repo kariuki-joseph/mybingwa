@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.socket.SocketService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import javax.inject.Inject
 
 private const val TAG = "LogoutUserUseCase"

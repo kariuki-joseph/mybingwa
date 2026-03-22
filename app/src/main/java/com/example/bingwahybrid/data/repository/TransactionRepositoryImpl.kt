@@ -54,8 +54,9 @@ class TransactionRepositoryImpl(
     override val transactions: StateFlow<SortedMap<Long, Transaction>> = _transactions.asStateFlow()
 
     private val _liveTransactions =
-        MutableStateFlow<LinkedHashMap<Long, Transaction>>(LinkedHashMap())
-    override val liveTransactions: StateFlow<Map<Long, Transaction>> =
+        MutableStateFlow<LinkedHashMap<UUID, Transaction>>(LinkedHashMap())
+
+    override val liveTransactions: StateFlow<Map<UUID, Transaction>> =
         _liveTransactions.asStateFlow()
 
     private val _ongoingTransactions = Collections.synchronizedSet(mutableSetOf<UUID>())
@@ -133,17 +134,10 @@ class TransactionRepositoryImpl(
 
     override fun addLiveTransaction(transaction: Transaction) {
         _liveTransactions.update { oldState ->
-            LinkedHashMap<Long, Transaction>(oldState).apply {
-                val existingTransaction = entries.find { it.value.id == transaction.id }
-                if (existingTransaction != null) {
-                    put(existingTransaction.key, transaction)
-                } else {
-                    val key = generateUniqueKey(transaction.createdAt)
-
-                    put(key, transaction)
-                    while (size > LIVE_TRANSACTIONS_MAX_BUFFER) {
-                        remove(keys.first())
-                    }
+            LinkedHashMap<UUID, Transaction>(oldState).apply {
+                put(transaction.id, transaction)
+                while (size > LIVE_TRANSACTIONS_MAX_BUFFER) {
+                    remove(keys.first())
                 }
             }
         }
@@ -317,12 +311,7 @@ class TransactionRepositoryImpl(
             }
 
             _liveTransactions.update { oldState ->
-                LinkedHashMap(oldState).apply {
-                    entries.find { it.value.id == originalTransaction.id }
-                        ?.let { (key, _) ->
-                            put(key, updatedTransaction)
-                        }
-                }
+                LinkedHashMap(oldState).apply { put(originalTransaction.id, updatedTransaction) }
             }
 
             return updatedTransaction
@@ -409,9 +398,7 @@ class TransactionRepositoryImpl(
 
     private fun removeLiveTransaction(transactionId: UUID) {
         _liveTransactions.update { oldState ->
-            LinkedHashMap<Long, Transaction>(oldState).apply {
-                entries.removeIf { it.value.id == transactionId }
-            }
+            LinkedHashMap<UUID, Transaction>(oldState).apply { remove(transactionId) }
         }
     }
 
@@ -426,16 +413,16 @@ class TransactionRepositoryImpl(
 
         _liveTransactions.update { oldState ->
             LinkedHashMap(oldState).apply {
-                entries.find { it.value.id == transactionId }
-                    ?.let { (key, oldTransaction) ->
-                        val updatedTransaction = oldTransaction.copy(
-                            status = status ?: oldTransaction.status,
-                            responseMessage = responseMessage ?: oldTransaction.responseMessage
-                        )
-                        put(key, updatedTransaction)
-                    }
+                get(transactionId)?.let { existing ->
+                    val updatedTransaction = existing.copy(
+                        status = status ?: existing.status,
+                        responseMessage = responseMessage ?: existing.responseMessage
+                    )
+                    put(transactionId, updatedTransaction)
+                }
             }
         }
+
     }
 
     override fun getAutoRenewalParentTransactions(): Flow<List<Transaction>> {
@@ -465,7 +452,7 @@ class TransactionRepositoryImpl(
         try {
             val currentTime = System.currentTimeMillis()
             val startTime =
-                currentTime - (days * 24 * 60 * 60 * 1000) // Convert days to milliseconds
+                currentTime - (days * 24 * 60 * 60 * 1000)
 
             val transactions = transactionDao.getTransactionsByStatusInTimeRange(
                 status = status,

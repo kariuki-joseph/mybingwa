@@ -71,5 +71,14 @@ data class Offer(
 }
 
 fun Offer.supportsStrictMode(): Boolean {
-    return type == OfferType.DATA && ussdCode.startsWith("*180")
+    val parts = ussdCode
+        .trim()
+        .replace("[", "")
+        .replace("]", "")
+        .removePrefix("*")
+        .removeSuffix("#")
+        .split("*")
+
+    return type == OfferType.DATA &&
+            parts.zipWithNext().any { (a, b) -> a == "180" && b == "5" }
 }

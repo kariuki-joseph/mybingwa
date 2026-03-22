@@ -11,7 +11,7 @@ import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
 import kotlinx.coroutines.CoroutineScope
@@ -146,6 +146,7 @@ class HybridConnectAppRelay @Inject constructor(
                     deviceName = finalDeviceName,
                     url = finalUrl
                 )
+                linkedDevicesRepository.deleteLinkedDevice(serverId)
                 linkedDevicesRepository.addLinkedDevice(linkedDevice)
             }
 

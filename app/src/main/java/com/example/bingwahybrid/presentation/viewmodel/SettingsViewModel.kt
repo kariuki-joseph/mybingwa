@@ -53,8 +53,6 @@ class SettingsViewModel @Inject constructor(
     private val _processingMode = MutableStateFlow(settingsRepository.processingMode.value)
     val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
 
-    val hybridPortalActive: StateFlow<Boolean> = settingsRepository.hybridPortalActive
-
     private val _engageBotActive = MutableStateFlow(false)
     val engageBotActive: StateFlow<Boolean> = _engageBotActive.asStateFlow()
 
@@ -161,13 +159,16 @@ class SettingsViewModel @Inject constructor(
                     hasFinishedOnboardingScreens && isLoggedIn -> {
                         _initialRoute.value = Route.Home
                     }
+
                     hasFinishedOnboardingScreens && !isLoggedIn -> {
                         delay(1500)
                         _initialRoute.value = Route.Login
                     }
+
                     !hasFinishedOnboardingScreens && isLoggedIn -> {
                         _initialRoute.value = Route.Home
                     }
+
                     else -> {
                         delay(200)
                         _initialRoute.value = Route.OnboardingScreen1

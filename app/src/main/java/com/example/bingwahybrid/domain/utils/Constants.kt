@@ -4,10 +4,9 @@ import com.example.bingwahybrid.domain.enums.AppMode
 
 object Constants {
     private val APP_MODE = AppMode.PRODUCTION
-
     const val APP_NAME = "Bingwa Hybrid"
     const val CLIENT_TYPE = "BingwaHybrid"
-    const val APP_VERSION = "2.5.10"
+    const val APP_VERSION = "2.5.12"
     const val DATABASE_NAME = "app_database"
     val BASE_URL = when (APP_MODE) {
         AppMode.PRODUCTION -> "https://api.bingwahybrid.com"

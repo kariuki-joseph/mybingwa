@@ -64,6 +64,9 @@ class SubscriptionsViewModel @Inject constructor(
         if (_currentFeatureCode.value == code) return
         _currentFeatureCode.value = code
 
+        _selectedFeaturePass.value = null
+        paymentRepository.setSelectedFeaturePass(null)
+
         viewModelScope.launch {
             val plans = subscriptionRepository.activePlansFlow.first()
             updateFeatureLimits(plans, code)

@@ -1,8 +1,6 @@
 package com.example.bingwahybrid.domain.utils
 
 import java.text.SimpleDateFormat
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -111,17 +109,6 @@ fun yesterdayRange(): Pair<Long, Long> {
     val endOfDay = calendar.timeInMillis
 
     return startOfDay to endOfDay
-}
-
-fun getNextMidnightPlusOneMinute(): Long {
-    val calendar = Calendar.getInstance().apply {
-        add(Calendar.DAY_OF_MONTH, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 1)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    return calendar.timeInMillis
 }
 
 fun getTimeAfterMinutes(minutes: Int): Long {

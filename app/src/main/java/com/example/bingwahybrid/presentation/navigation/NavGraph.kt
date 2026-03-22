@@ -51,6 +51,7 @@ import com.example.bingwahybrid.presentation.quickdial.screens.QuickDialScreen
 import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
 import com.example.bingwahybrid.presentation.transactions.screens.RescheduleTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.ResetPasswordScreen
+import com.example.bingwahybrid.presentation.settings.autosave.screens.AutoSaveContactsSettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
@@ -173,6 +174,9 @@ fun NavGraph(
             SettingsScreen(
                 navController = navController
             )
+        }
+        composable(Route.AutoSaveContactsSettings.name) {
+            AutoSaveContactsSettingsScreen(navController = navController)
         }
         composable(Route.TransactionDetails.name) {
             val transactionId = it.arguments?.getString("transactionId")

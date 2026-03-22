@@ -72,9 +72,9 @@ class SmsProcessingService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     // Track the number of messages to read, starting from 1 and increasing up to 10
-    private var messagesToRead = 1
+    private var messagesToRead = 0
     private var messageIndex = 0
-    private val maxMessagesToRead = 10
+    private val maxMessagesToRead = 15
 
     private val notificationRunnable = object : Runnable {
         override fun run() {
@@ -88,7 +88,7 @@ class SmsProcessingService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
-        messagesToRead = 1
+        messagesToRead = 0
         createNotificationChannel()
         processWebsocketMessages()
         processHybridConnectMessages()

@@ -17,7 +17,7 @@ interface TransactionRepository {
 
     val transactionQueue: PriorityBlockingQueue<Transaction>
 
-    val liveTransactions: StateFlow<Map<Long, Transaction>>
+    val liveTransactions: StateFlow<Map<UUID, Transaction>>
 
     val ongoingTransactions: MutableSet<UUID>
 

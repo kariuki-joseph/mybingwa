@@ -71,13 +71,9 @@ class TransactionsViewModel @Inject constructor(
     val liveTransactions: StateFlow<List<Transaction>> = combine(
         _liveTransactions, selectedChip
     ) { liveTransactionList, selectedChip ->
-        val transactions = if (selectedChip is FilterChipState.Live) {
-            liveTransactionList
-        } else {
-            emptyList()
-        }
+        if (selectedChip !is FilterChipState.Live) return@combine emptyList()
 
-        transactions
+        liveTransactionList
             .asSequence()
             .filterNot { it.isAutoRenewalParentTransaction() }
             .filterNot { it.isAutoRenewalTransaction() }

@@ -8,7 +8,7 @@ import android.telephony.SmsMessage
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.infrastructure.sms.services.SmsProcessingService
-import com.example.bingwahybrid.domain.services.interfaces.AppControl
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
