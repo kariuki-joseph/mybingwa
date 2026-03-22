@@ -45,10 +45,5 @@ object TokenExpirationCheckWorkManager {
             workRequest
         )
     }
-
-    fun cancelTokenExpirationCheck(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-        WorkManager.getInstance(context).cancelUniqueWork(IMMEDIATE_WORK_NAME)
-    }
 }
 

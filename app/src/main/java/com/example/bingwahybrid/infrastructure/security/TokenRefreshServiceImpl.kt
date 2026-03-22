@@ -74,8 +74,9 @@ class TokenRefreshServiceImpl @Inject constructor(
 
         if (refreshResponse.isSuccessful && refreshResponse.body() != null) {
             val refreshData = refreshResponse.body()!!.data
-            refreshData?.accessToken?.let { tokenRepository.saveAccessToken(it) }
-            refreshData?.refreshToken?.let { tokenRepository.saveRefreshToken(it) }
+                ?: return false
+            tokenRepository.saveAccessToken(refreshData.accessToken)
+            tokenRepository.saveRefreshToken(refreshData.refreshToken)
             return true
         } else {
             val message = refreshResponse.errorBody()?.toApiError()?.message
