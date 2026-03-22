@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 
 object TokenRefreshWorkManager {
     private const val WORK_NAME = "TokenRefreshWork"
+    private const val REFRESH_INTERVAL_MINUTES = 30L
 
     fun scheduleTokenRefresh(context: Context) {
         val constraints = Constraints.Builder()
@@ -18,7 +19,7 @@ object TokenRefreshWorkManager {
             .build()
 
         val workRequest = PeriodicWorkRequestBuilder<TokenRefreshWorker>(
-            30, TimeUnit.MINUTES
+            REFRESH_INTERVAL_MINUTES, TimeUnit.MINUTES
         )
             .setConstraints(constraints)
             .build()
