@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.offers.enums.OfferType

@@ -27,11 +27,11 @@ class MpesaMessageExtractor @Inject constructor() : MessageExtractor {
     }
 
     private fun extractSenderName(message: String): String {
-        return extractWithRegex(message, "from (.+?) (\\d{10})", 1) ?: "Unknown"
+        return extractWithRegex(message, "from (.+?) ([0-9*]{10})", 1) ?: "Unknown"
     }
 
     private fun extractPhoneNumber(message: String): String {
-        return extractWithRegex(message, "(\\d{10})", 0) ?: ""
+        return extractWithRegex(message, "([0-9*]{10})", 0) ?: ""
     }
 
     private fun extractAmount(message: String): Int {

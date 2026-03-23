@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.sms.usecases
 
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.enums.SmsType
+import com.example.bingwahybrid.domain.sms.enums.SmsType
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.InvalidSenderException
 import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId

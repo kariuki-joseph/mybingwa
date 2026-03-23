@@ -2,7 +2,7 @@ package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.domain.enums.TransactionType
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.model.Offer
 

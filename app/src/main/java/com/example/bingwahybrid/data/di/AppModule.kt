@@ -40,7 +40,7 @@ import com.example.bingwahybrid.data.repository.AuthorizedSenderRepositoryImpl
 import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
 import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
-import com.example.bingwahybrid.data.repository.CustomerRepositoryImpl
+import com.example.bingwahybrid.data.customers.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
@@ -65,7 +65,7 @@ import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository
-import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
@@ -78,7 +78,7 @@ import com.example.bingwahybrid.domain.security.SignatureVerifier
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
-import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import dagger.Module

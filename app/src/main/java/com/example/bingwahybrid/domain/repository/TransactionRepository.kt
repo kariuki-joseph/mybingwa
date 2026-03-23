@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.repository
 import androidx.paging.PagingData
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

@@ -1,9 +1,9 @@
 package com.example.bingwahybrid.domain.usecase
 
 import android.util.Log
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.portal.events.TransactionEvent

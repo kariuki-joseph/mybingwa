@@ -1,7 +1,8 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.customers.usecases
 
-import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.customers.exceptions.UnmaskNumberException
+import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import java.util.UUID
 import javax.inject.Inject
@@ -11,6 +12,23 @@ class GetOrCreateCustomerUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(phone: String, name: String): Customer {
         val formattedPhone = formatPhoneToTenDigits(phone)
+
+        if (isNumberMasked(formattedPhone)) {
+            val phoneMask = formattedPhone.replace("*", "%")
+            val parts = name.trim().split(" ")
+            val firstName = parts.first()
+            val lastName = parts.last()
+            val namePattern = "$firstName % $lastName"
+            val exactName = "$firstName $lastName"
+
+            val maskedCustomer = customerRepository.findMaskedCustomer(
+                phoneMask = phoneMask,
+                namePattern = namePattern,
+                exactName = exactName
+            )
+
+            return maskedCustomer ?: throw UnmaskNumberException()
+        }
 
         if (customerRepository.isCustomerRegistered(formattedPhone)) {
             val existingCustomer = customerRepository.getCustomerByPhone(formattedPhone)
@@ -38,5 +56,9 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         )
         customerRepository.insertCustomer(newCustomer)
         return newCustomer
+    }
+
+    private fun isNumberMasked(phone: String): Boolean {
+        return '*' in phone
     }
 }

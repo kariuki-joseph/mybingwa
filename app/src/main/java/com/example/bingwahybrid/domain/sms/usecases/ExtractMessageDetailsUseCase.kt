@@ -2,7 +2,7 @@ package com.example.bingwahybrid.domain.sms.usecases
 
 import android.util.Log
 import androidx.navigation.Navigator
-import com.example.bingwahybrid.domain.enums.SmsType
+import com.example.bingwahybrid.domain.sms.enums.SmsType
 import com.example.bingwahybrid.domain.sms.model.SmsMessage
 import com.example.bingwahybrid.domain.sms.messageextractor.MessageExtractor
 import com.example.bingwahybrid.domain.sms.utils.getSmsType

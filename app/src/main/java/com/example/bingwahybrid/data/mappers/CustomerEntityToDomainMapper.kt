@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import java.util.UUID
 
 fun CustomerEntity.toDomain(): Customer {

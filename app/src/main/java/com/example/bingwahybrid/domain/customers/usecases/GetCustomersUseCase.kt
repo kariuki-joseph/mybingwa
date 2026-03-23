@@ -1,7 +1,7 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.customers.usecases
 
-import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject

@@ -60,4 +60,17 @@ interface CustomerDao {
     """
     )
     fun searchCustomer(searchQuery: String): Flow<List<CustomerEntity>>
+
+    @Query(
+        """
+        SELECT * FROM customers
+        WHERE phone LIKE :phoneMask
+        AND (
+            name = :exactName
+            OR name LIKE :namePattern
+        )
+        LIMIT 1
+    """
+    )
+    suspend fun findMaskedCustomer(phoneMask: String, namePattern: String, exactName: String): CustomerEntity?
 }

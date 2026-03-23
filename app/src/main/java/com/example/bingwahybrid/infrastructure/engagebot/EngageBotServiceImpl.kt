@@ -3,7 +3,7 @@ package com.example.bingwahybrid.infrastructure.engagebot
 import android.util.Log
 import com.example.bingwahybrid.domain.engagebot.EngageBotService
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
-import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
