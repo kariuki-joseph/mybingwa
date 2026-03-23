@@ -1,7 +1,6 @@
-package com.example.bingwahybrid.domain.repository
+package com.example.bingwahybrid.domain.customers.repository
 
-import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.customers.model.Customer
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 
@@ -33,4 +32,10 @@ interface CustomerRepository {
     suspend fun removeFromBlackList(customerPhone: String)
     suspend fun addToBlackList(customerPhone: String)
     fun searchCustomer(searchQuery: String): Flow<List<Customer>>
+
+    suspend fun findMaskedCustomer(
+        phoneMask: String,
+        namePattern: String,
+        exactName: String
+    ): Customer?
 }

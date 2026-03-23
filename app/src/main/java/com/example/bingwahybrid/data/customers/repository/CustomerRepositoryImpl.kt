@@ -1,22 +1,20 @@
-package com.example.bingwahybrid.data.repository
+package com.example.bingwahybrid.data.customers.repository
 
 import android.util.Log
 import com.example.bingwahybrid.data.local.dao.CustomerDao
-import com.example.bingwahybrid.data.features.mappers.toDomain
-import com.example.bingwahybrid.data.devices.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toDomain
-import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
-import com.example.bingwahybrid.domain.model.Customer
-import com.example.bingwahybrid.domain.repository.CustomerRepository
+import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 private const val TAG = "CustomerRepositoryImpl"
 
-class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRepository {
+class CustomerRepositoryImpl(
+    private val customerDao: CustomerDao
+) : CustomerRepository {
     override suspend fun insertCustomer(customer: Customer) {
         customerDao.insert(customer.toEntity())
     }
@@ -145,6 +143,19 @@ class CustomerRepositoryImpl(private val customerDao: CustomerDao) : CustomerRep
             }
         } catch (e: Exception) {
             Log.e(TAG, "searchTransaction", e)
+            throw e
+        }
+    }
+
+    override suspend fun findMaskedCustomer(
+        phoneMask: String,
+        namePattern: String,
+        exactName: String
+    ): Customer? {
+        try {
+            return customerDao.findMaskedCustomer(phoneMask, namePattern, exactName)?.toDomain()
+        } catch (e: Exception) {
+            Log.e(TAG, "findMaskedCustomer", e)
             throw e
         }
     }

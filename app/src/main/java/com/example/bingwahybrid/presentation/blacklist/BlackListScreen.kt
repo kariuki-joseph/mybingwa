@@ -42,7 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.presentation.ui.components.SearchBox
 import com.example.bingwahybrid.presentation.blacklist.viewmodel.BlackListViewModel
 import kotlinx.coroutines.delay

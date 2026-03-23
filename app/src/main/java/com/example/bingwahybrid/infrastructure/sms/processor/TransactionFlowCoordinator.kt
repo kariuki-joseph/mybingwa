@@ -7,7 +7,7 @@ import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepo
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
-import com.example.bingwahybrid.domain.enums.SmsType
+import com.example.bingwahybrid.domain.sms.enums.SmsType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.exception.InvalidMessageFormatException
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
@@ -17,19 +17,23 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
+import com.example.bingwahybrid.domain.customers.exceptions.UnmaskNumberException
+import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.sms.utils.getSmsType
 import com.example.bingwahybrid.domain.transactions.usecase.GetLastBingwaTransactionForCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessor"
@@ -48,7 +52,8 @@ class TransactionFlowCoordinator @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val balanceRepository: BalanceRepository,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val engageBotSessionRepository: EngageBotSessionRepository
+    private val engageBotSessionRepository: EngageBotSessionRepository,
+    private val customerRepository: CustomerRepository
 ) {
 
     fun process(message: String, sender: String, simSlot: Int) {
@@ -102,8 +107,8 @@ class TransactionFlowCoordinator @Inject constructor(
                         dialUssdUseCase(transaction)
                     }
                 }
-            } catch (e: Exception) {
-                Log.e(TAG, e.message.toString())
+            } catch (e: UnmaskNumberException) {
+                processFailedToUnmaskTransaction(message)
             } catch (e: RecommendationTimedOutException) {
                 processRecommendationTimeoutMessage(e.phoneNumber)
             } catch (e: RecommendationExpiredException) {
@@ -201,6 +206,39 @@ class TransactionFlowCoordinator @Inject constructor(
             }
 
             else -> {}
+        }
+    }
+
+    private fun processFailedToUnmaskTransaction(message: String) {
+        CoroutineScope(Dispatchers.IO).launch {
+            try {
+                val sms = extractMessageDetailsUseCase(message)
+                val maskedCustomerPhone = "0700000000"
+                val maskedCustomerName = "Unknown Customer"
+
+                val customer = Customer(
+                    id = maskedCustomerName.hashCode(),
+                    stableId = UUID.randomUUID(),
+                    phone = maskedCustomerPhone,
+                    name = maskedCustomerName
+                )
+
+                if (!customerRepository.isCustomerRegistered(maskedCustomerPhone)) {
+                    customerRepository.insertCustomer(customer)
+                }
+
+                val offer = offerRepository.getOfferByPrice(sms.amount)
+                val transaction = createSmsTransactionUseCase(customer, offer, sms)
+
+                updateTransactionUseCase(
+                    transaction.copy(
+                        responseMessage = "Failed to unmask customer number for this transaction",
+                        status = TransactionStatus.FAILED
+                    )
+                )
+            } catch (e: Exception) {
+                Log.e(TAG, "Error processing failed to unmask transaction", e)
+            }
         }
     }
 }

@@ -4,7 +4,7 @@ import com.example.bingwahybrid.domain.engagebot.EngageBotService
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.SmsContext
-import com.example.bingwahybrid.domain.usecase.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import javax.inject.Inject
 
 class EngageBotSmsHandler @Inject constructor(

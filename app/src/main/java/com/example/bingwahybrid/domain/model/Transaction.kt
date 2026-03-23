@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.model
 
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.enums.RescheduleMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType

@@ -28,13 +28,13 @@ class PayBillMessageExtractor @Inject constructor() : MessageExtractor {
     private fun extractSenderName(message: String): String {
         val targetGroup = 1
         val sender =
-            extractWithRegex(message, "received from ([A-Za-z ]+)\\s+\\d{9,12}\\.?", targetGroup) ?: "Unknown"
+            extractWithRegex(message, "received from ([A-Za-z ]+)\\s+[0-9*]{9,13}\\.?", targetGroup) ?: "Unknown"
         return sender.trim()
     }
 
     private fun extractPhoneNumber(message: String): String {
         val targetGroup = 1
-        return extractWithRegex(message, "Account Number\\s+(\\d{9,12})", targetGroup)?.takeLast(9)
+        return extractWithRegex(message, "Account Number\\s+([0-9+]{9,13})", targetGroup)?.takeLast(9)
             ?.let { "0$it" } ?: "Unknown"
     }
 

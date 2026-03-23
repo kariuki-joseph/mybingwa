@@ -1,4 +1,6 @@
-package com.example.bingwahybrid.domain.enums
+package com.example.bingwahybrid.domain.sms.enums
+
+import com.example.bingwahybrid.domain.enums.AppSetting
 
 enum class SmsType(
     val pattern: String,
@@ -22,7 +24,7 @@ enum class SmsType(
         errorMessage = "Not allowed to process M-Pesa messages"
     ),
     TILL(
-        pattern = "received from \\d{9,12}",
+        pattern = "received from ([0-9*]{9,12})",
         settingKey = AppSetting.PROCESS_TILL_MESSAGES,
         errorMessage = "Not allowed to process Till messages"
     ),

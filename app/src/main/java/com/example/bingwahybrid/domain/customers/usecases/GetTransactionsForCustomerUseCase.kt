@@ -1,6 +1,6 @@
-package com.example.bingwahybrid.domain.usecase
+package com.example.bingwahybrid.domain.customers.usecases
 
-import com.example.bingwahybrid.domain.model.Customer
+import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import javax.inject.Inject

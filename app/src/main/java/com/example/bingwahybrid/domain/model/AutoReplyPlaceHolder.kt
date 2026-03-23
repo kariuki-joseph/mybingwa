@@ -1,5 +1,7 @@
 package com.example.bingwahybrid.domain.model
 
+import com.example.bingwahybrid.domain.customers.model.Customer
+
 sealed class AutoReplyPlaceHolder(val key: String, val description: String) {
     data object FirstName : AutoReplyPlaceHolder("<firstName>", "Customer's first name")
     data object Surname : AutoReplyPlaceHolder("<surname>", "Customer's surname")

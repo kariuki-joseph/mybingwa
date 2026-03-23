@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.domain.model
+package com.example.bingwahybrid.domain.customers.model
 
 import org.json.JSONObject
 import java.util.UUID

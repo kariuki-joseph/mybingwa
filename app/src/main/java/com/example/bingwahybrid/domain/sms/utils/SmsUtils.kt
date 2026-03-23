@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.sms.utils
 
-import com.example.bingwahybrid.domain.enums.SmsType
+import com.example.bingwahybrid.domain.sms.enums.SmsType
 
 fun getSmsType(message: String): SmsType {
     val normalized = message.trim()
