@@ -18,7 +18,6 @@ import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -180,8 +179,6 @@ class TransactionRelay @Inject constructor(
             }
 
             socketService?.sendMessage("transactions.sync.ack", payload)
-
-            delay(300)
         }
     }
 
