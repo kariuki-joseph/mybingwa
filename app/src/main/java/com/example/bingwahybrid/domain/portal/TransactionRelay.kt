@@ -1,27 +1,42 @@
 package com.example.bingwahybrid.domain.portal
 
 import android.util.Log
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
+import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.enums.TransactionType
+import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.util.UUID
+import javax.inject.Inject
 import javax.inject.Provider
+import javax.inject.Singleton
 
 private const val TAG = "TransactionRelay"
 
-class TransactionRelay(
+@Singleton
+class TransactionRelay @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val transactionRepository: TransactionRepository,
+    private val offerRepository: OfferRepository,
+    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+    private val createTransactionUseCaseProvider: Provider<CreateTransactionUseCase>,
+    private val dialUssdUseCaseProvider: Provider<DialUssdUseCase>,
     private val retryTransactionUseCaseProvider: Provider<RetryTransactionUseCase>,
     private val deleteTransactionUseCaseProvider: Provider<DeleteTransactionUseCase>,
 ) : SocketRelay {
@@ -97,11 +112,17 @@ class TransactionRelay(
         socketService?.on("transaction.delete") { args ->
             coroutineScope.launch { handleTransactionDelete(args) }
         }
+
+        socketService?.on("transaction.quick_dial") { args ->
+            coroutineScope.launch { handleQuickDial(args) }
+        }
     }
 
     override fun unregisterListeners() {
         socketService?.off("transaction.retry")
         socketService?.off("transactions.sync")
+        socketService?.off("transaction.delete")
+        socketService?.off("transaction.quick_dial")
     }
 
     private suspend fun handleRetryTransaction(args: List<Any>) {
@@ -131,7 +152,7 @@ class TransactionRelay(
         val offset = params?.optInt("offset", 0) ?: 0
         val limit = params?.optInt("limit", 70) ?: 70
         val currentConnectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
-        
+
         // Fetch only the batch defined by offset & limit
         val batch = transactionRepository.getTransactionsPaged(offset, limit)
         val total = batch.size
@@ -182,4 +203,40 @@ class TransactionRelay(
         }
     }
 
+    private suspend fun handleQuickDial(args: List<Any>) {
+        val params = args.getOrNull<JSONObject>()
+        val transactionIdStr = params?.optString("transactionId") ?: return
+        val offerIdStr = params.optString("offerId") ?: return
+        val phone = params.optString("phone") ?: return
+
+        val offerId = UUID.fromString(offerIdStr)
+        val transactionId = UUID.fromString(transactionIdStr)
+
+        try {
+            val customer = getOrCreateCustomerUseCase(phone, phone)
+            val offer = offerRepository.getOfferById(offerId)
+            if (offer == null) {
+                throw Exception("Offer not found for quick dial")
+            }
+
+            val transaction = Transaction(
+                id = transactionId,
+                amount = offer.price,
+                customer = customer,
+                mpesaMessage = "Unavailable: Reason - QuickDial",
+                type = TransactionType.QUICK_DIAL,
+                offer = offer,
+            )
+
+            createTransactionUseCaseProvider.get()(transaction)
+            
+            withContext(Dispatchers.Main) {
+                dialUssdUseCaseProvider.get()(transaction)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error handling quick dial: $e")
+        }
+    }
 }
+
+

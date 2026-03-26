@@ -16,7 +16,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class AppRelay @Inject constructor(
     private val appControl: AppControl,
     private val settingsRepository: SettingsRepository,
