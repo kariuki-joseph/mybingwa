@@ -15,6 +15,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val TAG = "OfferSocketHandler"
 
@@ -23,6 +24,7 @@ inline fun <reified T> List<Any>.getOrNull(index: Int = 0): T? {
 }
 
 
+@Singleton
 class OfferRelay @Inject constructor(
     private val offerRepository: OfferRepository,
     private val settingsRepository: SettingsRepository,

@@ -13,9 +13,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val TAG = "AirtimeRelay"
 
+@Singleton
 class AirtimeRelay @Inject constructor(
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,

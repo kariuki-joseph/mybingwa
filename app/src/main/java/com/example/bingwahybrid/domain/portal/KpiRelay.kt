@@ -21,8 +21,11 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val TAG = "KpiRelay"
+
+@Singleton
 class KpiRelay @Inject constructor(
     private val transactionRepository: TransactionRepository,
     private val subscriptionRepository: SubscriptionRepository,
