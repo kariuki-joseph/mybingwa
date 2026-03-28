@@ -1,25 +1,22 @@
 package com.example.bingwahybrid.infrastructure.socket
 
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
+import com.example.bingwahybrid.domain.auth.models.Agent
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.SocketEvent
-import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.SocketRelay
-import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.BalanceRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
-import com.example.bingwahybrid.domain.socket.SocketService
-import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
+import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
-import com.example.bingwahybrid.domain.devices.ConnectionManager
-import com.example.bingwahybrid.domain.enums.ConnectionType
-import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import io.socket.client.IO
 import io.socket.client.Socket
 import kotlinx.coroutines.CoroutineScope
@@ -45,12 +42,9 @@ class SocketServiceImpl(
     private val statisticsRepository: StatisticsRepository,
     private val offerRepository: OfferRepository,
     private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
-    private val connectionManager: ConnectionManager,
 ) : SocketService {
     private lateinit var socket: Socket
     private val eventListeners = mutableMapOf<String, (List<Any>) -> Unit>()
-    private val _activeConnectionType = MutableStateFlow(ConnectionType.NONE)
-    private val _socketIoConnected = MutableStateFlow(false)
     private val _isConnected = MutableStateFlow(false)
     override val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
     private val socketScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -62,27 +56,6 @@ class SocketServiceImpl(
 
     init {
         socketRelays.forEach { it.setup(this) }
-        observeConnectionStates()
-    }
-
-    private fun observeConnectionStates() {
-        socketScope.launch {
-            connectionManager.qrConnectionState.collect { state ->
-                val directConnected = state is ConnectionState.Connected
-                updateConnectionStatus(directConnected, _socketIoConnected.value)
-            }
-        }
-    }
-
-    private fun updateConnectionStatus(directConnected: Boolean, socketIoConnected: Boolean) {
-        val newConnectionType = when {
-            directConnected -> ConnectionType.DIRECT
-            socketIoConnected -> ConnectionType.SOCKET_IO
-            else -> ConnectionType.NONE
-        }
-
-        _activeConnectionType.value = newConnectionType
-        _isConnected.value = directConnected || socketIoConnected
     }
 
     override fun connect() {
@@ -123,9 +96,7 @@ class SocketServiceImpl(
             socket.off()
             socket.disconnect()
             socket.close()
-            _socketIoConnected.value = false
             _isConnected.value = false
-            _activeConnectionType.value = ConnectionType.NONE
         }
     }
 
@@ -154,10 +125,7 @@ class SocketServiceImpl(
 
     private fun setupSocketEventHandlers() {
         socket.on(Socket.EVENT_CONNECT) {
-            _socketIoConnected.value = socket.connected()
-            val directState = connectionManager.qrConnectionState.value
-            val directConnected = directState is ConnectionState.Connected
-            updateConnectionStatus(directConnected, _socketIoConnected.value)
+            _isConnected.value = socket.connected()
             setupMessageHandlers()
             setupHybridConnectHandlers()
 
@@ -166,11 +134,12 @@ class SocketServiceImpl(
         }
 
         socket.on(Socket.EVENT_DISCONNECT) {
-            _socketIoConnected.value = socket.connected()
-            val directState = connectionManager.qrConnectionState.value
-            val directConnected = directState is ConnectionState.Connected
-            updateConnectionStatus(directConnected, _socketIoConnected.value)
+            _isConnected.value = socket.connected()
             socketRelays.forEach { it.unregisterListeners() }
+        }
+
+        socket.on(Socket.EVENT_CONNECT_ERROR) {
+            _isConnected.value = socket.connected()
         }
     }
 
@@ -180,9 +149,7 @@ class SocketServiceImpl(
             socket.off()
             socket.disconnect()
             socket.close()
-            _socketIoConnected.value = false
         }
-        _activeConnectionType.value = ConnectionType.NONE
         _isConnected.value = false
     }
 

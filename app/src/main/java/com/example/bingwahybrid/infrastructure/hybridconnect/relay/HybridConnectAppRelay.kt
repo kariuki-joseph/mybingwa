@@ -14,6 +14,7 @@ import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
+import com.example.bingwahybrid.infrastructure.hybridconnect.utils.toWsUrl
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -144,7 +145,7 @@ class HybridConnectAppRelay @Inject constructor(
                     deviceId = serverId,
                     fcmToken = finalFcmToken,
                     deviceName = finalDeviceName,
-                    url = finalUrl
+                    url = finalUrl.toWsUrl()
                 )
                 linkedDevicesRepository.deleteLinkedDevice(serverId)
                 linkedDevicesRepository.addLinkedDevice(linkedDevice)

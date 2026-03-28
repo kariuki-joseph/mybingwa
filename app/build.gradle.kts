@@ -16,8 +16,8 @@ android {
         applicationId = "com.example.bingwahybrid"
         minSdk = 29
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.5.15"
+        versionCode = 8
+        versionName = "2.5.16"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -62,7 +62,7 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
         }
-        
+
         release {
             isDebuggable = false
             isMinifyEnabled = false
@@ -129,7 +129,7 @@ dependencies {
     val ktorVersion = "3.3.3"
     implementation("io.ktor:ktor-client-core:$ktorVersion")
     implementation("io.ktor:ktor-client-android:$ktorVersion")
-    implementation("io.ktor:ktor-client-cio:$ktorVersion")
+    implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
     implementation("io.ktor:ktor-client-websockets:$ktorVersion")
     implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-gson:$ktorVersion")

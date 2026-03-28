@@ -12,11 +12,12 @@ import com.example.bingwahybrid.domain.messaging.model.DeviceMessageParser
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.utils.DeviceUtils
+import com.example.bingwahybrid.infrastructure.hybridconnect.network.HybridConnectWifiNetworkBinder
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay
-import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
+import com.example.bingwahybrid.infrastructure.hybridconnect.utils.toWsUrl
 import com.google.gson.Gson
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
+import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.plugins.websocket.pingInterval
 import io.ktor.client.plugins.websocket.webSocket
@@ -31,20 +32,21 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.SocketTimeoutException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.time.Duration.Companion.seconds
+
+private const val TAG = "HybridConnectWebSocketClientImpl"
 
 @Singleton
 class HybridConnectWebSocketClientImpl @Inject constructor(
@@ -54,12 +56,20 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     private val connectionManager: ConnectionManager,
     private val relays: Set<@JvmSuppressWildcards HybridConnectRelay>,
     private val deviceIdProvider: DeviceIdProvider,
-    private val deviceRepository: DeviceRepository
+    private val deviceRepository: DeviceRepository,
+    private val hybridConnectWifiNetworkBinder: HybridConnectWifiNetworkBinder,
 ) : HybridConnectWebSocketClient {
 
-    private val client = HttpClient(CIO) {
+    private val client = HttpClient(OkHttp) {
         install(WebSockets) { pingInterval = 5.seconds }
-        engine { requestTimeout = 10_000 }
+        engine {
+            preconfigured = OkHttpClient.Builder()
+                .socketFactory(hybridConnectWifiNetworkBinder.wifiSocketFactory())
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.SECONDS)
+                .writeTimeout(10, TimeUnit.SECONDS)
+                .build()
+        }
     }
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -67,103 +77,113 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
     private val connectionJobs = ConcurrentHashMap<String, Job>()
     private val sessions = ConcurrentHashMap<String, DefaultWebSocketSession>()
-    private val eventListeners =
-        ConcurrentHashMap<String, MutableList<(DeviceMessage) -> Unit>>()
+    private val reconnectFlags = ConcurrentHashMap<String, Boolean>()
+    private val eventListeners = ConcurrentHashMap<String, MutableList<(DeviceMessage) -> Unit>>()
 
     init {
         relays.forEach { it.setup(this) }
     }
 
     override suspend fun connect(
-        wsUrl: String,
-        deviceId: String,
-        autoReconnect: Boolean
+        deviceId: String, wsUrl: String?, autoReconnect: Boolean
     ): Boolean {
-        val normalizedUrl = ConnectionUtils.normalizeUrl(wsUrl)
-        disconnect(deviceId)
-        startConnectionLoop(normalizedUrl, deviceId, autoReconnect)
+        val urlToConnect = when {
+            !wsUrl.isNullOrBlank() -> wsUrl.toWsUrl()
+            else -> linkedDevicesRepository.getDevice(deviceId)?.url?.toWsUrl()
+        }
+        if (urlToConnect.isNullOrBlank()) return false
+
+        connectionJobs.compute(deviceId) { _, existingJob ->
+            if (existingJob != null && existingJob.isActive) {
+                connectionManager.updateConnectionState(deviceId, ConnectionState.Reconnecting)
+                reconnectFlags[deviceId] = true
+                sessions[deviceId]?.cancel()
+                return@compute existingJob
+            }
+
+            val newJob = scope.launch {
+                try {
+                    runConnectionLoop(deviceId, urlToConnect, autoReconnect)
+                } finally {
+                    connectionJobs.remove(deviceId, coroutineContext[Job])
+                }
+            }
+            newJob
+        }
         return true
     }
 
-    private fun startConnectionLoop(
-        wsUrl: String,
+    private suspend fun runConnectionLoop(
         serverId: String,
+        wsUrl: String?,
         autoReconnect: Boolean
     ) {
-        val job = scope.launch {
-            var backoff = 1000L
-            val maxBackoff = 5000L
-            var reconnectEnabled = autoReconnect
+        var backoff = 1000L
+        val maxBackoff = 5000L
+        var reconnectEnabled = autoReconnect
 
-            while (isActive) {
-                try {
-                    connectionManager.updateConnectionState(
-                        serverId,
-                        ConnectionState.Connecting
-                    )
 
-                    client.webSocket(urlString = wsUrl) {
+        while (true) {
+            var reconnectImmediately = false
 
-                        val session = this
-                        sessions[serverId] = session
+            try {
+                val rawUrl = linkedDevicesRepository.getDevice(serverId)?.url ?: wsUrl ?: break
+                val currentUrl = rawUrl.toWsUrl()
 
-                        connectionManager.updateConnectionState(
-                            serverId,
-                            ConnectionState.Connected
-                        )
+                connectionManager.updateConnectionState(serverId, ConnectionState.Connecting)
 
+                client.webSocket(urlString = currentUrl) {
+                    val session = this
+                    sessions[serverId] = session
+
+                    try {
+                        connectionManager.updateConnectionState(serverId, ConnectionState.Connected)
                         reconnectEnabled = true
 
                         relays.forEach { it.unregisterListeners() }
                         relays.forEach { it.registerListeners() }
 
                         sendConnectMessage(serverId, session)
-                        backoff = 1000
-
+                        backoff = 1000L
                         receiveLoop(serverId, session)
+                    } finally {
+                        sessions.remove(serverId, session)
                     }
-
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    handleConnectionError(e, serverId)
-
-                    if (!reconnectEnabled) {
-                        connectionManager.updateConnectionState(
-                            serverId,
-                            ConnectionState.Disconnected
-                        )
-                        break
-                    }
-                } finally {
-                    sessions.remove(serverId)
                 }
 
-                if (!reconnectEnabled) break
+            } catch (e: CancellationException) {
+                reconnectImmediately = reconnectFlags.remove(serverId) == true
+                if (!reconnectImmediately) {
+                    throw e
+                }
 
-                connectionManager.updateConnectionState(
-                    serverId,
-                    ConnectionState.Reconnecting
-                )
+                linkedDevicesRepository.getDevice(serverId)?.url ?: wsUrl ?: break
+            } catch (e: Exception) {
+                handleConnectionError(e, serverId)
 
-                delay(backoff)
-                backoff = (backoff + 1000).coerceAtMost(maxBackoff)
+                if (!reconnectEnabled) {
+                    connectionManager.updateConnectionState(serverId, ConnectionState.Disconnected)
+                    break
+                }
             }
 
-            connectionManager.updateConnectionState(
-                serverId,
-                ConnectionState.Disconnected
-            )
+            if (!reconnectEnabled) break
 
-            connectionJobs.remove(serverId)
+            connectionManager.updateConnectionState(serverId, ConnectionState.Reconnecting)
+
+            if (!reconnectImmediately) {
+                delay(backoff)
+                backoff = (backoff + 1000).coerceAtMost(maxBackoff)
+            } else {
+                backoff = 1000L
+            }
         }
 
-        connectionJobs[serverId] = job
+        connectionManager.updateConnectionState(serverId, ConnectionState.Disconnected)
     }
 
     private suspend fun receiveLoop(
-        serverId: String,
-        session: DefaultWebSocketSession
+        serverId: String, session: DefaultWebSocketSession
     ) {
         for (frame in session.incoming) {
             when (frame) {
@@ -187,15 +207,10 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         val fcmToken = deviceRepository.getMyFcmToken() ?: ""
         val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
 
-        val message = DeviceMessage.Builder()
-            .event("connect")
-            .source(deviceId, connectId)
-            .destination(serverId)
-            .addPayload("deviceId", deviceId)
-            .addPayload("connectId", connectId)
-            .addPayload("fcmToken", fcmToken)
-            .addPayload("appName", appName)
-            .build()
+        val message = DeviceMessage.Builder().event("connect").source(deviceId, connectId)
+            .destination(serverId).addPayload("deviceId", deviceId)
+            .addPayload("connectId", connectId).addPayload("fcmToken", fcmToken)
+            .addPayload("appName", appName).build()
 
         session.send(Frame.Text(messageParser.toJsonString(message)))
     }
@@ -209,22 +224,15 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     }
 
     override suspend fun disconnect(serverId: String) {
-        connectionJobs[serverId]?.cancel()
-        connectionJobs.remove(serverId)
-
-        sessions[serverId]?.let {
+        connectionJobs.remove(serverId)?.cancel()
+        sessions.remove(serverId)?.let {
             try {
                 it.close()
             } catch (_: Exception) {
             }
         }
 
-        sessions.remove(serverId)
-
-        connectionManager.updateConnectionState(
-            serverId,
-            ConnectionState.Disconnected
-        )
+        connectionManager.updateConnectionState(serverId, ConnectionState.Disconnected)
     }
 
     override suspend fun disconnectAll() {
@@ -256,44 +264,48 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         eventListeners["*"]?.forEach { it(message) }
     }
 
-    private fun handleConnectionError(
-        e: Exception,
-        serverId: String
-    ) {
+    private fun handleConnectionError(e: Exception, serverId: String) {
         when (e) {
-            is SocketTimeoutException,
-            is TimeoutException,
-            is IOException -> {
-                connectionManager.updateConnectionState(
-                    serverId,
-                    ConnectionState.Reconnecting
-                )
+            is SocketTimeoutException, is TimeoutException, is IOException -> {
+                connectionManager.updateConnectionState(serverId, ConnectionState.Reconnecting)
             }
 
             else -> {
                 connectionManager.updateConnectionState(
-                    serverId,
-                    ConnectionState.FatalError(
-                        e.message ?: "Connection failed"
-                    )
+                    serverId, ConnectionState.FatalError(e.message ?: "Connection failed")
                 )
             }
         }
     }
 
-    private fun handleRemoteClose(
-        serverId: String,
-        reason: CloseReason?
-    ) {
+    private fun handleRemoteClose(serverId: String, reason: CloseReason?) {
         val code = reason?.code?.toInt()
 
-        val state =
-            if (code in 1000..1003 || code == 1006)
-                ConnectionState.Disconnected
-            else
-                ConnectionState.FatalError("Connection closed by server")
+        val state = if (code in 1000..1003 || code == 1006) ConnectionState.Disconnected
+        else ConnectionState.FatalError("Connection closed by server")
 
         connectionManager.updateConnectionState(serverId, state)
+    }
+
+    override suspend fun reconnectAllLinkedDevices() {
+        try {
+            val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+            if (connectId.isBlank()) return
+
+            val devices = linkedDevicesRepository.getAllLinkedDevices().first()
+            for (device in devices) {
+                if (device.url.isBlank()) continue
+                runCatching {
+                    connect(
+                        deviceId = device.deviceId,
+                        wsUrl = device.url.toWsUrl(),
+                        autoReconnect = true,
+                    )
+                }.onFailure { e ->
+                }
+            }
+        } catch (_: Exception) {
+        }
     }
 
     override suspend fun cleanup() {

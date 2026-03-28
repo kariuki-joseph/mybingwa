@@ -2,7 +2,6 @@ package com.example.bingwahybrid.presentation.hybridconnect.viewmodel
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,12 +22,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-private const val TAG = "HybridConnectViewModel"
 
 @HiltViewModel
 class HybridConnectViewModel @Inject constructor(
@@ -76,7 +72,6 @@ class HybridConnectViewModel @Inject constructor(
 
     private fun socketConnectionStatusListeners() {
         socketService.on(SocketEvent.EVENT_CONNECT_ERROR.name) { message ->
-            Log.d(TAG, "Error connecting to socket: ${message[0]}")
             _connectionStatusProgress.value = false
             _errorMessage.value = message[0].toString()
         }

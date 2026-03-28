@@ -2,7 +2,6 @@ package com.example.bingwahybrid.presentation.qr.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -170,21 +169,8 @@ fun QrScannerScreen(
         if (hasCameraPermission && !isConnected) {
             CameraPreview(
                 onQrCodeDetected = { qrCodeData ->
-                    Log.d("QrScanner", "QR Code detected: $qrCodeData")
-                    Log.d(
-                        "QrScanner",
-                        "isProcessingQrCode: $isProcessingQrCode, isConnecting: $isConnecting, isConnected: $isConnected"
-                    )
-                    // Pause callbacks while processing - only process if not already processing and not connected
                     if (!isProcessingQrCode && !isConnected) {
-                        Log.d("QrScanner", "Processing QR code: $qrCodeData - locking processing")
-                        // ViewModel will lock processing in handleQrCodeScanned
                         viewModel.handleQrCodeScanned(qrCodeData)
-                    } else {
-                        Log.d(
-                            "QrScanner",
-                            "Skipping QR code - processing: $isProcessingQrCode, connected: $isConnected"
-                        )
                     }
                 },
                 lifecycleOwner = lifecycleOwner
@@ -389,7 +375,6 @@ private fun processImageProxy(
             .addOnSuccessListener { barcodes ->
                 val qrCode = barcodes.firstOrNull { it.format == Barcode.FORMAT_QR_CODE }
                 if (qrCode != null) {
-                    Log.d("QrScanner", "ML Kit found QR code: ${qrCode.rawValue}")
                     qrCode.rawValue?.let { onQrCodeDetected(it) }
                 }
             }

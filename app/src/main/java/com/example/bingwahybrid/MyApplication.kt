@@ -1,14 +1,17 @@
 package com.example.bingwahybrid
 
 import android.app.Application
-import android.util.Base64
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.security.PKIInitializer
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -25,11 +28,18 @@ class MyApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
 
+    @Inject
+    lateinit var hybridConnectWebSocketClient: HybridConnectWebSocketClient
+
+    @Inject
+    lateinit var applicationScope: CoroutineScope
+
     override fun onCreate() {
         super.onCreate()
 
         initializePKI()
         registerFcmToken()
+        reconnectHybridConnectServers()
     }
 
     override val workManagerConfiguration: Configuration
@@ -47,5 +57,15 @@ class MyApplication : Application(), Configuration.Provider {
 
     private fun registerFcmToken() {
         fcmTokenRegistrationHelper.registerFcmToken()
+    }
+
+    private fun reconnectHybridConnectServers() {
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching {
+                hybridConnectWebSocketClient.reconnectAllLinkedDevices()
+            }.onFailure { e ->
+                Log.e("MyApplication", "HybridConnect startup reconnect failed", e)
+            }
+        }
     }
 }
