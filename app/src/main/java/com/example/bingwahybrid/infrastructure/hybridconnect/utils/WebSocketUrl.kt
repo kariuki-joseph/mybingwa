@@ -1,10 +1,11 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.utils
 
-object ConnectionUtils {
-    fun normalizeUrl(url: String): String {
-        val secure = url.startsWith("https") || url.startsWith("wss")
+fun String.toWsUrl(): String {
+    if (isBlank()) return this
+    return try {
+        val secure = startsWith("https") || startsWith("wss")
         val protocol = if (secure) "wss://" else "ws://"
-        val stripped = url.removePrefix("http://")
+        val stripped = removePrefix("http://")
             .removePrefix("https://")
             .removePrefix("ws://")
             .removePrefix("wss://")
@@ -17,6 +18,8 @@ object ConnectionUtils {
         val host = hostParts[0]
         val port = hostParts.getOrNull(1) ?: if (secure) "443" else "80"
 
-        return "$protocol$host:$port$path"
+        "$protocol$host:$port$path"
+    } catch (_: Exception) {
+        this
     }
 }

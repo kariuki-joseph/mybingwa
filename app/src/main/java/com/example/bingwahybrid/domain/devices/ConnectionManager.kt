@@ -9,30 +9,18 @@ import javax.inject.Singleton
 
 @Singleton
 class ConnectionManager @Inject constructor() {
+
     private val _connectionStates = MutableStateFlow<Map<String, ConnectionState>>(emptyMap())
     val connectionStates: StateFlow<Map<String, ConnectionState>> = _connectionStates.asStateFlow()
-
-    private val _qrConnectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
-    val qrConnectionState: StateFlow<ConnectionState> = _qrConnectionState.asStateFlow()
-
-    fun updateConnectionState(key: String, state: ConnectionState) {
+    fun updateConnectionState(deviceId: String, state: ConnectionState) {
         val currentStates = _connectionStates.value.toMutableMap()
-        currentStates[key] = state
+        currentStates[deviceId] = state
         _connectionStates.value = currentStates
     }
 
-    fun removeConnectionState(key: String) {
+    fun removeConnectionState(deviceId: String) {
         val currentStates = _connectionStates.value.toMutableMap()
-        currentStates.remove(key)
+        currentStates.remove(deviceId)
         _connectionStates.value = currentStates
-    }
-
-    fun updateQrConnectionState(state: ConnectionState) {
-        _qrConnectionState.value = state
-    }
-
-    fun clearAll() {
-        _connectionStates.value = emptyMap()
-        _qrConnectionState.value = ConnectionState.Disconnected
     }
 }

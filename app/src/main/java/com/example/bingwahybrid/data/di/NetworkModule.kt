@@ -145,7 +145,6 @@ object NetworkModule {
         statisticsRepository: StatisticsRepository,
         offerRepository: OfferRepository,
         socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
-        connectionManager: com.example.bingwahybrid.domain.devices.ConnectionManager
     ): SocketService {
         return SocketServiceImpl(
             BASE_URL,
@@ -157,8 +156,7 @@ object NetworkModule {
             balanceRepository,
             statisticsRepository,
             offerRepository,
-            socketRelays,
-            connectionManager
+            socketRelays
         )
     }
 

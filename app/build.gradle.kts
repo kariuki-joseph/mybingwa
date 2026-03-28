@@ -62,7 +62,7 @@ android {
             isMinifyEnabled = false
             isShrinkResources = false
         }
-        
+
         release {
             isDebuggable = false
             isMinifyEnabled = false
@@ -129,7 +129,7 @@ dependencies {
     val ktorVersion = "3.3.3"
     implementation("io.ktor:ktor-client-core:$ktorVersion")
     implementation("io.ktor:ktor-client-android:$ktorVersion")
-    implementation("io.ktor:ktor-client-cio:$ktorVersion")
+    implementation("io.ktor:ktor-client-okhttp:$ktorVersion")
     implementation("io.ktor:ktor-client-websockets:$ktorVersion")
     implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-gson:$ktorVersion")

@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClien
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.socket.SocketService
-import com.example.bingwahybrid.infrastructure.hybridconnect.utils.ConnectionUtils
+import com.example.bingwahybrid.infrastructure.hybridconnect.utils.toWsUrl
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,18 +48,20 @@ class SocketReconnectHandler @Inject constructor(
     private suspend fun reconnectLinkedDevice(deviceId: String, serverUrl: String?) = runCatching {
         val device = linkedDevicesRepository.getDevice(deviceId) ?: return@runCatching
 
-        val normalizedUrl = (serverUrl.takeIf { !it.isNullOrBlank() } ?: device.url)
-            .let(ConnectionUtils::normalizeUrl)
+        val newUrl = serverUrl.takeIf { !it.isNullOrBlank() } ?: device.url
+        val normalizedUrl = newUrl.toWsUrl()
 
         val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
         if (connectId.isBlank()) return@runCatching
 
-        linkedDevicesRepository.updateServerUrl(deviceId, normalizedUrl)
+        if (device.url != normalizedUrl) {
+            linkedDevicesRepository.updateServerUrl(deviceId, normalizedUrl)
+        }
 
         hybridConnectWebSocketClient.connect(
-            wsUrl = normalizedUrl,
             deviceId = device.deviceId,
-            autoReconnect = true
+            wsUrl = normalizedUrl,
+            autoReconnect = true,
         )
     }
 }

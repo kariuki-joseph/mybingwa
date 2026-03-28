@@ -34,8 +34,6 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val messageJson = message.data["message"] ?: return
 
-        Log.d(TAG, "FCM message: $messageJson")
-
         try {
             val domainMessage = Gson().fromJson(
                 messageJson,
