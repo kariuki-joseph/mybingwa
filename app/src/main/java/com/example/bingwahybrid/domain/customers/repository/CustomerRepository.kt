@@ -35,7 +35,7 @@ interface CustomerRepository {
 
     suspend fun findMaskedCustomer(
         phoneMask: String,
-        namePattern: String,
-        exactName: String
+        firstName: String,
+        lastName: String
     ): Customer?
 }
