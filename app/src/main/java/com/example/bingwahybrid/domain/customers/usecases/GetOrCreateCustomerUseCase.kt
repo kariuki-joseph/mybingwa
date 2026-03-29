@@ -22,7 +22,8 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         nameSearchKey: String? = null,
         applyExternalContactUpdates: Boolean = false,
     ): Customer {
-        val normalizedE164 = e164?.trim()?.takeIf { it.isNotBlank() }?.let { normalizeE164ForLedger(it) }
+        val normalizedE164 =
+            e164?.trim()?.takeIf { it.isNotBlank() }?.let { normalizeE164ForLedger(it) }
         val formattedPhone = if (applyExternalContactUpdates) {
             if (normalizedE164 != null) appCustomerPhoneFromNormalizedE164(normalizedE164) else phone.trim()
         } else {
@@ -36,13 +37,11 @@ class GetOrCreateCustomerUseCase @Inject constructor(
             val parts = name.trim().split(" ")
             val firstName = parts.first()
             val lastName = parts.last()
-            val namePattern = "$firstName % $lastName"
-            val exactName = "$firstName $lastName"
 
             val maskedCustomer = customerRepository.findMaskedCustomer(
                 phoneMask = phoneMask,
-                namePattern = namePattern,
-                exactName = exactName
+                firstName = firstName,
+                lastName = lastName
             )
 
             return maskedCustomer ?: throw UnmaskNumberException()

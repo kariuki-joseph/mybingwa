@@ -65,12 +65,26 @@ interface CustomerDao {
         """
         SELECT * FROM customers
         WHERE phone LIKE :phoneMask
-        AND (
-            name = :exactName
-            OR name LIKE :namePattern
-        )
-        LIMIT 1
     """
     )
-    suspend fun findMaskedCustomer(phoneMask: String, namePattern: String, exactName: String): CustomerEntity?
+    suspend fun findByPhoneMask(phoneMask: String): List<CustomerEntity>
+
+    suspend fun findBestMatch(
+        phoneMask: String,
+        firstName: String,
+        lastName: String
+    ): CustomerEntity? {
+        val matches = findByPhoneMask(phoneMask)
+        return when {
+            matches.size == 1 -> matches.first()
+            matches.isEmpty() -> null
+            else -> {
+                matches.firstOrNull {
+                    val name = it.name.lowercase()
+                    name.startsWith(firstName.lowercase() + " ") &&
+                            name.contains(lastName.lowercase())
+                }
+            }
+        }
+    }
 }

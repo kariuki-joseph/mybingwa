@@ -149,11 +149,11 @@ class CustomerRepositoryImpl(
 
     override suspend fun findMaskedCustomer(
         phoneMask: String,
-        namePattern: String,
-        exactName: String
+        firstName: String,
+        lastName: String,
     ): Customer? {
         try {
-            return customerDao.findMaskedCustomer(phoneMask, namePattern, exactName)?.toDomain()
+            return customerDao.findBestMatch(phoneMask, firstName, lastName)?.toDomain()
         } catch (e: Exception) {
             Log.e(TAG, "findMaskedCustomer", e)
             throw e
