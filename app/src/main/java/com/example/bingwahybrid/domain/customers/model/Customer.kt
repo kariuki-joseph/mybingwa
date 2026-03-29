@@ -12,6 +12,9 @@ data class Customer(
     val lastPurchaseTime: Long = System.currentTimeMillis(),
     val isSavedInContacts: Boolean = false,
     val isBlackListed: Boolean = false,
+    val e164: String? = null,
+    val contactLookupKey: String? = null,
+    val nameSearchKey: String? = null,
 ) {
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -20,6 +23,7 @@ data class Customer(
             put("name", name)
             put("phone", phone)
             put("isBlacklisted", isBlackListed)
+            put("e164", e164 ?: JSONObject.NULL)
         }
     }
 }

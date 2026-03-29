@@ -18,6 +18,7 @@ import com.example.bingwahybrid.data.local.dao.AuthorizedSenderDao
 import com.example.bingwahybrid.data.local.dao.AutoReplyDao
 import com.example.bingwahybrid.data.local.dao.CommissionRateDao
 import com.example.bingwahybrid.data.local.dao.CustomerDao
+import com.example.bingwahybrid.data.local.dao.PhonebookSyncLedgerDao
 import com.example.bingwahybrid.data.local.dao.PrefsDao
 import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
@@ -35,6 +36,7 @@ import com.example.bingwahybrid.data.local.entity.AutoReplyEntity
 import com.example.bingwahybrid.data.local.entity.CommissionRateEntity
 import com.example.bingwahybrid.data.local.entity.CustomerEntity
 import com.example.bingwahybrid.data.local.entity.EnhancedAutoReplyEntity
+import com.example.bingwahybrid.data.local.entity.PhonebookSyncLedgerEntity
 import com.example.bingwahybrid.data.local.entity.PrefEntity
 import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
@@ -50,6 +52,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
 @Database(
     entities = [
         CustomerEntity::class,
+        PhonebookSyncLedgerEntity::class,
         OfferEntity::class,
         TransactionEntity::class,
         PrefEntity::class,
@@ -68,7 +71,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         EngageBotEntity::class,
         EngageBotSessionEntity::class
     ],
-    version = 25,
+    version = 26,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -133,13 +136,18 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AutoMigration(
             from = 24,
             to = 25
-        ), //Added strictMode per offer
+        ), // Added strictMode per offer
+        AutoMigration(
+            from = 25,
+            to = 26
+        ), // Sync contacts with phoneBook
     ]
 )
 
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun customerDao(): CustomerDao
+    abstract fun phonebookSyncLedgerDao(): PhonebookSyncLedgerDao
     abstract fun offerDao(): OfferDao
     abstract fun transactionDao(): TransactionDao
     abstract fun prefDao(): PrefsDao
