@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
+import com.example.bingwahybrid.domain.utils.normalizeNameSearchKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -89,7 +90,8 @@ class CustomersViewModel @Inject constructor(
             try {
                 val updatedCustomer = customer.copy(
                     name = _customerName.value,
-                    accountBalance = _accountBalance.value.toIntOrNull() ?: 0
+                    accountBalance = _accountBalance.value.toIntOrNull() ?: 0,
+                    nameSearchKey = normalizeNameSearchKey(_customerName.value),
                 )
 
                 _isLoading.value = true

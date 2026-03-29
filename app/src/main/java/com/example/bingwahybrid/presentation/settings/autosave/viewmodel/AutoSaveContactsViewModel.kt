@@ -1,10 +1,18 @@
 package com.example.bingwahybrid.presentation.settings.autosave.viewmodel
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.contacts.PhonebookSyncMode
+import com.example.bingwahybrid.domain.contacts.usecase.SyncPhonebookContactsUseCase
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +23,9 @@ import javax.inject.Inject
 @HiltViewModel
 class AutoSaveContactsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
+    private val syncPhonebookContactsUseCase: SyncPhonebookContactsUseCase,
+    private val phonebookContactsSyncCoordinator: PhonebookContactsSyncCoordinator,
+    @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
     private val _isAutoSaveEnabled = MutableStateFlow(false)
@@ -24,7 +35,10 @@ class AutoSaveContactsViewModel @Inject constructor(
     val autoSaveContactsSuffix: StateFlow<String> = _autoSaveContactsSuffix.asStateFlow()
 
     private val _snackBarMessage = MutableStateFlow<String?>(null)
-    val snackBarMessage: StateFlow<String?> = _snackBarMessage
+    val snackBarMessage: StateFlow<String?> = _snackBarMessage.asStateFlow()
+
+    private val _isPhonebookRefreshRunning = MutableStateFlow(false)
+    val isPhonebookRefreshRunning: StateFlow<Boolean> = _isPhonebookRefreshRunning.asStateFlow()
 
     init {
         loadAutoSaveSettings()
@@ -52,6 +66,9 @@ class AutoSaveContactsViewModel @Inject constructor(
             try {
                 settingsRepository.saveSetting(AppSetting.AUTO_SAVE_CONTACTS, isEnabled.toString())
                 _isAutoSaveEnabled.value = isEnabled
+                if (isEnabled) {
+                    phonebookContactsSyncCoordinator.refreshRegistration()
+                }
             } catch (e: Exception) {
                 _snackBarMessage.value = e.message
             }
@@ -70,8 +87,36 @@ class AutoSaveContactsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Manual refresh: same delta path as reactive sync—only new or changed contacts (ledger hash),
+     * does not clear the ledger.
+     */
+    fun refreshPhonebookContacts() {
+        viewModelScope.launch(Dispatchers.IO) {
+            if (!_isAutoSaveEnabled.value) {
+                _snackBarMessage.value = "Turn on auto-save contacts first"
+                return@launch
+            }
+            if (!hasReadContactsPermission()) {
+                _snackBarMessage.value = "Contacts permission required"
+                return@launch
+            }
+            _isPhonebookRefreshRunning.value = true
+            try {
+                syncPhonebookContactsUseCase(PhonebookSyncMode.Delta)
+                    .onSuccess { _snackBarMessage.value = "Contacts updated" }
+                    .onFailure { e -> _snackBarMessage.value = e.message ?: "Refresh failed" }
+            } finally {
+                _isPhonebookRefreshRunning.value = false
+            }
+        }
+    }
+
+    private fun hasReadContactsPermission(): Boolean =
+        ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
+
     fun resetSnackbarMessage() {
         _snackBarMessage.value = null
     }
 }
-

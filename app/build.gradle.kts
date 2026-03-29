@@ -125,6 +125,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     // JWT
     implementation(libs.java.jwt)
+    implementation(libs.libphonenumber)
     // Ktor Client for WebSocket
     val ktorVersion = "3.3.3"
     implementation("io.ktor:ktor-client-core:$ktorVersion")

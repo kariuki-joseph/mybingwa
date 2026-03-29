@@ -4,14 +4,21 @@ import android.app.Activity
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -57,7 +64,9 @@ fun AutoSaveContactsSettingsScreen(
     val isAutoSaveEnabled by viewModel.isAutoSaveEnabled.collectAsState()
     val suffix by viewModel.autoSaveContactsSuffix.collectAsState()
     val snackBarMessage by viewModel.snackBarMessage.collectAsState()
+    val isPhonebookRefreshRunning by viewModel.isPhonebookRefreshRunning.collectAsState()
     var suffixInput by remember { mutableStateOf(suffix) }
+    var menuExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(suffix) {
         suffixInput = suffix
@@ -90,6 +99,40 @@ fun AutoSaveContactsSettingsScreen(
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    Box {
+                        Row(
+                            modifier = Modifier.padding(end = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isPhonebookRefreshRunning) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier
+                                        .padding(end = 2.dp)
+                                        .size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
+                            IconButton(onClick = { menuExpanded = true }) {
+                                Icon(Icons.Filled.MoreVert, contentDescription = "More")
+                            }
+                        }
+                        DropdownMenu(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("Refresh") },
+                                onClick = {
+                                    menuExpanded = false
+                                    viewModel.refreshPhonebookContacts()
+                                },
+                                enabled = !isPhonebookRefreshRunning,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 },
             )

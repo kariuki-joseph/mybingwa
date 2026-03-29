@@ -7,6 +7,8 @@ import androidx.work.Configuration
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.security.PKIInitializer
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
+import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
+import com.example.bingwahybrid.infrastructure.contacts.workers.PhonebookDailySyncWorkManager
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -34,12 +36,17 @@ class MyApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var applicationScope: CoroutineScope
 
+    @Inject
+    lateinit var phonebookContactsSyncCoordinator: PhonebookContactsSyncCoordinator
+
     override fun onCreate() {
         super.onCreate()
 
         initializePKI()
         registerFcmToken()
         reconnectHybridConnectServers()
+        PhonebookDailySyncWorkManager.schedule(this)
+        phonebookContactsSyncCoordinator.start()
     }
 
     override val workManagerConfiguration: Configuration

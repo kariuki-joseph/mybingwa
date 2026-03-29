@@ -16,6 +16,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "SaveContactToPhoneBook"
+private const val GOOGLE_ACCOUNT_TYPE = "com.google"
 
 @Singleton
 class SaveContactToPhoneBookUseCase @Inject constructor(
@@ -137,7 +138,9 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
     }
 
     private fun getDefaultContactsAccount(): Account? {
-        val accounts = AccountManager.get(context).accounts
-        return accounts.firstOrNull { it.type == "com.google" }
+        return AccountManager.get(context)
+            .getAccountsByType(GOOGLE_ACCOUNT_TYPE)
+            .sortedBy { it.name.lowercase() }
+            .firstOrNull()
     }
 } 

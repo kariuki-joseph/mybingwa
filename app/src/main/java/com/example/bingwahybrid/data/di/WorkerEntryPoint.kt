@@ -27,6 +27,7 @@ import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
+import com.example.bingwahybrid.domain.contacts.usecase.SyncPhonebookContactsUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -64,4 +65,5 @@ interface WorkerEntryPoint {
     fun encryptedPreferencesManager(): EncryptedPreferencesManager
     fun sendSmsUseCase(): SendSmsUseCase
     fun engageBotSessionRepository(): EngageBotSessionRepository
+    fun syncPhonebookContactsUseCase(): SyncPhonebookContactsUseCase
 }

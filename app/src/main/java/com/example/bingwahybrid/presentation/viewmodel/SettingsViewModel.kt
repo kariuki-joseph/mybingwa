@@ -12,6 +12,7 @@ import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
 import com.example.bingwahybrid.presentation.navigation.Route
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,6 +32,7 @@ class SettingsViewModel @Inject constructor(
     private val databaseInitializer: DatabaseInitializer,
     private val accessibilityRepository: AccessibilityRepository,
     private val engageBotRepository: EngageBotRepository,
+    private val phonebookContactsSyncCoordinator: PhonebookContactsSyncCoordinator,
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -117,6 +119,9 @@ class SettingsViewModel @Inject constructor(
 
                 updatedSettings[setting] = isChecked
                 settingsRepository.saveSetting(setting, isChecked.toString())
+                if (setting == AppSetting.AUTO_SAVE_CONTACTS && isChecked) {
+                    phonebookContactsSyncCoordinator.refreshRegistration()
+                }
                 _settings.value = updatedSettings
             } catch (e: Exception) {
                 _snackBarMessage.value = e.message
