@@ -48,7 +48,7 @@ fun CommunityOfferItem(
             .fillMaxWidth()
             .padding(vertical = 8.dp)
             .then(
-                if (onItemClick != null && requiresPurchase) {
+                if (onItemClick != null) {
                     Modifier.clickable { onItemClick() }
                 } else {
                     Modifier

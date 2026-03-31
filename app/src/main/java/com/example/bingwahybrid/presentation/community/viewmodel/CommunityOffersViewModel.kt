@@ -78,8 +78,8 @@ class CommunityOffersViewModel @Inject constructor(
             subscriptionRepository.activePlansFlow.collect { subscriptions ->
                 val unlimitedSubscription = subscriptions.firstOrNull {
                     it.featureCode == hakikishaFeatureCode &&
-                        it.type == SubscriptionType.UNLIMITED &&
-                        it.limit > System.currentTimeMillis()
+                            it.type == SubscriptionType.UNLIMITED &&
+                            it.limit > System.currentTimeMillis()
                 }
 
                 if (unlimitedSubscription != null) {
@@ -88,7 +88,26 @@ class CommunityOffersViewModel @Inject constructor(
                     stopCountdownTimer()
                     _hakikishaRemainingMs.value = 0L
                 }
+                recomputeHakikishaOfferLocks()
             }
+        }
+    }
+
+    /** Refresh lock flags when subscription state changes (e.g. user buys Hakikisha pass while on screen). */
+    private suspend fun recomputeHakikishaOfferLocks() {
+        val current = _hakikishaOffers.value
+        if (current.isEmpty()) return
+        val hasHakikishaOffersSubscription =
+            subscriptionRepository.hasSubscriptionForFeature(hakikishaFeatureCode)
+        _hakikishaOffers.value = current.map { status ->
+            val requiresPurchase = status.requiresPurchase
+            val hasSubscription = if (requiresPurchase) {
+                hasHakikishaOffersSubscription ||
+                        subscriptionRepository.hasSubscriptionForFeature(status.verificationInfo.code)
+            } else {
+                false
+            }
+            status.copy(isLocked = requiresPurchase && !hasSubscription)
         }
     }
 
@@ -117,31 +136,40 @@ class CommunityOffersViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 _loadingState.value = LoadingState.Loading
-                
+
                 val features = featureRepository.fetchAllFeatures()
                 featureRepository.saveFeatures(features)
-                
+
                 val verifiedOffers = offerRepository.getVerifiedOffers()
-                
-                val offersWithStatus = verifiedOffers.map { (offer, verificationInfo) ->
-                    val feature = featureRepository.getFeatureByCode(verificationInfo.code)
-                    val requiresPurchase = feature?.requiresPurchase ?: false
-                    val hasSubscription = if (requiresPurchase) {
-                        subscriptionRepository.hasSubscriptionForFeature(verificationInfo.code)
-                    } else {
-                        false
+                val hasHakikishaOffersSubscription =
+                    subscriptionRepository.hasSubscriptionForFeature(hakikishaFeatureCode)
+
+                val offersWithStatus = buildList {
+                    for ((offer, verificationInfo) in verifiedOffers) {
+                        val feature = featureRepository.getFeatureByCode(verificationInfo.code)
+                        val requiresPurchase = feature?.requiresPurchase ?: false
+
+                        val hasSubscription = if (requiresPurchase) {
+                            hasHakikishaOffersSubscription ||
+                                    subscriptionRepository.hasSubscriptionForFeature(
+                                        verificationInfo.code
+                                    )
+                        } else {
+                            false
+                        }
+
+                        val isLocked = requiresPurchase && !hasSubscription
+                        add(
+                            HakikishaOfferWithStatus(
+                                offer = offer,
+                                verificationInfo = verificationInfo,
+                                isLocked = isLocked,
+                                requiresPurchase = requiresPurchase,
+                            ),
+                        )
                     }
-                    
-                    val isLocked = requiresPurchase && !hasSubscription
-                    
-                    HakikishaOfferWithStatus(
-                        offer = offer,
-                        verificationInfo = verificationInfo,
-                        isLocked = isLocked,
-                        requiresPurchase = requiresPurchase
-                    )
                 }
-                
+
                 _hakikishaOffers.value = offersWithStatus
                 _loadingState.value = LoadingState.Success("Loaded ${offersWithStatus.size} offers")
             } catch (e: Exception) {
