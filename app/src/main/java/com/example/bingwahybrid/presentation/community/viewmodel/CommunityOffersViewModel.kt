@@ -3,6 +3,8 @@ package com.example.bingwahybrid.presentation.community.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.LoadingState
+import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.domain.features.repository.FeatureRepository
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
@@ -11,6 +13,8 @@ import com.example.bingwahybrid.domain.offers.usecase.CreateVerifiedOfferUseCase
 import com.example.bingwahybrid.domain.offers.usecase.DeleteOfferUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +37,8 @@ class CommunityOffersViewModel @Inject constructor(
     private val featureRepository: FeatureRepository,
     private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
+    private val hakikishaFeatureCode = FeatureCodes.SUBSCRIPTION_HAKIKISHA_OFFERS
+
     private val _loadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     val loadingState: StateFlow<LoadingState> = _loadingState.asStateFlow()
 
@@ -51,8 +57,60 @@ class CommunityOffersViewModel @Inject constructor(
     val showOverwriteDialog: StateFlow<Pair<Offer, OfferVerificationInfo>?> =
         _showOverwriteDialog.asStateFlow()
 
+    /** Remaining time in ms for UNLIMITED `subscription.hakikishaoffers`, or 0 if none / expired. */
+    private val _hakikishaRemainingMs = MutableStateFlow(0L)
+    val hakikishaRemainingMs: StateFlow<Long> = _hakikishaRemainingMs.asStateFlow()
+
+    private var countdownJob: Job? = null
+
     init {
         loadHakikishaOffers()
+        observeHakikishaSubscription()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        stopCountdownTimer()
+    }
+
+    private fun observeHakikishaSubscription() {
+        viewModelScope.launch {
+            subscriptionRepository.activePlansFlow.collect { subscriptions ->
+                val unlimitedSubscription = subscriptions.firstOrNull {
+                    it.featureCode == hakikishaFeatureCode &&
+                        it.type == SubscriptionType.UNLIMITED &&
+                        it.limit > System.currentTimeMillis()
+                }
+
+                if (unlimitedSubscription != null) {
+                    startCountdownTimer(unlimitedSubscription.limit)
+                } else {
+                    stopCountdownTimer()
+                    _hakikishaRemainingMs.value = 0L
+                }
+            }
+        }
+    }
+
+    private fun startCountdownTimer(limit: Long) {
+        stopCountdownTimer()
+        countdownJob = viewModelScope.launch {
+            while (true) {
+                val remainingTime = limit - System.currentTimeMillis()
+                if (remainingTime <= 0) {
+                    _hakikishaRemainingMs.value = 0L
+                    break
+                } else {
+                    _hakikishaRemainingMs.value = remainingTime
+                }
+                delay(1000L)
+            }
+        }
+    }
+
+    private fun stopCountdownTimer() {
+        countdownJob?.cancel()
+        countdownJob = null
     }
 
     fun loadHakikishaOffers() {
