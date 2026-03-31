@@ -14,8 +14,8 @@ class ReadMpesaMessagesUseCase(
     operator fun invoke(bufferSize: Int = 15): List<RawSmsMessage> {
         val uri = "content://sms/inbox".toUri()
         val projection = arrayOf("body", "address", "date", "sub_id")
-        val selection = "address = ?" // Exact match for MPESA
-        val selectionArgs = arrayOf("MPESA")
+        val selection = "address IN(?, ?)"
+        val selectionArgs = arrayOf("MPESA", "Safaricom")
 
         val messagesList = mutableListOf<RawSmsMessage>()
 
