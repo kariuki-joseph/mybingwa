@@ -213,7 +213,7 @@ class TransactionFlowCoordinator @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val sms = extractMessageDetailsUseCase(message)
-                val maskedCustomerPhone = "0700000000"
+                val maskedCustomerPhone = "0700***0000"
                 val maskedCustomerName = "Unknown Customer"
 
                 val customer = Customer(
