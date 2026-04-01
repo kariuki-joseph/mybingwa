@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.domain.features.model.Feature
 import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -148,7 +149,12 @@ fun MySubscriptionScreen(
                         }
                     },
                     onRedeemCoupon = {
-                        navController?.navigate(Route.RedeemCoupon.name)
+                        val redeemFeatureCode = currentFeature?.code
+                            ?: featureCode
+                            ?: FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+                        navController?.navigate(
+                            Route.RedeemCoupon.withFeatureCode(redeemFeatureCode)
+                        )
                     }
                 )
             }

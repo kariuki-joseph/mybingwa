@@ -12,6 +12,7 @@ import com.example.bingwahybrid.data.remote.api.response.RedeemCouponResult
 import com.example.bingwahybrid.data.subscriptions.response.SignedSubscriptionResponse
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.domain.features.model.Feature
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.domain.features.model.FeaturePass
@@ -247,7 +248,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
                     currentTime + incrementMillis
                 }
 
-                signAndSaveUnlimitedSubscription(newLimit)
+                signAndSaveUnlimitedSubscription(featureCode, newLimit)
             }
 
             return result
@@ -307,7 +308,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
             val request = SignExistingSubscriptionRequest(
                 type = type,
                 currentLimit = subscriptionEntity.limit,
-                deviceId = deviceId
+                deviceId = deviceId,
+                featureCode = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
             )
 
             val response = apiService.signExistingSubscription(request)
@@ -332,6 +334,7 @@ class SubscriptionRepositoryImpl @Inject constructor(
     }
 
     private suspend fun signAndSaveUnlimitedSubscription(
+        featureCode: String,
         limit: Long,
     ) {
         try {
@@ -340,7 +343,8 @@ class SubscriptionRepositoryImpl @Inject constructor(
             val request = SignExistingSubscriptionRequest(
                 type = SubscriptionType.UNLIMITED,
                 currentLimit = limit,
-                deviceId = deviceId
+                deviceId = deviceId,
+                featureCode = featureCode
             )
 
             val response = apiService.signExistingSubscription(request)

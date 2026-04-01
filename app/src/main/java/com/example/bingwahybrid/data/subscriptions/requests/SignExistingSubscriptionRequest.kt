@@ -7,5 +7,6 @@ import com.example.bingwahybrid.domain.enums.SubscriptionType
 data class SignExistingSubscriptionRequest(
     val type: SubscriptionType,
     val currentLimit: Long,
-    val deviceId: String
+    val deviceId: String,
+    val featureCode: String
 )

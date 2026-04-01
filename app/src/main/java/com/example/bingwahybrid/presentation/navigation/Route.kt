@@ -70,5 +70,7 @@ sealed class Route(val name: String, val title: String) {
     data object BlackList : Route("blacklist", "Blacklist Customers")
     data object AuthorizedSenders : Route("authorized-senders", "Authorized Senders")
 
-    data object RedeemCoupon : Route("redeem-coupon", "Redeem Coupon")
+    data object RedeemCoupon : Route("redeem-coupon", "Redeem Coupon") {
+        fun withFeatureCode(featureCode: String) = "redeem-coupon/$featureCode"
+    }
 }
