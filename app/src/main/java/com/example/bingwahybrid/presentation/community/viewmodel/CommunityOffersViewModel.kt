@@ -9,8 +9,8 @@ import com.example.bingwahybrid.domain.features.repository.FeatureRepository
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferVerificationRepository
 import com.example.bingwahybrid.domain.offers.usecase.CreateVerifiedOfferUseCase
-import com.example.bingwahybrid.domain.offers.usecase.DeleteOfferUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -29,11 +29,18 @@ data class HakikishaOfferWithStatus(
     val requiresPurchase: Boolean
 )
 
+data class DownloadOfferDialogState(
+    val offer: Offer,
+    val verificationInfo: OfferVerificationInfo,
+    val selectedPrice: Int,
+    val existingOfferAtPrice: Offer? = null,
+)
+
 @HiltViewModel
 class CommunityOffersViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
+    private val offerVerificationRepository: OfferVerificationRepository,
     private val createVerifiedOfferUseCase: CreateVerifiedOfferUseCase,
-    private val deleteOfferUseCase: DeleteOfferUseCase,
     private val featureRepository: FeatureRepository,
     private val subscriptionRepository: SubscriptionRepository,
 ) : ViewModel() {
@@ -53,9 +60,9 @@ class CommunityOffersViewModel @Inject constructor(
     private val _snackBarMessage = MutableStateFlow<String?>(null)
     val snackBarMessage: StateFlow<String?> = _snackBarMessage
 
-    private val _showOverwriteDialog = MutableStateFlow<Pair<Offer, OfferVerificationInfo>?>(null)
-    val showOverwriteDialog: StateFlow<Pair<Offer, OfferVerificationInfo>?> =
-        _showOverwriteDialog.asStateFlow()
+    private val _showDownloadOfferDialog = MutableStateFlow<DownloadOfferDialogState?>(null)
+    val showDownloadOfferDialog: StateFlow<DownloadOfferDialogState?> =
+        _showDownloadOfferDialog.asStateFlow()
 
     /** Remaining time in ms for UNLIMITED `subscription.hakikishaoffers`, or 0 if none / expired. */
     private val _hakikishaRemainingMs = MutableStateFlow(0L)
@@ -180,48 +187,108 @@ class CommunityOffersViewModel @Inject constructor(
     }
 
     fun downloadOffer(offer: Offer, verificationInfo: OfferVerificationInfo) {
+        _showDownloadOfferDialog.value = DownloadOfferDialogState(
+            offer = offer,
+            verificationInfo = verificationInfo,
+            selectedPrice = offer.price,
+        )
+    }
+
+    fun confirmDownloadOffer(price: Int) {
+        val dialogState = _showDownloadOfferDialog.value ?: return
         viewModelScope.launch {
             try {
-                val existingOffer = offerRepository.getOfferByPrice(offer.price)
+                val existingOffer = offerRepository.getOfferByPrice(price)
                 if (existingOffer != null) {
-                    _showOverwriteDialog.value = Pair(offer, verificationInfo)
-                    return@launch
+                    _showDownloadOfferDialog.value = dialogState.copy(
+                        selectedPrice = price,
+                        existingOfferAtPrice = existingOffer,
+                    )
+                } else {
+                    proceedWithDownload(dialogState.offer, dialogState.verificationInfo, price)
+                    _showDownloadOfferDialog.value = null
                 }
-                proceedWithDownload(offer, verificationInfo)
             } catch (e: Exception) {
                 _snackBarMessage.value = "Failed to download offer: ${e.message}"
             }
         }
     }
 
-    fun confirmOverwrite() {
-        val (newOffer, verificationInfo) = _showOverwriteDialog.value ?: return
+    fun confirmReplaceAtSelectedPrice() {
+        val dialogState = _showDownloadOfferDialog.value ?: return
+        val existingOffer = dialogState.existingOfferAtPrice ?: return
         viewModelScope.launch {
             try {
-                val existingOffer = offerRepository.getOfferByPrice(newOffer.price)
-                existingOffer?.let { deleteOfferUseCase(it) }
-                proceedWithDownload(newOffer, verificationInfo)
+                proceedWithOverwrite(
+                    existingOffer = existingOffer,
+                    downloadedOffer = dialogState.offer,
+                    verificationInfo = dialogState.verificationInfo,
+                    price = dialogState.selectedPrice,
+                )
+                _showDownloadOfferDialog.value = null
             } catch (e: Exception) {
-                _snackBarMessage.value = "Failed to overwrite offer: ${e.message}"
-            } finally {
-                _showOverwriteDialog.value = null
+                _snackBarMessage.value = "Failed to replace offer: ${e.message}"
             }
         }
     }
 
-    fun cancelOverwrite() {
-        _showOverwriteDialog.value = null
+    fun editSelectedPrice() {
+        val dialogState = _showDownloadOfferDialog.value ?: return
+        _showDownloadOfferDialog.value = dialogState.copy(existingOfferAtPrice = null)
     }
 
-    private suspend fun proceedWithDownload(offer: Offer, verificationInfo: OfferVerificationInfo) {
+    fun cancelDownloadOfferDialog() {
+        _showDownloadOfferDialog.value = null
+    }
+
+    private suspend fun proceedWithDownload(
+        offer: Offer,
+        verificationInfo: OfferVerificationInfo,
+        price: Int,
+    ) {
         try {
             _downloadingOfferIds.value = _downloadingOfferIds.value + offer.id
-            createVerifiedOfferUseCase(offer, verificationInfo)
+            val localOfferId = UUID.randomUUID()
+            val localOffer = offer.copy(
+                id = localOfferId,
+                price = price,
+                isVerified = true,
+            )
+            val localVerificationInfo = verificationInfo.copy(offerId = localOfferId)
+
+            createVerifiedOfferUseCase(localOffer, localVerificationInfo)
             _snackBarMessage.value = "Offer '${offer.name}' downloaded successfully"
             _downloadingOfferIds.value = _downloadingOfferIds.value - offer.id
         } catch (e: Exception) {
             _snackBarMessage.value = "Failed to download offer: ${e.message}"
             _downloadingOfferIds.value = _downloadingOfferIds.value - offer.id
+        }
+    }
+
+    private suspend fun proceedWithOverwrite(
+        existingOffer: Offer,
+        downloadedOffer: Offer,
+        verificationInfo: OfferVerificationInfo,
+        price: Int,
+    ) {
+        _downloadingOfferIds.value = _downloadingOfferIds.value + downloadedOffer.id
+        try {
+            val updatedOffer = existingOffer.copy(
+                name = downloadedOffer.name,
+                ussdCode = downloadedOffer.ussdCode,
+                price = price,
+                type = downloadedOffer.type,
+                tag = downloadedOffer.tag,
+                isVerified = true,
+                isActive = downloadedOffer.isActive,
+                strictMode = downloadedOffer.strictMode,
+            )
+            offerRepository.updateOffer(updatedOffer)
+            val updatedVerificationInfo = verificationInfo.copy(offerId = existingOffer.id)
+            offerVerificationRepository.save(updatedVerificationInfo)
+            _snackBarMessage.value = "Offer '${downloadedOffer.name}' replaced successfully"
+        } finally {
+            _downloadingOfferIds.value = _downloadingOfferIds.value - downloadedOffer.id
         }
     }
 

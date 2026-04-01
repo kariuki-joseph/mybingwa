@@ -42,8 +42,8 @@ import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.community.components.CommunityOfferItem
+import com.example.bingwahybrid.presentation.community.components.DownloadOfferDialog
 import com.example.bingwahybrid.presentation.community.components.HakikishaSubscriptionCounterRow
-import com.example.bingwahybrid.presentation.community.components.OverwriteOfferDialog
 import com.example.bingwahybrid.presentation.community.viewmodel.CommunityOffersViewModel
 import com.example.bingwahybrid.presentation.community.viewmodel.HakikishaOfferWithStatus
 import com.example.bingwahybrid.presentation.navigation.Route
@@ -60,7 +60,7 @@ fun CommunityOffersScreen(
     val hakikishaOffers by viewModel.hakikishaOffers.collectAsState()
     val downloadingOfferIds by viewModel.downloadingOfferIds.collectAsState()
     val snackBarMessage by viewModel.snackBarMessage.collectAsState()
-    val overwriteDialogData by viewModel.showOverwriteDialog.collectAsState()
+    val downloadOfferDialogData by viewModel.showDownloadOfferDialog.collectAsState()
     val hakikishaRemainingMs by viewModel.hakikishaRemainingMs.collectAsState()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
@@ -130,10 +130,14 @@ fun CommunityOffersScreen(
         }
     }
 
-    OverwriteOfferDialog(
-        showDialog = overwriteDialogData != null,
-        onConfirm = { viewModel.confirmOverwrite() },
-        onDismiss = { viewModel.cancelOverwrite() }
+    DownloadOfferDialog(
+        showDialog = downloadOfferDialogData != null,
+        defaultPrice = downloadOfferDialogData?.selectedPrice ?: 0,
+        hasExistingOfferAtPrice = downloadOfferDialogData?.existingOfferAtPrice != null,
+        onConfirm = { price -> viewModel.confirmDownloadOffer(price) },
+        onConfirmReplace = { viewModel.confirmReplaceAtSelectedPrice() },
+        onEditPrice = { viewModel.editSelectedPrice() },
+        onDismiss = { viewModel.cancelDownloadOfferDialog() }
     )
 }
 
