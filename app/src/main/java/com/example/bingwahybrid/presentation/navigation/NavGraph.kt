@@ -311,7 +311,25 @@ fun NavGraph(
         composable(Route.AuthorizedSenders.name) {
             AuthorizedSendersScreen(navController = navController)
         }
-        composable(Route.RedeemCoupon.name) {
+        composable(
+            Route.RedeemCoupon.name, arguments = listOf(
+                navArgument("featureCode") {
+                    type = NavType.StringType
+                    defaultValue = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+                }
+            )
+        ) {
+            RedeemCouponScreen(
+                navController = navController
+            )
+        }
+        composable(
+            "${Route.RedeemCoupon.name}/{featureCode}", arguments = listOf(
+                navArgument("featureCode") {
+                    type = NavType.StringType
+                }
+            )
+        ) {
             RedeemCouponScreen(
                 navController = navController
             )

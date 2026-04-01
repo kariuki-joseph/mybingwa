@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
 import androidx.navigation.NavHostController
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.presentation.viewmodel.RedeemCouponViewModel
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.formatDurationMillis
@@ -33,6 +34,10 @@ fun RedeemCouponScreen(
     navController: NavHostController? = null,
     viewModel: RedeemCouponViewModel = hiltViewModel(),
 ) {
+    val featureCode = navController?.currentBackStackEntry
+        ?.arguments?.getString("featureCode")
+        ?: FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+
     var couponCode by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
     val isButtonEnabled = couponCode.isNotBlank() && !isError
@@ -105,7 +110,7 @@ fun RedeemCouponScreen(
             Spacer(modifier = Modifier.height(24.dp))
             CustomButton(
                 onClick = {
-                    viewModel.redeemCoupon(couponCode, "subscription.bingwahybrid")
+                    viewModel.redeemCoupon(couponCode, featureCode)
                 },
                 enabled = isButtonEnabled && !loading,
                 modifier = Modifier.fillMaxWidth()
