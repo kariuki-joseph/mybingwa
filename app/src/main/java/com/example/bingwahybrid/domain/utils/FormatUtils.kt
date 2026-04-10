@@ -8,6 +8,7 @@ fun formatCurrency(amount: Int): String {
 }
 
 fun formatPhoneToTenDigits(phone: String): String {
-    val lastNineDigits = phone.takeLast(9)
+    val digitsOnly = phone.filter { it.isDigit() }
+    val lastNineDigits = digitsOnly.takeLast(9)
     return "0$lastNineDigits"
 }

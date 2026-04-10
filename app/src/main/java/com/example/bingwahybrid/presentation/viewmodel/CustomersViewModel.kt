@@ -8,7 +8,6 @@ import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
-import com.example.bingwahybrid.domain.utils.normalizeNameSearchKey
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,9 +36,8 @@ class CustomersViewModel @Inject constructor(
     private val _successMessage = MutableStateFlow<String?>(null)
     val successMessage: StateFlow<String?> = _successMessage
 
-
-    private val _customerName = MutableStateFlow("")
-    val customerName: StateFlow<String> = _customerName
+    private val _displayCustomerName = MutableStateFlow("")
+    val displayCustomerName: StateFlow<String> = _displayCustomerName
 
     private val _accountBalance = MutableStateFlow("")
     val accountBalance: StateFlow<String> = _accountBalance
@@ -62,12 +60,8 @@ class CustomersViewModel @Inject constructor(
 
     fun getCustomerByPhone(customerPhone: String) {
         _selectedCustomer.value = customers.value.find { it.phone == customerPhone }
-        _customerName.value = selectedCustomer.value?.name ?: ""
+        _displayCustomerName.value = selectedCustomer.value?.name ?: ""
         _accountBalance.value = selectedCustomer.value?.accountBalance?.toString() ?: ""
-    }
-
-    fun onCustomerNameChanged(newName: String) {
-        _customerName.value = newName
     }
 
     fun onAccountBalanceChanged(newBalance: String) {
@@ -81,17 +75,10 @@ class CustomersViewModel @Inject constructor(
             return
         }
 
-        if (_customerName.value.length < 3) {
-            _errorMessage.value = "Customer name should be at least 3 characters"
-            return
-        }
-
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val updatedCustomer = customer.copy(
-                    name = _customerName.value,
                     accountBalance = _accountBalance.value.toIntOrNull() ?: 0,
-                    nameSearchKey = normalizeNameSearchKey(_customerName.value),
                 )
 
                 _isLoading.value = true
