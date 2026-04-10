@@ -1,9 +1,9 @@
 package com.example.bingwahybrid.domain.customers.usecases
 
+import com.example.bingwahybrid.domain.customers.enums.CustomerSource
 import com.example.bingwahybrid.domain.customers.exceptions.UnmaskNumberException
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
-import com.example.bingwahybrid.domain.utils.appCustomerPhoneFromNormalizedE164
 import com.example.bingwahybrid.domain.utils.deriveKenyaE164FromNationalTenDigit
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.utils.normalizeE164ForLedger
@@ -20,20 +20,17 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         e164: String? = null,
         contactLookupKey: String? = null,
         nameSearchKey: String? = null,
-        applyExternalContactUpdates: Boolean = false,
+        source: CustomerSource = CustomerSource.Other,
     ): Customer {
         val normalizedE164 =
-            e164?.trim()?.takeIf { it.isNotBlank() }?.let { normalizeE164ForLedger(it) }
-        val formattedPhone = if (applyExternalContactUpdates) {
-            if (normalizedE164 != null) appCustomerPhoneFromNormalizedE164(normalizedE164) else phone.trim()
-        } else {
-            formatPhoneToTenDigits(phone)
-        }
-        val resolvedNameSearchKey = nameSearchKey ?: normalizeNameSearchKey(name)
-        val resolvedE164 = normalizedE164 ?: deriveKenyaE164FromNationalTenDigit(formattedPhone)
+            if (source == CustomerSource.PhonebookImport) {
+                e164?.trim()?.takeIf { it.isNotBlank() }?.let { normalizeE164ForLedger(it) }
+            } else {
+                null
+            }
 
-        if (isNumberMasked(formattedPhone)) {
-            val phoneMask = formattedPhone.replace("*", "%")
+        if (isNumberMasked(phone)) {
+            val phoneMask = phone.replace("*", "%")
             val parts = name.trim().split(" ")
             val firstName = parts.first()
             val lastName = parts.last()
@@ -41,60 +38,52 @@ class GetOrCreateCustomerUseCase @Inject constructor(
             val maskedCustomer = customerRepository.findMaskedCustomer(
                 phoneMask = phoneMask,
                 firstName = firstName,
-                lastName = lastName
-            )
+                lastName = lastName,
+            ) ?: throw UnmaskNumberException()
 
-            return maskedCustomer ?: throw UnmaskNumberException()
+            val withStableId = ensureStableId(maskedCustomer)
+
+            return when (source) {
+                CustomerSource.MpesaTransaction ->
+                    updateCustomerFromMpesaSender(withStableId, name)
+
+                CustomerSource.PhonebookImport,
+                CustomerSource.Other,
+                    -> withStableId
+            }
+        }
+
+        val formattedPhone = formatPhoneToTenDigits(phone)
+
+        val resolvedNameSearchKey = nameSearchKey ?: normalizeNameSearchKey(name)
+        val resolvedE164 = when (source) {
+            CustomerSource.PhonebookImport ->
+                normalizedE164 ?: deriveKenyaE164FromNationalTenDigit(formattedPhone)
+
+            CustomerSource.MpesaTransaction,
+            CustomerSource.Other,
+                -> deriveKenyaE164FromNationalTenDigit(formattedPhone)
         }
 
         if (customerRepository.isCustomerRegistered(formattedPhone)) {
             val existingCustomer = customerRepository.getCustomerByPhone(formattedPhone)
 
-            if (existingCustomer.stableId == null) {
-                val updatedWithStableId = existingCustomer.copy(stableId = UUID.randomUUID())
-                customerRepository.updateCustomerInfo(updatedWithStableId)
-                return updatedWithStableId
-            }
+            val withStableId = ensureStableId(existingCustomer)
 
-            if (applyExternalContactUpdates) {
-                val mergedName = name.trim()
-                val mergedE164 = normalizedE164 ?: existingCustomer.e164 ?: resolvedE164
-                val mergedLookup = contactLookupKey ?: existingCustomer.contactLookupKey
-                val mergedSearchKey = resolvedNameSearchKey
-                if (existingCustomer.name != mergedName ||
-                    existingCustomer.e164 != mergedE164 ||
-                    existingCustomer.contactLookupKey != mergedLookup ||
-                    existingCustomer.nameSearchKey != mergedSearchKey
-                ) {
-                    val updated = existingCustomer.copy(
-                        name = mergedName,
-                        e164 = mergedE164,
-                        contactLookupKey = mergedLookup,
-                        nameSearchKey = mergedSearchKey,
-                    )
-                    customerRepository.updateCustomerInfo(updated)
-                    return updated
-                }
-                return existingCustomer
-            }
+            return when (source) {
+                CustomerSource.MpesaTransaction ->
+                    updateCustomerFromMpesaSender(withStableId, name)
 
-            if (existingCustomer.name == existingCustomer.phone && name != formattedPhone) {
-                val updatedCustomer = existingCustomer.copy(
-                    name = name,
-                    e164 = existingCustomer.e164 ?: resolvedE164,
-                    nameSearchKey = existingCustomer.nameSearchKey ?: resolvedNameSearchKey,
-                )
-                customerRepository.updateCustomerInfo(updatedCustomer)
-                return updatedCustomer
+                CustomerSource.PhonebookImport,
+                CustomerSource.Other,
+                    -> withStableId
             }
-
-            return existingCustomer
         }
 
         val newCustomer = Customer(
             id = formattedPhone.hashCode(),
             stableId = UUID.randomUUID(),
-            name = name,
+            name = name.trim().ifEmpty { formattedPhone },
             phone = formattedPhone,
             e164 = resolvedE164,
             contactLookupKey = contactLookupKey,
@@ -104,7 +93,30 @@ class GetOrCreateCustomerUseCase @Inject constructor(
         return newCustomer
     }
 
-    private fun isNumberMasked(phone: String): Boolean {
-        return '*' in phone
+    private suspend fun ensureStableId(customer: Customer): Customer {
+        if (customer.stableId != null) return customer
+        val updated = customer.copy(stableId = UUID.randomUUID())
+        customerRepository.updateCustomerInfo(updated)
+        return updated
     }
+
+    private suspend fun updateCustomerFromMpesaSender(
+        existingCustomer: Customer,
+        name: String,
+    ): Customer {
+        val trimmed = name.trim()
+        if (trimmed.isBlank()) return existingCustomer
+        val keyNew = normalizeNameSearchKey(trimmed)
+        val keyOld = normalizeNameSearchKey(existingCustomer.name)
+        if (keyNew == keyOld) return existingCustomer
+
+        val updated = existingCustomer.copy(
+            name = trimmed,
+            nameSearchKey = keyNew,
+        )
+        customerRepository.updateCustomerInfo(updated)
+        return updated
+    }
+
+    private fun isNumberMasked(phone: String): Boolean = '*' in phone
 }

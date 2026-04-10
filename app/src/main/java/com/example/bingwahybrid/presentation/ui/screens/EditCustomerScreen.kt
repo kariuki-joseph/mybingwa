@@ -62,7 +62,7 @@ fun EditCustomerScreen(
     val editSuccess by viewModel.editSuccess.collectAsState()
     val deleteSuccess by viewModel.deleteSuccess.collectAsState()
     val isLoading by viewModel.isLoading.collectAsState()
-    val customerName by viewModel.customerName.collectAsState()
+    val displayCustomerName by viewModel.displayCustomerName.collectAsState()
     val accountBalance by viewModel.accountBalance.collectAsState()
 
     LaunchedEffect(customerPhone) {
@@ -123,12 +123,11 @@ fun EditCustomerScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             EditCustomerScreenContent(
-                customerName = customerName,
+                displayCustomerName = displayCustomerName,
                 accountBalance = accountBalance,
                 customerPhone = customerPhone,
                 deleteSuccess = deleteSuccess,
                 isLoading = isLoading,
-                onCustomerNameChanged = { viewModel.onCustomerNameChanged(it) },
                 onAccountBalanceChanged = { viewModel.onAccountBalanceChanged(it) },
                 onSave = { viewModel.updateCustomer() },
                 onDelete = { viewModel.deleteCustomer() },
@@ -139,12 +138,11 @@ fun EditCustomerScreen(
 
 @Composable
 private fun EditCustomerScreenContent(
-    customerName: String,
+    displayCustomerName: String,
     accountBalance: String,
     customerPhone: String,
     deleteSuccess: Boolean,
     isLoading: Boolean,
-    onCustomerNameChanged: (String) -> Unit,
     onAccountBalanceChanged: (String) -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
@@ -164,8 +162,9 @@ private fun EditCustomerScreenContent(
             .verticalScroll(scrollState)
     ) {
         OutlinedTextField(
-            value = customerName,
-            onValueChange = { onCustomerNameChanged(it) },
+            value = displayCustomerName,
+            onValueChange = { },
+            readOnly = true,
             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Text),
             label = { Text("Customer Name") },
             modifier = Modifier.fillMaxWidth()
@@ -268,12 +267,11 @@ fun DeleteCustomerConfirmationDialog(
 @Composable
 private fun EditCustomerScreenPreview() {
     EditCustomerScreenContent(
-        customerName = "John Doe",
+        displayCustomerName = "John Doe",
         accountBalance = "120",
         customerPhone = "0712345678",
         deleteSuccess = false,
         isLoading = false,
-        onCustomerNameChanged = {},
         onAccountBalanceChanged = {},
         onSave = {},
         onDelete = {},

@@ -26,6 +26,7 @@ import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.sms.utils.getSmsType
 import com.example.bingwahybrid.domain.transactions.usecase.GetLastBingwaTransactionForCustomerUseCase
+import com.example.bingwahybrid.domain.customers.enums.CustomerSource
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
@@ -77,7 +78,11 @@ class TransactionFlowCoordinator @Inject constructor(
                     throw Exception("Cannot process message: sender phone is empty")
                 }
 
-                val customer = getOrCreateCustomerUseCase(sms.senderPhone, sms.senderName)
+                val customer = getOrCreateCustomerUseCase(
+                    phone = sms.senderPhone,
+                    name = sms.senderName,
+                    source = CustomerSource.MpesaTransaction,
+                )
                 val offer = offerRepository.getOfferByPrice(sms.amount)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
 

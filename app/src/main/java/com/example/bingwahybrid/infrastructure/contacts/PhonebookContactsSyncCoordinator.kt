@@ -34,7 +34,6 @@ class PhonebookContactsSyncCoordinator @Inject constructor(
     private val syncPhonebookContactsUseCase: SyncPhonebookContactsUseCase,
     private val applicationScope: CoroutineScope,
 ) {
-
     private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
     private val autoSaveContactsEnabled = AtomicBoolean(false)

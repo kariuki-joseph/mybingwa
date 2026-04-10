@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.contacts.usecase
 import com.example.bingwahybrid.domain.contacts.PhonebookSyncMode
 import com.example.bingwahybrid.domain.contacts.repository.DeviceContactsRepository
 import com.example.bingwahybrid.domain.contacts.repository.PhonebookSyncLedgerRepository
+import com.example.bingwahybrid.domain.customers.enums.CustomerSource
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.utils.normalizeNameSearchKey
 import com.example.bingwahybrid.domain.utils.phonebookContentHash
@@ -23,6 +24,7 @@ class SyncPhonebookContactsUseCase @Inject constructor(
         if (mode == PhonebookSyncMode.Full) {
             ledgerRepository.clearAll()
         }
+
         val toProcess = contacts.filter { contact ->
             val syncKey = phonebookLedgerSyncKey(contact.e164, contact.formattedNationalPhone)
             val alternateSyncKey =
@@ -31,6 +33,7 @@ class SyncPhonebookContactsUseCase @Inject constructor(
             val previous = ledgerRepository.getContentHash(syncKey, alternateSyncKey)
             previous != hash
         }
+
         toProcess.chunked(CHUNK_SIZE).forEach { chunk ->
             chunk.forEach { contact ->
                 val syncKey = phonebookLedgerSyncKey(contact.e164, contact.formattedNationalPhone)
@@ -44,7 +47,7 @@ class SyncPhonebookContactsUseCase @Inject constructor(
                     e164 = contact.e164,
                     contactLookupKey = contact.contactLookupKey,
                     nameSearchKey = nameSearchKey,
-                    applyExternalContactUpdates = true,
+                    source = CustomerSource.PhonebookImport,
                 )
                 ledgerRepository.upsert(
                     syncKey = syncKey,
