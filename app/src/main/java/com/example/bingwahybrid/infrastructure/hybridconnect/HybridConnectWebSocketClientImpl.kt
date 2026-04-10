@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect
 
-import android.util.Log
 import com.example.bingwahybrid.domain.devices.ConnectionManager
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
@@ -39,8 +38,8 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.io.IOException
 import java.net.SocketTimeoutException
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,7 +76,6 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
     private val connectionJobs = ConcurrentHashMap<String, Job>()
     private val sessions = ConcurrentHashMap<String, DefaultWebSocketSession>()
-    private val reconnectFlags = ConcurrentHashMap<String, Boolean>()
     private val eventListeners = ConcurrentHashMap<String, MutableList<(DeviceMessage) -> Unit>>()
 
     init {
@@ -85,31 +83,32 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
     }
 
     override suspend fun connect(
-        deviceId: String, wsUrl: String?, autoReconnect: Boolean
+        deviceId: String,
+        wsUrl: String?,
+        autoReconnect: Boolean
     ): Boolean {
         val urlToConnect = when {
             !wsUrl.isNullOrBlank() -> wsUrl.toWsUrl()
             else -> linkedDevicesRepository.getDevice(deviceId)?.url?.toWsUrl()
-        }
-        if (urlToConnect.isNullOrBlank()) return false
+        }?.takeIf { it.isNotBlank() } ?: return false
 
-        connectionJobs.compute(deviceId) { _, existingJob ->
-            if (existingJob != null && existingJob.isActive) {
-                connectionManager.updateConnectionState(deviceId, ConnectionState.Reconnecting)
-                reconnectFlags[deviceId] = true
-                sessions[deviceId]?.cancel()
-                return@compute existingJob
+        connectionJobs.remove(deviceId)?.cancel()
+        sessions.remove(deviceId)?.let {
+            try {
+                it.close()
+            } catch (_: Exception) {
             }
-
-            val newJob = scope.launch {
-                try {
-                    runConnectionLoop(deviceId, urlToConnect, autoReconnect)
-                } finally {
-                    connectionJobs.remove(deviceId, coroutineContext[Job])
-                }
-            }
-            newJob
         }
+
+        val newJob = scope.launch {
+            try {
+                runConnectionLoop(deviceId, urlToConnect, autoReconnect)
+            } finally {
+                connectionJobs.remove(deviceId, coroutineContext[Job])
+            }
+        }
+
+        connectionJobs[deviceId] = newJob
         return true
     }
 
@@ -124,8 +123,6 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
 
         while (true) {
-            var reconnectImmediately = false
-
             try {
                 val rawUrl = linkedDevicesRepository.getDevice(serverId)?.url ?: wsUrl ?: break
                 val currentUrl = rawUrl.toWsUrl()
@@ -152,12 +149,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
                 }
 
             } catch (e: CancellationException) {
-                reconnectImmediately = reconnectFlags.remove(serverId) == true
-                if (!reconnectImmediately) {
-                    throw e
-                }
-
-                linkedDevicesRepository.getDevice(serverId)?.url ?: wsUrl ?: break
+                throw e
             } catch (e: Exception) {
                 handleConnectionError(e, serverId)
 
@@ -171,12 +163,8 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
 
             connectionManager.updateConnectionState(serverId, ConnectionState.Reconnecting)
 
-            if (!reconnectImmediately) {
-                delay(backoff)
-                backoff = (backoff + 1000).coerceAtMost(maxBackoff)
-            } else {
-                backoff = 1000L
-            }
+            delay(backoff)
+            backoff = (backoff + 1000).coerceAtMost(maxBackoff)
         }
 
         connectionManager.updateConnectionState(serverId, ConnectionState.Disconnected)
@@ -222,7 +210,7 @@ class HybridConnectWebSocketClientImpl @Inject constructor(
         } catch (_: Exception) {
         }
     }
-
+    
     override suspend fun disconnect(serverId: String) {
         connectionJobs.remove(serverId)?.cancel()
         sessions.remove(serverId)?.let {

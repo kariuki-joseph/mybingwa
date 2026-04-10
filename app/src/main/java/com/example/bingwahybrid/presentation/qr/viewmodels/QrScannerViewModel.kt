@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.presentation.qr.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.devices.ConnectionManager
+import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
 import com.example.bingwahybrid.domain.qr.model.QrCodePayload
@@ -29,6 +31,7 @@ private const val QR_CONNECT_TIMEOUT_MS = 5_000L
 class QrScannerViewModel @Inject constructor(
     private val webSocketClient: HybridConnectWebSocketClient,
     private val connectionManager: ConnectionManager,
+    private val linkedDevicesRepository: LinkedDevicesRepository
 ) : ViewModel() {
 
     private val _isConnecting = MutableStateFlow(false)
@@ -80,10 +83,15 @@ class QrScannerViewModel @Inject constructor(
 
                 currentServerId = deviceId
 
+                // persist device url
+                linkedDevicesRepository.getDevice(deviceId)?.let {
+                    linkedDevicesRepository.updateServerUrl(deviceId, qrPayload.url)
+                }
+
                 webSocketClient.connect(
                     wsUrl = wsUrl,
                     deviceId = deviceId,
-                    autoReconnect = false
+                    autoReconnect = true
                 )
 
                 observeConnectionState(deviceId)
@@ -111,18 +119,14 @@ class QrScannerViewModel @Inject constructor(
             try {
                 withTimeout(QR_CONNECT_TIMEOUT_MS) {
                     var sawConnecting = false
-                    connectionManager.connectionStates
-                        .map { it[serverId] ?: ConnectionState.Disconnected }
-                        .first { state ->
-                            if (state is ConnectionState.Connecting ||
-                                state is ConnectionState.Reconnecting
-                            ) {
-                                sawConnecting = true
-                            }
-                            state is ConnectionState.Connected ||
-                                state is ConnectionState.FatalError ||
-                                (state is ConnectionState.Disconnected && sawConnecting)
+                    connectionManager.connectionStates.map {
+                        it[serverId] ?: ConnectionState.Disconnected
+                    }.first { state ->
+                        if (state is ConnectionState.Connecting || state is ConnectionState.Reconnecting) {
+                            sawConnecting = true
                         }
+                        state is ConnectionState.Connected || state is ConnectionState.FatalError || (state is ConnectionState.Disconnected && sawConnecting)
+                    }
                 }
             } catch (e: TimeoutCancellationException) {
                 if (currentServerId != serverId) return@launch
@@ -152,8 +156,7 @@ class QrScannerViewModel @Inject constructor(
             var wasConnected = false
             var seenConnectingPhase = false
 
-            connectionManager.connectionStates
-                .map { it[serverId] ?: ConnectionState.Disconnected }
+            connectionManager.connectionStates.map { it[serverId] ?: ConnectionState.Disconnected }
                 .collect { state ->
                     val isCurrentlyConnected = state is ConnectionState.Connected
                     _isConnected.value = isCurrentlyConnected
@@ -169,8 +172,7 @@ class QrScannerViewModel @Inject constructor(
                             wasConnected = true
                         }
 
-                        is ConnectionState.Connecting,
-                        is ConnectionState.Reconnecting -> {
+                        is ConnectionState.Connecting, is ConnectionState.Reconnecting -> {
                             seenConnectingPhase = true
                             _isConnecting.value = true
                             wasConnected = false

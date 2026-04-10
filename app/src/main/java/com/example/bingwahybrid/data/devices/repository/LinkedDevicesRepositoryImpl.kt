@@ -61,7 +61,7 @@ class LinkedDevicesRepositoryImpl @Inject constructor(
                 saveLinkedDevices(devices)
             }
         } catch (e: Exception) {
-            android.util.Log.e(TAG, "Failed to update server URL for device: $deviceId", e)
+            Log.e(TAG, "Failed to update server URL for device: $deviceId", e)
             throw e
         }
     }
