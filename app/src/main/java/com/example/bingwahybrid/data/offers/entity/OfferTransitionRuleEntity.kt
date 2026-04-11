@@ -23,8 +23,11 @@ import java.util.UUID
         )
     ],
     indices = [
-        Index(value = ["sourceOfferId", "transactionStatus"]),
-        Index(value = ["nextOfferId"])
+        Index(
+            value = ["sourceOfferId", "transactionStatus", "nextOfferId"],
+            unique = true,
+        ),
+        Index(value = ["nextOfferId"]),
     ]
 )
 data class OfferTransitionRuleEntity(
