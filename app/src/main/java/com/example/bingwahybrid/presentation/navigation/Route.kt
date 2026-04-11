@@ -16,6 +16,7 @@ sealed class Route(val name: String, val title: String) {
     data object Offers : Route("offers", "Offers") {
         fun settings(offerId: String) = "offers/settings/$offerId"
         fun details(offerId: UUID) = "offers/edit/$offerId"
+        fun actions(offerId: String) = "offers/actions/$offerId"
     }
 
     data object AddSiteLinkOffer : Route("offers/new/sitelink", "Add SiteLink Offer")
@@ -25,6 +26,7 @@ sealed class Route(val name: String, val title: String) {
         "auto-save-contacts-settings",
         "Auto-Save Contacts"
     )
+
     data object TransactionDetails : Route(
         "transactions/{transactionId}?hasScheduledTransactions={hasScheduledTransactions}",
         "Transaction Details"
@@ -73,4 +75,6 @@ sealed class Route(val name: String, val title: String) {
     data object RedeemCoupon : Route("redeem-coupon", "Redeem Coupon") {
         fun withFeatureCode(featureCode: String) = "redeem-coupon/$featureCode"
     }
+
+
 }

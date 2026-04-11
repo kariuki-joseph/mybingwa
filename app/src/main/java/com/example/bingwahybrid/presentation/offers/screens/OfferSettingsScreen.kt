@@ -46,7 +46,9 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.offers.components.Incrementer
+import com.example.bingwahybrid.presentation.offers.components.MyTimePickerDialog
 import com.example.bingwahybrid.presentation.offers.viewmodel.OfferSettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -107,7 +109,6 @@ fun OfferSettingsScreen(
 
             if (currentOffer?.type == OfferType.DATA) {
                 item {
-                    // Auto Reschedule
                     CollapsibleSection(
                         title = "Auto Reschedule",
                         subtitle = "Reschedule already recommended offers to run the following day",
@@ -148,7 +149,6 @@ fun OfferSettingsScreen(
             }
 
             item {
-                // USSD Timeout
                 CollapsibleSection(
                     title = "USSD Timeout",
                     subtitle = "Set a higher timeout when in low network coverage areas",
@@ -174,7 +174,6 @@ fun OfferSettingsScreen(
             }
 
             item {
-                // Auto Retry
                 CollapsibleSection(
                     title = "Auto Retry",
                     subtitle = "Retry failed requests automatically",
@@ -225,7 +224,6 @@ fun OfferSettingsScreen(
             }
 
             item {
-                // Auto Retry Connection Problems
                 SettingSwitch(
                     title = "Auto Retry Connection Problems",
                     subtitle = "Automatically retry when connection issues occur",
@@ -246,6 +244,18 @@ fun OfferSettingsScreen(
                         onCheckedChange = { viewModel.updateStrictMode(it) })
                 }
             }
+
+            item {
+                SettingSwitch(
+                    title = "Actions",
+                    subtitle = "Run additional offers based on processing results",
+                    checked = true,
+                    onCheckedChange = {
+                        navController.navigate(Route.Offers.actions(offerId.toString()))
+                    }
+                )
+            }
+
             item {
                 state.errorMessage?.let { error ->
                     Text(
@@ -336,57 +346,5 @@ fun CollapsibleSection(
         }
     }
 }
-
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun MyTimePickerDialog(
-    initialTime: String?, // e.g. "02:00"
-    onDismissRequest: () -> Unit,
-    onTimeSelected: (String) -> Unit,
-) {
-    val parsedTime = remember(initialTime) {
-        try {
-            if (!initialTime.isNullOrBlank()) {
-                val formatter = DateTimeFormatter.ofPattern("HH:mm")
-                LocalTime.parse(initialTime, formatter)
-            } else {
-                LocalTime.now()
-            }
-        } catch (e: Exception) {
-            LocalTime.now()
-        }
-    }
-
-    val pickerState = rememberTimePickerState(
-        initialHour = parsedTime.hour,
-        initialMinute = parsedTime.minute,
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(onClick = {
-                val localTime = LocalTime.of(pickerState.hour, pickerState.minute)
-                val formatted = localTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-                onTimeSelected(formatted)
-            }) {
-                Text("OK")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
-            }
-        },
-        text = {
-            TimePicker(
-                state = pickerState,
-                modifier = Modifier.scale(0.9f)
-            )
-        }
-    )
-}
-
 
 
