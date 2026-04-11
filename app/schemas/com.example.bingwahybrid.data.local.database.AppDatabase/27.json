@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 27,
-    "identityHash": "3b91b509e30aa16ea8de695e4778146e",
+    "identityHash": "95fe07f64b2d4710b867bb2f1cd26d1a",
     "entities": [
       {
         "tableName": "customers",
@@ -1126,14 +1126,15 @@
         },
         "indices": [
           {
-            "name": "index_offer_transition_rules_sourceOfferId_transactionStatus",
-            "unique": false,
+            "name": "index_offer_transition_rules_sourceOfferId_transactionStatus_nextOfferId",
+            "unique": true,
             "columnNames": [
               "sourceOfferId",
-              "transactionStatus"
+              "transactionStatus",
+              "nextOfferId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_offer_transition_rules_sourceOfferId_transactionStatus` ON `${TABLE_NAME}` (`sourceOfferId`, `transactionStatus`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_offer_transition_rules_sourceOfferId_transactionStatus_nextOfferId` ON `${TABLE_NAME}` (`sourceOfferId`, `transactionStatus`, `nextOfferId`)"
           },
           {
             "name": "index_offer_transition_rules_nextOfferId",
@@ -1173,7 +1174,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3b91b509e30aa16ea8de695e4778146e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '95fe07f64b2d4710b867bb2f1cd26d1a')"
     ]
   }
 }
