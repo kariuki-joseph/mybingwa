@@ -128,12 +128,13 @@ class UssdDialerService : Service() {
                 val transaction = transactionQueue.poll() ?: continue
                 hasShownStandByMode = false
                 withContext(Dispatchers.IO) {
+                    var transactionForPostProcess = transaction
                     try {
                         mutex.lock()
                         showNotification("Processing", "Processing transaction")
-                        withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
+                        transactionForPostProcess = withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
                             transactionPipeline.execute(transaction)
-                        }
+                        } ?: transaction
                     } catch (_: TimeoutCancellationException) {
                         timeoutChain.proceed(transaction)
                     } catch (e: Exception) {
@@ -150,7 +151,7 @@ class UssdDialerService : Service() {
 
                         lastProcessedTransactionTime = System.currentTimeMillis()
                         try {
-                            postProcessingChain.proceed(transaction)
+                            postProcessingChain.proceed(transactionForPostProcess)
                         } catch (_: Exception) {
                         }
                     }

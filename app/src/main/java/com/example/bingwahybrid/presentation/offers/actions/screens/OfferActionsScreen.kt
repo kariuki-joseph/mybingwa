@@ -146,6 +146,7 @@ private fun OfferActionsScreenContent(
                 it.transactionStatus == TransactionStatus.FAILED_ALREADY_RECOMMENDED
             },
             successfulCount = transitionRules.count { it.transactionStatus == TransactionStatus.SUCCESS },
+            failedCount = transitionRules.count { it.transactionStatus == TransactionStatus.FAILED },
         )
     }
 
@@ -442,6 +443,9 @@ private fun OfferTransactionFlowsEmptyState(
 
                     TransactionStatus.SUCCESS ->
                         "No actions for a successful transactions"
+
+                    TransactionStatus.FAILED ->
+                        "No actions for a failed transaction"
 
                     else -> "No matching actions"
                 },

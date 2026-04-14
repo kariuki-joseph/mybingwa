@@ -19,13 +19,21 @@ sealed class OfferActionsFilterChip(
         count,
     )
 
+    class Failed(count: Int) : OfferActionsFilterChip(
+        TransactionStatus.FAILED,
+        "Failed",
+        count,
+    )
+
     companion object {
         fun all(
             alreadyRecommendedCount: Int,
             successfulCount: Int,
+            failedCount: Int,
         ): List<OfferActionsFilterChip> = listOf(
             AlreadyRecommended(alreadyRecommendedCount),
             Successful(successfulCount),
+            Failed(failedCount),
         )
     }
 }

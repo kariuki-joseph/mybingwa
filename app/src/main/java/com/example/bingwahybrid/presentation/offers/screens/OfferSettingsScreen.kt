@@ -253,13 +253,13 @@ fun OfferSettingsScreen(
             }
 
             item {
-                SettingNavigateRow(
-                    title = "Actions",
-                    subtitle = "Run additional offers based on processing results",
-                    onClick = {
-                        navController.navigate(Route.Offers.actions(offerId.toString()))
-                    },
-                )
+//                SettingNavigateRow(
+//                    title = "Actions",
+//                    subtitle = "Run additional offers based on processing results",
+//                    onClick = {
+//                        navController.navigate(Route.Offers.actions(offerId.toString()))
+//                    },
+//                )
             }
 
             item {
@@ -391,7 +391,7 @@ fun CollapsibleSection(
 
 @Preview(showBackground = true)
 @Composable
-fun ClickableOfferSettingPreview() {
+fun preview() {
     Row {
         SettingNavigateRow(
             title = "Actions",
@@ -400,4 +400,3 @@ fun ClickableOfferSettingPreview() {
         )
     }
 }
-

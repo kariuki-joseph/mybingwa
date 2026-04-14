@@ -47,7 +47,7 @@ fun OfferActionsFilterChips(
 @Composable
 private fun OfferActionsFilterChipsPreview() {
     OfferActionsFilterChips(
-        filterChips = OfferActionsFilterChip.all(2, 5),
+        filterChips = OfferActionsFilterChip.all(2, 5, 1),
         selectedTransactionStatus = TransactionStatus.SUCCESS,
         onFilterSelected = {},
     )

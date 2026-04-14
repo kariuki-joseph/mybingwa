@@ -54,7 +54,8 @@ class OfferActionsViewModel @Inject constructor(
     fun setTransactionStatusFilter(status: TransactionStatus) {
         when (status) {
             TransactionStatus.FAILED_ALREADY_RECOMMENDED,
-            TransactionStatus.SUCCESS -> {
+            TransactionStatus.SUCCESS,
+            TransactionStatus.FAILED -> {
                 _uiState.value = _uiState.value.copy(selectedTransactionStatusFilter = status)
             }
 
@@ -91,7 +92,6 @@ class OfferActionsViewModel @Inject constructor(
                 withContext(Dispatchers.Main) {
                     _transitionRules.value = updated
                     _uiState.value = _uiState.value.copy(isSearching = false, searchQuery = "")
-                    _snackbarMessage.value = "Success"
                 }
             } catch (e: DuplicateOfferTransitionRuleException) {
                 withContext(Dispatchers.Main) {
