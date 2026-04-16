@@ -28,24 +28,41 @@ class PayBillMessageExtractor @Inject constructor() : MessageExtractor {
     private fun extractSenderName(message: String): String {
         val targetGroup = 1
         val sender =
-            extractWithRegex(message, "received from ([A-Za-z ]+)\\s+[0-9*]{9,13}\\.?", targetGroup) ?: "Unknown"
+            extractWithRegex(
+                message,
+                "received from\\s+(.+?)\\s+[\\d*]+\\.?\\s*Account Number",
+                targetGroup
+            ) ?: "Unknown"
         return sender.trim()
     }
 
     private fun extractPhoneNumber(message: String): String {
         val targetGroup = 1
-        return extractWithRegex(message, "Account Number\\s+([0-9+]{9,13})", targetGroup)?.takeLast(9)
-            ?.let { "0$it" } ?: "Unknown"
+        val raw = extractWithRegex(
+            message,
+            "Account Number\\s+(.+?)\\s+New Utility",
+            targetGroup
+        ) ?: return "Unknown"
+
+        val cleaned = raw
+            .trim()
+            .replace(" ", "")
+            .trim()
+        return cleaned.takeLast(9).let { "0$it" }
     }
 
     private fun extractAmount(message: String): Int {
-        val targetGroup = 1
-        val extractedAmount =
-            extractWithRegex(message, "Ksh\\s*([\\d,]+\\.\\d{2})\\s+received", targetGroup)
-        return extractedAmount
-            ?.replace(",", "")
-            ?.toDouble()
-            ?.toInt() ?: 0
+        val raw = extractWithRegex(
+            message,
+            "Ksh\\s*([\\d,]+(?:\\.\\d{1,2})?)",
+            1
+        ) ?: return 0
+
+        return raw
+            .replace(",", "")
+            .toDoubleOrNull()
+            ?.toInt()
+            ?: 0
     }
 
     private fun extractTime(message: String): Long {

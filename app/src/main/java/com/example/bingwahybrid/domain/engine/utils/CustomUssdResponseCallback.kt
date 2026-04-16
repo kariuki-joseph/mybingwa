@@ -17,7 +17,7 @@ class CustomUssdResponseCallback(
         response: CharSequence?,
     ) {
         val responseText = response?.toString() ?: ""
-        if (responseText.isNotEmpty() && UssdUtils.Companion.isSuccessfulResponse(responseText)) {
+        if (responseText.isNotEmpty() && UssdUtils.isSuccessfulResponse(responseText)) {
             onSuccess(transaction, responseText)
         } else {
             onFailure(transaction, -1, responseText.ifEmpty { "No response received" })
