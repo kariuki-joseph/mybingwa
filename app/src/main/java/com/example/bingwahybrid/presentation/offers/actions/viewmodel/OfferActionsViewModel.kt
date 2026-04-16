@@ -1,0 +1,119 @@
+package com.example.bingwahybrid.presentation.offers.actions.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.offers.model.Offer
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.workflows.DuplicateOfferTransitionRuleException
+import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
+import com.example.bingwahybrid.domain.offers.workflows.repository.OfferTransitionRuleRepository
+import com.example.bingwahybrid.presentation.offers.actions.enums.OfferActionsUiState
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+import javax.inject.Inject
+
+@HiltViewModel
+class OfferActionsViewModel @Inject constructor(
+    private val offerRepository: OfferRepository,
+    private val offerTransitionRuleRepository: OfferTransitionRuleRepository
+) : ViewModel() {
+    private var currentOfferId: UUID? = null
+
+    private val _transitionRules: MutableStateFlow<List<OfferTransitionRule>> =
+        MutableStateFlow(emptyList())
+    val transitionRules: StateFlow<List<OfferTransitionRule>> = _transitionRules
+
+    val allOffers: StateFlow<List<Offer>> = offerRepository.offers.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(500),
+        emptyList()
+    )
+    private val _uiState = MutableStateFlow(OfferActionsUiState())
+    val uiState: StateFlow<OfferActionsUiState> = _uiState
+
+    private val _snackbarMessage = MutableStateFlow<String?>(null)
+    val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+
+
+    fun loadTransitionsForOffer(offerId: UUID) {
+        currentOfferId = offerId
+        viewModelScope.launch(Dispatchers.IO) {
+            _transitionRules.value = offerTransitionRuleRepository.getRulesForOffer(offerId)
+        }
+    }
+
+    fun setTransactionStatusFilter(status: TransactionStatus) {
+        when (status) {
+            TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+            TransactionStatus.SUCCESS,
+            TransactionStatus.FAILED -> {
+                _uiState.value = _uiState.value.copy(selectedTransactionStatusFilter = status)
+            }
+
+            else -> Unit
+        }
+    }
+
+    fun startOfferSearch() {
+        _uiState.value = _uiState.value.copy(isSearching = true, searchQuery = "")
+    }
+
+    fun stopOfferSearch() {
+        _uiState.value = _uiState.value.copy(isSearching = false, searchQuery = "")
+    }
+
+    fun setOfferSearchQuery(query: String) {
+        _uiState.value = _uiState.value.copy(searchQuery = query)
+    }
+
+    fun addTransitionRuleForNextOffer(nextOfferId: UUID) {
+        val sourceOfferId = currentOfferId ?: return
+        val transactionStatus = _uiState.value.selectedTransactionStatusFilter
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val rule = OfferTransitionRule(
+                    id = UUID.randomUUID(),
+                    sourceOfferId = sourceOfferId,
+                    transactionStatus = transactionStatus,
+                    nextOfferId = nextOfferId,
+                    priority = 0,
+                )
+                offerTransitionRuleRepository.addRule(rule)
+                val updated = offerTransitionRuleRepository.getRulesForOffer(sourceOfferId)
+                withContext(Dispatchers.Main) {
+                    _transitionRules.value = updated
+                    _uiState.value = _uiState.value.copy(isSearching = false, searchQuery = "")
+                }
+            } catch (e: DuplicateOfferTransitionRuleException) {
+                withContext(Dispatchers.Main) {
+                    _snackbarMessage.value = e.message
+                }
+            }
+        }
+    }
+
+    fun deleteTransitionRule(ruleId: UUID) {
+        val sourceOfferId = currentOfferId ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            offerTransitionRuleRepository.deleteRule(ruleId)
+            val updated = offerTransitionRuleRepository.getRulesForOffer(sourceOfferId)
+            _snackbarMessage.value = "Action deleted successfully"
+            withContext(Dispatchers.Main) {
+                _transitionRules.value = updated
+            }
+        }
+    }
+
+    fun resetSnackbarMessage() {
+        _snackbarMessage.value = null
+    }
+}

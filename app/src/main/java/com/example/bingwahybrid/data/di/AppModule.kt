@@ -41,6 +41,7 @@ import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
 import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
 import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.customers.repository.CustomerRepositoryImpl
+import com.example.bingwahybrid.data.offers.dao.OfferTransitionRuleDao
 import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
 import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
@@ -162,6 +163,11 @@ object AppModule {
     @Provides
     fun provideOfferDao(db: AppDatabase): OfferDao {
         return db.offerDao()
+    }
+
+    @Provides
+    fun provideOfferTransitionRuleDao(db: AppDatabase): OfferTransitionRuleDao {
+        return db.offerTransitionRuleDao()
     }
 
     @Provides

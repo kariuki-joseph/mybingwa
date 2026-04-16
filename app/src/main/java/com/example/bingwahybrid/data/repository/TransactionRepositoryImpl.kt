@@ -294,6 +294,33 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun updateTransactionOffer(transactionId: UUID, offerId: UUID?) {
+        try {
+            val entity = transactionDao.getTransactionById(transactionId) ?: return
+            val updatedEntity = entity.copy(offerId = offerId)
+            transactionDao.update(updatedEntity)
+
+            val customer = customerRepository.getCustomerById(updatedEntity.customerId)
+            val offer = offerId?.let { offerRepository.getOfferById(it) }
+            val domain = updatedEntity.toDomain(customer, offer)
+
+            _transactions.update { oldState ->
+                TreeMap(oldState).apply {
+                    entries.find { it.value.id == transactionId }?.let { (key, _) ->
+                        put(key, domain)
+                    }
+                }
+            }
+
+            _liveTransactions.update { oldState ->
+                LinkedHashMap(oldState).apply { put(transactionId, domain) }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "updateTransactionOffer", e)
+            throw e
+        }
+    }
+
     override suspend fun swapCustomer(
         originalTransaction: Transaction,
         newCustomer: Customer

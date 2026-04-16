@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 
+import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
@@ -46,7 +47,7 @@ class HybridConnectMessageRelay @Inject constructor(
     private suspend fun handleTransactionReceived(message: DeviceMessage) {
         try {
             val serverId = message.source.connectId
-
+            Log.d(TAG, "Mpesa Message: $message")
             val messageText = message.payload["mpesaMessage"] as? String ?: return
 
             val mpesaCode = runCatching {

@@ -38,6 +38,7 @@ import com.example.bingwahybrid.presentation.qr.screens.QrScannerScreen
 import com.example.bingwahybrid.presentation.hybridconnect.screens.HybridConnectScreen
 import com.example.bingwahybrid.presentation.community.screens.CommunityScreen
 import com.example.bingwahybrid.presentation.community.screens.CommunityOffersScreen
+import com.example.bingwahybrid.presentation.offers.actions.screens.OfferActionsScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
 import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.subscriptions.MySubscriptionScreen
@@ -164,6 +165,16 @@ fun NavGraph(
             }
         }
 
+        composable(Route.Offers.actions("{offerId}")) {
+            val offerId = it.arguments?.getString("offerId")
+            offerId?.let { id ->
+                OfferActionsScreen(
+                    offerId = UUID.fromString(id),
+                    navController = navController
+                )
+            }
+        }
+
         composable(Route.AddSiteLinkOffer.name) {
             AddSiteLinkOfferScreen(
                 navController = navController
@@ -183,7 +194,6 @@ fun NavGraph(
             val hasScheduledTransactions =
                 it.arguments?.getString("hasScheduledTransactions").toBoolean()
 
-            Log.d("NavGraph", "hasScheduled: $hasScheduledTransactions")
             transactionId?.let { id ->
                 TransactionDetailsScreen(
                     transactionId = UUID.fromString(id),
@@ -194,19 +204,19 @@ fun NavGraph(
         }
         composable(
             Route.MySubscription.name, arguments = listOf(
-            navArgument("featureCode") {
-                type = NavType.StringType
-                defaultValue = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
-            }
-        )) {
+                navArgument("featureCode") {
+                    type = NavType.StringType
+                    defaultValue = FeatureCodes.SUBSCRIPTION_BINGWAHYBRID
+                }
+            )) {
             MySubscriptionScreen(navController = navController)
         }
         composable(
             "${Route.MySubscription.name}/{featureCode}", arguments = listOf(
-            navArgument("featureCode") {
-                type = NavType.StringType
-            }
-        )) {
+                navArgument("featureCode") {
+                    type = NavType.StringType
+                }
+            )) {
             MySubscriptionScreen(navController = navController)
         }
         composable(Route.EditProfile.name) {

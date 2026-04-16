@@ -44,8 +44,10 @@ import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
+import com.example.bingwahybrid.data.offers.dao.OfferTransitionRuleDao
 import com.example.bingwahybrid.data.offers.entity.OfferEntity
 import com.example.bingwahybrid.data.offers.entity.OfferSettingEntity
+import com.example.bingwahybrid.data.offers.entity.OfferTransitionRuleEntity
 import com.example.bingwahybrid.data.statistics.dao.StatisticsDao
 import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
 
@@ -69,9 +71,10 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         AuthorizedSenderEntity::class,
         OfferSettingEntity::class,
         EngageBotEntity::class,
-        EngageBotSessionEntity::class
+        EngageBotSessionEntity::class,
+        OfferTransitionRuleEntity::class
     ],
-    version = 26,
+    version = 27,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -141,6 +144,10 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             from = 25,
             to = 26
         ), // Sync contacts with phoneBook
+        AutoMigration(
+            from = 26,
+            to = 27
+        ), // added OfferTransitionRules
     ]
 )
 
@@ -164,6 +171,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun offerSettingDao(): OfferSettingDao
     abstract fun engageBotDao(): EngageBotDao
     abstract fun engageBotSessionDao(): EngageBotSessionDao
+    abstract fun offerTransitionRuleDao(): OfferTransitionRuleDao
 
     companion object {
         @Volatile

@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.data.mappers
 
 import com.example.bingwahybrid.data.offers.entity.OfferEntity
+import com.example.bingwahybrid.data.offers.entity.OfferTransitionRuleEntity
 import com.example.bingwahybrid.data.offers.response.ApiOffer
 import com.example.bingwahybrid.data.offers.response.ApiOfferVerificationInfo
 import com.example.bingwahybrid.data.offers.response.ApiVerifiedOfferStep
@@ -11,6 +12,7 @@ import com.example.bingwahybrid.domain.offers.enums.StepType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import com.example.bingwahybrid.domain.offers.model.VerifiedOfferStep
+import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
 import java.util.UUID
 
 fun OfferEntity.toDomain(): Offer {
@@ -114,4 +116,24 @@ fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
         steps = this.steps.map { it.toDomain() }
     )
     return Pair(offer, verificationInfo)
+}
+
+fun OfferTransitionRule.toEntity(): OfferTransitionRuleEntity {
+    return OfferTransitionRuleEntity(
+        id = this.id,
+        sourceOfferId = this.sourceOfferId,
+        transactionStatus = this.transactionStatus,
+        nextOfferId = this.nextOfferId,
+        priority = this.priority,
+    )
+}
+
+fun OfferTransitionRuleEntity.toDomain(): OfferTransitionRule {
+    return OfferTransitionRule(
+        id = this.id,
+        sourceOfferId = this.sourceOfferId,
+        transactionStatus = this.transactionStatus,
+        nextOfferId = this.nextOfferId,
+        priority = this.priority,
+    )
 }

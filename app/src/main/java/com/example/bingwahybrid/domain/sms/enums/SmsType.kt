@@ -14,7 +14,7 @@ enum class SmsType(
         errorMessage = "Not allowed to process SiteLink messages"
     ),
     PAY_BILL(
-        pattern = "Account Number \\d{9,12}",
+        pattern = "New Utility Balance is",
         settingKey = AppSetting.PROCESS_PAY_BILL_MESSAGES,
         errorMessage = "Not allowed to process Pay Bill messages"
     ),

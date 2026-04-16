@@ -58,6 +58,8 @@ interface TransactionRepository {
         externalRetries: Int? = null,
     )
 
+    suspend fun updateTransactionOffer(transactionId: UUID, offerId: UUID?)
+
     suspend fun swapCustomer(originalTransaction: Transaction, newCustomer: Customer): Transaction
 
     suspend fun deleteTransaction(id: UUID, softDelete: Boolean = true)

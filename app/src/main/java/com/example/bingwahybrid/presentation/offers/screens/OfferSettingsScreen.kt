@@ -10,9 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
@@ -40,13 +42,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.offers.components.Incrementer
+import com.example.bingwahybrid.presentation.offers.components.MyTimePickerDialog
 import com.example.bingwahybrid.presentation.offers.viewmodel.OfferSettingsViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -107,7 +112,6 @@ fun OfferSettingsScreen(
 
             if (currentOffer?.type == OfferType.DATA) {
                 item {
-                    // Auto Reschedule
                     CollapsibleSection(
                         title = "Auto Reschedule",
                         subtitle = "Reschedule already recommended offers to run the following day",
@@ -125,7 +129,7 @@ fun OfferSettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { showDialog = true },
-                                enabled = false, // read-only, only clickable
+                                enabled = false,
                             )
 
                             if (showDialog) {
@@ -148,7 +152,6 @@ fun OfferSettingsScreen(
             }
 
             item {
-                // USSD Timeout
                 CollapsibleSection(
                     title = "USSD Timeout",
                     subtitle = "Set a higher timeout when in low network coverage areas",
@@ -174,7 +177,6 @@ fun OfferSettingsScreen(
             }
 
             item {
-                // Auto Retry
                 CollapsibleSection(
                     title = "Auto Retry",
                     subtitle = "Retry failed requests automatically",
@@ -225,7 +227,6 @@ fun OfferSettingsScreen(
             }
 
             item {
-                // Auto Retry Connection Problems
                 SettingSwitch(
                     title = "Auto Retry Connection Problems",
                     subtitle = "Automatically retry when connection issues occur",
@@ -246,6 +247,21 @@ fun OfferSettingsScreen(
                         onCheckedChange = { viewModel.updateStrictMode(it) })
                 }
             }
+
+            item {
+                HorizontalDivider()
+            }
+
+            item {
+//                SettingNavigateRow(
+//                    title = "Actions",
+//                    subtitle = "Run additional offers based on processing results",
+//                    onClick = {
+//                        navController.navigate(Route.Offers.actions(offerId.toString()))
+//                    },
+//                )
+            }
+
             item {
                 state.errorMessage?.let { error ->
                     Text(
@@ -256,6 +272,41 @@ fun OfferSettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SettingNavigateRow(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+            modifier = Modifier
+                .padding(start = 4.dp, end = 8.dp)
+                .size(16.dp),
+        )
     }
 }
 
@@ -338,55 +389,14 @@ fun CollapsibleSection(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Preview(showBackground = true)
 @Composable
-fun MyTimePickerDialog(
-    initialTime: String?, // e.g. "02:00"
-    onDismissRequest: () -> Unit,
-    onTimeSelected: (String) -> Unit,
-) {
-    val parsedTime = remember(initialTime) {
-        try {
-            if (!initialTime.isNullOrBlank()) {
-                val formatter = DateTimeFormatter.ofPattern("HH:mm")
-                LocalTime.parse(initialTime, formatter)
-            } else {
-                LocalTime.now()
-            }
-        } catch (e: Exception) {
-            LocalTime.now()
-        }
+fun preview() {
+    Row {
+        SettingNavigateRow(
+            title = "Actions",
+            subtitle = "Run additional offers based on processing results",
+            onClick = {}
+        )
     }
-
-    val pickerState = rememberTimePickerState(
-        initialHour = parsedTime.hour,
-        initialMinute = parsedTime.minute,
-    )
-
-    AlertDialog(
-        onDismissRequest = onDismissRequest,
-        confirmButton = {
-            TextButton(onClick = {
-                val localTime = LocalTime.of(pickerState.hour, pickerState.minute)
-                val formatted = localTime.format(DateTimeFormatter.ofPattern("HH:mm"))
-                onTimeSelected(formatted)
-            }) {
-                Text("OK")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismissRequest) {
-                Text("Cancel")
-            }
-        },
-        text = {
-            TimePicker(
-                state = pickerState,
-                modifier = Modifier.scale(0.9f)
-            )
-        }
-    )
 }
-
-
-

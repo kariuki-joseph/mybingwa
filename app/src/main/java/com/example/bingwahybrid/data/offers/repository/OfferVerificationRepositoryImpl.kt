@@ -35,7 +35,7 @@ class OfferVerificationRepositoryImpl @Inject constructor(
             val type = object : TypeToken<List<OfferVerificationInfo>>() {}.type
             val list: List<OfferVerificationInfo> = gson.fromJson(json, type) ?: emptyList()
             _verifications.value = list
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             _verifications.value = emptyList()
         }
     }
