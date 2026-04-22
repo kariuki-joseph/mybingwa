@@ -363,7 +363,7 @@ fun HomeScreen(
             }
 
             LongPressFloatingActionButton(
-                onClick = {},
+                onClick = { },
                 onLongPress = {
                     viewModel.toggleAppState()
                 },

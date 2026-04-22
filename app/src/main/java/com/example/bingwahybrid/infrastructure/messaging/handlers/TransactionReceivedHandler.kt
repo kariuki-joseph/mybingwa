@@ -36,7 +36,12 @@ class TransactionReceivedHandler @Inject constructor(
             val sender = SmsSender.HYBRID_CONNECT
             val simSlot = 1
 
-            smsProcessor.processMessage(mpesaMessage, sender, simSlot)
+            scope.launch {
+                try {
+                    smsProcessor.processMessage(mpesaMessage, sender, simSlot)
+                } catch (_: Exception) {
+                }
+            }
         } catch (_: Exception) {
         }
 

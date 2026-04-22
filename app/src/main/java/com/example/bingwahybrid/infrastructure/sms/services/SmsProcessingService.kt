@@ -24,7 +24,10 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 
 private const val TAG = "SmsProcessingService"
@@ -55,6 +58,8 @@ class SmsProcessingService : Service() {
 
     private val serviceScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
+    private val currentSemaphore = Semaphore(2)
+    private val backlogSemaphore = Semaphore(3)
     private val notificationList = listOf(
         "You bring the connection. We power the platform.",
         "You move the bundles. We move with you.",
@@ -103,20 +108,37 @@ class SmsProcessingService : Service() {
             val sender = intent.getStringExtra("sender") ?: ""
             val simSlot = intent.getIntExtra("simSlot", -1)
             serviceScope.launch {
-                try {
-                    smsProcessor.processMessage(message, sender, simSlot)
+                currentSemaphore.withPermit {
+                    try {
+                        smsProcessor.processMessage(message, sender, simSlot)
+                    } catch (e: Exception) {
+                        Log.e(TAG, e.toString())
+                    }
+                }
 
-                    // re-scan missed M-Pesa messages with progressive reading
-                    readMpesaMessagesUseCase(messagesToRead).forEach { msg ->
-                        smsProcessor.processMessage(msg.message, msg.sender, msg.simSlot)
+                launch {
+                    val messages = readMpesaMessagesUseCase(messagesToRead)
+                    val jobs = messages.map { msg ->
+                        launch {
+                            backlogSemaphore.withPermit {
+                                try {
+                                    smsProcessor.processMessage(
+                                        msg.message,
+                                        msg.sender,
+                                        msg.simSlot
+                                    )
+                                } catch (e: Exception) {
+                                    Log.e(TAG, e.toString())
+                                }
+                            }
+                        }
                     }
 
-                    // Increment the number of messages to read for next time (up to maxMessagesToRead)
+                    jobs.joinAll()
+
                     if (messagesToRead < maxMessagesToRead) {
                         messagesToRead++
                     }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Error processing message: ${e.toString()}")
                 }
             }
         }
@@ -158,7 +180,7 @@ class SmsProcessingService : Service() {
         super.onDestroy()
         isRunning = false
         handler.removeCallbacks(notificationRunnable)
-        messagesToRead = 1
+        messagesToRead = 0
     }
 
     private fun createNotificationChannel() {
@@ -207,7 +229,7 @@ class SmsProcessingService : Service() {
     private fun processSiteLinkMessages() {
         serviceScope.launch {
             try {
-                socketService.setOnNewSiteLinkMessageListener { transactionId: String, message: String ->
+                socketService.setOnNewSiteLinkMessageListener { _: String, message: String ->
                     serviceScope.launch {
                         try {
                             val details = extractMessageDetailsUseCase(message)
