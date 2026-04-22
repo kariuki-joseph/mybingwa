@@ -188,7 +188,7 @@ class TransactionFlowCoordinator @Inject constructor(
                     updateTransactionUseCase(
                         lastTransaction.copy(
                             status = TransactionStatus.SUCCESS,
-                            responseMessage = "Transaction completed successfully via Bingwa Sokoni Commission",
+                            responseMessage = message,
                         )
                     )
 
