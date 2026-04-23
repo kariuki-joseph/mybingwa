@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.presentation.ui.screens
+package com.example.bingwahybrid.presentation.settings.general.screens
 
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,9 +47,11 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.offers.viewmodel.OfferSettingsViewModel
 import com.example.bingwahybrid.presentation.settings.autosave.components.handleAutoSaveContactsToggle
+import com.example.bingwahybrid.presentation.settings.general.components.DeactivateStrictModeOffersDialog
 import com.example.bingwahybrid.presentation.ui.components.ProfileScreenContent
-import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
+import com.example.bingwahybrid.presentation.settings.general.viewmodel.SettingsViewModel
 import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +60,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     navController: NavHostController,
     viewModel: SettingsViewModel = hiltViewModel(),
+    offerSettingsViewModel: OfferSettingsViewModel = hiltViewModel()
 ) {
     val scope = rememberCoroutineScope()
     val agent by viewModel.agent.collectAsState()
@@ -66,6 +69,7 @@ fun SettingsScreen(
     val processingMode by viewModel.processingMode.collectAsState()
     val engageBotActive by viewModel.engageBotActive.collectAsState()
     var isAccessibilityServiceEnabled by remember { mutableStateOf(false) }
+    val showDeactivateStrictModeOffersDialog by viewModel.showDeactivateStrictModeOffersDialog.collectAsState()
 
     val context = LocalContext.current
     val activity = context as? Activity
@@ -172,6 +176,18 @@ fun SettingsScreen(
             )
 
         }
+    }
+
+    if (showDeactivateStrictModeOffersDialog) {
+        DeactivateStrictModeOffersDialog(
+            onDismiss = {
+                viewModel.onDismissDeactivateStrictMode()
+            },
+            onConfirm = {
+                offerSettingsViewModel.deactivateStrictModeForAllOffers()
+                viewModel.hideDeactivateStrictModeOffersDialog()
+            }
+        )
     }
 }
 
@@ -376,7 +392,9 @@ fun SettingsScreenContent(
                     onCheckedChange = { enabled ->
                         onSettingChange(AppSetting.AUTO_SAVE_CONTACTS, enabled)
                     },
-                    modifier = Modifier.padding(start = 8.dp).scale(.8f)
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .scale(.8f)
                 )
             }
         }
@@ -592,6 +610,7 @@ fun SwitchSettingItem(
         )
     }
 }
+
 @Preview(showBackground = true)
 @Composable
 fun SettingsScreenPreview() {

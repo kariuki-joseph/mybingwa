@@ -49,7 +49,7 @@ fun DownloadOfferDialog(
             text = {
                 if (hasExistingOfferAtPrice) {
                     Text(
-                        text = "An offer with amount $defaultPrice already exists. Overwite?",
+                        text = "An offer with amount $defaultPrice already exists. Overwrite?",
                     )
                 } else {
                     OutlinedTextField(

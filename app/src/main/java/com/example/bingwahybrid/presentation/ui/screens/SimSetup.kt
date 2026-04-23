@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.presentation.ui.components.CustomButton
-import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
+import com.example.bingwahybrid.presentation.settings.general.viewmodel.SettingsViewModel
 
 @Composable
 fun SimSetup(onSimSetup: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
