@@ -1,19 +1,21 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.settings.general.viewmodel
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
+import com.example.bingwahybrid.domain.auth.models.Agent
+import com.example.bingwahybrid.domain.auth.repository.AuthRepository
+import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SimCard
-import com.example.bingwahybrid.domain.auth.models.Agent
-import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
 import com.example.bingwahybrid.presentation.navigation.Route
+import com.example.bingwahybrid.presentation.settings.general.components.DeactivateStrictModeOffersDialog
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +35,7 @@ class SettingsViewModel @Inject constructor(
     private val accessibilityRepository: AccessibilityRepository,
     private val engageBotRepository: EngageBotRepository,
     private val phonebookContactsSyncCoordinator: PhonebookContactsSyncCoordinator,
+    private val offerRepository: OfferRepository
 ) : ViewModel() {
 
     private val _ussdSimCard = MutableStateFlow(SimCard.SIM_ONE)
@@ -59,6 +62,13 @@ class SettingsViewModel @Inject constructor(
     val engageBotActive: StateFlow<Boolean> = _engageBotActive.asStateFlow()
 
     val accessibilityStatusFlow = accessibilityRepository.accessibilityStatusFlow
+
+    private val _showDeactivateStrictModeOffersDialog = MutableStateFlow(false)
+    val showDeactivateStrictModeOffersDialog: StateFlow<Boolean> =
+        _showDeactivateStrictModeOffersDialog.asStateFlow()
+
+    // for reverting when  dialog is dismissed
+    private val _currentSetting = MutableStateFlow<AppSetting?>(null)
 
     init {
         getAgent()
@@ -123,6 +133,8 @@ class SettingsViewModel @Inject constructor(
                     phonebookContactsSyncCoordinator.refreshRegistration()
                 }
                 _settings.value = updatedSettings
+
+                validateOfferStrictModeDependencies(setting, isChecked)
             } catch (e: Exception) {
                 _snackBarMessage.value = e.message
             }
@@ -237,6 +249,55 @@ class SettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 _snackBarMessage.value = e.message
             }
+        }
+    }
+
+    fun hideDeactivateStrictModeOffersDialog() {
+        _showDeactivateStrictModeOffersDialog.value = false
+    }
+
+    fun onDismissDeactivateStrictMode() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _showDeactivateStrictModeOffersDialog.value = false
+            _currentSetting.value?.let { settingsRepository.saveSetting(it, true.toString()) }
+            // refresh settings
+            getSettings()
+        }
+    }
+
+    private fun validateOfferStrictModeDependencies(setting: AppSetting, isChecked: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val hasStrictModeOffers = offerRepository.getAllOffers().any { it.strictMode }
+            val dialViaSim1 = settingsRepository.getSetting(AppSetting.DIAL_USSD_VIA_SIM_1)
+            val dialingSimSlot = if (dialViaSim1.toBoolean()) 0 else 1
+
+            if (setting == AppSetting.DIAL_USSD_VIA_SIM_1 && isChecked && hasStrictModeOffers) {
+                settingsRepository.saveSetting(
+                    AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1,
+                    true.toString()
+                )
+            }
+
+            if (setting == AppSetting.DIAL_USSD_VIA_SIM_2 && isChecked && hasStrictModeOffers) {
+                settingsRepository.saveSetting(
+                    AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2,
+                    true.toString()
+                )
+            }
+
+            if (setting == AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1 && !isChecked && dialingSimSlot == 0 && hasStrictModeOffers) {
+                _showDeactivateStrictModeOffersDialog.value = true
+                _currentSetting.value = AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1
+
+            }
+
+            if (setting == AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2 && !isChecked && dialingSimSlot == 1 && hasStrictModeOffers) {
+                _showDeactivateStrictModeOffersDialog.value = true
+                _currentSetting.value = AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2
+            }
+
+            // refresh settings UI
+            getSettings()
         }
     }
 }

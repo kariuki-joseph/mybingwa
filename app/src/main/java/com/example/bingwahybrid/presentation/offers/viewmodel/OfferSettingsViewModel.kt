@@ -2,10 +2,13 @@ package com.example.bingwahybrid.presentation.offers.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.presentation.offers.dto.OfferSettingsState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +20,7 @@ import javax.inject.Inject
 @HiltViewModel
 class OfferSettingsViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OfferSettingsState())
@@ -37,6 +41,10 @@ class OfferSettingsViewModel @Inject constructor(
 
                 _currentOffer.value = offer
                 updateStatesFromDatabase(offer)
+
+                if (offer.strictMode) {
+                    ensureAllowedToProcessMessagesFromDialingSim()
+                }
             } catch (e: Exception) {
                 _uiState.update { it.copy(errorMessage = e.message) }
             } finally {
@@ -80,7 +88,7 @@ class OfferSettingsViewModel @Inject constructor(
         if (!enabled && _uiState.value.autoRetryConnectionProblems) {
             _uiState.update { it.copy(autoRetryConnectionProblems = false) }
         }
-        
+
         _uiState.update { it.copy(autoRetry = enabled) }
         updateOffer()
     }
@@ -113,6 +121,9 @@ class OfferSettingsViewModel @Inject constructor(
     fun updateStrictMode(enabled: Boolean) {
         _uiState.update { it.copy(strictMode = enabled) }
         updateOffer()
+        if (enabled) {
+            ensureAllowedToProcessMessagesFromDialingSim()
+        }
     }
 
     private fun updateOffer() {
@@ -144,7 +155,53 @@ class OfferSettingsViewModel @Inject constructor(
                 }
             }
         }
+    }
 
+    private fun ensureAllowedToProcessMessagesFromDialingSim() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val dialViaSim1 = settingsRepository.getSetting(AppSetting.DIAL_USSD_VIA_SIM_1)
+            val processSim1Messages =
+                settingsRepository.getSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1)
+            val processSim2Messages =
+                settingsRepository.getSetting(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2)
+
+            val dialingSimSlot = if (dialViaSim1.toBoolean()) 0 else 1
+            val enabledSimSlots = mutableSetOf<Int>()
+
+            if (processSim1Messages.toBoolean()) {
+                enabledSimSlots.add(0)
+            }
+
+            if (processSim2Messages.toBoolean()) {
+                enabledSimSlots.add(1)
+            }
+
+            if (!enabledSimSlots.contains(dialingSimSlot)) {
+                when (dialingSimSlot) {
+                    0 -> settingsRepository.saveSetting(
+                        AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1,
+                        true.toString()
+                    )
+
+                    1 -> settingsRepository.saveSetting(
+                        AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2,
+                        true.toString()
+                    )
+
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    fun deactivateStrictModeForAllOffers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            offerRepository.getAllOffers()
+                .filter { it.strictMode }
+                .forEach { offer ->
+                    offerRepository.updateOffer(offer.copy(strictMode = false))
+                }
+        }
     }
 }
 

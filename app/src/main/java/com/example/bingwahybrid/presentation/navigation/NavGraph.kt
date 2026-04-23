@@ -1,6 +1,5 @@
 package com.example.bingwahybrid.presentation.navigation
 
-import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -53,12 +52,12 @@ import com.example.bingwahybrid.presentation.ui.screens.RegisterScreen
 import com.example.bingwahybrid.presentation.transactions.screens.RescheduleTransactionScreen
 import com.example.bingwahybrid.presentation.ui.screens.ResetPasswordScreen
 import com.example.bingwahybrid.presentation.settings.autosave.screens.AutoSaveContactsSettingsScreen
-import com.example.bingwahybrid.presentation.ui.screens.SettingsScreen
+import com.example.bingwahybrid.presentation.settings.general.screens.SettingsScreen
 import com.example.bingwahybrid.presentation.ui.screens.SimSetup
 import com.example.bingwahybrid.presentation.ui.screens.SplashScreen
 import com.example.bingwahybrid.presentation.transactions.screens.TransactionDetailsScreen
 import com.example.bingwahybrid.presentation.transactions.screens.TransactionsScreen
-import com.example.bingwahybrid.presentation.viewmodel.SettingsViewModel
+import com.example.bingwahybrid.presentation.settings.general.viewmodel.SettingsViewModel
 import java.util.UUID
 
 @Composable
