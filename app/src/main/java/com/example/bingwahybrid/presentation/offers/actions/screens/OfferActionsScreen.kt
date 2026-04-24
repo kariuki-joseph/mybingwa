@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Inbox
@@ -49,8 +50,10 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
+import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
 import com.example.bingwahybrid.domain.utils.SnackbarManager
+import com.example.bingwahybrid.domain.utils.getIconForOfferType
 import com.example.bingwahybrid.presentation.offers.actions.components.OfferActionsFilterChips
 import com.example.bingwahybrid.presentation.offers.actions.dto.OfferActionsFilterChip
 import com.example.bingwahybrid.presentation.offers.actions.enums.OfferActionsUiState
@@ -69,6 +72,7 @@ fun OfferActionsScreen(
 ) {
     val transitionRules by viewModel.transitionRules.collectAsState()
     val allOffers by viewModel.allOffers.collectAsState()
+    val currentOffer by viewModel.currentOffer.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
@@ -97,12 +101,12 @@ fun OfferActionsScreen(
         uiState = uiState,
         transitionRules = transitionRules,
         allOffers = allOffers,
+        currentOffer = currentOffer,
         onNavigateBack = { navController.popBackStack() },
         onFabClick = {
             if (uiState.isSearching) {
                 viewModel.stopOfferSearch()
             } else {
-                requestSearchFocus = true
                 viewModel.startOfferSearch()
             }
         },
@@ -124,6 +128,7 @@ private fun OfferActionsScreenContent(
     uiState: OfferActionsUiState,
     transitionRules: List<OfferTransitionRule>,
     allOffers: List<Offer>,
+    currentOffer: Offer? = null,
     onNavigateBack: () -> Unit,
     onFabClick: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -140,13 +145,31 @@ private fun OfferActionsScreenContent(
         it.transactionStatus == uiState.selectedTransactionStatusFilter
     }
 
-    val offerActionsFilterChips = remember(transitionRules) {
-        OfferActionsFilterChip.all(
-            alreadyRecommendedCount = transitionRules.count {
-                it.transactionStatus == TransactionStatus.FAILED_ALREADY_RECOMMENDED
-            },
-            successfulCount = transitionRules.count { it.transactionStatus == TransactionStatus.SUCCESS },
-            failedCount = transitionRules.count { it.transactionStatus == TransactionStatus.FAILED },
+    val offerActionsFilterChips = buildList {
+        if (currentOffer?.supportsStrictMode() == true) {
+            add(
+                OfferActionsFilterChip.AlreadyRecommended(
+                    transitionRules.count {
+                        it.transactionStatus == TransactionStatus.FAILED_ALREADY_RECOMMENDED
+                    }
+                )
+            )
+        }
+
+        add(
+            OfferActionsFilterChip.Failed(
+                transitionRules.count {
+                    it.transactionStatus == TransactionStatus.FAILED
+                }
+            )
+        )
+
+        add(
+            OfferActionsFilterChip.Successful(
+                transitionRules.count {
+                    it.transactionStatus == TransactionStatus.SUCCESS
+                }
+            )
         )
     }
 
@@ -177,13 +200,20 @@ private fun OfferActionsScreenContent(
     }
 
     val offersMatchingSearch = remember(pickableOffersForTab, uiState.searchQuery) {
-        pickableOffersForTab
-            .asSequence()
-            .filter {
-                uiState.searchQuery.isBlank() ||
-                        it.name.contains(uiState.searchQuery, ignoreCase = true)
-            }
-            .toList()
+        val filtered = pickableOffersForTab.filter {
+            uiState.searchQuery.isBlank() ||
+                    it.name.contains(uiState.searchQuery, ignoreCase = true)
+        }
+
+        val typePriority = mapOf(
+            OfferType.DATA to 0,
+            OfferType.VOICE to 1,
+            OfferType.SMS to 2,
+        )
+
+        filtered.sortedBy { offer ->
+            typePriority[offer.type] ?: Int.MAX_VALUE
+        }
     }
 
     rulePendingDelete?.let { rule ->
@@ -362,23 +392,35 @@ private fun OfferPickerRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 14.dp),
+    Row(
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = offer.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+        Icon(
+            imageVector = getIconForOfferType(offer.type),
+            contentDescription = "Offer Icon",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
         )
-        OfferPriceUssdSubtextRow(
-            price = offer.price,
-            ussdCode = offer.ussdCode,
-            modifier = Modifier.padding(top = 2.dp),
-        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(
+            modifier = modifier
+                .weight(1f)
+                .clickable(onClick = onClick)
+                .padding(vertical = 14.dp),
+        ) {
+            Text(
+                text = offer.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            OfferPriceUssdSubtextRow(
+                price = offer.price,
+                ussdCode = offer.ussdCode,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
     }
+
 }
 
 @Composable
@@ -439,13 +481,13 @@ private fun OfferTransactionFlowsEmptyState(
             Text(
                 text = when (selectedTransactionStatus) {
                     TransactionStatus.FAILED_ALREADY_RECOMMENDED ->
-                        "No actions for an already recommended transaction"
+                        "No actions on already recommended"
 
                     TransactionStatus.SUCCESS ->
-                        "No actions for a successful transactions"
+                        "No actions on success"
 
                     TransactionStatus.FAILED ->
-                        "No actions for a failed transaction"
+                        "No actions on fail"
 
                     else -> "No matching actions"
                 },
@@ -512,12 +554,24 @@ private fun OfferTransitionRuleRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+
+        Icon(
+            imageVector = nextOffer?.let { getIconForOfferType(it.type) }
+                ?: Icons.AutoMirrored.Filled.Help,
+            contentDescription = "Offer Type",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
+        )
+
+        Spacer(modifier = Modifier.width(12.dp))
+
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = nextOffer?.name ?: "Unknown offer",
                 style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.colorScheme.primary,
             )
+
             nextOffer?.let { offer ->
                 OfferPriceUssdSubtextRow(
                     price = offer.price,
@@ -525,6 +579,7 @@ private fun OfferTransitionRuleRow(
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
+
             if (rule.priority != 0) {
                 Text(
                     text = "Priority ${rule.priority}",
@@ -534,6 +589,7 @@ private fun OfferTransitionRuleRow(
                 )
             }
         }
+
         IconButton(onClick = onRequestRemove) {
             Icon(
                 imageVector = Icons.Default.Close,

@@ -13,14 +13,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.presentation.offers.actions.dto.OfferActionsFilterChip
 
 @Composable
 fun OfferActionsFilterChips(
+    modifier: Modifier = Modifier,
     filterChips: List<OfferActionsFilterChip>,
     selectedTransactionStatus: TransactionStatus,
-    onFilterSelected: (TransactionStatus) -> Unit,
-    modifier: Modifier = Modifier,
+    onFilterSelected: (TransactionStatus) -> Unit
 ) {
     val scrollState = rememberScrollState()
 

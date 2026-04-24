@@ -1,9 +1,11 @@
 package com.example.bingwahybrid.presentation.offers.actions.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.offers.model.Offer
+import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.workflows.DuplicateOfferTransitionRuleException
 import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
@@ -27,6 +29,8 @@ class OfferActionsViewModel @Inject constructor(
     private val offerTransitionRuleRepository: OfferTransitionRuleRepository
 ) : ViewModel() {
     private var currentOfferId: UUID? = null
+    private val _currentOffer = MutableStateFlow<Offer?>(null)
+    val currentOffer: StateFlow<Offer?> = _currentOffer.asStateFlow()
 
     private val _transitionRules: MutableStateFlow<List<OfferTransitionRule>> =
         MutableStateFlow(emptyList())
@@ -47,7 +51,17 @@ class OfferActionsViewModel @Inject constructor(
     fun loadTransitionsForOffer(offerId: UUID) {
         currentOfferId = offerId
         viewModelScope.launch(Dispatchers.IO) {
+            val currentOffer = offerRepository.getOfferById(offerId)
             _transitionRules.value = offerTransitionRuleRepository.getRulesForOffer(offerId)
+
+            val defaultFilter = if (currentOffer?.supportsStrictMode() == true) {
+                TransactionStatus.FAILED_ALREADY_RECOMMENDED
+            } else {
+                TransactionStatus.FAILED
+            }
+
+            _uiState.value = _uiState.value.copy(selectedTransactionStatusFilter = defaultFilter)
+            _currentOffer.value = currentOffer
         }
     }
 
