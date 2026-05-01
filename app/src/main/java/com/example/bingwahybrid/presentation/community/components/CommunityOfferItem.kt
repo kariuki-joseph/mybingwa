@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.utils.getIconForOfferType
+import com.example.bingwahybrid.presentation.icons.AppIcons
 import java.util.UUID
 
 @Composable
@@ -127,7 +128,7 @@ fun CommunityOfferItem(
                         ) {
                             if (requiresPurchase) {
                                 Icon(
-                                    imageVector = if (isLocked) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                                    painter = if (isLocked) AppIcons.Lock else AppIcons.LockOpenRight,
                                     contentDescription = if (isLocked) "Locked" else "Unlocked",
                                     modifier = Modifier.size(20.dp),
                                     tint = if (isLocked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -180,7 +181,7 @@ fun CommunityOfferItemPreview() {
         ),
         isDownloading = false,
         isLocked = false,
-        requiresPurchase = false,
+        requiresPurchase = true,
         onDownloadClick = { }
     )
 }
