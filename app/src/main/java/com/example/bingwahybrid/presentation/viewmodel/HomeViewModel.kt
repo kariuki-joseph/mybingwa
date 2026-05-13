@@ -17,6 +17,7 @@ import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.StartupState
 import com.example.bingwahybrid.domain.enums.SubscriptionType
+import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
@@ -54,6 +55,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -195,19 +197,35 @@ class HomeViewModel @Inject constructor(
     private fun observeActivePlans() {
         viewModelScope.launch {
             subscriptionRepository.activePlansFlow.collect { subscriptions ->
-                val unlimitedSubscription =
-                    subscriptions.firstOrNull { it.type == SubscriptionType.UNLIMITED && it.limit > System.currentTimeMillis() }
-                if (unlimitedSubscription != null) {
-                    _activeSubscriptionType.value = SubscriptionType.UNLIMITED
-                    startCountdownTimer(unlimitedSubscription.limit)
-                } else {
-                    stopCountdownTimer()
-                    val limitedSubscription =
-                        subscriptions.firstOrNull { it.type == SubscriptionType.LIMITED && it.limit > 0 }
-                    if (limitedSubscription != null) {
+
+                val now = System.currentTimeMillis()
+
+                val unlimited = subscriptions.firstOrNull {
+                    it.featureCode == FeatureCodes.SUBSCRIPTION_BINGWAHYBRID &&
+                            it.type == SubscriptionType.UNLIMITED &&
+                            it.limit > now
+                }
+
+                val limited = subscriptions.firstOrNull {
+                    it.featureCode == FeatureCodes.SUBSCRIPTION_BINGWAHYBRID &&
+                            it.type == SubscriptionType.LIMITED &&
+                            it.limit > 0
+                }
+
+                when {
+                    unlimited != null -> {
+                        _activeSubscriptionType.value = SubscriptionType.UNLIMITED
+                        startCountdownTimer(unlimited.limit)
+                    }
+
+                    limited != null -> {
+                        stopCountdownTimer()
                         _activeSubscriptionType.value = SubscriptionType.LIMITED
-                        _subscriptionLimit.value = limitedSubscription.limit
-                    } else {
+                        _subscriptionLimit.value = limited.limit
+                    }
+
+                    else -> {
+                        stopCountdownTimer()
                         _activeSubscriptionType.value = null
                         _subscriptionLimit.value = 0L
                     }
@@ -216,21 +234,25 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun startCountdownTimer(limit: Long) {
+    private fun startCountdownTimer(expiryTimeMillis: Long) {
         stopCountdownTimer()
+
         countdownJob = viewModelScope.launch {
             val serverTime =
-                accountHealthRepository.getLastKnownServerTime() ?: System.currentTimeMillis()
-            while (true) {
-                val referenceTime = maxOf(System.currentTimeMillis(), serverTime)
-                val remainingTime = limit - referenceTime
+                accountHealthRepository.getLastKnownServerTime()
+                    ?: System.currentTimeMillis()
+
+            while (isActive) {
+                val now = maxOf(System.currentTimeMillis(), serverTime)
+                val remainingTime = expiryTimeMillis - now
+
                 if (remainingTime <= 0) {
                     _subscriptionLimit.value = 0L
                     stopCountdownTimer()
                     break
-                } else {
-                    _subscriptionLimit.value = remainingTime
                 }
+
+                _subscriptionLimit.value = remainingTime
                 delay(1000L)
             }
         }
