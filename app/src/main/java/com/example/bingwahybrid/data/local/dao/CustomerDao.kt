@@ -74,17 +74,28 @@ interface CustomerDao {
         firstName: String,
         lastName: String
     ): CustomerEntity? {
-        val matches = findByPhoneMask(phoneMask)
-        return when {
-            matches.size == 1 -> matches.first()
-            matches.isEmpty() -> null
-            else -> {
-                matches.firstOrNull {
-                    val name = it.name.lowercase()
-                    name.startsWith(firstName.lowercase() + " ") &&
-                            name.contains(lastName.lowercase())
-                }
-            }
+        val first = firstName.trim().lowercase()
+        val last = lastName.trim().lowercase()
+        if (first.isEmpty()) return null
+        return findByPhoneMask(phoneMask).firstOrNull { entity ->
+            matchesMaskedCustomerName(entity.name, first, last)
         }
     }
+}
+
+private fun matchesMaskedCustomerName(
+    fullName: String,
+    firstLower: String,
+    lastLower: String,
+): Boolean {
+    val name = fullName.trim().lowercase()
+
+    val parts = name.split("\\s+".toRegex())
+    if (parts.isEmpty()) return false
+
+    if (parts.first() != firstLower) return false
+
+    if (lastLower.isEmpty()) return true
+
+    return parts.drop(1).any { it == lastLower }
 }
