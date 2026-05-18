@@ -13,16 +13,18 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 private const val TAG = "ScheduleTransactionWorker"
+
 class ScheduleTransactionWorker(
     context: Context,
     workerParams: WorkerParameters,
-): CoroutineWorker(context, workerParams) {
+) : CoroutineWorker(context, workerParams) {
     companion object {
         const val TRANSACTION_ID = "transactionId"
     }
 
     private val transactionRepository: TransactionRepository
     private val dialUssdUseCase: DialUssdUseCase
+
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
@@ -30,21 +32,19 @@ class ScheduleTransactionWorker(
     }
 
     override suspend fun doWork(): Result {
-        val transactionId = inputData.getString(TRANSACTION_ID)
+        val transactionId = inputData.getString(TRANSACTION_ID) ?: return Result.failure()
 
-        return if (transactionId != null) {
-            withContext(Dispatchers.IO) {
-                val transaction = transactionRepository.getTransactionById(UUID.fromString(transactionId))
-                if(transaction != null){
-                    dialUssdUseCase(transaction)
-                    Result.success()
-                } else {
-                    Log.d(TAG, "Transaction seems to have been deleted")
-                    Result.failure()
-                }
-            }
+        val transUUID = runCatching { UUID.fromString(transactionId) }
+            .getOrNull() ?: return Result.failure()
+
+        val transaction = transactionRepository.getTransactionById(transUUID)
+
+        return if (transaction != null) {
+            dialUssdUseCase(transaction)
+            Result.success()
         } else {
-            Result.failure()
+            Log.d(TAG, "Transaction seems to have been deleted")
+            Result.success()
         }
     }
 }
