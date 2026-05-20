@@ -521,9 +521,13 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun getLastBingwaTransactionForCustomer(customer: Customer): Transaction? {
+    override suspend fun getFirstBingwaTransactionTodayForCustomer(customer: Customer): Transaction? {
         try {
-            val entity = transactionDao.getLastBingwaTransactionForCustomer(customer.id)
+            val startOfDayMillis = todayRange().first
+            val entity = transactionDao.getFirstBingwaTransactionTodayForCustomer(
+                customer.id,
+                startOfDayMillis
+            )
                 ?: return null
 
             return coroutineScope {

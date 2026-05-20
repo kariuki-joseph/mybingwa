@@ -200,12 +200,14 @@ interface TransactionDao {
     WHERE t.customerId = :customerId
       AND o.type = :offerType
       AND o.ussdCode LIKE :ussdPrefix || '%'
-    ORDER BY t.time DESC
+      AND t.time >= :startOfDayMillis
+    ORDER BY t.time ASC
     LIMIT 1
     """
     )
-    suspend fun getLastBingwaTransactionForCustomer(
+    suspend fun getFirstBingwaTransactionTodayForCustomer(
         customerId: Int,
+        startOfDayMillis: Long,
         offerType: OfferType = OfferType.DATA,
         ussdPrefix: String = "*180"
     ): TransactionEntity?
