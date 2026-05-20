@@ -82,6 +82,7 @@ import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepo
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
+import com.example.bingwahybrid.infrastructure.security.JwtParser
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -304,8 +305,15 @@ object AppModule {
         settingsRepository: SettingsRepository,
         apiService: ApiService,
         tokenRepository: TokenRepository,
+        jwtParser: JwtParser
     ): AuthRepository {
-        return AuthRepositoryImpl(agentDao, settingsRepository, apiService, tokenRepository)
+        return AuthRepositoryImpl(
+            agentDao,
+            settingsRepository,
+            apiService,
+            tokenRepository,
+            jwtParser
+        )
     }
 
     @Provides

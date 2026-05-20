@@ -21,9 +21,13 @@ import com.example.bingwahybrid.domain.auth.models.AuthToken
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
+import com.example.bingwahybrid.infrastructure.security.JwtParser
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import java.util.UUID
+import kotlin.collections.emptySet
 
 private const val TAG = "AuthRepositoryImpl"
 
@@ -32,9 +36,22 @@ class AuthRepositoryImpl(
     private val settingsRepository: SettingsRepository,
     private val apiService: ApiService,
     private val tokenRepository: TokenRepository,
+    private val jwtParser: JwtParser,
 ) : AuthRepository {
     private val _agent = MutableStateFlow<Agent?>(null)
     override val agent: StateFlow<Agent?> = _agent
+
+    override val currentUserGroups: Flow<Set<String>> =
+        tokenRepository.accessTokenFlow
+            .map { token ->
+                if (token.isNullOrBlank()) emptySet()
+                else jwtParser.extractGroups(token)
+            }
+
+    override suspend fun getCurrentUserGroups(): Set<String> {
+        return tokenRepository.getAccessToken()?.let { jwtParser.extractGroups(it) }?.toSet()
+            ?: emptySet()
+    }
 
     override suspend fun registerAgent(agent: Agent) {
         val signUpRequest = SignUpRequest(

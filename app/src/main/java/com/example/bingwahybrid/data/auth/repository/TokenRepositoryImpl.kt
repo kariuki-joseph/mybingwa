@@ -9,6 +9,9 @@ import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManag
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.security.exceptions.TokenNotFoundException
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 class TokenRepositoryImpl @Inject constructor(
@@ -20,8 +23,16 @@ class TokenRepositoryImpl @Inject constructor(
         private const val KEY_REFRESH_TOKEN = "refresh_token"
     }
 
+    private val _tokenFlow = MutableStateFlow<String?>(null)
+    override val accessTokenFlow: StateFlow<String?> = _tokenFlow.asStateFlow()
+
+    init {
+        _tokenFlow.value = prefsManager.getString(KEY_ACCESS_TOKEN)
+    }
+
     override suspend fun saveAccessToken(token: String) {
         prefsManager.putString(KEY_ACCESS_TOKEN, token)
+        _tokenFlow.value = token
     }
 
     override suspend fun getAccessToken(): String? {
