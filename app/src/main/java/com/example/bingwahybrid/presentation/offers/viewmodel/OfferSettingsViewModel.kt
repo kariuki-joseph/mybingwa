@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.offers.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
+import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
@@ -10,8 +11,12 @@ import com.example.bingwahybrid.presentation.offers.dto.OfferSettingsState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -20,7 +25,8 @@ import javax.inject.Inject
 @HiltViewModel
 class OfferSettingsViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val featureFlags: FeatureFlags,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OfferSettingsState())
@@ -28,6 +34,9 @@ class OfferSettingsViewModel @Inject constructor(
 
     private val _currentOffer = MutableStateFlow<Offer?>(null)
     val currentOffer: StateFlow<Offer?> = _currentOffer.asStateFlow()
+
+    val showOfferActions: StateFlow<Boolean> = featureFlags.isOfferActionsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     fun loadOffer(offerId: UUID) {
         viewModelScope.launch {

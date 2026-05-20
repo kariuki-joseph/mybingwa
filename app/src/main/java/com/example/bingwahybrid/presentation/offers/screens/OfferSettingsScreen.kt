@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -27,10 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -56,8 +52,6 @@ import com.example.bingwahybrid.presentation.offers.viewmodel.OfferSettingsViewM
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,6 +64,9 @@ fun OfferSettingsScreen(
 ) {
     val state by viewModel.uiState.collectAsState()
     val currentOffer by viewModel.currentOffer.collectAsState()
+    val showOfferActions by viewModel.showOfferActions.collectAsState()
+
+
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(offerId) {
@@ -248,18 +245,20 @@ fun OfferSettingsScreen(
                 }
             }
 
-            item {
-                HorizontalDivider()
-            }
+            if (showOfferActions) {
+                item {
+                    HorizontalDivider()
+                }
 
-            item {
-                SettingNavigateRow(
-                    title = "Actions",
-                    subtitle = "Run additional offers based on processing results",
-                    onClick = {
-                        navController.navigate(Route.Offers.actions(offerId.toString()))
-                    },
-                )
+                item {
+                    SettingNavigateRow(
+                        title = "Actions",
+                        subtitle = "Run additional offers based on processing results",
+                        onClick = {
+                            navController.navigate(Route.Offers.actions(offerId.toString()))
+                        },
+                    )
+                }
             }
 
             item {
@@ -391,7 +390,7 @@ fun CollapsibleSection(
 
 @Preview(showBackground = true)
 @Composable
-fun preview() {
+fun P() {
     Row {
         SettingNavigateRow(
             title = "Actions",
