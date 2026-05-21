@@ -5,8 +5,8 @@ import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
-import com.example.bingwahybrid.domain.engagebot.enums.SessionTerminationReason
-import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
+import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
@@ -24,12 +24,12 @@ class EngageBotTimeoutWorker(
     }
 
     private val transactionRepository: TransactionRepository
-    private val sessionRepository: EngageBotSessionRepository
+    private val engageBotSessionLifecycle: EngageBotSessionLifecycle
 
     init {
         val entryPoint = EntryPointAccessors.fromApplication(context, WorkerEntryPoint::class.java)
         transactionRepository = entryPoint.transactionRepository()
-        sessionRepository = entryPoint.engageBotSessionRepository()
+        engageBotSessionLifecycle = entryPoint.engageBotSessionLifecycle()
     }
 
     override suspend fun doWork(): Result {
@@ -40,16 +40,20 @@ class EngageBotTimeoutWorker(
             try {
                 val transactionId = UUID.fromString(transactionIdString)
                 val transaction = transactionRepository.getTransactionById(transactionId)
-                    ?: return@withContext Result.failure()
+                    ?: run {
+                        Log.w(TAG, "Timeout: transaction $transactionId not found")
+                        return@withContext Result.success()
+                    }
 
-                val customer = transaction.customer
-                val customerId = customer.stableId ?: return@withContext Result.failure()
-
-                if (!sessionRepository.hasActiveSession(customerId)) {
+                if (transaction.status != TransactionStatus.ENGAGE_BOT_ACTIVE) {
+                    Log.d(
+                        TAG,
+                        "Timeout: skipping transaction ${transaction.id} (status=${transaction.status})",
+                    )
                     return@withContext Result.success()
                 }
 
-                sessionRepository.endSession(customerId, SessionTerminationReason.TIMEOUT)
+                engageBotSessionLifecycle.processSessionTimeout(transaction)
 
                 Result.success()
             } catch (e: Exception) {

@@ -21,7 +21,7 @@ import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
-import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
+import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
@@ -64,6 +64,6 @@ interface WorkerEntryPoint {
     fun subscriptionPlanDao(): SubscriptionPlanDao
     fun encryptedPreferencesManager(): EncryptedPreferencesManager
     fun sendSmsUseCase(): SendSmsUseCase
-    fun engageBotSessionRepository(): EngageBotSessionRepository
+    fun engageBotSessionLifecycle(): EngageBotSessionLifecycle
     fun syncPhonebookContactsUseCase(): SyncPhonebookContactsUseCase
 }

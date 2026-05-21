@@ -12,8 +12,6 @@ import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import com.example.bingwahybrid.domain.sms.utils.isConnectionProblemResponse
 import javax.inject.Inject
 
-private const val TAG = "ExternalRetryHandler"
-
 class ExternalRetryHandler @Inject constructor(
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
@@ -59,7 +57,7 @@ class ExternalRetryHandler @Inject constructor(
                     incrementedTransaction,
                     time = retryTime,
                     reason = "Rescheduled. Initial request failed due to connection problems",
-                    incrementExternalRetries = false
+                    incrementExternalRetries = false,
                 )
                 context.copy(
                     transaction = rescheduled,
@@ -72,7 +70,7 @@ class ExternalRetryHandler @Inject constructor(
                 val rescheduled = rescheduleTransactionUseCase(
                     incrementedTransaction,
                     time = retryTime,
-                    incrementExternalRetries = false
+                    incrementExternalRetries = false,
                 )
                 context.copy(transaction = rescheduled, stopPipeline = true)
             }

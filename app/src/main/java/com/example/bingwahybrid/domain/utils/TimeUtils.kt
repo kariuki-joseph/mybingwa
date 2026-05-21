@@ -1,10 +1,17 @@
 package com.example.bingwahybrid.domain.utils
 
 import java.text.SimpleDateFormat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+
+private const val CLOCK_TIME_PATTERN = "HH:mm"
 
 fun formatTimeAgo(timeInMillis: Long, now: Long): String {
     val durationInMillis = now - timeInMillis
@@ -125,4 +132,28 @@ fun formatDurationMillis(durationMillis: Long): String {
         minutes > 0 -> "$minutes minute${if (minutes > 1) "s" else ""}"
         else -> "less than a minute"
     }
+}
+
+fun epochMillisTodayAt(clockTime: String): Long {
+    val formatter = DateTimeFormatter.ofPattern(CLOCK_TIME_PATTERN)
+    val time = LocalTime.parse(clockTime, formatter)
+    return LocalDateTime.of(LocalDate.now(), time)
+        .atZone(ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+}
+
+fun epochMillisTomorrowAt(clockTime: String): Long {
+    val formatter = DateTimeFormatter.ofPattern(CLOCK_TIME_PATTERN)
+    val time = LocalTime.parse(clockTime, formatter)
+    return LocalDateTime.of(LocalDate.now().plusDays(1), time)
+        .atZone(ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+}
+
+fun formatAmPm(clockTime: String): String {
+    val formatter = DateTimeFormatter.ofPattern(CLOCK_TIME_PATTERN)
+    return LocalTime.parse(clockTime, formatter)
+        .format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
 }

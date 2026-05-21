@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.engine
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
@@ -30,14 +31,24 @@ class DialUssdUseCase @Inject constructor(
         time: Long = System.currentTimeMillis(),
     ) {
         try {
-            if (!runValidators(transaction)) return
+            if (!runValidators(transaction)) {
+                Log.w(TAG, "Skipped scheduling ${transaction.id} (status=${transaction.status}): validation failed")
+                return
+            }
 
             val delay = maxOf(0, time - System.currentTimeMillis())
             val thirtySeconds = TimeUnit.SECONDS.toMillis(30)
 
             if (delay in 0..thirtySeconds) {
+                Log.d(
+                    TAG,
+                    "Queueing ${transaction.id} immediately (delay=${delay}ms, status=${transaction.status})",
+                )
                 transactionRepository.addLiveTransaction(transaction)
-                if (!transactionRepository.ongoingTransactions.add(transaction.id)) return
+                if (!transactionRepository.ongoingTransactions.add(transaction.id)) {
+                    Log.d(TAG, "Already ongoing, not re-queueing ${transaction.id}")
+                    return
+                }
                 transactionRepository.transactionQueue.add(transaction)
 
                 if (!UssdDialerService.isRunning) {
@@ -45,6 +56,11 @@ class DialUssdUseCase @Inject constructor(
                     ContextCompat.startForegroundService(context, intent)
                 }
             } else {
+                Log.d(
+                    TAG,
+                    "Scheduling ScheduleTransactionWorker for ${transaction.id} in ${delay}ms " +
+                        "(uniqueWork=${transaction.id}, status=${transaction.status})",
+                )
                 val inputData = Data.Builder()
                     .putString(ScheduleTransactionWorker.TRANSACTION_ID, transaction.id.toString())
                     .build()
@@ -59,6 +75,7 @@ class DialUssdUseCase @Inject constructor(
                 )
             }
         } catch (e: Exception) {
+            Log.e(TAG, "Failed to schedule ${transaction.id}: ${e.message}", e)
         }
     }
 

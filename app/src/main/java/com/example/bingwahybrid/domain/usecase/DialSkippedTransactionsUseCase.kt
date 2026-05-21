@@ -37,6 +37,15 @@ class DialSkippedTransactionsUseCase @Inject constructor(
                 dialUssdUseCase(transaction)
             }
 
+            val rescheduledTransactions = transactionRepository
+                .getTransactionsByStatusWithinDays(TransactionStatus.RESCHEDULED, days = 2)
+                .filterNot { it.id in ongoingTransactions }
+                .filter { it.rescheduleInfo != null }
+
+            for (transaction in rescheduledTransactions) {
+                dialUssdUseCase(transaction, transaction.rescheduleInfo!!.time)
+            }
+
             for (transaction in pendingProcessedTransactions) {
                 if (transaction.id !in ongoingTransactions) {
                     dialUssdUseCase(transaction)

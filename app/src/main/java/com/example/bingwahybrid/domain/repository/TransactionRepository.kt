@@ -4,6 +4,7 @@ import androidx.paging.PagingData
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
@@ -57,6 +58,15 @@ interface TransactionRepository {
         internalRetries: Int? = null,
         externalRetries: Int? = null,
     )
+
+    suspend fun updateTransactionReschedule(
+        transactionId: UUID,
+        rescheduleInfo: RescheduleInfo,
+        status: TransactionStatus = TransactionStatus.RESCHEDULED,
+        responseMessage: String? = null,
+        internalRetries: Int? = null,
+        externalRetries: Int? = null,
+    ): Transaction
 
     suspend fun updateTransactionOffer(transactionId: UUID, offerId: UUID?)
 

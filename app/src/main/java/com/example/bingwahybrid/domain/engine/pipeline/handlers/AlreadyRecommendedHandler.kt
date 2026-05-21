@@ -7,11 +7,7 @@ import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.engagebot.usecase.StartEngageBotForTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import com.example.bingwahybrid.domain.utils.epochMillisTomorrowAt
 import javax.inject.Inject
 
 class AlreadyRecommendedHandler @Inject constructor(
@@ -22,7 +18,7 @@ class AlreadyRecommendedHandler @Inject constructor(
     override suspend fun handle(
         context: TransactionContext,
         chain: HandlerChain
-    ): TransactionContext? {
+    ): TransactionContext {
         val transaction = context.transaction
         val offer = transaction.offer ?: return context
 
@@ -44,18 +40,9 @@ class AlreadyRecommendedHandler @Inject constructor(
             return context.copy(stopPipeline = true)
         }
 
-        val time = LocalTime.parse(
-            offer.autoRescheduleRunTime,
-            DateTimeFormatter.ofPattern("HH:mm")
-        )
-
-        val rescheduleDateTime = LocalDateTime.of(LocalDate.now().plusDays(1), time)
-        val rescheduleMillis =
-            rescheduleDateTime.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-
         val rescheduled = rescheduleTransactionUseCase(
             transaction,
-            time = rescheduleMillis,
+            time = epochMillisTomorrowAt(offer.autoRescheduleRunTime),
             reason = "Rescheduled. Customer has already been recommended this offer today",
             incrementExternalRetries = false
         )

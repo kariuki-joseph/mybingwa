@@ -461,18 +461,16 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideRescheduleTransactionUseCase(
-        createTransactionUseCase: CreateTransactionUseCase,
-        deleteTransactionUseCase: DeleteTransactionUseCase,
-        dialUssdUseCase: DialUssdUseCase,
+        @ApplicationContext context: Context,
         transactionRepository: TransactionRepository,
+        dialUssdUseCase: DialUssdUseCase,
         transactionRelay: TransactionRelay,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
-            createTransactionUseCase,
-            deleteTransactionUseCase,
-            dialUssdUseCase,
+            context,
             transactionRepository,
-            transactionRelay
+            dialUssdUseCase,
+            transactionRelay,
         )
     }
 

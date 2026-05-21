@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.domain.customers.model
 
+import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import org.json.JSONObject
 import java.util.UUID
 
@@ -16,6 +17,8 @@ data class Customer(
     val contactLookupKey: String? = null,
     val nameSearchKey: String? = null,
 ) {
+    fun engageBotSessionId(): String = formatPhoneToTenDigits(phone)
+
     fun toJson(): JSONObject {
         return JSONObject().apply {
             put("id", id)

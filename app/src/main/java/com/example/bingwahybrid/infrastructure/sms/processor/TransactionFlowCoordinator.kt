@@ -3,7 +3,7 @@ package com.example.bingwahybrid.infrastructure.sms.processor
 import android.content.Context
 import android.util.Log
 import androidx.work.WorkManager
-import com.example.bingwahybrid.domain.engagebot.repository.EngageBotSessionRepository
+import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
@@ -25,9 +25,9 @@ import com.example.bingwahybrid.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
 import com.example.bingwahybrid.domain.sms.utils.getSmsType
-import com.example.bingwahybrid.domain.transactions.usecase.GetLastBingwaTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.customers.enums.CustomerSource
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -48,12 +48,12 @@ class TransactionFlowCoordinator @Inject constructor(
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
-    private val getLastBingwaTransactionForCustomerUseCase: GetLastBingwaTransactionForCustomerUseCase,
+    private val transactionRepository: TransactionRepository,
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val balanceRepository: BalanceRepository,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val engageBotSessionRepository: EngageBotSessionRepository,
+    private val engageBotSessionLifecycle: EngageBotSessionLifecycle,
     private val customerRepository: CustomerRepository
 ) {
 
@@ -131,7 +131,8 @@ class TransactionFlowCoordinator @Inject constructor(
             try {
                 val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
                 val transaction =
-                    getLastBingwaTransactionForCustomerUseCase(customer) ?: return@launch
+                    transactionRepository.getFirstBingwaTransactionTodayForCustomer(customer)
+                        ?: return@launch
 
                 if (transaction.status in setOf(
                         TransactionStatus.FAILED,
@@ -154,7 +155,8 @@ class TransactionFlowCoordinator @Inject constructor(
             try {
                 val customer = getOrCreateCustomerUseCase(phoneNumber, phoneNumber)
                 val transaction =
-                    getLastBingwaTransactionForCustomerUseCase(customer) ?: return@launch
+                    transactionRepository.getFirstBingwaTransactionTodayForCustomer(customer)
+                        ?: return@launch
                 if (transaction.deletedAt != null) {
                     return@launch
                 }
@@ -182,7 +184,8 @@ class TransactionFlowCoordinator @Inject constructor(
                 val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
 
                 val lastTransaction =
-                    getLastBingwaTransactionForCustomerUseCase(customer) ?: return@launch
+                    transactionRepository.getFirstBingwaTransactionTodayForCustomer(customer)
+                        ?: return@launch
 
                 if (lastTransaction.status != TransactionStatus.SUCCESS) {
                     updateTransactionUseCase(
@@ -207,7 +210,7 @@ class TransactionFlowCoordinator @Inject constructor(
             }
 
             TransactionStatus.ENGAGE_BOT_ACTIVE -> {
-                transaction.customer.stableId?.let { engageBotSessionRepository.endSession(it) }
+                engageBotSessionLifecycle.endSession(transaction.customer)
             }
 
             else -> {}

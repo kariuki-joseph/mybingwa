@@ -12,6 +12,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.enums.isFailed
 import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
@@ -290,6 +291,51 @@ class TransactionRepositoryImpl(
 
         } catch (e: Exception) {
             Log.e(TAG, "updateTransactionFields", e)
+            throw e
+        }
+    }
+
+    override suspend fun updateTransactionReschedule(
+        transactionId: UUID,
+        rescheduleInfo: RescheduleInfo,
+        status: TransactionStatus,
+        responseMessage: String?,
+        internalRetries: Int?,
+        externalRetries: Int?,
+    ): Transaction {
+        try {
+            val entity = transactionDao.getTransactionById(transactionId)
+                ?: throw IllegalStateException("Transaction $transactionId not found")
+                
+            val updatedEntity = entity.copy(
+                status = status,
+                responseMessage = responseMessage ?: entity.responseMessage,
+                internalRetries = internalRetries ?: entity.internalRetries,
+                externalRetries = externalRetries ?: entity.externalRetries,
+                rescheduleInfo = rescheduleInfo.toEntity(),
+            )
+
+            transactionDao.update(updatedEntity)
+
+            val customer = customerRepository.getCustomerById(updatedEntity.customerId)
+            val offer = updatedEntity.offerId?.let { offerRepository.getOfferById(it) }
+            val domain = updatedEntity.toDomain(customer, offer)
+
+            _transactions.update { oldState ->
+                TreeMap(oldState).apply {
+                    entries.find { it.value.id == transactionId }?.let { (key, _) ->
+                        put(key, domain)
+                    }
+                }
+            }
+
+            _liveTransactions.update { oldState ->
+                LinkedHashMap(oldState).apply { put(transactionId, domain) }
+            }
+
+            return domain
+        } catch (e: Exception) {
+            Log.e(TAG, "updateTransactionReschedule", e)
             throw e
         }
     }
