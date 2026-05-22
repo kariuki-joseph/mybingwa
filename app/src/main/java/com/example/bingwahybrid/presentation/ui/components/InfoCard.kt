@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -61,6 +62,8 @@ fun InfoCard(
     transaction: Transaction,
     onRetry: (transaction: Transaction) -> Unit = {},
     isRetrying: Boolean,
+    isMarkingAsSuccessful: Boolean = false,
+    onMarkAsSuccessful: (transaction: Transaction) -> Unit = {},
     onReschedule: (transaction: Transaction) -> Unit = {},
     onDelete: (transaction: Transaction) -> Unit = {},
     onTapOffer: (offer: Offer) -> Unit = {},
@@ -248,9 +251,11 @@ fun InfoCard(
                 ActionButtons(
                     transaction = transaction,
                     isRetrying = isRetrying,
+                    isMarkingAsSuccessful = isMarkingAsSuccessful,
                     onDelete = { onDelete(transaction) },
                     onReschedule = { onReschedule(transaction) },
-                    onRetry = { onRetry(transaction) }
+                    onMarkAsSuccessful = { onMarkAsSuccessful(transaction) },
+                    onRetry = { onRetry(transaction) },
                 )
             }
         }
@@ -261,10 +266,15 @@ fun InfoCard(
 fun ActionButtons(
     transaction: Transaction,
     isRetrying: Boolean,
+    isMarkingAsSuccessful: Boolean = false,
     onDelete: () -> Unit = {},
     onReschedule: () -> Unit = {},
+    onMarkAsSuccessful: () -> Unit = {},
     onRetry: () -> Unit = {},
 ) {
+    val canMarkAsSuccessful = transaction.status != TransactionStatus.SUCCESS &&
+        transaction.status != TransactionStatus.PROCESSING &&
+        !transaction.isAutoRenewalParentTransaction()
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.Bottom
@@ -278,6 +288,27 @@ fun ActionButtons(
             enabled = !transaction.isAutoRenewalParentTransaction()
         ) {
             Icon(imageVector = Icons.Default.Schedule, contentDescription = "Reschedule")
+        }
+        if (isMarkingAsSuccessful) {
+            IconButton(onClick = {}, modifier = Modifier.size(24.dp)) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        } else {
+            IconButton(
+                onClick = onMarkAsSuccessful,
+                modifier = Modifier.size(24.dp),
+                enabled = canMarkAsSuccessful,
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.CheckCircle,
+                    contentDescription = "Mark as successful",
+                    tint = if (canMarkAsSuccessful) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    },
+                )
+            }
         }
         if (isRetrying) {
             IconButton(onClick = {}, modifier = Modifier.size(24.dp)) {

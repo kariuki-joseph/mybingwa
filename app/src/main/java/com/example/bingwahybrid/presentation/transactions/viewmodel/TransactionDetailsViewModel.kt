@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,7 @@ private const val TAG = "TransactionDetailsViewModel"
 class TransactionDetailsViewModel @Inject constructor(
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val markTransactionAsSuccessfulUseCase: MarkTransactionAsSuccessfulUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
@@ -51,6 +53,9 @@ class TransactionDetailsViewModel @Inject constructor(
 
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
+
+    private val _isMarkingAsSuccessful = MutableStateFlow(false)
+    val isMarkingAsSuccessful: StateFlow<Boolean> = _isMarkingAsSuccessful.asStateFlow()
 
     private val _transactionLoadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     val loadingState: StateFlow<LoadingState> = _transactionLoadingState
@@ -117,6 +122,23 @@ class TransactionDetailsViewModel @Inject constructor(
                 observeTransactionJob?.cancel()
                 _snackbarMessage.value = e.message
                 _isRetrying.value = false
+            }
+        }
+    }
+
+    fun markTransactionAsSuccessful(transactionId: UUID) {
+        viewModelScope.launch {
+            try {
+                _isMarkingAsSuccessful.value = true
+                val savedTransaction = transactionRepository.getTransactionById(transactionId)
+                    ?: throw Exception("Transaction not found")
+                markTransactionAsSuccessfulUseCase(savedTransaction)
+                _snackbarMessage.value = "Transaction marked as successful"
+            } catch (e: Exception) {
+                Log.e(TAG, "Error marking transaction as successful", e)
+                _snackbarMessage.value = e.message ?: "Failed to mark transaction as successful"
+            } finally {
+                _isMarkingAsSuccessful.value = false
             }
         }
     }

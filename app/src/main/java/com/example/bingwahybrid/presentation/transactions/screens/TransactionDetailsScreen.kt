@@ -74,6 +74,7 @@ fun TransactionDetailsScreen(
     val transaction by viewModel.transaction.collectAsState()
     val scheduledTransactions by viewModel.scheduledTransactions.collectAsState()
     val isRetrying by viewModel.isRetrying.collectAsState()
+    val isMarkingAsSuccessful by viewModel.isMarkingAsSuccessful.collectAsState()
     val transactionLoadingState by viewModel.loadingState.collectAsState()
     val scheduledTransactionsLoadingState by viewModel.scheduledTransactionsLoadingState.collectAsState()
 
@@ -138,7 +139,9 @@ fun TransactionDetailsScreen(
                             scheduledTransactions = scheduledTransactions,
                             scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
                             isRetrying = isRetrying,
+                            isMarkingAsSuccessful = isMarkingAsSuccessful,
                             onRetry = { viewModel.retryTransaction(it.id) },
+                            onMarkAsSuccessful = { viewModel.markTransactionAsSuccessful(it.id) },
                             onDelete = { showDeleteDialog = true },
                             onReschedule = {
                                 navController.navigate(
@@ -204,7 +207,9 @@ fun TransactionDetailsScreenContent(
     scheduledTransactions: List<Transaction>,
     scheduledTransactionsLoadingState: LoadingState = LoadingState.Idle,
     isRetrying: Boolean,
+    isMarkingAsSuccessful: Boolean = false,
     onRetry: (Transaction) -> Unit,
+    onMarkAsSuccessful: (Transaction) -> Unit = {},
     onDelete: () -> Unit,
     onReschedule: (Transaction) -> Unit,
     onViewTransaction: (Transaction) -> Unit,
@@ -215,7 +220,9 @@ fun TransactionDetailsScreenContent(
         InfoCard(
             transaction = transaction,
             isRetrying = isRetrying,
+            isMarkingAsSuccessful = isMarkingAsSuccessful,
             onRetry = onRetry,
+            onMarkAsSuccessful = onMarkAsSuccessful,
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) },
             onTapOffer = onTapOffer,
@@ -344,7 +351,9 @@ private fun TransactionDetailsScreenPreview() {
         scheduledTransactions = listOf(transaction),
         scheduledTransactionsLoadingState = LoadingState.Loading,
         isRetrying = true,
+        isMarkingAsSuccessful = false,
         onRetry = {},
+        onMarkAsSuccessful = {},
         onDelete = {},
         onReschedule = {},
         onViewTransaction = {},
