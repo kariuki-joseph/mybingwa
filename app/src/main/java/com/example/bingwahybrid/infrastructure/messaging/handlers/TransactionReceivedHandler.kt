@@ -7,7 +7,8 @@ import com.example.bingwahybrid.domain.messaging.repository.MessagingRepository
 import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
-import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
+import com.example.bingwahybrid.domain.sms.dispatcher.SmsDispatcher
+import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
 import kotlinx.coroutines.CoroutineScope
@@ -19,7 +20,7 @@ import javax.inject.Singleton
 
 @Singleton
 class TransactionReceivedHandler @Inject constructor(
-    private val smsProcessor: SmsProcessor,
+    private val smsDispatcher: SmsDispatcher,
     private val messagingRepository: MessagingRepository,
     private val deviceIdProvider: DeviceIdProvider,
     private val settingsRepository: SettingsRepository,
@@ -38,7 +39,8 @@ class TransactionReceivedHandler @Inject constructor(
 
             scope.launch {
                 try {
-                    smsProcessor.processMessage(mpesaMessage, sender, simSlot)
+                    val context = SmsContext(mpesaMessage, sender, simSlot)
+                    smsDispatcher.dispatch(context)
                 } catch (_: Exception) {
                 }
             }

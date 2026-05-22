@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.infrastructure.sms.handler
+package com.example.bingwahybrid.infrastructure.sms.handlers
 
 import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler

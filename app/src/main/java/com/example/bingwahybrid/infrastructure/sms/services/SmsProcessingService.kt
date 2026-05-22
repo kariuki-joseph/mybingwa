@@ -15,9 +15,10 @@ import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.MainActivity
 import com.example.bingwahybrid.R
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
+import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.socket.SocketService
-import com.example.bingwahybrid.domain.sms.processor.SmsProcessor
+import com.example.bingwahybrid.domain.sms.dispatcher.SmsDispatcher
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ReadMpesaMessagesUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -42,7 +43,7 @@ class SmsProcessingService : Service() {
     }
 
     @Inject
-    lateinit var smsProcessor: SmsProcessor
+    lateinit var smsDispatcher: SmsDispatcher
 
     @Inject
     lateinit var socketService: SocketService
@@ -110,7 +111,13 @@ class SmsProcessingService : Service() {
             serviceScope.launch {
                 currentSemaphore.withPermit {
                     try {
-                        smsProcessor.processMessage(message, sender, simSlot)
+                        val context = SmsContext(
+                            message = message,
+                            sender = sender,
+                            simSlot = simSlot
+                        )
+
+                        smsDispatcher.dispatch(context)
                     } catch (e: Exception) {
                         Log.e(TAG, e.toString())
                     }
@@ -122,11 +129,13 @@ class SmsProcessingService : Service() {
                         launch {
                             backlogSemaphore.withPermit {
                                 try {
-                                    smsProcessor.processMessage(
-                                        msg.message,
-                                        msg.sender,
-                                        msg.simSlot
+                                    val context = SmsContext(
+                                        message = msg.message,
+                                        sender = msg.sender,
+                                        simSlot = msg.simSlot
                                     )
+
+                                    smsDispatcher.dispatch(context)
                                 } catch (e: Exception) {
                                     Log.e(TAG, e.toString())
                                 }
@@ -144,6 +153,62 @@ class SmsProcessingService : Service() {
         }
 
         return START_STICKY
+    }
+
+    private fun processWebsocketMessages() {
+        serviceScope.launch {
+            try {
+                socketService.setOnNewMessageListener { message: String ->
+                    serviceScope.launch {
+                        val context = SmsContext(message, SmsSender.HYBRID_CONNECT, 1)
+                        smsDispatcher.dispatch(context)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "processWebsocketMessages", e)
+            }
+        }
+    }
+
+    private fun processHybridConnectMessages() {
+        serviceScope.launch {
+            try {
+                onHybridConnectMessageListener.setOnMessageReceivedListener { message: String ->
+                    serviceScope.launch {
+                        val context = SmsContext(message, SmsSender.HYBRID_CONNECT, 1)
+                        smsDispatcher.dispatch(context)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "HybridConnectProcessError", e)
+            }
+        }
+    }
+
+    private fun processSiteLinkMessages() {
+        serviceScope.launch {
+            try {
+                socketService.setOnNewSiteLinkMessageListener { _: String, message: String ->
+                    serviceScope.launch {
+                        try {
+                            val details = extractMessageDetailsUseCase(message)
+
+                            val context = SmsContext(
+                                message = details.message,
+                                sender = SmsSender.SITELINK,
+                                simSlot = 1
+                            )
+
+                            smsDispatcher.dispatch(context)
+                        } catch (e: Exception) {
+                            Log.e(TAG, "Error processing SiteLink message: ${e.toString()}")
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "processSiteLinkMessages", e)
+            }
+        }
     }
 
     private fun showNotification(title: String, content: String) {
@@ -171,7 +236,6 @@ class SmsProcessingService : Service() {
         startForeground(1, notification)
     }
 
-
     override fun onBind(intent: Intent?): IBinder? {
         return null
     }
@@ -192,61 +256,9 @@ class SmsProcessingService : Service() {
             setShowBadge(true)
             enableLights(true)
             enableVibration(false)
-            setSound(null, null) // Disable sound
+            setSound(null, null)
         }
         val manager = getSystemService(NotificationManager::class.java)
         manager?.createNotificationChannel(channel)
-    }
-
-    private fun processWebsocketMessages() {
-        serviceScope.launch {
-            try {
-                socketService.setOnNewMessageListener { message: String ->
-                    serviceScope.launch {
-                        smsProcessor.processMessage(message, SmsSender.HYBRID_CONNECT, 1)
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "processWebsocketMessages", e)
-            }
-        }
-    }
-
-    private fun processHybridConnectMessages() {
-        serviceScope.launch {
-            try {
-                onHybridConnectMessageListener.setOnMessageReceivedListener { message: String ->
-                    serviceScope.launch {
-                        smsProcessor.processMessage(message, SmsSender.HYBRID_CONNECT, 1)
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "HybridConnectProcessError", e)
-            }
-        }
-    }
-
-    private fun processSiteLinkMessages() {
-        serviceScope.launch {
-            try {
-                socketService.setOnNewSiteLinkMessageListener { _: String, message: String ->
-                    serviceScope.launch {
-                        try {
-                            val details = extractMessageDetailsUseCase(message)
-
-                            smsProcessor.processMessage(
-                                message = details.message,
-                                sender = SmsSender.SITELINK,
-                                simSlot = 1,
-                            )
-                        } catch (e: Exception) {
-                            Log.e(TAG, "Error processing SiteLink message: ${e.toString()}")
-                        }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, "processSiteLinkMessages", e)
-            }
-        }
     }
 }

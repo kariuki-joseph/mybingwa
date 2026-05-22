@@ -98,7 +98,7 @@
             android:foregroundServiceType="remoteMessaging|dataSync" />
 
         <receiver
-            android:name=".infrastructure.sms.receiver.SmsBroadcastReceiver"
+            android:name=".infrastructure.sms.services.SmsBroadcastReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>

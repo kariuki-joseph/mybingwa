@@ -1,12 +1,12 @@
-package com.example.bingwahybrid.infrastructure.sms.handler
+package com.example.bingwahybrid.infrastructure.sms.handlers
 
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.SmsContext
-import com.example.bingwahybrid.infrastructure.sms.processor.TransactionFlowCoordinator
+import com.example.bingwahybrid.infrastructure.sms.processor.DefaultSmsProcessor
 import javax.inject.Inject
 
-class SmsTransactionHandler @Inject constructor(
-    private val transactionFlowCoordinator: TransactionFlowCoordinator
+class DefaultSmsHandler @Inject constructor(
+    private val defaultSmsProcessor: DefaultSmsProcessor
 ) : PrioritizedSmsHandler {
 
     override val priority: Int = 0
@@ -14,7 +14,7 @@ class SmsTransactionHandler @Inject constructor(
     override suspend fun canHandle(context: SmsContext): Boolean = true
 
     override suspend fun handle(context: SmsContext) {
-        transactionFlowCoordinator.process(
+        defaultSmsProcessor.process(
             message = context.message,
             sender = context.sender,
             simSlot = context.simSlot
