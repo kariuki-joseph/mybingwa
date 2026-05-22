@@ -43,11 +43,18 @@ class CustomerInfoViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             _loadingState.value = LoadingState.Loading
             try {
-                _customer.value = customerRepository.getCustomerByPhone(customerPhone)
-                _loadingState.value = LoadingState.Success("")
+                val loaded = customerRepository.getCustomerByPhoneOrNull(customerPhone)
+                if (loaded == null) {
+                    _customer.value = null
+                    _loadingState.value = LoadingState.Failure(CONTACT_NOT_FOUND_MESSAGE)
+                } else {
+                    _customer.value = loaded
+                    _loadingState.value = LoadingState.Success("")
+                }
             } catch (e: Exception) {
+                _customer.value = null
                 _loadingState.value = LoadingState.Failure(
-                    e.message ?: "Failed to load customer"
+                    "Could not load contact details. Please try again.",
                 )
             }
         }
@@ -106,5 +113,10 @@ class CustomerInfoViewModel @Inject constructor(
 
     fun resetDeleteSuccess() {
         _deleteSuccess.value = false
+    }
+
+    companion object {
+        const val CONTACT_NOT_FOUND_MESSAGE =
+            "This contact is no longer available. It may have been deleted."
     }
 }

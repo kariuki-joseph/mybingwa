@@ -1,18 +1,27 @@
 package com.example.bingwahybrid.presentation.customers.components
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.enums.LoadingState
+import com.example.bingwahybrid.presentation.customers.viewmodel.CustomerInfoViewModel
 import java.util.UUID
 
 @Composable
@@ -22,23 +31,25 @@ fun CustomerInfoBody(
     customer: Customer?,
     isActionLoading: Boolean,
     onEdit: (Customer) -> Unit,
+    onGoBack: () -> Unit = {},
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = modifier.fillMaxSize(),
     ) {
         when (loadingState) {
             is LoadingState.Loading -> {
-                CircularProgressIndicator(modifier = Modifier.padding(32.dp))
+                CircularProgressIndicator(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 48.dp),
+                )
             }
 
             is LoadingState.Failure -> {
-                Text(
-                    text = loadingState.error,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(16.dp)
+                CustomerInfoUnavailableContent(
+                    message = loadingState.error,
+                    onGoBack = onGoBack,
+                    modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
 
@@ -48,9 +59,47 @@ fun CustomerInfoBody(
                         customer = it,
                         isActionLoading = isActionLoading,
                         onEdit = { onEdit(it) },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
-                }
+                } ?: CustomerInfoUnavailableContent(
+                    message = CustomerInfoViewModel.CONTACT_NOT_FOUND_MESSAGE,
+                    onGoBack = onGoBack,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun CustomerInfoUnavailableContent(
+    message: String,
+    onGoBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = 48.dp)
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Default.PersonOff,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        OutlinedButton(onClick = onGoBack) {
+            Text("Go back")
         }
     }
 }
@@ -82,13 +131,14 @@ private fun CustomerInfoBodyLoadingPreview() {
     )
 }
 
-@Preview(showBackground = true, name = "Customer Info Body — Error")
+@Preview(showBackground = true, name = "Customer Info Body — Not found")
 @Composable
 private fun CustomerInfoBodyErrorPreview() {
     CustomerInfoBody(
-        loadingState = LoadingState.Failure("Customer not found"),
+        loadingState = LoadingState.Failure(CustomerInfoViewModel.CONTACT_NOT_FOUND_MESSAGE),
         customer = null,
         isActionLoading = false,
         onEdit = {},
+        onGoBack = {},
     )
 }

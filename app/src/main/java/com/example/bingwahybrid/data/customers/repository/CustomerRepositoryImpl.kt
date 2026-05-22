@@ -37,6 +37,10 @@ class CustomerRepositoryImpl(
         return customerDao.getCustomerByPhone(phone).toDomain()
     }
 
+    override suspend fun getCustomerByPhoneOrNull(phone: String): Customer? {
+        return customerDao.getCustomerByPhoneOrNull(phone)?.toDomain()
+    }
+
     override suspend fun isCustomerRegistered(phone: String): Boolean {
         return customerDao.getCustomerCount(phone) > 0
     }

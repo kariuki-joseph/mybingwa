@@ -1,8 +1,10 @@
 package com.example.bingwahybrid.presentation.transactions.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -54,6 +57,7 @@ import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.ui.components.InfoCard
 import com.example.bingwahybrid.presentation.ui.components.ScheduledTransactionItem
 import com.example.bingwahybrid.presentation.transactions.viewmodel.TransactionDetailsViewModel
+import com.example.bingwahybrid.presentation.transactions.viewmodel.TransactionDetailsViewModel.Companion.TRANSACTION_NOT_FOUND_MESSAGE
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,61 +115,71 @@ fun TransactionDetailsScreen(
             }
         })
     }) { paddingValues ->
-        Column(
+        Box(
             modifier = modifier
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxSize(),
         ) {
             when (transactionLoadingState) {
                 is LoadingState.Loading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.padding(16.dp)
+                    TransactionDetailsStatusContent(
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        showLoading = true,
                     )
                 }
 
                 is LoadingState.Failure -> {
-                    Text(
-                        text = "Failed to load transaction: ${(transactionLoadingState as LoadingState.Failure).error}",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(8.dp)
+                    TransactionDetailsStatusContent(
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        message = (transactionLoadingState as LoadingState.Failure).error,
+                        onGoBack = onBackClick,
                     )
                 }
 
                 is LoadingState.Success, LoadingState.Idle -> {
-                    transaction?.let { transaction ->
-                        TransactionDetailsScreenContent(
-                            transaction = transaction,
-                            scheduledTransactions = scheduledTransactions,
-                            scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
-                            isRetrying = isRetrying,
-                            isMarkingAsSuccessful = isMarkingAsSuccessful,
-                            onRetry = { viewModel.retryTransaction(it.id) },
-                            onMarkAsSuccessful = { viewModel.markTransactionAsSuccessful(it.id) },
-                            onDelete = { showDeleteDialog = true },
-                            onReschedule = {
-                                navController.navigate(
-                                    Route.RescheduleTransaction.name.replace(
-                                        "{transactionId}",
-                                        transactionId.toString()
+                    transaction?.let { loadedTransaction ->
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            TransactionDetailsScreenContent(
+                                transaction = loadedTransaction,
+                                scheduledTransactions = scheduledTransactions,
+                                scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
+                                isRetrying = isRetrying,
+                                isMarkingAsSuccessful = isMarkingAsSuccessful,
+                                onRetry = { viewModel.retryTransaction(it.id) },
+                                onMarkAsSuccessful = { viewModel.markTransactionAsSuccessful(it.id) },
+                                onDelete = { showDeleteDialog = true },
+                                onReschedule = {
+                                    navController.navigate(
+                                        Route.RescheduleTransaction.name.replace(
+                                            "{transactionId}",
+                                            transactionId.toString()
+                                        )
                                     )
-                                )
-                            },
-                            onViewTransaction = {
-                                navController.navigate("transactions/${it.id}")
-                            },
-                            onTapOffer = {
-                                navController.navigate(
-                                    Route.Offers.details(it.id)
-                                )
-                            },
-                            onTapCustomer = {
-                                navController.navigate(
-                                    Route.Customers.details(it.phone)
-                                )
-                            }
-                        )
-                    }
+                                },
+                                onViewTransaction = {
+                                    navController.navigate("transactions/${it.id}")
+                                },
+                                onTapOffer = {
+                                    navController.navigate(
+                                        Route.Offers.details(it.id)
+                                    )
+                                },
+                                onTapCustomer = {
+                                    navController.navigate(
+                                        Route.Customers.details(it.phone)
+                                    )
+                                },
+                            )
+                        }
+                    } ?: TransactionDetailsStatusContent(
+                        modifier = Modifier.align(Alignment.TopCenter),
+                        message = TRANSACTION_NOT_FOUND_MESSAGE,
+                        onGoBack = onBackClick,
+                    )
                 }
             }
         }
@@ -199,6 +213,44 @@ fun TransactionDetailsScreen(
         )
     }
 
+}
+
+@Composable
+private fun TransactionDetailsStatusContent(
+    modifier: Modifier = Modifier,
+    message: String? = null,
+    showLoading: Boolean = false,
+    onGoBack: (() -> Unit)? = null,
+) {
+    Column(
+        modifier = modifier
+            .padding(top = 48.dp)
+            .padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        if (showLoading) {
+            CircularProgressIndicator()
+            Text(
+                text = "Loading transaction...",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        } else if (message != null) {
+            Text(
+                text = message,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            onGoBack?.let { goBack ->
+                OutlinedButton(onClick = goBack) {
+                    Text("Go back")
+                }
+            }
+        }
+    }
 }
 
 @Composable

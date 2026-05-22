@@ -24,9 +24,10 @@ fun CustomerInfoContent(
     customer: Customer,
     isActionLoading: Boolean,
     onEdit: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Card(

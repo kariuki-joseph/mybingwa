@@ -13,17 +13,21 @@ import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.util.UUID
 import javax.inject.Inject
 
@@ -38,6 +42,7 @@ class TransactionDetailsViewModel @Inject constructor(
     private val transactionRepository: TransactionRepository,
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
+    private var loadTransactionJob: Job? = null
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
@@ -66,19 +71,39 @@ class TransactionDetailsViewModel @Inject constructor(
         _scheduledTransactionsLoadingState
 
     fun getTransaction(transactionId: UUID) {
-        viewModelScope.launch {
-            transactionRepository.getTransactionByIdFlow(transactionId)
-                .onStart { _transactionLoadingState.value = LoadingState.Loading }
-                .catch { e ->
-                    _transactionLoadingState.value =
-                        LoadingState.Failure(e.message ?: "An unknown error occurred")
+        loadTransactionJob?.cancel()
+        loadTransactionJob = viewModelScope.launch {
+            _transactionLoadingState.value = LoadingState.Loading
+            try {
+                val loaded = withTimeout(TRANSACTION_LOAD_TIMEOUT_MS) {
+                    transactionRepository.getTransactionByIdFlow(transactionId)
+                        .catch {
+                            emit(null)
+                        }
+                        .first()
                 }
-                .stateIn(viewModelScope, SharingStarted.Lazily, null)
-                .collectLatest {
-                    _transaction.value = it
-                    _transactionLoadingState.value =
-                        if (it != null) LoadingState.Success("Transaction loaded") else LoadingState.Idle
+                _transaction.value = loaded
+                _transactionLoadingState.value = if (loaded != null) {
+                    LoadingState.Success("Transaction loaded")
+                } else {
+                    LoadingState.Failure(TRANSACTION_NOT_FOUND_MESSAGE)
                 }
+
+                if (loaded != null) {
+                    launch {
+                        transactionRepository.getTransactionByIdFlow(transactionId)
+                            .drop(1)
+                            .collectLatest { _transaction.value = it }
+                    }
+                }
+            } catch (_: TimeoutCancellationException) {
+                _transaction.value = null
+                _transactionLoadingState.value = LoadingState.Failure(TRANSACTION_LOAD_TIMEOUT_MESSAGE)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error loading transaction", e)
+                _transaction.value = null
+                _transactionLoadingState.value = LoadingState.Failure(TRANSACTION_LOAD_FAILED_MESSAGE)
+            }
         }
     }
 
@@ -161,5 +186,15 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun resetSnackbarMessage() {
         _snackbarMessage.value = null
+    }
+
+    companion object {
+        private const val TRANSACTION_LOAD_TIMEOUT_MS = 10_000L
+        const val TRANSACTION_LOAD_TIMEOUT_MESSAGE =
+            "This transaction could not be loaded. Please try again later."
+        const val TRANSACTION_NOT_FOUND_MESSAGE =
+            "This transaction is no longer available. It may have been deleted."
+        const val TRANSACTION_LOAD_FAILED_MESSAGE =
+            "Could not load this transaction. Please try again."
     }
 }

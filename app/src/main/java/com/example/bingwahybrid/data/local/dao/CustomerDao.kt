@@ -25,6 +25,9 @@ interface CustomerDao {
     @Query("SELECT * FROM customers WHERE phone = :phone")
     suspend fun getCustomerByPhone(phone: String): CustomerEntity
 
+    @Query("SELECT * FROM customers WHERE phone = :phone LIMIT 1")
+    suspend fun getCustomerByPhoneOrNull(phone: String): CustomerEntity?
+
     @Query("SELECT COUNT(*) AS customer_count FROM customers WHERE phone= :phone")
     suspend fun getCustomerCount(phone: String): Int
 

@@ -108,6 +108,7 @@ fun CustomerInfoScreen(
             onEdit = { loadedCustomer ->
                 navController.navigate(Route.Customers.edit(loadedCustomer.phone))
             },
+            onGoBack = { navController.popBackStack() },
         )
     }
 

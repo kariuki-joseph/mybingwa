@@ -15,6 +15,8 @@ interface CustomerRepository {
     suspend fun getCustomerByStableId(stableId: UUID): Customer?
     suspend fun getCustomerByPhone(phone: String): Customer
 
+    suspend fun getCustomerByPhoneOrNull(phone: String): Customer?
+
     suspend fun isCustomerRegistered(phone: String): Boolean
 
     suspend fun incrementAccountBalance(customer: Customer, amount: Int)
