@@ -9,5 +9,5 @@ object EngageBotDefaults {
         "Invalid input. Please try again"
     const val SESSION_TIMEOUT_RESPONSE =
         "Session Auto-Closed. Thank you for using Bingwa Sokoni"
-    const val SESSION_TIMEOUT_MINS = 1
+    const val SESSION_TIMEOUT_MINS = 10
 }
