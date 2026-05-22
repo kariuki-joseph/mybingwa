@@ -34,7 +34,12 @@ sealed class Route(val name: String, val title: String) {
 
     data object MySubscription : Route("my-subscription", "My Subscription")
     data object EditProfile : Route("profile/edit", "Edit Profile")
-    data object Customers : Route("customers", "My Customers")
+    data object Customers : Route("customers", "My Customers") {
+        fun details(customerPhone: String) = "customers/$customerPhone"
+        fun edit(customerPhone: String) = "customers/$customerPhone/edit"
+    }
+
+    data object CustomerDetails : Route("customers/{customerPhone}", "Customer Details")
     data object QuickDial : Route("quick-dial", "Quick Dial")
     data object AutoRenew : Route("auto-renew", "Auto Renewals")
     data object AddAutoRenew : Route("auto-renew/add", "Add Auto Renewal")
@@ -58,7 +63,9 @@ sealed class Route(val name: String, val title: String) {
     data object RescheduleTransaction :
         Route("transactions/{transactionId}/reschedule", "Reschedule Offer")
 
-    data object EditCustomer : Route("customers/{customerPhone}/edit", "Edit Customer")
+    data object EditCustomer : Route("customers/{customerPhone}/edit", "Edit Customer") {
+        fun withPhone(customerPhone: String) = Customers.edit(customerPhone)
+    }
     data object EditAutoReplyMessage : Route("auto-reply/{id}/edit", "Edit AutoReply")
     data object ResetPassword : Route("reset-password/{email}", "Reset Password")
     data object CreateSiteLink : Route("site-link/create", "Create SiteLink")

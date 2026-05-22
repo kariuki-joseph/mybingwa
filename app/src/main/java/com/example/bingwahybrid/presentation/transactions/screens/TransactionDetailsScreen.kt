@@ -155,6 +155,11 @@ fun TransactionDetailsScreen(
                                 navController.navigate(
                                     Route.Offers.details(it.id)
                                 )
+                            },
+                            onTapCustomer = {
+                                navController.navigate(
+                                    Route.Customers.details(it.phone)
+                                )
                             }
                         )
                     }
@@ -204,6 +209,7 @@ fun TransactionDetailsScreenContent(
     onReschedule: (Transaction) -> Unit,
     onViewTransaction: (Transaction) -> Unit,
     onTapOffer: (Offer) -> Unit = {},
+    onTapCustomer: (Customer) -> Unit = {},
 ) {
     Column {
         InfoCard(
@@ -212,7 +218,8 @@ fun TransactionDetailsScreenContent(
             onRetry = onRetry,
             onDelete = { onDelete() },
             onReschedule = { onReschedule(transaction) },
-            onTapOffer = onTapOffer
+            onTapOffer = onTapOffer,
+            onTapCustomer = onTapCustomer
         )
 
         transaction.rescheduleInfo?.takeIf {

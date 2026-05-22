@@ -1,10 +1,10 @@
-package com.example.bingwahybrid.presentation.viewmodel
+package com.example.bingwahybrid.presentation.customers.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.customers.usecases.GetCustomersUseCase
-import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
@@ -18,14 +18,14 @@ import javax.inject.Inject
 @HiltViewModel
 class CustomersViewModel @Inject constructor(
     private val getCustomersUseCase: GetCustomersUseCase,
+    private val customerRepository: CustomerRepository,
     private val updateCustomerInfoUseCase: UpdateCustomerInfoUseCase,
     private val deleteCustomerUseCase: DeleteCustomerUseCase,
-    private val observeTransactionsUseCase: ObserveTransactionsUseCase
+    private val observeTransactionsUseCase: ObserveTransactionsUseCase,
 ) : ViewModel() {
     val customers: StateFlow<List<Customer>> = getCustomersUseCase.customer
 
     private val _selectedCustomer = MutableStateFlow<Customer?>(null)
-    private val selectedCustomer: StateFlow<Customer?> = _selectedCustomer
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -38,9 +38,6 @@ class CustomersViewModel @Inject constructor(
 
     private val _displayCustomerName = MutableStateFlow("")
     val displayCustomerName: StateFlow<String> = _displayCustomerName
-
-    private val _accountBalance = MutableStateFlow("")
-    val accountBalance: StateFlow<String> = _accountBalance
 
     private val _editSuccess = MutableStateFlow(false)
     val editSuccess: StateFlow<Boolean> = _editSuccess
@@ -58,14 +55,25 @@ class CustomersViewModel @Inject constructor(
         }
     }
 
-    fun getCustomerByPhone(customerPhone: String) {
-        _selectedCustomer.value = customers.value.find { it.phone == customerPhone }
-        _displayCustomerName.value = selectedCustomer.value?.name ?: ""
-        _accountBalance.value = selectedCustomer.value?.accountBalance?.toString() ?: ""
+    fun onCustomerNameChanged(name: String) {
+        _displayCustomerName.value = name
     }
 
-    fun onAccountBalanceChanged(newBalance: String) {
-        _accountBalance.value = newBalance
+    fun loadCustomerByPhone(customerPhone: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isLoading.value = true
+                val customer = customerRepository.getCustomerByPhone(customerPhone)
+                _selectedCustomer.value = customer
+                _displayCustomerName.value = customer.name
+            } catch (e: Exception) {
+                _errorMessage.value = e.message ?: "Customer not found"
+                _selectedCustomer.value = null
+                _displayCustomerName.value = ""
+            } finally {
+                _isLoading.value = false
+            }
+        }
     }
 
     fun updateCustomer() {
@@ -75,14 +83,16 @@ class CustomersViewModel @Inject constructor(
             return
         }
 
+        val name = _displayCustomerName.value.trim()
+        if (name.isEmpty()) {
+            _errorMessage.value = "Customer name cannot be empty"
+            return
+        }
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val updatedCustomer = customer.copy(
-                    accountBalance = _accountBalance.value.toIntOrNull() ?: 0,
-                )
-
                 _isLoading.value = true
-                updateCustomerInfoUseCase(updatedCustomer)
+                updateCustomerInfoUseCase(customer.copy(name = name))
                 fetchCustomers()
                 _selectedCustomer.value = null
                 _editSuccess.value = true
@@ -121,7 +131,7 @@ class CustomersViewModel @Inject constructor(
     }
 
     fun resetSnackbarMessage() {
-        _successMessage.value =  null
+        _successMessage.value = null
     }
 
     fun resetEditSuccess() {

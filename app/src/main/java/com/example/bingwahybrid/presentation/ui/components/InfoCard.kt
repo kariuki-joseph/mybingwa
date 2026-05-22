@@ -64,6 +64,7 @@ fun InfoCard(
     onReschedule: (transaction: Transaction) -> Unit = {},
     onDelete: (transaction: Transaction) -> Unit = {},
     onTapOffer: (offer: Offer) -> Unit = {},
+    onTapCustomer: (customer: Customer) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboardManager.current
@@ -92,14 +93,16 @@ fun InfoCard(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp) // 👈 more height between rows
         ) {
-            // Phone row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = transaction.customer.phone,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        textDecoration = TextDecoration.Underline
+                    ),
+                    modifier = Modifier.clickable { onTapCustomer(transaction.customer) },
                 )
                 IconButton(
                     modifier = Modifier

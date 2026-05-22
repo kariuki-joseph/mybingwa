@@ -30,7 +30,8 @@ import com.example.bingwahybrid.presentation.autorenewal.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.updates.screens.CheckForUpdatesScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
-import com.example.bingwahybrid.presentation.ui.screens.EditCustomerScreen
+import com.example.bingwahybrid.presentation.customers.screens.CustomerInfoScreen
+import com.example.bingwahybrid.presentation.customers.screens.EditCustomerScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.qr.screens.QrScannerScreen
@@ -39,7 +40,7 @@ import com.example.bingwahybrid.presentation.community.screens.CommunityScreen
 import com.example.bingwahybrid.presentation.community.screens.CommunityOffersScreen
 import com.example.bingwahybrid.presentation.offers.actions.screens.OfferActionsScreen
 import com.example.bingwahybrid.presentation.ui.screens.LoginScreen
-import com.example.bingwahybrid.presentation.ui.screens.MyCustomersScreen
+import com.example.bingwahybrid.presentation.customers.screens.MyCustomersScreen
 import com.example.bingwahybrid.presentation.subscriptions.MySubscriptionScreen
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen1
 import com.example.bingwahybrid.presentation.ui.screens.OnBoardingScreen2
@@ -258,6 +259,15 @@ fun NavGraph(
                 RescheduleTransactionScreen(
                     navController = navController,
                     transactionId = id
+                )
+            }
+        }
+        composable(Route.CustomerDetails.name) {
+            val customerPhone = it.arguments?.getString("customerPhone")
+            customerPhone?.let { phone ->
+                CustomerInfoScreen(
+                    navController = navController,
+                    customerPhone = phone
                 )
             }
         }
