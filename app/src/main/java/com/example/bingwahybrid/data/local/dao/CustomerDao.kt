@@ -16,6 +16,9 @@ interface CustomerDao {
     @Query("SELECT * FROM customers WHERE id = :id")
     suspend fun getCustomerById(id: Int): CustomerEntity
 
+    @Query("SELECT * FROM customers WHERE id = :id LIMIT 1")
+    suspend fun getCustomerByIdOrNull(id: Int): CustomerEntity?
+
     @Query("SELECT * FROM customers WHERE stableId = :stableId LIMIT 1")
     suspend fun getCustomerByStableId(stableId: String): CustomerEntity?
 
@@ -72,7 +75,6 @@ interface CustomerDao {
         SELECT * FROM customers
         WHERE phone LIKE '%' || :rawQuery || '%'
            OR name LIKE '%' || :rawQuery || '%'
-           OR (e164 IS NOT NULL AND e164 LIKE '%' || :rawQuery || '%')
            OR (nameSearchKey IS NOT NULL AND nameSearchKey LIKE '%' || :normalizedQuery || '%')
         ORDER BY name COLLATE NOCASE ASC
         """

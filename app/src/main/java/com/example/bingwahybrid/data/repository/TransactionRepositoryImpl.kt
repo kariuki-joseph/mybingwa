@@ -86,8 +86,9 @@ class TransactionRepositoryImpl(
     override fun refreshTransactions() {
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val fetchedTransactions = transactionDao.getTransactions().map { entity ->
-                    val customer = customerRepository.getCustomerById(entity.customerId)
+                val fetchedTransactions = transactionDao.getTransactions().mapNotNull { entity ->
+                    val customer = customerRepository.getCustomerByIdOrNull(entity.customerId)
+                        ?: return@mapNotNull null
                     val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
                     entity.toDomain(customer, offer)
                 }
@@ -101,7 +102,6 @@ class TransactionRepositoryImpl(
                 _transactions.update { sortedTransactions }
             } catch (e: Exception) {
                 Log.e(TAG, "refreshTransactions", e)
-                throw e
             }
         }
     }
@@ -194,7 +194,6 @@ class TransactionRepositoryImpl(
     override suspend fun deleteTransactionsForCustomer(customer: Customer) {
         try {
             transactionDao.deleteTransactionsForCustomer(customer.id)
-            refreshTransactions()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

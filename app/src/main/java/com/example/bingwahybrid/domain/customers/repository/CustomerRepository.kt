@@ -12,6 +12,8 @@ interface CustomerRepository {
 
     suspend fun getCustomerById(id: Int): Customer
 
+    suspend fun getCustomerByIdOrNull(id: Int): Customer?
+
     suspend fun getCustomerByStableId(stableId: UUID): Customer?
     suspend fun getCustomerByPhone(phone: String): Customer
 

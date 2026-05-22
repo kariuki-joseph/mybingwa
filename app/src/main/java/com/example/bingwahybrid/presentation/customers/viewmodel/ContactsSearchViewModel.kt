@@ -128,7 +128,7 @@ class ContactsSearchViewModel @Inject constructor(
             try {
                 _isDeleting.value = true
                 phones.forEach { phone ->
-                    val customer = customerRepository.getCustomerByPhone(phone)
+                    val customer = customerRepository.getCustomerByPhoneOrNull(phone) ?: return@forEach
                     deleteCustomerUseCase(customer)
                 }
                 observeTransactionsUseCase()

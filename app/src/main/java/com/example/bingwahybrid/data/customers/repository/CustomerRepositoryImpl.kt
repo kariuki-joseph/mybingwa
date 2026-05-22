@@ -29,6 +29,10 @@ class CustomerRepositoryImpl(
         return customerDao.getCustomerById(id).toDomain()
     }
 
+    override suspend fun getCustomerByIdOrNull(id: Int): Customer? {
+        return customerDao.getCustomerByIdOrNull(id)?.toDomain()
+    }
+
     override suspend fun getCustomerByStableId(stableId: UUID): Customer? {
         return customerDao.getCustomerByStableId(stableId.toString())?.toDomain()
     }
