@@ -4,7 +4,9 @@ import com.example.bingwahybrid.domain.engine.pipeline.handlers.AgentCommissionH
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.AutoReplyHandler
 import com.example.bingwahybrid.domain.engine.pipeline.handlers.UpdateTransactionHandler
 import javax.inject.Inject
+import javax.inject.Singleton
 
+@Singleton
 class SuccessChain @Inject constructor(
     updateTransactionHandler: UpdateTransactionHandler,
     autoReplyHandler: AutoReplyHandler,

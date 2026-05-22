@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
+import com.example.bingwahybrid.domain.engine.pipeline.chains.PostProcessingChain
+import com.example.bingwahybrid.domain.engine.pipeline.chains.SuccessChain
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
@@ -13,7 +15,6 @@ import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.utils.getSmsType
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
@@ -23,8 +24,9 @@ class BingwaSokoniCommissionSmsHandler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val transactionRepository: TransactionRepository,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
-    private val updateTransactionUseCase: UpdateTransactionUseCase,
-    private val engageBotSessionLifecycle: EngageBotSessionLifecycle
+    private val engageBotSessionLifecycle: EngageBotSessionLifecycle,
+    private val successChain: SuccessChain,
+    private val postProcessingChain: PostProcessingChain
 ) : PrioritizedSmsHandler {
     override val priority: Int = 50
 
@@ -46,14 +48,17 @@ class BingwaSokoniCommissionSmsHandler @Inject constructor(
                     ?: return
 
             if (lastTransaction.status != TransactionStatus.SUCCESS) {
-                updateTransactionUseCase(
-                    lastTransaction.copy(
-                        status = TransactionStatus.SUCCESS,
-                        responseMessage = context.message,
+                try {
+                    successChain.proceed(
+                        lastTransaction.copy(
+                            status = TransactionStatus.SUCCESS,
+                            responseMessage = context.message,
+                        )
                     )
-                )
-
-                cleanupTransactionWorkers(lastTransaction)
+                } finally {
+                    cleanupTransactionWorkers(lastTransaction)
+                    postProcessingChain.proceed(lastTransaction)
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to process commission message", e)
@@ -69,6 +74,7 @@ class BingwaSokoniCommissionSmsHandler @Inject constructor(
             TransactionStatus.ENGAGE_BOT_ACTIVE -> {
                 engageBotSessionLifecycle.endSession(transaction.customer)
             }
+
             else -> {}
         }
     }
