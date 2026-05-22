@@ -12,15 +12,22 @@ fun DeleteCustomerConfirmationDialog(
     showDialog: Boolean,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    selectedCount: Int = 1,
 ) {
     if (showDialog) {
+        val message = if (selectedCount > 1) {
+            "Deleting these contacts will also delete all transactions made by them. Proceed?"
+        } else {
+            "This action will also delete all transactions made by this customer. Proceed?"
+        }
+
         AlertDialog(
             onDismissRequest = onDismiss,
             title = {
-                Text(text = "Confirm Delete")
+                Text(text = if (selectedCount > 1) "Delete Contacts" else "Confirm Delete")
             },
             text = {
-                Text(text = "This action will also delete all transactions made by this customer. Proceed?")
+                Text(text = message)
             },
             confirmButton = {
                 TextButton(onClick = onConfirm) {

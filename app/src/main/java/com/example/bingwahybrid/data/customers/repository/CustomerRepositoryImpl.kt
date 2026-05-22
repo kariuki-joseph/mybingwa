@@ -6,6 +6,8 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
+import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
+import com.example.bingwahybrid.domain.utils.normalizeNameSearchKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
@@ -144,6 +146,30 @@ class CustomerRepositoryImpl(
         } catch (e: Exception) {
             Log.e(TAG, "searchTransaction", e)
             throw e
+        }
+    }
+
+    override fun observeCustomersDirectory(searchQuery: String): Flow<List<Customer>> {
+        val trimmed = searchQuery.trim()
+        if (trimmed.isEmpty()) {
+            return customerDao.observeAllCustomersOrdered().map { entities ->
+                entities.map { it.toDomain() }
+            }
+        }
+
+        val normalizedQuery = normalizeNameSearchKey(trimmed)
+        val digitsOnly = trimmed.filter { it.isDigit() }
+        val rawQuery = if (digitsOnly.length >= 3) {
+            formatPhoneToTenDigits(digitsOnly)
+        } else {
+            trimmed
+        }
+
+        return customerDao.searchCustomersDirectory(
+            rawQuery = rawQuery,
+            normalizedQuery = normalizedQuery,
+        ).map { entities ->
+            entities.map { it.toDomain() }
         }
     }
 

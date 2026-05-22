@@ -61,6 +61,24 @@ interface CustomerDao {
     )
     fun searchCustomer(searchQuery: String): Flow<List<CustomerEntity>>
 
+    @Query("SELECT * FROM customers ORDER BY name COLLATE NOCASE ASC")
+    fun observeAllCustomersOrdered(): Flow<List<CustomerEntity>>
+
+    @Query(
+        """
+        SELECT * FROM customers
+        WHERE phone LIKE '%' || :rawQuery || '%'
+           OR name LIKE '%' || :rawQuery || '%'
+           OR (e164 IS NOT NULL AND e164 LIKE '%' || :rawQuery || '%')
+           OR (nameSearchKey IS NOT NULL AND nameSearchKey LIKE '%' || :normalizedQuery || '%')
+        ORDER BY name COLLATE NOCASE ASC
+        """
+    )
+    fun searchCustomersDirectory(
+        rawQuery: String,
+        normalizedQuery: String,
+    ): Flow<List<CustomerEntity>>
+
     @Query(
         """
         SELECT * FROM customers

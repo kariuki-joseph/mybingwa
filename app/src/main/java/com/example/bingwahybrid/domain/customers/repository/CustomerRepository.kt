@@ -33,6 +33,8 @@ interface CustomerRepository {
     suspend fun addToBlackList(customerPhone: String)
     fun searchCustomer(searchQuery: String): Flow<List<Customer>>
 
+    fun observeCustomersDirectory(searchQuery: String): Flow<List<Customer>>
+
     suspend fun findMaskedCustomer(
         phoneMask: String,
         firstName: String,

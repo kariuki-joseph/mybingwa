@@ -37,7 +37,12 @@ sealed class Route(val name: String, val title: String) {
     data object Customers : Route("customers", "My Customers") {
         fun details(customerPhone: String) = "customers/$customerPhone"
         fun edit(customerPhone: String) = "customers/$customerPhone/edit"
+        fun search() = "contacts/search"
+        fun newContact() = "contacts/new"
     }
+
+    data object ContactsSearch : Route("contacts/search", "Search Contacts")
+    data object NewContact : Route("contacts/new", "New Contact")
 
     data object CustomerDetails : Route("customers/{customerPhone}", "Customer Details")
     data object QuickDial : Route("quick-dial", "Quick Dial")

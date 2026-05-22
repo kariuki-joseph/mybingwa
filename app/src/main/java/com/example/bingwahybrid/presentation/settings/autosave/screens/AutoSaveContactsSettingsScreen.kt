@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -108,14 +109,26 @@ fun AutoSaveContactsSettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (isPhonebookRefreshRunning) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier
-                                        .padding(end = 2.dp)
-                                        .size(20.dp),
-                                    strokeWidth = 2.dp,
-                                )
+                                Box(
+                                    modifier = Modifier.size(48.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                }
+                            } else {
+                                IconButton(
+                                    onClick = { navController.navigate(Route.Customers.search()) },
+                                ) {
+                                    Icon(Icons.Default.Search, contentDescription = "Search contacts")
+                                }
                             }
-                            IconButton(onClick = { menuExpanded = true }) {
+                            IconButton(
+                                onClick = { menuExpanded = true },
+                                enabled = !isPhonebookRefreshRunning,
+                            ) {
                                 Icon(Icons.Filled.MoreVert, contentDescription = "More")
                             }
                         }

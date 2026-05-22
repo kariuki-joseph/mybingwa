@@ -42,7 +42,7 @@ fun CustomerInfoContent(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 CustomerInfoField(label = "Name", value = customer.name)
-                CustomerInfoField(label = "Phone", value = customer.phone)
+                CustomerInfoPhoneField(phone = customer.phone)
                 if (customer.isBlackListed) {
                     Text(
                         text = "Blacklisted",

@@ -30,8 +30,10 @@ import com.example.bingwahybrid.presentation.autorenewal.screens.AutoRenewScreen
 import com.example.bingwahybrid.presentation.ui.screens.AutoReplyScreen
 import com.example.bingwahybrid.presentation.updates.screens.CheckForUpdatesScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditAutoReplyMessageScreen
+import com.example.bingwahybrid.presentation.customers.screens.ContactsSearchScreen
 import com.example.bingwahybrid.presentation.customers.screens.CustomerInfoScreen
 import com.example.bingwahybrid.presentation.customers.screens.EditCustomerScreen
+import com.example.bingwahybrid.presentation.customers.screens.NewContactScreen
 import com.example.bingwahybrid.presentation.ui.screens.EditProfileScreen
 import com.example.bingwahybrid.presentation.ui.screens.HomeScreen
 import com.example.bingwahybrid.presentation.qr.screens.QrScannerScreen
@@ -188,6 +190,12 @@ fun NavGraph(
         }
         composable(Route.AutoSaveContactsSettings.name) {
             AutoSaveContactsSettingsScreen(navController = navController)
+        }
+        composable(Route.ContactsSearch.name) {
+            ContactsSearchScreen(navController = navController)
+        }
+        composable(Route.NewContact.name) {
+            NewContactScreen(navController = navController)
         }
         composable(Route.TransactionDetails.name) {
             val transactionId = it.arguments?.getString("transactionId")
