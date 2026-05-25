@@ -19,6 +19,7 @@ import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.domain.utils.DeviceUtils
 import io.socket.client.IO
 import io.socket.client.Socket
+import io.socket.engineio.client.Transport
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -120,6 +121,7 @@ class SocketServiceImpl(
             reconnectionDelay = 1000
             reconnectionDelayMax = 10000
             timeout = 20000
+            transports = arrayOf("websocket")
         }
     }
 
