@@ -33,7 +33,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
                 SmsType.TILL -> TransactionType.TILL
                 SmsType.PAY_BILL -> TransactionType.PAY_BILL
                 SmsType.SITE_LINK -> TransactionType.SITE_LINK
-                else -> throw Exception("Cannot create transaction from sms type: ${smsType.name}")
+                else -> throw Exception("Cannot create transaction from sms type: ${smsType?.name}")
             }
 
             val transaction = Transaction(

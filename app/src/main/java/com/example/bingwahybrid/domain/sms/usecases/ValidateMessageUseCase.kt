@@ -32,7 +32,7 @@ class ValidateMessageUseCase @Inject constructor(
     private suspend fun validateEnabledSmsTypes(message: String) {
         val smsType = getSmsType(message)
 
-        if (smsType.settingKey == null) return
+        if (smsType?.settingKey == null) return
 
         val isAllowed = settingsRepository.getSetting(smsType.settingKey).toBoolean()
 

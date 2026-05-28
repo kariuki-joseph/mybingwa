@@ -8,6 +8,8 @@ interface CustomerRepository {
 
     suspend fun insertCustomer(customer: Customer)
 
+    fun getDefaultMaskedCustomer(): Customer
+
     suspend fun getAllCustomers(): List<Customer>
 
     suspend fun getCustomerById(id: Int): Customer

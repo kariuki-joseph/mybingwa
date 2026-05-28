@@ -5,6 +5,7 @@ import com.example.bingwahybrid.infrastructure.sms.handlers.AirtimeSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.BingwaSokoniCommissionSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.EngageBotSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.DefaultSmsHandler
+import com.example.bingwahybrid.infrastructure.sms.handlers.UnmaskedTransactionHandler
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -37,5 +38,11 @@ abstract class SmsHandlerModule {
     @IntoSet
     abstract fun bindAirtimeSmsHandler(
         handler: AirtimeSmsHandler
+    ): PrioritizedSmsHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindUnmaskedTransactionHandler(
+        handler: UnmaskedTransactionHandler
     ): PrioritizedSmsHandler
 }

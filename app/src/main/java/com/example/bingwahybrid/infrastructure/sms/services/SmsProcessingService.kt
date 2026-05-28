@@ -108,13 +108,15 @@ class SmsProcessingService : Service() {
         intent?.getStringExtra("message")?.let { message ->
             val sender = intent.getStringExtra("sender") ?: ""
             val simSlot = intent.getIntExtra("simSlot", -1)
+            val subId = intent.getIntExtra("subscriptionId", -1)
             serviceScope.launch {
                 currentSemaphore.withPermit {
                     try {
                         val context = SmsContext(
                             message = message,
                             sender = sender,
-                            simSlot = simSlot
+                            simSlot = simSlot,
+                            subscriptionId = subId
                         )
 
                         smsDispatcher.dispatch(context)
@@ -132,7 +134,8 @@ class SmsProcessingService : Service() {
                                     val context = SmsContext(
                                         message = msg.message,
                                         sender = msg.sender,
-                                        simSlot = msg.simSlot
+                                        simSlot = msg.simSlot,
+                                        subscriptionId = subId
                                     )
 
                                     smsDispatcher.dispatch(context)

@@ -5,4 +5,5 @@ object SmsSender {
     const val SAFARICOM = "Safaricom"
     const val HYBRID_CONNECT = "HybridConnect"
     const val SITELINK = "SiteLink"
+    const val SAFARICOM_334 = "334"
 }

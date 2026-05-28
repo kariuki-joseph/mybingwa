@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.sms.messageextractor.MessageExtractor
 import com.example.bingwahybrid.domain.sms.messageextractor.PayBillMessageExtractor
 import com.example.bingwahybrid.domain.sms.messageextractor.SiteLinkMessageExtractor
 import com.example.bingwahybrid.domain.sms.messageextractor.TillMessageExtractor
+import com.example.bingwahybrid.domain.sms.messageextractor.UnmaskedTransactionMessageExtractor
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import dagger.Binds
 import dagger.Module
@@ -46,6 +47,13 @@ abstract class MessageExtractorModule {
     @Named("payBillMessageExtractor")
     abstract fun bindPayBillMessageExtractor(
         impl: PayBillMessageExtractor
+    ): MessageExtractor
+
+    @Binds
+    @Singleton
+    @Named("unmaskedTransactionMessageExtractor")
+    abstract fun bindUnmaskedTransactionMessageExtractor(
+        impl: UnmaskedTransactionMessageExtractor
     ): MessageExtractor
 
     companion object {
