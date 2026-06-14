@@ -21,6 +21,17 @@ class CustomerRepositoryImpl(
         customerDao.insert(customer.toEntity())
     }
 
+    override fun getDefaultMaskedCustomer(): Customer {
+        val maskedCustomerPhone = "0700***000"
+
+        return Customer(
+            id = maskedCustomerPhone.hashCode(),
+            stableId = UUID.randomUUID(),
+            phone = maskedCustomerPhone,
+            name = "Unknown Customer"
+        )
+    }
+
     override suspend fun getAllCustomers(): List<Customer> {
         return customerDao.getAllCustomers().map { it.toDomain() }
     }

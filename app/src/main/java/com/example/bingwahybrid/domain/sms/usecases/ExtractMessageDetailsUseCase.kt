@@ -51,6 +51,8 @@ class ExtractMessageDetailsUseCase @Inject constructor(
                 SmsType.BINGWA_SOKONI_COMMISSION -> {
                     tillMessageExtractor.extractDetails(message)
                 }
+
+                else -> throw Exception("Unknown sms type")
             }
 
         } catch (e: Exception) {

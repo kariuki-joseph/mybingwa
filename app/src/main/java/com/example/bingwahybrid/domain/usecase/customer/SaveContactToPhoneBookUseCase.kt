@@ -31,6 +31,11 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
 
         try {
             val customer = customerRepository.getCustomerByPhone(phone)
+
+            if (customer.name.trim() == customer.phone.trim()) {
+                return
+            }
+
             val baseName = customer.name
                 .trim()
                 .takeIf { it.isNotBlank() && it != customer.phone }

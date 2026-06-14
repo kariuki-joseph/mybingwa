@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
-import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
@@ -14,9 +13,13 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
 import com.example.bingwahybrid.domain.offers.enums.InputMode
 import com.example.bingwahybrid.domain.offers.enums.StepType
-import com.example.bingwahybrid.domain.offers.utils.processDynamicInput
+import com.example.bingwahybrid.domain.offers.model.VerifiedOfferStep
+import com.example.bingwahybrid.domain.offers.model.alternatePhoneNumberKey
+import com.example.bingwahybrid.domain.offers.model.isPhoneNumberInput
+import com.example.bingwahybrid.domain.offers.model.processDynamicInput
 import com.example.bingwahybrid.domain.repository.AccessibilityRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.ussd.enums.OfferStepState
 import com.example.bingwahybrid.domain.ussd.enums.StepAction
 import com.example.bingwahybrid.domain.ussd.repository.OfferSession
 import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
@@ -29,8 +32,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
-
-private const val TAG = "UssdAccessibilityService"
 
 @SuppressLint("AccessibilityPolicy")
 @AndroidEntryPoint
@@ -107,55 +108,82 @@ class UssdAccessibilityService : AccessibilityService() {
 
         if (hasInputField) {
             if (offerSession.isActive()) {
-                val currentStep = offerSession.currentStep()
+                val screenText = collectAllTexts(event).joinToString("\n")
+                var currentStep = offerSession.currentStep()
+
                 if (currentStep == null || offerSession.isComplete()) {
                     val response = getFinalResponse(event)
                     dismissCurrentDialog(event)
                     completeSession(response)
                 } else {
-                    val inputValue = when (currentStep.type) {
-                        StepType.SELECT -> {
-                            val screenText = collectAllTexts(event).joinToString("\n")
-                            val action = offerScanner.findAction(
-                                screenText,
-                                currentStep.pattern ?: ""
-                            )
-                            when (action) {
-                                is StepAction.TargetFound -> Pair(action.index, false)
-                                is StepAction.More -> {
-                                    offerSession.incrementPagination()
-                                    Pair(action.index, true)
-                                }
-                                null -> null
-                            }
-                        }
-
-                        StepType.INPUT -> {
-                            val value = when (currentStep.inputMode) {
-                                InputMode.STATIC -> currentStep.inputValue
-                                InputMode.DYNAMIC -> {
-                                    val currentTransaction = sessionManager.getCurrentTransaction()
-                                    currentTransaction?.let { currentStep.processDynamicInput(it) }
-                                }
-                                null -> null
-                            }
-                            if (value != null) Pair(value, false) else null
-                        }
+                    val isInvalidPhoneNumber =
+                        currentStep.isPhoneNumberInput() && offerScanner.isInvalidChoice(screenText)
+                    if (!isInvalidPhoneNumber &&
+                        offerSession.currentStepState() == OfferStepState.AWAITING_RESPONSE
+                    ) {
+                        offerSession.moveToNextStep()
+                        currentStep = offerSession.currentStep()
                     }
 
-                    if (inputValue != null) {
-                        val (value, isMoreAction) = inputValue
-                        if (value == null) {
-                            completeSessionWithResponse(event)
-                            return
-                        }
-                        enterText(event, value)
-                        clickButton(event, "SEND")
-                        if (!isMoreAction) {
-                            offerSession.moveToNextStep()
-                        }
+                    if (currentStep == null || offerSession.isComplete()) {
+                        val response = getFinalResponse(event)
+                        dismissCurrentDialog(event)
+                        completeSession(response)
                     } else {
-                        completeSessionWithResponse(event)
+                        val inputValue = when (currentStep.type) {
+                            StepType.SELECT -> {
+                                val action =
+                                    offerScanner.findAction(screenText, currentStep.pattern ?: "")
+                                when (action) {
+                                    is StepAction.TargetFound -> {
+                                        if (offerSession.currentStepState() == OfferStepState.PAGINATING) {
+                                            offerSession.setCurrentStepState(OfferStepState.IDLE)
+                                        }
+                                        action.index
+                                    }
+
+                                    is StepAction.More -> {
+                                        offerSession.incrementPagination()
+                                        offerSession.setCurrentStepState(OfferStepState.PAGINATING)
+                                        action.index
+                                    }
+
+                                    else -> null
+                                }
+                            }
+
+                            StepType.INPUT -> {
+                                if (isInvalidPhoneNumber) {
+                                    val alternateKey = currentStep.alternatePhoneNumberKey()
+                                    val alternateStep = alternateKey?.let {
+                                        currentStep.copy(inputKey = it)
+                                    }
+                                    if (alternateStep == null ||
+                                        !offerSession.substituteCurrentStep(alternateStep)
+                                    ) {
+                                        null
+                                    } else {
+                                        offerSession.setCurrentStepState(OfferStepState.AWAITING_RESPONSE)
+                                        resolveStepInput(offerSession.currentStep()!!)
+                                    }
+                                } else {
+                                    if (currentStep.isPhoneNumberInput()) {
+                                        offerSession.setCurrentStepState(OfferStepState.AWAITING_RESPONSE)
+                                    }
+                                    resolveStepInput(currentStep)
+                                }
+                            }
+                        }
+
+                        if (inputValue != null) {
+                            enterText(event, inputValue)
+                            clickButton(event, "SEND")
+                            if (offerSession.currentStepState() == OfferStepState.IDLE) {
+                                offerSession.moveToNextStep()
+                            }
+                        } else {
+                            completeSessionWithResponse(event)
+                        }
                     }
                 }
             } else {
@@ -182,6 +210,17 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
+
+    private fun resolveStepInput(step: VerifiedOfferStep): String? {
+        return when (step.inputMode) {
+            InputMode.STATIC -> step.inputValue
+            InputMode.DYNAMIC -> {
+                sessionManager.getCurrentTransaction()?.let { step.processDynamicInput(it) }
+            }
+
+            null -> null
+        }
+    }
 
     private fun collectAllTexts(event: AccessibilityEvent): List<String> {
         val eventTexts = event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }

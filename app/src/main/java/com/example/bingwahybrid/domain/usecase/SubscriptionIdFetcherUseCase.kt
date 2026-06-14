@@ -36,7 +36,7 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
     }
 
     @SuppressLint("MissingPermission")
-    private fun getSubscriptionIdForSimSlot(simSlot: Int): Int? {
+    fun getSubscriptionIdForSimSlot(simSlot: Int): Int? {
         val simSlotIndex = simSlot - 1
         val subscriptionManager =
             context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
@@ -73,7 +73,7 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
             val sm =
                 context.getSystemService(Context.TELEPHONY_SUBSCRIPTION_SERVICE) as SubscriptionManager
 
-            if(sm.activeSubscriptionInfoList == null){
+            if (sm.activeSubscriptionInfoList == null) {
                 return -1
             }
 

@@ -17,13 +17,20 @@ class SendSmsUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
 ) {
-    suspend operator fun invoke(receiverPhone: String, message: String) {
+    suspend operator fun invoke(
+        receiverPhone: String,
+        message: String,
+        simSlot: Int? = null,
+        subscriptionId: Int? = null
+    ) {
         if (!hasSmsPermissions()) return
-
+        
         try {
-            val subscriptionId =
-                subscriptionIdFetcherUseCase.getSmsSimSubscriptionId()
-            val smsManager = getSmsManager(subscriptionId)
+            val preferredSubscriptionId = subscriptionId
+                ?: simSlot?.let { subscriptionIdFetcherUseCase.getSubscriptionIdForSimSlot(it) }
+                ?: subscriptionIdFetcherUseCase.getSmsSimSubscriptionId()
+
+            val smsManager = getSmsManager(preferredSubscriptionId)
                 ?: throw Exception("Could not get SMS Manger instance")
 
             if (message.length > 160) {

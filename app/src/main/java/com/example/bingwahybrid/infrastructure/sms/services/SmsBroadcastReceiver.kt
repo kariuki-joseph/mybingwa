@@ -69,6 +69,7 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
                                 putExtra("message", fullMessage)
                                 putExtra("sender", sender)
                                 putExtra("simSlot", simSlot)
+                                putExtra("subscriptionId", subscriptionId)
                             }
                         context.startForegroundService(serviceIntent)
                     } else {
