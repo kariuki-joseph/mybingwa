@@ -10,10 +10,16 @@ class OfferScanner @Inject constructor() {
     private val indexRegex = Regex("([0-9#*]+)[\\s.:)]+(.*)", RegexOption.IGNORE_CASE)
     private val moreRegex = Regex("([0-9#*]+)\\s*[:.)]?\\s*(MORE|NEXT)", RegexOption.IGNORE_CASE)
 
+    fun isInvalidChoice(screenText: String): Boolean {
+        return screenText.contains("invalid choice", ignoreCase = true)
+    }
+
     fun findAction(
         screenText: String,
-        textRegex: String
+        textRegex: String,
     ): StepAction? {
+        if (textRegex.isBlank()) return null
+
         val targetRegex = try {
             Regex(textRegex, RegexOption.IGNORE_CASE)
         } catch (e: Exception) {
@@ -22,7 +28,6 @@ class OfferScanner @Inject constructor() {
 
         val lines = screenText.lines()
 
-        // check for target text pattern
         for (line in lines) {
             val match = indexRegex.matchEntire(line.trim())
             if (match != null) {
@@ -33,7 +38,6 @@ class OfferScanner @Inject constructor() {
             }
         }
 
-        // Check if MORE exists
         for (line in lines) {
             val matches = moreRegex.findAll(line)
             for (match in matches) {
