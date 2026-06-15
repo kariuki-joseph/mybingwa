@@ -11,6 +11,7 @@ import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoo
 import com.example.bingwahybrid.infrastructure.contacts.workers.PhonebookDailySyncWorkManager
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import dagger.hilt.android.HiltAndroidApp
+import io.getunleash.android.Unleash
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -39,6 +40,9 @@ class MyApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var phonebookContactsSyncCoordinator: PhonebookContactsSyncCoordinator
 
+    @Inject
+    lateinit var unleash: Unleash
+
     override fun onCreate() {
         super.onCreate()
 
@@ -64,6 +68,11 @@ class MyApplication : Application(), Configuration.Provider {
 
     private fun registerFcmToken() {
         fcmTokenRegistrationHelper.registerFcmToken()
+    }
+
+    override fun onTerminate() {
+        super.onTerminate()
+        unleash.close()
     }
 
     private fun reconnectHybridConnectServers() {
