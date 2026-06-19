@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.infrastructure.featureflags.di
 
 import com.example.bingwahybrid.domain.featureflags.FeatureFlags
-import com.example.bingwahybrid.infrastructure.featureflags.LocalAuthFeatureFlags
+import com.example.bingwahybrid.infrastructure.featureflags.UnleashFeatureFlags
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -14,6 +14,5 @@ abstract class FeatureFlagsModule {
 
     @Binds
     @Singleton
-    abstract fun bindFeatureFlags(impl: LocalAuthFeatureFlags): FeatureFlags
-
+    abstract fun bindFeatureFlags(impl: UnleashFeatureFlags): FeatureFlags
 }
