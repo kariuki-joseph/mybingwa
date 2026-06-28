@@ -33,7 +33,8 @@ fun OfferEntity.toDomain(): Offer {
         isActive = this.isActive,
         isVerified = this.isVerified,
         isDirty = this.isDirty,
-        strictMode = this.strictMode
+        strictMode = this.strictMode,
+        completionMessage = this.completionMessage,
     )
 }
 
@@ -55,7 +56,8 @@ fun Offer.toEntity(): OfferEntity {
         isActive = this.isActive,
         isVerified = this.isVerified,
         isDirty = this.isDirty,
-        strictMode = this.strictMode
+        strictMode = this.strictMode,
+        completionMessage = this.completionMessage,
     )
 }
 
@@ -106,7 +108,6 @@ fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
         price = this.price,
         type = OfferType.valueOf(this.type),
         isVerified = true,
-        strictMode = true
     )
     val verificationInfo = OfferVerificationInfo(
         offerId = offerId,

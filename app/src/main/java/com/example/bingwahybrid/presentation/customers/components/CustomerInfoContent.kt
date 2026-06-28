@@ -1,22 +1,25 @@
 package com.example.bingwahybrid.presentation.customers.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.bingwahybrid.domain.customers.model.Customer
-import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import java.util.UUID
 
 @Composable
@@ -26,20 +29,18 @@ fun CustomerInfoContent(
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(
+    Card(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        )
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            )
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
+                    .padding(16.dp)
+                    .padding(end = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 CustomerInfoField(label = "Name", value = customer.name)
@@ -54,22 +55,16 @@ fun CustomerInfoContent(
                     )
                 }
             }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        CustomButton(
-            primary = true,
-            enabled = !isActionLoading,
-            onClick = onEdit,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "Edit",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold
+            IconButton(
+                onClick = onEdit,
+                enabled = !isActionLoading,
+                modifier = Modifier.align(Alignment.TopEnd),
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Edit,
+                    contentDescription = "Edit customer",
                 )
-            )
+            }
         }
     }
 }

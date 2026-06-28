@@ -26,6 +26,7 @@ import java.util.UUID
     ],
     indices = [
         androidx.room.Index(value = ["customerId"]),
+        androidx.room.Index(value = ["customerId", "status", "time"]),
         androidx.room.Index(value = ["offerId"]),
         androidx.room.Index(value = ["mpesaCode"], unique = true),
         androidx.room.Index(value = ["parentTransactionId"]),

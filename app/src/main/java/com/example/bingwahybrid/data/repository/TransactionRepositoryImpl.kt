@@ -640,6 +640,21 @@ class TransactionRepositoryImpl(
         }
     }
 
+    override suspend fun getPendingAwaitingCommissionForCustomer(customer: Customer): List<Transaction> {
+        return try {
+            val entities = transactionDao.getPendingAwaitingCommissionForCustomer(customer.id)
+            coroutineScope {
+                entities.map { entity ->
+                    val offerDeferred =
+                        async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                    entity.toDomain(customer, offerDeferred.await())
+                }
+            }
+        } catch (e: Exception) {
+            throw e
+        }
+    }
+
     private suspend fun recordResponse(
         transactionId: UUID,
         offerId: UUID?,

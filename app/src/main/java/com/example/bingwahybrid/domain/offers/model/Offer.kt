@@ -2,6 +2,7 @@ package com.example.bingwahybrid.domain.offers.model
 
 import com.example.bingwahybrid.domain.offers.enums.OfferTag
 import com.example.bingwahybrid.domain.offers.enums.OfferType
+import com.example.bingwahybrid.domain.sms.utils.CompletionMessageMatcher
 import org.json.JSONObject
 import java.util.UUID
 
@@ -23,8 +24,20 @@ data class Offer(
     val retryIntervalMins: Int = 1,
     val ussdTimeoutMillis: Long = 40_000L,
     val relayDevice: String? = null,
-    val strictMode: Boolean = false
+    val strictMode: Boolean = false,
+    val completionMessage: String? = null,
 ) {
+    fun canEnableStrictMode(): Boolean =
+        !completionMessage.isNullOrBlank() &&
+            CompletionMessageMatcher.hasPhonePlaceholder(completionMessage)
+
+    fun strictModeIfAllowed(wantsStrictMode: Boolean): Boolean =
+        wantsStrictMode && canEnableStrictMode()
+
+    fun awaitingCompletionMessage(): Boolean =
+        strictMode && (canEnableStrictMode() || isBingwaOffer())
+
+        
     fun toJson(): JSONObject {
         return JSONObject().apply {
             put("id", id.toString())
@@ -43,6 +56,7 @@ data class Offer(
             put("isActive", isActive)
             put("relayDevice", relayDevice ?: JSONObject.NULL)
             put("strictMode", strictMode)
+            put("completionMessage", completionMessage ?: JSONObject.NULL)
         }
     }
 
@@ -64,13 +78,18 @@ data class Offer(
                 ussdTimeoutMillis = json.optLong("ussdTimeoutMillis", 40_000L),
                 isActive = json.optBoolean("isActive", false),
                 relayDevice = if (json.isNull("relayDevice")) null else json.getString("relayDevice"),
-                strictMode = json.optBoolean("strictMode", false)
+                strictMode = json.optBoolean("strictMode", false),
+                completionMessage = if (json.isNull("completionMessage")) {
+                    null
+                } else {
+                    json.getString("completionMessage").takeIf { it.isNotBlank() }
+                },
             )
         }
     }
 }
 
-fun Offer.supportsStrictMode(): Boolean {
+fun Offer.isBingwaOffer(): Boolean {
     val parts = ussdCode
         .trim()
         .replace("[", "")

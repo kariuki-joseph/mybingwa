@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.offers.model.Offer
-import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
+import com.example.bingwahybrid.domain.offers.model.isBingwaOffer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.workflows.DuplicateOfferTransitionRuleException
 import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
@@ -57,7 +57,7 @@ class OfferActionsViewModel @Inject constructor(
             val currentOffer = offerRepository.getOfferById(offerId)
             _transitionRules.value = offerTransitionRuleRepository.getRulesForOffer(offerId)
 
-            val defaultFilter = if (currentOffer?.supportsStrictMode() == true) {
+            val defaultFilter = if (currentOffer?.isBingwaOffer() == true) {
                 TransactionStatus.FAILED_ALREADY_RECOMMENDED
             } else {
                 TransactionStatus.FAILED

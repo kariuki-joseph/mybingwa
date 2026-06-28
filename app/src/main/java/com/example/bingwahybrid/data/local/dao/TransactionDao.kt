@@ -215,4 +215,21 @@ interface TransactionDao {
         offerType: OfferType = OfferType.DATA,
         ussdPrefix: String = "*180"
     ): TransactionEntity?
+
+    @Query(
+        """
+        SELECT t.*
+        FROM transactions t
+        INNER JOIN offers o ON t.offerId = o.id
+        WHERE t.status = :status
+          AND t.customerId = :customerId
+          AND t.deletedAt IS NULL
+          AND o.completionMessage IS NOT NULL
+        ORDER BY t.time ASC
+        """
+    )
+    suspend fun getPendingAwaitingCommissionForCustomer(
+        customerId: Int,
+        status: TransactionStatus = TransactionStatus.PENDING_AWAITING_COMMISSION,
+    ): List<TransactionEntity>
 }

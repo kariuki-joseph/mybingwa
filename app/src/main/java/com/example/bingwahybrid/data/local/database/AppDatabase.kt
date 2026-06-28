@@ -77,7 +77,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         EngageBotSessionEntity::class,
         OfferTransitionRuleEntity::class
     ],
-    version = 28,
+    version = 30,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -151,6 +151,18 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
             from = 26,
             to = 27
         ), // added OfferTransitionRules
+        AutoMigration(
+            from = 27,
+            to = 28,
+        ),
+        AutoMigration(
+            from = 28,
+            to = 29,
+        ), // added completionMessage per offer
+        AutoMigration(
+            from = 29,
+            to = 30,
+        ), // composite index on transactions (customerId, status, time)
     ]
 )
 

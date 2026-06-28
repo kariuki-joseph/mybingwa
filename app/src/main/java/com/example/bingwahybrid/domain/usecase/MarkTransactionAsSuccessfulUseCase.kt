@@ -1,7 +1,6 @@
 package com.example.bingwahybrid.domain.usecase
 
 import android.content.Context
-import android.util.Log
 import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.engine.pipeline.chains.PostProcessingChain
@@ -11,43 +10,38 @@ import com.example.bingwahybrid.domain.model.Transaction
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-private const val TAG = "MarkTransactionAsSuccessfulUseCase"
-
 class MarkTransactionAsSuccessfulUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val successChain: SuccessChain,
     private val postProcessingChain: PostProcessingChain,
     private val engageBotSessionLifecycle: EngageBotSessionLifecycle,
 ) {
-    suspend operator fun invoke(transaction: Transaction) {
-        if (transaction.status == TransactionStatus.SUCCESS) {
-            throw IllegalStateException("Transaction is already successful")
-        }
+    suspend operator fun invoke(transaction: Transaction, responseMessage: String? = null) {
+        if (transaction.status == TransactionStatus.SUCCESS) return
+        
+        val updatedTransaction = transaction.copy(
+            status = TransactionStatus.SUCCESS,
+            responseMessage = responseMessage?.trim()?.takeIf { it.isNotEmpty() }
+                ?: buildManualSuccessResponse(transaction),
+        )
 
-        val previousResponse = transaction.responseMessage.trim()
-        val responseMessage = buildString {
+        try {
+            successChain.proceed(updatedTransaction)
+        } finally {
+            cleanupTransactionWorkers(transaction)
+            postProcessingChain.proceed(transaction)
+        }
+    }
+
+    private fun buildManualSuccessResponse(transaction: Transaction): String =
+        buildString {
+            val previousResponse = transaction.responseMessage.trim()
             if (previousResponse.isNotEmpty()) {
                 append(previousResponse)
                 append('\n')
             }
             append("Transaction manually marked as successful")
         }
-
-        val updatedTransaction = transaction.copy(
-            status = TransactionStatus.SUCCESS,
-            responseMessage = responseMessage,
-        )
-
-        try {
-            successChain.proceed(updatedTransaction)
-        } catch (e: Exception) {
-            Log.e(TAG, "Success chain failed", e)
-            throw e
-        } finally {
-            cleanupTransactionWorkers(transaction)
-            postProcessingChain.proceed(transaction)
-        }
-    }
 
     private suspend fun cleanupTransactionWorkers(transaction: Transaction) {
         when (transaction.status) {
