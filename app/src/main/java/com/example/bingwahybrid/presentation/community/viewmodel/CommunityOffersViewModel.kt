@@ -253,6 +253,7 @@ class CommunityOffersViewModel @Inject constructor(
                 id = localOfferId,
                 price = price,
                 isVerified = true,
+                strictMode = offer.canEnableStrictMode(),
             )
             val localVerificationInfo = verificationInfo.copy(offerId = localOfferId)
 
@@ -281,7 +282,7 @@ class CommunityOffersViewModel @Inject constructor(
                 tag = downloadedOffer.tag,
                 isVerified = true,
                 isActive = downloadedOffer.isActive,
-                strictMode = downloadedOffer.strictMode,
+                strictMode = existingOffer.canEnableStrictMode(),
             )
             offerRepository.updateOffer(updatedOffer)
             val updatedVerificationInfo = verificationInfo.copy(offerId = existingOffer.id)

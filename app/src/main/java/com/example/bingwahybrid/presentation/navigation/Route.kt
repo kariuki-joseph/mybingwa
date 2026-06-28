@@ -17,6 +17,7 @@ sealed class Route(val name: String, val title: String) {
         fun settings(offerId: String) = "offers/settings/$offerId"
         fun details(offerId: UUID) = "offers/edit/$offerId"
         fun actions(offerId: String) = "offers/actions/$offerId"
+        fun completionMessage(offerId: String) = "offers/settings/$offerId/completion-message"
     }
 
     data object AddSiteLinkOffer : Route("offers/new/sitelink", "Add SiteLink Offer")

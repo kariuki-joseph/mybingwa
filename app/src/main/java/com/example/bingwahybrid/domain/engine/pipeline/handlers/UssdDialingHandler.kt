@@ -17,7 +17,6 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.TransactionContext
-import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 import com.example.bingwahybrid.domain.ussd.enums.UssdSessionState
@@ -87,7 +86,7 @@ class UssdDialingHandler @Inject constructor(
                 context.transaction,
                 onSuccess = { trans, response ->
                     val offer = trans.offer
-                    val updated = if (offer != null && offer.supportsStrictMode() && offer.strictMode) {
+                    val updated = if (offer != null && offer.awaitingCompletionMessage()) {
                         trans.copy(
                             status = TransactionStatus.PENDING_AWAITING_COMMISSION,
                             responseMessage = "$response\nAwaiting commission message from safaricom"
@@ -133,7 +132,7 @@ class UssdDialingHandler @Inject constructor(
         val updatedTransaction = when (sessionState) {
             is UssdSessionState.Success -> {
                 val offer = context.transaction.offer
-                if (offer != null && offer.supportsStrictMode() && offer.strictMode) {
+                if (offer != null && offer.awaitingCompletionMessage()) {
                     context.transaction.copy(
                         status = TransactionStatus.PENDING_AWAITING_COMMISSION,
                         responseMessage = "${sessionState.response}\nAwaiting commission message from Safaricom"

@@ -60,7 +60,8 @@ fun CustomerInfoBody(
                         isActionLoading = isActionLoading,
                         onEdit = { onEdit(it) },
                         modifier = Modifier
-                            .fillMaxSize()
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 } ?: CustomerInfoUnavailableContent(

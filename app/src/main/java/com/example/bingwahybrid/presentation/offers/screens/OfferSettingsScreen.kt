@@ -2,15 +2,18 @@ package com.example.bingwahybrid.presentation.offers.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -38,12 +41,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
-import com.example.bingwahybrid.domain.offers.enums.OfferType
-import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.bingwahybrid.domain.offers.model.isBingwaOffer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.offers.components.Incrementer
@@ -69,8 +73,14 @@ fun OfferSettingsScreen(
 
     val scope = rememberCoroutineScope()
 
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
+
     LaunchedEffect(offerId) {
         viewModel.loadOffer(offerId)
+    }
+
+    LaunchedEffect(currentBackStackEntry) {
+        viewModel.reloadOffer()
     }
 
     LaunchedEffect(state.errorMessage) {
@@ -79,6 +89,9 @@ fun OfferSettingsScreen(
             viewModel.clearErrorMessage()
         }
     }
+
+    val strictModeSubtitle = currentOffer?.completionMessage?.takeIf { it.isNotBlank() }
+        ?: "Only mark successful on receiving completion SMS"
 
     Scaffold(
         topBar = {
@@ -104,10 +117,10 @@ fun OfferSettingsScreen(
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp)
                 .imePadding(),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
 
-            if (currentOffer?.type == OfferType.DATA) {
+            if (currentOffer?.isBingwaOffer() == true) {
                 item {
                     CollapsibleSection(
                         title = "Auto Reschedule",
@@ -122,11 +135,11 @@ fun OfferSettingsScreen(
                             OutlinedTextField(
                                 value = "${state.autoRescheduleRunTime} Hrs",
                                 onValueChange = {},
+                                readOnly = true,
                                 label = { Text("Retry Tomorrow At") },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { showDialog = true },
-                                enabled = false,
                             )
 
                             if (showDialog) {
@@ -227,18 +240,28 @@ fun OfferSettingsScreen(
                     onCheckedChange = { viewModel.updateAutoRetryConnectionProblems(it) })
             }
 
-            if (currentOffer?.supportsStrictMode() == true) {
-                item {
-                    HorizontalDivider()
-                }
+            item {
+                HorizontalDivider()
+            }
 
-                item {
-                    SettingSwitch(
-                        title = "Strict Mode",
-                        subtitle = "Only mark successful on receiving commission",
-                        checked = state.strictMode,
-                        onCheckedChange = { viewModel.updateStrictMode(it) })
-                }
+            item {
+                SettingSwitchNavigateRow(
+                    title = "Strict Mode",
+                    subtitle = strictModeSubtitle,
+                    checked = state.strictMode,
+                    onNavigate = {
+                        navController.navigate(Route.Offers.completionMessage(offerId.toString()))
+                    },
+                    onCheckedChange = { enabled ->
+                        if (enabled && currentOffer?.canEnableStrictMode() != true) {
+                            navController.navigate(
+                                Route.Offers.completionMessage(offerId.toString())
+                            )
+                        } else {
+                            viewModel.updateStrictMode(enabled)
+                        }
+                    },
+                )
             }
 
             if (showOfferActions) {
@@ -280,8 +303,9 @@ fun SettingNavigateRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 12.dp)
+            .defaultMinSize(minHeight = 56.dp)
+            .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -306,6 +330,47 @@ fun SettingNavigateRow(
 }
 
 @Composable
+fun SettingSwitchNavigateRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onNavigate: () -> Unit,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+            .defaultMinSize(minHeight = 56.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .defaultMinSize(minHeight = 56.dp)
+                .clickable(onClick = onNavigate),
+        ) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        LargeTouchSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+@Composable
 fun SettingSwitch(
     title: String,
     subtitle: String,
@@ -313,18 +378,42 @@ fun SettingSwitch(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp)
+            .defaultMinSize(minHeight = 56.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(subtitle, style = MaterialTheme.typography.bodySmall)
         }
+        LargeTouchSwitch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.padding(start = 8.dp),
+        )
+    }
+}
+
+@Composable
+private fun LargeTouchSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier.sizeIn(
+            minWidth = 48.dp,
+            minHeight = 48.dp,
+        ),
+        contentAlignment = Alignment.Center,
+    ) {
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = Modifier.scale(0.8f)
+            modifier = Modifier.scale(0.8f),
         )
     }
 }
@@ -344,11 +433,12 @@ fun CollapsibleSection(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 8.dp)
+            .padding(vertical = 12.dp)
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 56.dp)
                 .clickable { if (!toggleable) expanded = !expanded },
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
@@ -364,16 +454,24 @@ fun CollapsibleSection(
                 )
             }
             if (toggleable) {
-                Switch(
+                LargeTouchSwitch(
                     checked = checked,
                     onCheckedChange = onCheckedChange,
-                    modifier = Modifier.scale(0.8f)
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             } else {
-                Icon(
-                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null
-                )
+                Box(
+                    modifier = Modifier.sizeIn(
+                        minWidth = 48.dp,
+                        minHeight = 48.dp,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = null,
+                    )
+                }
             }
         }
         if ((toggleable && checked) || (!toggleable && expanded)) {

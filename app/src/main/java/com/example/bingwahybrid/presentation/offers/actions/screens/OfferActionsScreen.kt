@@ -60,7 +60,7 @@ import androidx.navigation.NavHostController
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
-import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
+import com.example.bingwahybrid.domain.offers.model.isBingwaOffer
 import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.getIconForOfferType
@@ -174,7 +174,7 @@ private fun OfferActionsScreenContent(
     }
 
     val offerActionsFilterChips = buildList {
-        if (currentOffer?.supportsStrictMode() == true) {
+        if (currentOffer?.isBingwaOffer() == true) {
             add(
                 OfferActionsFilterChip.AlreadyRecommended(
                     transitionRules.count {

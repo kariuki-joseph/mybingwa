@@ -50,5 +50,7 @@ data class OfferEntity(
     val isDirty: Boolean = false,
 
     @ColumnInfo(defaultValue = "0")
-    val strictMode: Boolean = false
+    val strictMode: Boolean = false,
+
+    val completionMessage: String? = null,
 )

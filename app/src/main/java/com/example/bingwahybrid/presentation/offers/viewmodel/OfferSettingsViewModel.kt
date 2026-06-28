@@ -110,10 +110,18 @@ class OfferSettingsViewModel @Inject constructor(
     }
 
     fun updateStrictMode(enabled: Boolean) {
+        val offer = _currentOffer.value ?: return
+        if (enabled && !offer.canEnableStrictMode()) {
+            return
+        }
         applySettingsChange { it.copy(strictMode = enabled) }
         if (enabled) {
             ensureAllowedToProcessMessagesFromDialingSim()
         }
+    }
+
+    fun reloadOffer() {
+        _currentOffer.value?.id?.let { loadOffer(it) }
     }
 
     fun deactivateStrictModeForAllOffers() {
@@ -182,7 +190,7 @@ class OfferSettingsViewModel @Inject constructor(
                     numberOfRetries = _uiState.value.numberOfRetries,
                     retryIntervalMins = _uiState.value.retryIntervalMins,
                     autoRetryConnectionProblems = _uiState.value.autoRetryConnectionProblems,
-                    strictMode = _uiState.value.strictMode,
+                    strictMode = offer.strictModeIfAllowed(_uiState.value.strictMode),
                 )
 
                 offerRepository.updateOffer(updatedOffer)

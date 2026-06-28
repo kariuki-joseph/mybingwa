@@ -16,6 +16,7 @@ import androidx.navigation.navArgument
 import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.presentation.blacklist.BlackListScreen
 import com.example.bingwahybrid.presentation.offers.screens.AddOrEditOfferScreen
+import com.example.bingwahybrid.presentation.offers.screens.OfferCompletionMessageScreen
 import com.example.bingwahybrid.presentation.offers.screens.OfferSettingsScreen
 import com.example.bingwahybrid.presentation.offers.screens.OffersScreen
 import com.example.bingwahybrid.presentation.sitelink.screens.AddSiteLinkOfferScreen
@@ -163,6 +164,21 @@ fun NavGraph(
                 OfferSettingsScreen(
                     offerId = UUID.fromString(id),
                     navController = navController
+                )
+            }
+        }
+
+        composable(
+            route = "offers/settings/{offerId}/completion-message",
+            arguments = listOf(
+                navArgument("offerId") { type = NavType.StringType },
+            ),
+        ) {
+            val offerId = it.arguments?.getString("offerId")
+            offerId?.let { id ->
+                OfferCompletionMessageScreen(
+                    offerId = UUID.fromString(id),
+                    navController = navController,
                 )
             }
         }
