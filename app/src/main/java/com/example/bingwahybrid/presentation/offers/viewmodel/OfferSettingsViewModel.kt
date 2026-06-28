@@ -13,9 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -28,7 +26,6 @@ class OfferSettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val featureFlags: FeatureFlags,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(OfferSettingsState())
     val uiState: StateFlow<OfferSettingsState> = _uiState.asStateFlow()
 
@@ -62,6 +59,73 @@ class OfferSettingsViewModel @Inject constructor(
         }
     }
 
+    fun clearErrorMessage() {
+        _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    fun updateAutoReschedule(enabled: Boolean) {
+        applySettingsChange { it.copy(autoReschedule = enabled) }
+    }
+
+    fun updateUssdTimeout(seconds: Int) {
+        applySettingsChange { it.copy(ussdTimeoutSeconds = seconds) }
+    }
+
+    fun updateAutoRetry(enabled: Boolean) {
+        if (enabled) {
+            enableAutoRetry()
+        } else {
+            disableAutoRetry()
+        }
+    }
+
+    fun updateNumberOfRetries(count: Int) {
+        if (count < 1) {
+            disableAutoRetry()
+            return
+        }
+        applySettingsChange { it.copy(numberOfRetries = count) }
+    }
+
+    fun updateRetryInterval(mins: Int) {
+        applySettingsChange { it.copy(retryIntervalMins = mins) }
+    }
+
+    fun updateAutoRetryConnectionProblems(enabled: Boolean) {
+        applySettingsChange { state ->
+            val withAutoRetry = if (enabled && !state.autoRetry) {
+                state.copy(
+                    autoRetry = true,
+                    numberOfRetries = state.numberOfRetries.coerceAtLeast(1),
+                )
+            } else {
+                state
+            }
+            withAutoRetry.copy(autoRetryConnectionProblems = enabled)
+        }
+    }
+
+    fun updateRescheduleTime(timeString: String) {
+        applySettingsChange { it.copy(autoRescheduleRunTime = timeString) }
+    }
+
+    fun updateStrictMode(enabled: Boolean) {
+        applySettingsChange { it.copy(strictMode = enabled) }
+        if (enabled) {
+            ensureAllowedToProcessMessagesFromDialingSim()
+        }
+    }
+
+    fun deactivateStrictModeForAllOffers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            offerRepository.getAllOffers()
+                .filter { it.strictMode }
+                .forEach { offer ->
+                    offerRepository.updateOffer(offer.copy(strictMode = false))
+                }
+        }
+    }
+
     private fun updateStatesFromDatabase(offer: Offer) {
         _uiState.update {
             it.copy(
@@ -69,7 +133,11 @@ class OfferSettingsViewModel @Inject constructor(
                 autoRescheduleRunTime = offer.autoRescheduleRunTime,
                 ussdTimeoutSeconds = (offer.ussdTimeoutMillis / 1000).toInt(),
                 autoRetry = offer.autoRetry,
-                numberOfRetries = offer.numberOfRetries,
+                numberOfRetries = if (offer.autoRetry) {
+                    offer.numberOfRetries.coerceAtLeast(1)
+                } else {
+                    offer.numberOfRetries
+                },
                 retryIntervalMins = offer.retryIntervalMins,
                 autoRetryConnectionProblems = offer.autoRetryConnectionProblems,
                 strictMode = offer.strictMode,
@@ -77,65 +145,30 @@ class OfferSettingsViewModel @Inject constructor(
         }
     }
 
-    fun clearErrorMessage() {
-        _uiState.update { it.copy(errorMessage = null) }
+    private fun applySettingsChange(mutator: (OfferSettingsState) -> OfferSettingsState) {
+        _uiState.update(mutator)
+        updateOfferToDatabase()
     }
 
-    // ---- Individual Update Helpers ----
-    fun updateAutoReschedule(enabled: Boolean) {
-        _uiState.update { it.copy(autoReschedule = enabled) }
-        updateOffer()
-    }
-
-    fun updateUssdTimeout(seconds: Int) {
-        _uiState.update { it.copy(ussdTimeoutSeconds = seconds) }
-        updateOffer()
-    }
-
-    fun updateAutoRetry(enabled: Boolean) {
-        // turn off auto-retry connection problems if auto-retry is disabled
-        if (!enabled && _uiState.value.autoRetryConnectionProblems) {
-            _uiState.update { it.copy(autoRetryConnectionProblems = false) }
-        }
-
-        _uiState.update { it.copy(autoRetry = enabled) }
-        updateOffer()
-    }
-
-    fun updateNumberOfRetries(count: Int) {
-        _uiState.update { it.copy(numberOfRetries = count) }
-        updateOffer()
-    }
-
-    fun updateRetryInterval(mins: Int) {
-        _uiState.update { it.copy(retryIntervalMins = mins) }
-        updateOffer()
-    }
-
-    fun updateAutoRetryConnectionProblems(enabled: Boolean) {
-        // turn on auto-retry if not enabled
-        if (enabled && !_uiState.value.autoRetry) {
-            _uiState.update { it.copy(autoRetry = true) }
-        }
-
-        _uiState.update { it.copy(autoRetryConnectionProblems = enabled) }
-        updateOffer()
-    }
-
-    fun updateRescheduleTime(timeString: String) {
-        _uiState.update { it.copy(autoRescheduleRunTime = timeString) }
-        updateOffer()
-    }
-
-    fun updateStrictMode(enabled: Boolean) {
-        _uiState.update { it.copy(strictMode = enabled) }
-        updateOffer()
-        if (enabled) {
-            ensureAllowedToProcessMessagesFromDialingSim()
+    private fun enableAutoRetry() {
+        applySettingsChange { state ->
+            state.copy(
+                autoRetry = true,
+                numberOfRetries = state.numberOfRetries.coerceAtLeast(1),
+            )
         }
     }
 
-    private fun updateOffer() {
+    private fun disableAutoRetry() {
+        applySettingsChange { state ->
+            state.copy(
+                autoRetry = false,
+                autoRetryConnectionProblems = false,
+            )
+        }
+    }
+
+    private fun updateOfferToDatabase() {
         viewModelScope.launch {
             try {
                 _uiState.update { it.copy(isLoading = true) }
@@ -202,15 +235,4 @@ class OfferSettingsViewModel @Inject constructor(
             }
         }
     }
-
-    fun deactivateStrictModeForAllOffers() {
-        viewModelScope.launch(Dispatchers.IO) {
-            offerRepository.getAllOffers()
-                .filter { it.strictMode }
-                .forEach { offer ->
-                    offerRepository.updateOffer(offer.copy(strictMode = false))
-                }
-        }
-    }
 }
-
