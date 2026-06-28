@@ -5,6 +5,7 @@ import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.engagebot.usecase.StartEngageBotForTransactionUseCase
+import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionContext
@@ -22,6 +23,7 @@ import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
 
@@ -35,6 +37,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val startEngageBotForTransactionUseCase: StartEngageBotForTransactionUseCase,
+    private val featureFlags: FeatureFlags,
     @param:ApplicationContext private val appContext: Context,
 ) : TransactionHandler {
 
@@ -88,24 +91,31 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
                     "rules=${rules.size} resolved=${resolved.size} mpesaCode=${snapshot.mpesaCode}",
             )
 
-            val topUpCandidate = resolved.selectTopUpCandidate(sourceOffer)
-            if (topUpCandidate != null) {
-                val started = tryStartTopUpEngageBot(
-                    snapshot = snapshot,
-                    rule = topUpCandidate.first,
-                    nextOffer = topUpCandidate.second,
-                )
-                if (started) {
-                    Log.d(TAG, "started top-up EngageBot for transactionId=$txId")
-                    return context
+            val autoTopUpEnabled = featureFlags.isAutoTopUpEnabled.first()
+            val dialableRules = if (autoTopUpEnabled) {
+                val topUpCandidate = resolved.selectTopUpCandidate(sourceOffer)
+                if (topUpCandidate != null) {
+                    val started = tryStartTopUpEngageBot(
+                        snapshot = snapshot,
+                        rule = topUpCandidate.first,
+                        nextOffer = topUpCandidate.second,
+                    )
+                    if (started) {
+                        Log.d(TAG, "started top-up EngageBot for transactionId=$txId")
+                        return context
+                    }
+                    Log.d(
+                        TAG,
+                        "top-up EngageBot not started for transactionId=$txId; continuing with non-top-up rules",
+                    )
                 }
-                Log.d(
-                    TAG,
-                    "top-up EngageBot not started for transactionId=$txId; continuing with non-top-up rules",
-                )
+
+                resolved.withoutTopUpRules(sourceOffer)
+            } else {
+                Log.d(TAG, "auto-topup disabled; dialing alternative offers directly (transactionId=$txId)")
+                resolved
             }
 
-            val dialableRules = resolved.withoutTopUpRules(sourceOffer)
             if (dialableRules.isEmpty()) {
                 Log.d(TAG, "skip: only top-up rules matched and EngageBot did not start (transactionId=$txId)")
                 return context

@@ -9,6 +9,7 @@ import com.example.bingwahybrid.domain.security.PKIInitializer
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
 import com.example.bingwahybrid.infrastructure.contacts.workers.PhonebookDailySyncWorkManager
+import com.example.bingwahybrid.infrastructure.featureflags.UnleashUserContext
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import dagger.hilt.android.HiltAndroidApp
 import io.getunleash.android.Unleash
@@ -43,9 +44,13 @@ class MyApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var unleash: Unleash
 
+    @Inject
+    lateinit var unleashUserContext: UnleashUserContext
+
     override fun onCreate() {
         super.onCreate()
 
+        unleashUserContext.start()
         initializePKI()
         registerFcmToken()
         reconnectHybridConnectServers()

@@ -3,6 +3,7 @@ package com.example.bingwahybrid.presentation.offers.actions.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
@@ -25,7 +26,8 @@ import javax.inject.Inject
 @HiltViewModel
 class OfferActionsViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
-    private val offerTransitionRuleRepository: OfferTransitionRuleRepository
+    private val offerTransitionRuleRepository: OfferTransitionRuleRepository,
+    featureFlags: FeatureFlags,
 ) : ViewModel() {
     private var currentOfferId: UUID? = null
     private val _currentOffer = MutableStateFlow<Offer?>(null)
@@ -45,6 +47,9 @@ class OfferActionsViewModel @Inject constructor(
 
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
+
+    val isAutoTopUpEnabled: StateFlow<Boolean> = featureFlags.isAutoTopUpEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     fun loadTransitionsForOffer(offerId: UUID) {
         currentOfferId = offerId

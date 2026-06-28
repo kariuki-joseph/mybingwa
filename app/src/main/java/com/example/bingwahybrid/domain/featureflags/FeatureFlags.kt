@@ -5,4 +5,5 @@ import kotlinx.coroutines.flow.Flow
 interface FeatureFlags {
     val isOfferActionsEnabled: Flow<Boolean>
     val isSubscriptionFreePassEnabled: Flow<Boolean>
+    val isAutoTopUpEnabled: Flow<Boolean>
 }

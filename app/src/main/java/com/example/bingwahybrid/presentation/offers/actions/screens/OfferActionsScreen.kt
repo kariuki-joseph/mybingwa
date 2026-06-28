@@ -94,6 +94,7 @@ fun OfferActionsScreen(
     val allOffers by viewModel.allOffers.collectAsState()
     val currentOffer by viewModel.currentOffer.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val isAutoTopUpEnabled by viewModel.isAutoTopUpEnabled.collectAsState()
     val scope = rememberCoroutineScope()
     val snackbarMessage by viewModel.snackbarMessage.collectAsState()
     var requestSearchFocus by remember { mutableStateOf(false) }
@@ -122,6 +123,7 @@ fun OfferActionsScreen(
         transitionRules = transitionRules,
         allOffers = allOffers,
         currentOffer = currentOffer,
+        isAutoTopUpEnabled = isAutoTopUpEnabled,
         onNavigateBack = { navController.popBackStack() },
         onFabClick = {
             if (uiState.isSearching) {
@@ -150,6 +152,7 @@ private fun OfferActionsScreenContent(
     transitionRules: List<OfferTransitionRule>,
     allOffers: List<Offer>,
     currentOffer: Offer? = null,
+    isAutoTopUpEnabled: Boolean = false,
     onNavigateBack: () -> Unit,
     onFabClick: () -> Unit,
     onSearchQueryChange: (String) -> Unit,
@@ -248,12 +251,17 @@ private fun OfferActionsScreenContent(
     }
 
     fun openAddTopUpSheet(offer: Offer) {
+        if (!isAutoTopUpEnabled) {
+            onConfirmAddAction(offer.id, false, "")
+            return
+        }
         sheetRequireTopUp = false
         sheetTopUpMessage = ""
         sheetTarget = TopUpSheetTarget.Add(offer)
     }
 
     fun openEditTopUpSheet(rule: OfferTransitionRule, offer: Offer) {
+        if (!isAutoTopUpEnabled) return
         val topUpEligible = supportsTopUpOption(currentOffer, offer)
         sheetRequireTopUp = topUpEligible && rule.requireTopUp
         sheetTopUpMessage = if (topUpEligible) rule.topUpMessage.orEmpty() else ""
@@ -289,6 +297,7 @@ private fun OfferActionsScreenContent(
     }
 
     sheetTarget?.let { target ->
+        if (!isAutoTopUpEnabled) return@let
         OfferActionTopUpBottomSheet(
             title = when (target) {
                 is TopUpSheetTarget.Add -> "Add action"
@@ -468,6 +477,7 @@ private fun OfferActionsScreenContent(
                                 rule = rule,
                                 currentOffer = currentOffer,
                                 nextOffer = offerById[rule.nextOfferId],
+                                showTopUpDetails = isAutoTopUpEnabled,
                                 onOpenSettings = {
                                     val offer =
                                         offerById[rule.nextOfferId] ?: return@OfferTransitionRuleRow
@@ -769,6 +779,7 @@ private fun OfferTransitionRuleRow(
     rule: OfferTransitionRule,
     currentOffer: Offer?,
     nextOffer: Offer?,
+    showTopUpDetails: Boolean,
     onOpenSettings: () -> Unit,
     onRequestRemove: () -> Unit,
     modifier: Modifier = Modifier,
@@ -792,7 +803,13 @@ private fun OfferTransitionRuleRow(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .clickable(onClick = onOpenSettings),
+                .then(
+                    if (showTopUpDetails) {
+                        Modifier.clickable(onClick = onOpenSettings)
+                    } else {
+                        Modifier
+                    },
+                ),
         ) {
             Text(
                 text = nextOffer?.name ?: "Unknown offer",
@@ -808,7 +825,7 @@ private fun OfferTransitionRuleRow(
                 )
             }
 
-            if (rule.requireTopUp && supportsTopUpOption(currentOffer, nextOffer)) {
+            if (showTopUpDetails && rule.requireTopUp && supportsTopUpOption(currentOffer, nextOffer)) {
                 TopUpRequiredPreviewRow(
                     topUpMessage = rule.topUpMessage,
                     modifier = Modifier.padding(top = 2.dp),
@@ -887,6 +904,7 @@ private fun OfferActionsScreenPreviewSample() {
             ),
             transitionRules = previewTransitionRules(),
             allOffers = previewOffers(),
+            isAutoTopUpEnabled = true,
             onNavigateBack = {},
             onFabClick = {},
             onSearchQueryChange = {},
@@ -926,6 +944,7 @@ private fun OfferActionsScreenContentPreview_Search() {
             ),
             transitionRules = previewTransitionRules(),
             allOffers = previewOffers(),
+            isAutoTopUpEnabled = true,
             onNavigateBack = {},
             onFabClick = {},
             onSearchQueryChange = {},
@@ -952,6 +971,7 @@ private fun OfferActionsScreenContentPreview_EmptyFilter() {
             ),
             transitionRules = previewTransitionRules(),
             allOffers = previewOffers(),
+            isAutoTopUpEnabled = true,
             onNavigateBack = {},
             onFabClick = {},
             onSearchQueryChange = {},
