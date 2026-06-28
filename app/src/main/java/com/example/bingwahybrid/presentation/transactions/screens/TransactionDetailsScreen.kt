@@ -49,6 +49,7 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.utils.SnackbarManager
@@ -80,6 +81,8 @@ fun TransactionDetailsScreen(
     val isRetrying by viewModel.isRetrying.collectAsState()
     val isMarkingAsSuccessful by viewModel.isMarkingAsSuccessful.collectAsState()
     val transactionLoadingState by viewModel.loadingState.collectAsState()
+    val topUpTransactions by viewModel.topUpTransactions.collectAsState()
+    val transactionHistory by viewModel.transactionHistory.collectAsState()
     val scheduledTransactionsLoadingState by viewModel.scheduledTransactionsLoadingState.collectAsState()
 
     LaunchedEffect(deleteState) {
@@ -145,6 +148,8 @@ fun TransactionDetailsScreen(
                         ) {
                             TransactionDetailsScreenContent(
                                 transaction = loadedTransaction,
+                                transactionHistory = transactionHistory,
+                                topUpTransactions = topUpTransactions,
                                 scheduledTransactions = scheduledTransactions,
                                 scheduledTransactionsLoadingState = scheduledTransactionsLoadingState,
                                 isRetrying = isRetrying,
@@ -256,6 +261,8 @@ private fun TransactionDetailsStatusContent(
 @Composable
 fun TransactionDetailsScreenContent(
     transaction: Transaction,
+    transactionHistory: List<TransactionHistoryEntry> = emptyList(),
+    topUpTransactions: List<Transaction> = emptyList(),
     scheduledTransactions: List<Transaction>,
     scheduledTransactionsLoadingState: LoadingState = LoadingState.Idle,
     isRetrying: Boolean,
@@ -271,6 +278,8 @@ fun TransactionDetailsScreenContent(
     Column {
         InfoCard(
             transaction = transaction,
+            transactionHistory = transactionHistory,
+            topUpTransactions = topUpTransactions,
             isRetrying = isRetrying,
             isMarkingAsSuccessful = isMarkingAsSuccessful,
             onRetry = onRetry,

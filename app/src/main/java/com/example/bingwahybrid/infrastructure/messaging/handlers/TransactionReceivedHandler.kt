@@ -39,7 +39,12 @@ class TransactionReceivedHandler @Inject constructor(
 
             scope.launch {
                 try {
-                    val context = SmsContext(mpesaMessage, sender, simSlot)
+                    val context = SmsContext(
+                        message = mpesaMessage,
+                        sender = sender,
+                        simSlot = simSlot,
+                        isReplay = false,
+                    )
                     smsDispatcher.dispatch(context)
                 } catch (_: Exception) {
                 }

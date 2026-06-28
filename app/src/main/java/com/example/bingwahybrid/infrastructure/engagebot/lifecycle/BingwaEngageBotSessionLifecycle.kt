@@ -3,6 +3,7 @@ package com.example.bingwahybrid.infrastructure.engagebot.lifecycle
 import android.content.Context
 import android.util.Log
 import com.example.bingwahybrid.data.engagebot.dao.EngageBotSessionDao
+import com.example.bingwahybrid.data.engagebot.mappers.toDomain
 import com.example.bingwahybrid.data.engagebot.lifecycle.RoomEngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
@@ -10,12 +11,17 @@ import com.example.bingwahybrid.domain.engagebot.enums.SessionTerminationReason
 import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionContext
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotDefaults
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotSession
+import com.example.bingwahybrid.domain.engagebot.model.isTopUpSession
+import com.example.bingwahybrid.domain.engagebot.model.topUpMessageValues
 import com.example.bingwahybrid.domain.engagebot.repository.EngageBotRepository
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.sms.model.SmsMessage
+import com.example.bingwahybrid.domain.sms.usecases.CreateTopUpTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
@@ -24,6 +30,7 @@ import com.example.bingwahybrid.domain.utils.formatAmPm
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.infrastructure.engagebot.workers.managers.EngageBotTimeoutWorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.ktor.http.parameters
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,6 +40,7 @@ private const val TAG = "BingwaEngageBotSessionLifecycle"
 @Singleton
 class BingwaEngageBotSessionLifecycle @Inject constructor(
     engageBotSessionDao: EngageBotSessionDao,
+    offerRepository: OfferRepository,
     @ApplicationContext private val context: Context,
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
@@ -41,7 +49,8 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
-) : RoomEngageBotSessionLifecycle(engageBotSessionDao) {
+    private val createTopUpTransactionUseCase: CreateTopUpTransactionUseCase,
+) : RoomEngageBotSessionLifecycle(engageBotSessionDao, offerRepository) {
 
     override fun extractAlternativeNumberFromMessage(message: String): String? {
         val regex = Regex("""(?:\+254|254|0)[17][\d\s.-]{8,12}""")
@@ -73,25 +82,30 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
             entity.customerId,
         )
 
-        return EngageBotSession(
-            customer = sessionCustomer,
-            transaction = transaction,
-            isActive = entity.isActive,
-            invalidAttemptCount = entity.invalidAttemptCount,
-            lastInteractionTime = entity.lastInteractionTime,
-        )
+        return entity.toDomain(sessionCustomer, transaction)
     }
 
     override suspend fun onSessionStarted(ctx: EngageBotSessionContext) {
         val transaction = ctx.transaction
         val customer = ctx.customer
+        val session = ctx.session
 
         EngageBotTimeoutWorkManager.scheduleTimeoutWorker(context, transaction.id)
 
         try {
+            if (session.isTopUpSession()) {
+                val template = session.engageMessage?.takeIf { it.isNotBlank() }
+                    ?: EngageBotDefaults.TOP_UP_ENGAGE_MESSAGE
+                val message =
+                    AutoReplyPlaceHolder.renderTemplate(template, session.topUpMessageValues())
+                sendSmsUseCase(customer.phone, message)
+                return
+            }
+
             val values = AutoReplyPlaceHolder.buildValueMapFromCustomer(customer)
-            val message =
-                AutoReplyPlaceHolder.renderTemplate(EngageBotDefaults.ENGAGE_MESSAGE, values)
+            val engageBot = engageBotRepository.getEngageBot()
+            val template = engageBot.engageMessage.ifEmpty { EngageBotDefaults.ENGAGE_MESSAGE }
+            val message = AutoReplyPlaceHolder.renderTemplate(template, values)
 
             sendSmsUseCase(customer.phone, message)
         } catch (e: Exception) {
@@ -99,9 +113,39 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
         }
     }
 
+    override suspend fun onTopUpReceived(
+        ctx: EngageBotSessionContext,
+        paidAmount: Int,
+        sms: SmsMessage,
+    ) {
+        try {
+            val session = ctx.session
+            val parentTransaction = ctx.transaction
+            val matchedOffer = offerRepository.getOfferByPrice(session.engagedAmount + paidAmount)
+
+            createTopUpTransactionUseCase(
+                parentTransaction = parentTransaction,
+                sms = sms,
+                matchedOffer = matchedOffer
+            )
+
+            matchedOffer?.let { transactionRepository.swapOffer(parentTransaction.id, it.id) }
+
+            val transaction = parentTransaction.copy(
+                status = TransactionStatus.SCHEDULED,
+                internalRetries = 0,
+                externalRetries = 0
+            )
+
+            updateTransactionUseCase(transaction)
+            retryTransactionUseCase(transaction)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error processing top-up payment: ${e.message}", e)
+        }
+    }
+
     override suspend fun onOrphanedSessionTimeout(transaction: Transaction) {
         try {
-            Log.d(TAG, "Handling Orphaned Session Timout")
             handleTimeout(transaction)
         } catch (e: Exception) {
             Log.e(TAG, "Error in onOrphanedSessionTimeout: ${e.message}")

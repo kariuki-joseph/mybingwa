@@ -7,5 +7,6 @@ enum class TransactionType {
     SITE_LINK,
     SUBSCRIPTION_RENEWAL,
     QUICK_DIAL,
-    AIRTIME_BALANCE_CHECK
+    AIRTIME_BALANCE_CHECK,
+    TOP_UP,
 }

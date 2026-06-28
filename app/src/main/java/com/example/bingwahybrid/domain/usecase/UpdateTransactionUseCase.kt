@@ -19,12 +19,13 @@ class UpdateTransactionUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(
         updatedTransaction: Transaction,
+        updateResponse: Boolean = true,
     ) {
         try {
             transactionRepository.updateTransactionFields(
                 updatedTransaction.id,
                 status = updatedTransaction.status,
-                responseMessage = updatedTransaction.responseMessage,
+                responseMessage = updatedTransaction.responseMessage.takeIf { updateResponse },
                 internalRetries = updatedTransaction.internalRetries,
                 externalRetries = updatedTransaction.externalRetries
             )

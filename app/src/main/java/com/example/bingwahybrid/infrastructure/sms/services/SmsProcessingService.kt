@@ -109,6 +109,7 @@ class SmsProcessingService : Service() {
             val sender = intent.getStringExtra("sender") ?: ""
             val simSlot = intent.getIntExtra("simSlot", -1)
             val subId = intent.getIntExtra("subscriptionId", -1)
+            val isReplay = intent.getBooleanExtra("isReplay", false)
             serviceScope.launch {
                 currentSemaphore.withPermit {
                     try {
@@ -116,7 +117,8 @@ class SmsProcessingService : Service() {
                             message = message,
                             sender = sender,
                             simSlot = simSlot,
-                            subscriptionId = subId
+                            subscriptionId = subId,
+                            isReplay = isReplay
                         )
 
                         smsDispatcher.dispatch(context)
@@ -135,7 +137,8 @@ class SmsProcessingService : Service() {
                                         message = msg.message,
                                         sender = msg.sender,
                                         simSlot = msg.simSlot,
-                                        subscriptionId = subId
+                                        subscriptionId = subId,
+                                        isReplay = true
                                     )
 
                                     smsDispatcher.dispatch(context)
@@ -163,7 +166,12 @@ class SmsProcessingService : Service() {
             try {
                 socketService.setOnNewMessageListener { message: String ->
                     serviceScope.launch {
-                        val context = SmsContext(message, SmsSender.HYBRID_CONNECT, 1)
+                        val context = SmsContext(
+                            message = message,
+                            sender = SmsSender.HYBRID_CONNECT,
+                            simSlot = 1,
+                            isReplay = false,
+                        )
                         smsDispatcher.dispatch(context)
                     }
                 }
@@ -178,7 +186,13 @@ class SmsProcessingService : Service() {
             try {
                 onHybridConnectMessageListener.setOnMessageReceivedListener { message: String ->
                     serviceScope.launch {
-                        val context = SmsContext(message, SmsSender.HYBRID_CONNECT, 1)
+                        val context =
+                            SmsContext(
+                                message,
+                                SmsSender.HYBRID_CONNECT,
+                                1,
+                                isReplay = false,
+                            )
                         smsDispatcher.dispatch(context)
                     }
                 }
@@ -199,7 +213,8 @@ class SmsProcessingService : Service() {
                             val context = SmsContext(
                                 message = details.message,
                                 sender = SmsSender.SITELINK,
-                                simSlot = 1
+                                simSlot = 1,
+                                isReplay = false,
                             )
 
                             smsDispatcher.dispatch(context)

@@ -3,6 +3,8 @@ package com.example.bingwahybrid.data.repository
 import com.example.bingwahybrid.data.local.dao.AccountHealthDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.data.offers.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.model.AccountHealth
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository

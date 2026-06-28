@@ -1,8 +1,8 @@
 package com.example.bingwahybrid.data.offers.repository
 
 import android.database.sqlite.SQLiteConstraintException
-import com.example.bingwahybrid.data.mappers.toDomain
-import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.data.offers.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.data.offers.dao.OfferTransitionRuleDao
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.offers.workflows.DuplicateOfferTransitionRuleException
@@ -31,6 +31,14 @@ class OfferTransitionRuleRepositoryImpl @Inject constructor(
 
     private fun duplicateRuleException(): DuplicateOfferTransitionRuleException =
         DuplicateOfferTransitionRuleException()
+
+    override suspend fun updateRule(rule: OfferTransitionRule) {
+        offerTransitionRuleDao.updateRule(rule.toEntity())
+    }
+
+    override suspend fun getRuleById(ruleId: UUID): OfferTransitionRule? {
+        return offerTransitionRuleDao.getRuleById(ruleId)?.toDomain()
+    }
 
     override suspend fun deleteRule(ruleId: UUID) {
         try {

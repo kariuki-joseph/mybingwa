@@ -3,11 +3,22 @@ package com.example.bingwahybrid.domain.engagebot.lifecycle
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.engagebot.enums.SessionTerminationReason
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotSession
+import com.example.bingwahybrid.domain.engagebot.model.isTopUpSession
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.sms.model.SmsMessage
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 
-abstract class EngageBotSessionLifecycle {
+abstract class EngageBotSessionLifecycle(
+    protected val offerRepository: OfferRepository,
+) {
 
-    suspend fun startSession(customer: Customer, transaction: Transaction) {
+    suspend fun startSession(
+        customer: Customer,
+        transaction: Transaction,
+        engagedAmount: Int = transaction.amount,
+        engageMessage: String? = null,
+        isTopUp: Boolean = false,
+    ) {
         if (hasActiveSession(customer)) {
             endSession(customer, SessionTerminationReason.MULTIPLE_SESSIONS)
         }
@@ -16,13 +27,36 @@ abstract class EngageBotSessionLifecycle {
             customer = customer,
             transaction = transaction,
             isActive = true,
+            engagedAmount = engagedAmount,
+            engageMessage = engageMessage,
+            isTopUp = isTopUp,
         )
 
         persistStart(session)
         onSessionStarted(toContext(session))
     }
 
+    suspend fun getActiveSession(customer: Customer): EngageBotSession? =
+        loadActiveSession(customer)
+
+    suspend fun processTopUpPayment(
+        customer: Customer,
+        paidAmount: Int,
+        sms: SmsMessage,
+    ): Boolean {
+        val session = loadActiveSession(customer) ?: return false
+        if (!session.isTopUpSession(paidAmount, offerRepository)) return false
+
+        val ctx = toContext(session)
+        onTopUpReceived(ctx, paidAmount, sms)
+        endSession(customer, SessionTerminationReason.SUCCESS)
+        return true
+    }
+
     suspend fun processInboundMessage(customer: Customer, message: String) {
+        val session = loadActiveSession(customer) ?: return
+        if (session.isTopUpSession()) return
+
         try {
             val alternativeNumber = extractAlternativeNumberFromMessage(message)
             if (alternativeNumber == null) {
@@ -99,6 +133,13 @@ abstract class EngageBotSessionLifecycle {
     protected open suspend fun onAlternativeNumberReceived(
         ctx: EngageBotSessionContext,
         alternativeNumber: String,
+    ) {
+    }
+
+    protected open suspend fun onTopUpReceived(
+        ctx: EngageBotSessionContext,
+        paidAmount: Int,
+        sms: SmsMessage,
     ) {
     }
 

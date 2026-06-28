@@ -2,8 +2,8 @@ package com.example.bingwahybrid.data.offers.repository
 
 import android.content.Context
 import com.example.bingwahybrid.data.mappers.toApiError
-import com.example.bingwahybrid.data.mappers.toDomain
-import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.data.offers.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.domain.offers.model.OfferVerificationInfo
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.request.OfferChannelDto

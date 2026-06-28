@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.offers.actions.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,8 +9,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +26,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -28,10 +34,12 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,7 +50,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,13 +64,23 @@ import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
 import com.example.bingwahybrid.domain.utils.SnackbarManager
 import com.example.bingwahybrid.domain.utils.getIconForOfferType
+import com.example.bingwahybrid.domain.offers.workflows.supportsTopUpOption
 import com.example.bingwahybrid.presentation.offers.actions.components.OfferActionsFilterChips
+import com.example.bingwahybrid.presentation.offers.actions.components.RequireTopUpOptions
 import com.example.bingwahybrid.presentation.offers.actions.dto.OfferActionsFilterChip
 import com.example.bingwahybrid.presentation.offers.actions.enums.OfferActionsUiState
 import com.example.bingwahybrid.presentation.offers.actions.viewmodel.OfferActionsViewModel
+import com.example.bingwahybrid.presentation.ui.components.CustomButton
 import com.example.bingwahybrid.presentation.ui.components.Dot
 import com.example.bingwahybrid.presentation.ui.components.SearchBox
 import java.util.UUID
+
+private sealed class TopUpSheetTarget {
+    abstract val offer: Offer
+
+    data class Add(override val offer: Offer) : TopUpSheetTarget()
+    data class Edit(val rule: OfferTransitionRule, override val offer: Offer) : TopUpSheetTarget()
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +134,8 @@ fun OfferActionsScreen(
         onExitSearch = viewModel::stopOfferSearch,
         onClearSearchQuery = { viewModel.setOfferSearchQuery("") },
         onFilterSelected = viewModel::setTransactionStatusFilter,
-        onPickOffer = viewModel::addTransitionRuleForNextOffer,
+        onConfirmAddAction = viewModel::addTransitionRuleForNextOffer,
+        onUpdateRuleTopUpSettings = viewModel::updateTransitionRuleTopUpSettings,
         onDeleteRule = viewModel::deleteTransitionRule,
         requestSearchFocus = requestSearchFocus,
     )
@@ -135,14 +156,18 @@ private fun OfferActionsScreenContent(
     onExitSearch: () -> Unit,
     onClearSearchQuery: () -> Unit,
     onFilterSelected: (TransactionStatus) -> Unit,
-    onPickOffer: (UUID) -> Unit,
+    onConfirmAddAction: (UUID, Boolean, String) -> Unit,
+    onUpdateRuleTopUpSettings: (UUID, Boolean, String) -> Unit,
     onDeleteRule: (UUID) -> Unit,
     requestSearchFocus: Boolean,
 ) {
     var rulePendingDelete by remember { mutableStateOf<OfferTransitionRule?>(null) }
+    var sheetTarget by remember { mutableStateOf<TopUpSheetTarget?>(null) }
+    var sheetRequireTopUp by remember { mutableStateOf(false) }
+    var sheetTopUpMessage by remember { mutableStateOf("") }
 
     val filteredRules = transitionRules.filter {
-        it.transactionStatus == uiState.selectedTransactionStatusFilter
+        it.sourceTransactionStatus == uiState.selectedTransactionStatusFilter
     }
 
     val offerActionsFilterChips = buildList {
@@ -150,7 +175,7 @@ private fun OfferActionsScreenContent(
             add(
                 OfferActionsFilterChip.AlreadyRecommended(
                     transitionRules.count {
-                        it.transactionStatus == TransactionStatus.FAILED_ALREADY_RECOMMENDED
+                        it.sourceTransactionStatus == TransactionStatus.FAILED_ALREADY_RECOMMENDED
                     }
                 )
             )
@@ -159,7 +184,7 @@ private fun OfferActionsScreenContent(
         add(
             OfferActionsFilterChip.Failed(
                 transitionRules.count {
-                    it.transactionStatus == TransactionStatus.FAILED
+                    it.sourceTransactionStatus == TransactionStatus.FAILED
                 }
             )
         )
@@ -167,7 +192,7 @@ private fun OfferActionsScreenContent(
         add(
             OfferActionsFilterChip.Successful(
                 transitionRules.count {
-                    it.transactionStatus == TransactionStatus.SUCCESS
+                    it.sourceTransactionStatus == TransactionStatus.SUCCESS
                 }
             )
         )
@@ -183,7 +208,7 @@ private fun OfferActionsScreenContent(
     ) {
         val alreadyLinkedForTab = transitionRules
             .asSequence()
-            .filter { it.transactionStatus == uiState.selectedTransactionStatusFilter }
+            .filter { it.sourceTransactionStatus == uiState.selectedTransactionStatusFilter }
             .map { it.nextOfferId }
             .toSet()
 
@@ -216,6 +241,25 @@ private fun OfferActionsScreenContent(
         }
     }
 
+    fun clearTopUpSheet() {
+        sheetTarget = null
+        sheetRequireTopUp = false
+        sheetTopUpMessage = ""
+    }
+
+    fun openAddTopUpSheet(offer: Offer) {
+        sheetRequireTopUp = false
+        sheetTopUpMessage = ""
+        sheetTarget = TopUpSheetTarget.Add(offer)
+    }
+
+    fun openEditTopUpSheet(rule: OfferTransitionRule, offer: Offer) {
+        val topUpEligible = supportsTopUpOption(currentOffer, offer)
+        sheetRequireTopUp = topUpEligible && rule.requireTopUp
+        sheetTopUpMessage = if (topUpEligible) rule.topUpMessage.orEmpty() else ""
+        sheetTarget = TopUpSheetTarget.Edit(rule, offer)
+    }
+
     rulePendingDelete?.let { rule ->
         val nextName = offerById[rule.nextOfferId]?.name ?: "Unknown offer"
         AlertDialog(
@@ -241,6 +285,58 @@ private fun OfferActionsScreenContent(
                     Text("Cancel")
                 }
             },
+        )
+    }
+
+    sheetTarget?.let { target ->
+        OfferActionTopUpBottomSheet(
+            title = when (target) {
+                is TopUpSheetTarget.Add -> "Add action"
+                is TopUpSheetTarget.Edit -> "Auto-Topup Settings"
+            },
+            subtitle = when (target) {
+                is TopUpSheetTarget.Add ->
+                    "Choose auto-topup settings for this offer."
+
+                is TopUpSheetTarget.Edit ->
+                    "Update auto-topup settings for this offer."
+            },
+            confirmLabel = when (target) {
+                is TopUpSheetTarget.Add -> "Add action"
+                is TopUpSheetTarget.Edit -> "Save"
+            },
+            offer = target.offer,
+            currentOffer = currentOffer,
+            requireTopUp = sheetRequireTopUp,
+            topUpMessage = sheetTopUpMessage,
+            onRequireTopUpChange = { enabled ->
+                sheetRequireTopUp = enabled
+                if (!enabled) {
+                    sheetTopUpMessage = ""
+                }
+            },
+            onTopUpMessageChange = { sheetTopUpMessage = it },
+            onConfirm = {
+                val topUpEligible = supportsTopUpOption(currentOffer, target.offer)
+                val effectiveRequireTopUp = topUpEligible && sheetRequireTopUp
+                val effectiveTopUpMessage = if (effectiveRequireTopUp) sheetTopUpMessage else ""
+
+                when (target) {
+                    is TopUpSheetTarget.Add -> onConfirmAddAction(
+                        target.offer.id,
+                        effectiveRequireTopUp,
+                        effectiveTopUpMessage,
+                    )
+
+                    is TopUpSheetTarget.Edit -> onUpdateRuleTopUpSettings(
+                        target.rule.id,
+                        effectiveRequireTopUp,
+                        effectiveTopUpMessage,
+                    )
+                }
+                clearTopUpSheet()
+            },
+            onDismiss = ::clearTopUpSheet,
         )
     }
 
@@ -325,7 +421,7 @@ private fun OfferActionsScreenContent(
                             ) { index, offer ->
                                 OfferPickerRow(
                                     offer = offer,
-                                    onClick = { onPickOffer(offer.id) },
+                                    onClick = { openAddTopUpSheet(offer) },
                                 )
                                 if (index < offersMatchingSearch.lastIndex) {
                                     HorizontalDivider(
@@ -370,7 +466,13 @@ private fun OfferActionsScreenContent(
                         ) { index, rule ->
                             OfferTransitionRuleRow(
                                 rule = rule,
+                                currentOffer = currentOffer,
                                 nextOffer = offerById[rule.nextOfferId],
+                                onOpenSettings = {
+                                    val offer =
+                                        offerById[rule.nextOfferId] ?: return@OfferTransitionRuleRow
+                                    openEditTopUpSheet(rule, offer)
+                                },
                                 onRequestRemove = { rulePendingDelete = rule },
                             )
                             if (index < filteredRules.lastIndex) {
@@ -386,14 +488,109 @@ private fun OfferActionsScreenContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OfferActionTopUpBottomSheet(
+    title: String,
+    subtitle: String,
+    confirmLabel: String,
+    offer: Offer,
+    currentOffer: Offer?,
+    requireTopUp: Boolean,
+    topUpMessage: String,
+    onRequireTopUpChange: (Boolean) -> Unit,
+    onTopUpMessageChange: (String) -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scrollState = rememberScrollState()
+    val maxScrollHeight = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
+    val showTopUpOptions = supportsTopUpOption(currentOffer, offer)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxScrollHeight)
+                    .verticalScroll(scrollState)
+                    .imePadding()
+                    .padding(horizontal = 24.dp)
+                    .padding(top = 16.dp, bottom = 24.dp),
+            ) {
+                OfferPickerRow(
+                    offer = offer,
+                    onClick = null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                if (showTopUpOptions) {
+                    RequireTopUpOptions(
+                        requireTopUp = requireTopUp,
+                        topUpMessage = topUpMessage,
+                        onRequireTopUpChange = onRequireTopUpChange,
+                        onTopUpMessageChange = onTopUpMessageChange,
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+
+                CustomButton(
+                    onClick = onConfirm,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(confirmLabel)
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun OfferPickerRow(
     offer: Offer,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
+            .padding(vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             imageVector = getIconForOfferType(offer.type),
@@ -402,12 +599,7 @@ private fun OfferPickerRow(
             modifier = Modifier.size(24.dp)
         )
         Spacer(modifier = Modifier.width(12.dp))
-        Column(
-            modifier = modifier
-                .weight(1f)
-                .clickable(onClick = onClick)
-                .padding(vertical = 14.dp),
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = offer.name,
                 style = MaterialTheme.typography.bodyLarge,
@@ -420,7 +612,6 @@ private fun OfferPickerRow(
             )
         }
     }
-
 }
 
 @Composable
@@ -542,19 +733,52 @@ private fun OfferSearchPickerEmptyState(
 }
 
 @Composable
+private fun TopUpRequiredPreviewRow(
+    topUpMessage: String?,
+    modifier: Modifier = Modifier,
+) {
+    val subtextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "Requires top up",
+            style = MaterialTheme.typography.labelSmall,
+            color = subtextColor,
+            maxLines = 1,
+        )
+        topUpMessage?.takeIf { it.isNotBlank() }?.let { message ->
+            Spacer(modifier = Modifier.width(6.dp))
+            Dot(color = subtextColor, modifier = Modifier.size(3.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = message,
+                style = MaterialTheme.typography.labelSmall,
+                color = subtextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
 private fun OfferTransitionRuleRow(
     rule: OfferTransitionRule,
+    currentOffer: Offer?,
     nextOffer: Offer?,
+    onOpenSettings: () -> Unit,
     onRequestRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-
         Icon(
             imageVector = nextOffer?.let { getIconForOfferType(it.type) }
                 ?: Icons.AutoMirrored.Filled.Help,
@@ -565,7 +789,11 @@ private fun OfferTransitionRuleRow(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clickable(onClick = onOpenSettings),
+        ) {
             Text(
                 text = nextOffer?.name ?: "Unknown offer",
                 style = MaterialTheme.typography.bodyLarge,
@@ -576,6 +804,13 @@ private fun OfferTransitionRuleRow(
                 OfferPriceUssdSubtextRow(
                     price = offer.price,
                     ussdCode = offer.ussdCode,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+
+            if (rule.requireTopUp && supportsTopUpOption(currentOffer, nextOffer)) {
+                TopUpRequiredPreviewRow(
+                    topUpMessage = rule.topUpMessage,
                     modifier = Modifier.padding(top = 2.dp),
                 )
             }
@@ -592,8 +827,8 @@ private fun OfferTransitionRuleRow(
 
         IconButton(onClick = onRequestRemove) {
             Icon(
-                imageVector = Icons.Default.Close,
-                contentDescription = "Remove action",
+                imageVector = Icons.Outlined.Delete,
+                contentDescription = "Delete action",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -632,9 +867,11 @@ private fun previewTransitionRules(): List<OfferTransitionRule> = listOf(
     OfferTransitionRule(
         id = UUID.fromString("a0000000-0000-0000-0000-000000000001"),
         sourceOfferId = previewSourceOfferId,
-        transactionStatus = TransactionStatus.SUCCESS,
+        sourceTransactionStatus = TransactionStatus.SUCCESS,
         nextOfferId = previewTargetOfferId,
         priority = 0,
+        requireTopUp = true,
+        topUpMessage = "Please top up Ksh.20 to complete your purchase.",
     ),
 )
 
@@ -656,7 +893,8 @@ private fun OfferActionsScreenPreviewSample() {
             onExitSearch = {},
             onClearSearchQuery = {},
             onFilterSelected = {},
-            onPickOffer = {},
+            onConfirmAddAction = { _, _, _ -> },
+            onUpdateRuleTopUpSettings = { _, _, _ -> },
             onDeleteRule = {},
             requestSearchFocus = false,
         )
@@ -694,7 +932,8 @@ private fun OfferActionsScreenContentPreview_Search() {
             onExitSearch = {},
             onClearSearchQuery = {},
             onFilterSelected = {},
-            onPickOffer = {},
+            onConfirmAddAction = { _, _, _ -> },
+            onUpdateRuleTopUpSettings = { _, _, _ -> },
             onDeleteRule = {},
             requestSearchFocus = true,
         )
@@ -719,7 +958,8 @@ private fun OfferActionsScreenContentPreview_EmptyFilter() {
             onExitSearch = {},
             onClearSearchQuery = {},
             onFilterSelected = {},
-            onPickOffer = {},
+            onConfirmAddAction = { _, _, _ -> },
+            onUpdateRuleTopUpSettings = { _, _, _ -> },
             onDeleteRule = {},
             requestSearchFocus = false,
         )

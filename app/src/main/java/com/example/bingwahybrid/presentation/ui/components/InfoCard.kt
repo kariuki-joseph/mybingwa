@@ -28,7 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -46,6 +48,7 @@ import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalParentTransaction
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
@@ -60,6 +63,8 @@ import java.util.UUID
 fun InfoCard(
     modifier: Modifier = Modifier,
     transaction: Transaction,
+    transactionHistory: List<TransactionHistoryEntry> = emptyList(),
+    topUpTransactions: List<Transaction> = emptyList(),
     onRetry: (transaction: Transaction) -> Unit = {},
     isRetrying: Boolean,
     isMarkingAsSuccessful: Boolean = false,
@@ -74,6 +79,27 @@ fun InfoCard(
 
     var isPhoneCopied by remember { mutableStateOf(false) }
     var isUssdCopied by remember { mutableStateOf(false) }
+
+    val mpesaMessages = remember(transaction.id, topUpTransactions) {
+        transaction.mpesaMessages(topUpTransactions)
+    }
+
+    var responseIndex by remember(transaction.id) {
+        mutableIntStateOf(transactionHistory.lastIndex.coerceAtLeast(0))
+    }
+    var mpesaIndex by remember(transaction.id) {
+        mutableIntStateOf(mpesaMessages.lastIndex.coerceAtLeast(0))
+    }
+
+    LaunchedEffect(transactionHistory.size) {
+        responseIndex = transactionHistory.lastIndex.coerceAtLeast(0)
+    }
+    LaunchedEffect(mpesaMessages.size) {
+        mpesaIndex = mpesaMessages.lastIndex.coerceAtLeast(0)
+    }
+
+    val selectedEntry = transactionHistory.getOrNull(responseIndex)
+    val displayOffer = selectedEntry?.offer ?: transaction.offer
 
     fun copyToClipboard(value: String, setFlag: (Boolean) -> Unit) {
         clipboardManager.setText(AnnotatedString(value))
@@ -145,7 +171,7 @@ fun InfoCard(
                     maxLines = Int.MAX_VALUE,
                     overflow = FlowRowOverflow.Clip
                 ) {
-                    transaction.offer?.let { offer ->
+                    displayOffer?.let { offer ->
                         Text(
                             text = offer.name,
                             style = MaterialTheme.typography.bodySmall.copy(
@@ -215,30 +241,51 @@ fun InfoCard(
                 }
 
                 else -> {
-                    if (!transaction.isAutoRenewalParentTransaction()) {
-                        Text(
-                            text = "Response",
-                            style = MaterialTheme.typography.titleMedium
+                    if (!transaction.isAutoRenewalParentTransaction() && transactionHistory.isNotEmpty()) {
+                        val responseColors = transactionHistory.mapIndexed { index, entry ->
+                            val status = if (index == transactionHistory.lastIndex) {
+                                transaction.status
+                            } else {
+                                entry.status
+                            }
+                            getColorForTransactionStatus(status)
+                        }
+
+                        PagedTextNavigator(
+                            items = transactionHistory.map { it.response },
+                            itemColors = responseColors,
+                            selectedIndex = responseIndex,
+                            onSelectedIndexChange = { responseIndex = it },
+                            title = "Response",
+                            textStyle = MaterialTheme.typography.bodySmall,
                         )
-                        Text(
-                            text = transaction.responseMessage,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = getColorForTransactionStatus(transaction.status)
+                    } else if (
+                        !transaction.isAutoRenewalParentTransaction() &&
+                        transaction.responseMessage.isNotBlank()
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(
+                                text = "Response",
+                                style = MaterialTheme.typography.titleMedium,
                             )
-                        )
+                            Text(
+                                text = transaction.responseMessage,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = getColorForTransactionStatus(transaction.status),
+                            )
+                        }
                     }
                 }
             }
 
-            // Mpesa message
-            Text(
-                text = "Mpesa Message",
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                text = transaction.mpesaMessage,
-                style = MaterialTheme.typography.bodySmall
-            )
+            if (mpesaMessages.isNotEmpty()) {
+                PagedTextNavigator(
+                    items = mpesaMessages,
+                    selectedIndex = mpesaIndex,
+                    onSelectedIndexChange = { mpesaIndex = it },
+                    title = "Mpesa Message",
+                )
+            }
 
             // Action buttons row
             Row(
@@ -273,8 +320,8 @@ fun ActionButtons(
     onRetry: () -> Unit = {},
 ) {
     val canMarkAsSuccessful = transaction.status != TransactionStatus.SUCCESS &&
-        transaction.status != TransactionStatus.PROCESSING &&
-        !transaction.isAutoRenewalParentTransaction()
+            transaction.status != TransactionStatus.PROCESSING &&
+            !transaction.isAutoRenewalParentTransaction()
     Row(
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalAlignment = Alignment.Bottom
@@ -342,7 +389,11 @@ private fun InfoCardPreview() {
         mpesaCode = "TBW98D1OKF",
         amount = 20,
         customer = Customer(
-            id = 1, stableId = UUID.randomUUID(), name = "John Doe", phone = "012345678", accountBalance = 200
+            id = 1,
+            stableId = UUID.randomUUID(),
+            name = "John Doe",
+            phone = "012345678",
+            accountBalance = 200
         ),
         time = System.currentTimeMillis(),
         mpesaMessage = "Confirmed You have received",

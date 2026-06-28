@@ -27,7 +27,8 @@ import java.util.UUID
     indices = [
         androidx.room.Index(value = ["customerId"]),
         androidx.room.Index(value = ["offerId"]),
-        androidx.room.Index(value = ["mpesaCode"], unique = true)
+        androidx.room.Index(value = ["mpesaCode"], unique = true),
+        androidx.room.Index(value = ["parentTransactionId"]),
     ]
 )
 data class TransactionEntity(
@@ -49,4 +50,5 @@ data class TransactionEntity(
     val deletedAt: Long? = null,
     @Embedded(prefix = "reschedule_") val rescheduleInfo: RescheduleInfoEntity?,
     val lastSynced: Long? = null,
+    val parentTransactionId: UUID? = null,
 )

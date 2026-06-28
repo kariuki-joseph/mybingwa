@@ -17,7 +17,7 @@ private const val TAG = "InternalRetryHandler"
 
 class InternalRetryHandler @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
 ) : TransactionHandler {
 
     override suspend fun handle(

@@ -4,6 +4,8 @@ import android.util.Log
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.data.offers.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
