@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.mappers
+package com.example.bingwahybrid.data.offers.mappers
 
 import com.example.bingwahybrid.data.offers.entity.OfferSettingEntity
 import com.example.bingwahybrid.domain.offers.model.OfferSetting

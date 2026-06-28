@@ -1,5 +1,6 @@
 package com.example.bingwahybrid.data.engagebot.entities
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,5 +14,10 @@ data class EngageBotSessionEntity(
     val transactionId: String,
     val isActive: Boolean,
     val invalidAttemptCount: Int,
-    val lastInteractionTime: Long
+    val lastInteractionTime: Long,
+    @ColumnInfo(defaultValue = "0")
+    val engagedAmount: Int = 0,
+    val engageMessage: String? = null,
+    @ColumnInfo(defaultValue = "0")
+    val isTopUp: Boolean = false,
 )

@@ -1,4 +1,4 @@
-package com.example.bingwahybrid.data.mappers
+package com.example.bingwahybrid.data.offers.mappers
 
 import com.example.bingwahybrid.data.offers.entity.OfferEntity
 import com.example.bingwahybrid.data.offers.entity.OfferTransitionRuleEntity
@@ -122,9 +122,11 @@ fun OfferTransitionRule.toEntity(): OfferTransitionRuleEntity {
     return OfferTransitionRuleEntity(
         id = this.id,
         sourceOfferId = this.sourceOfferId,
-        transactionStatus = this.transactionStatus,
+        transactionStatus = this.sourceTransactionStatus,
         nextOfferId = this.nextOfferId,
         priority = this.priority,
+        requireTopUp = this.requireTopUp,
+        topUpMessage = this.topUpMessage,
     )
 }
 
@@ -132,8 +134,10 @@ fun OfferTransitionRuleEntity.toDomain(): OfferTransitionRule {
     return OfferTransitionRule(
         id = this.id,
         sourceOfferId = this.sourceOfferId,
-        transactionStatus = this.transactionStatus,
+        sourceTransactionStatus = this.transactionStatus,
         nextOfferId = this.nextOfferId,
         priority = this.priority,
+        requireTopUp = this.requireTopUp,
+        topUpMessage = this.topUpMessage,
     )
 }

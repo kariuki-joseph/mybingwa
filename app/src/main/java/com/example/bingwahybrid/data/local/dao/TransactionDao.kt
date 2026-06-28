@@ -37,6 +37,7 @@ interface TransactionDao {
     AND (:endDate IS NULL OR createdAt <= :endDate)
     AND (:statusesSize = 0 OR status IN (:statuses))
     AND type != 'SUBSCRIPTION_RENEWAL'
+    AND type != 'TOP_UP'
     AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW' AND reschedule_rescheduleMode IS NOT NULL)
     AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
     AND deletedAt IS NULL
@@ -62,6 +63,9 @@ interface TransactionDao {
 
     @Update
     suspend fun update(transaction: TransactionEntity)
+
+    @Query("SELECT * FROM transactions WHERE parentTransactionId = :parentTransactionId AND type = 'TOP_UP' AND deletedAt IS NULL ORDER BY time ASC")
+    fun getTopUpTransactionsForParent(parentTransactionId: UUID): Flow<List<TransactionEntity>>
 
     @Query("UPDATE transactions SET responseMessage = :responseMessage WHERE id = :transactionId")
     suspend fun updateTransactionResponse(transactionId: UUID, responseMessage: String)

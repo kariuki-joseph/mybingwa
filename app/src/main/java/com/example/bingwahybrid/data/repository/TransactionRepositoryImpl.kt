@@ -6,16 +6,19 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.dao.TransactionHistoryDao
+import com.example.bingwahybrid.data.mappers.newTransactionHistoryEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.enums.isFailed
-import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.utils.todayRange
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +46,7 @@ private const val LIVE_TRANSACTIONS_MAX_BUFFER = 200
 
 class TransactionRepositoryImpl(
     private val transactionDao: TransactionDao,
+    private val transactionHistoryDao: TransactionHistoryDao,
     private val customerRepository: CustomerRepository,
     private val offerRepository: OfferRepository,
 ) : TransactionRepository {
@@ -156,11 +160,15 @@ class TransactionRepositoryImpl(
 
             transactionDao.insert(transaction.toEntity())
 
-            addLiveTransaction(transaction)
+            if (transaction.type != TransactionType.TOP_UP) {
+                addLiveTransaction(transaction)
+            }
 
-            val key = generateUniqueKey(transaction.createdAt)
-            _transactions.update { oldState ->
-                TreeMap(oldState).apply { put(key, transaction) }
+            if (transaction.type != TransactionType.TOP_UP) {
+                val key = generateUniqueKey(transaction.createdAt)
+                _transactions.update { oldState ->
+                    TreeMap(oldState).apply { put(key, transaction) }
+                }
             }
 
         } catch (e: Exception) {
@@ -257,6 +265,25 @@ class TransactionRepositoryImpl(
         return transaction.toDomain(customer, offer)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun getTopUpTransactionsForParent(parentTransactionId: UUID): Flow<List<Transaction>> {
+        return transactionDao.getTopUpTransactionsForParent(parentTransactionId)
+            .mapLatest { entities ->
+                entities.mapNotNull { entity ->
+                    val customer = customerRepository.getCustomerByIdOrNull(entity.customerId)
+                        ?: return@mapNotNull null
+                    val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                    entity.toDomain(customer, offer)
+                }
+            }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override fun getTransactionHistory(transactionId: UUID): Flow<List<TransactionHistoryEntry>> {
+        return transactionHistoryDao.getHistoryWithOffers(transactionId)
+            .mapLatest { entries -> entries.map { it.toDomain() } }
+    }
+
     override suspend fun updateTransactionFields(
         transactionId: UUID,
         status: TransactionStatus?,
@@ -266,11 +293,28 @@ class TransactionRepositoryImpl(
     ) {
         try {
             status?.let { transactionDao.updateTransactionStatus(transactionId, it) }
-            responseMessage?.let { transactionDao.updateTransactionResponse(transactionId, it) }
+            var latestResponse: String? = null
+            if (responseMessage != null) {
+                val entity = transactionDao.getTransactionById(transactionId)
+                if (entity != null) {
+                    val effectiveStatus = status ?: entity.status
+                    recordResponse(
+                        transactionId = transactionId,
+                        offerId = entity.offerId,
+                        response = responseMessage,
+                        status = effectiveStatus,
+                    )
+                    latestResponse = responseMessage.trim()
+                    transactionDao.updateTransactionResponse(transactionId, latestResponse)
+                } else {
+                    transactionDao.updateTransactionResponse(transactionId, responseMessage)
+                    latestResponse = responseMessage
+                }
+            }
             internalRetries?.let { transactionDao.updateInternalRetries(transactionId, it) }
             externalRetries?.let { transactionDao.updateExternalRetries(transactionId, it) }
 
-            updateLiveTransaction(transactionId, status, responseMessage)
+            updateLiveTransaction(transactionId, status, latestResponse)
 
             _transactions.update { oldState ->
                 TreeMap(oldState).apply {
@@ -279,7 +323,8 @@ class TransactionRepositoryImpl(
                             key,
                             oldTransaction.copy(
                                 status = status ?: oldTransaction.status,
-                                responseMessage = responseMessage ?: oldTransaction.responseMessage,
+                                responseMessage = latestResponse
+                                    ?: oldTransaction.responseMessage,
                                 internalRetries = internalRetries ?: oldTransaction.internalRetries,
                                 externalRetries = externalRetries ?: oldTransaction.externalRetries
                             )
@@ -305,10 +350,21 @@ class TransactionRepositoryImpl(
         try {
             val entity = transactionDao.getTransactionById(transactionId)
                 ?: throw IllegalStateException("Transaction $transactionId not found")
-                
+
+            val customer = customerRepository.getCustomerById(entity.customerId)
+            val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+            if (responseMessage != null) {
+                recordResponse(
+                    transactionId = transactionId,
+                    offerId = entity.offerId,
+                    response = responseMessage,
+                    status = status,
+                )
+            }
+
             val updatedEntity = entity.copy(
                 status = status,
-                responseMessage = responseMessage ?: entity.responseMessage,
+                responseMessage = responseMessage?.trim() ?: entity.responseMessage,
                 internalRetries = internalRetries ?: entity.internalRetries,
                 externalRetries = externalRetries ?: entity.externalRetries,
                 rescheduleInfo = rescheduleInfo.toEntity(),
@@ -316,8 +372,6 @@ class TransactionRepositoryImpl(
 
             transactionDao.update(updatedEntity)
 
-            val customer = customerRepository.getCustomerById(updatedEntity.customerId)
-            val offer = updatedEntity.offerId?.let { offerRepository.getOfferById(it) }
             val domain = updatedEntity.toDomain(customer, offer)
 
             _transactions.update { oldState ->
@@ -339,14 +393,14 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun updateTransactionOffer(transactionId: UUID, offerId: UUID?) {
+    override suspend fun swapOffer(transactionId: UUID, newOfferId: UUID?) {
         try {
             val entity = transactionDao.getTransactionById(transactionId) ?: return
-            val updatedEntity = entity.copy(offerId = offerId)
+            val updatedEntity = entity.copy(offerId = newOfferId)
             transactionDao.update(updatedEntity)
 
             val customer = customerRepository.getCustomerById(updatedEntity.customerId)
-            val offer = offerId?.let { offerRepository.getOfferById(it) }
+            val offer = newOfferId?.let { offerRepository.getOfferById(it) }
             val domain = updatedEntity.toDomain(customer, offer)
 
             _transactions.update { oldState ->
@@ -453,7 +507,8 @@ class TransactionRepositoryImpl(
                 entity.map {
                     coroutineScope {
                         val customer = async { customerRepository.getCustomerById(it.customerId) }
-                        val offer = async { it.offerId?.let { offerRepository.getOfferById(it) } }
+                        val offer =
+                            async { it.offerId?.let { id -> offerRepository.getOfferById(id) } }
                         it.toDomain(customer.await(), offer.await())
                     }
                 }
@@ -583,5 +638,25 @@ class TransactionRepositoryImpl(
         } catch (e: Exception) {
             throw e
         }
+    }
+
+    private suspend fun recordResponse(
+        transactionId: UUID,
+        offerId: UUID?,
+        response: String,
+        status: TransactionStatus,
+        time: Long = System.currentTimeMillis(),
+    ) {
+        val trimmed = response.trim()
+        if (trimmed.isEmpty()) return
+        transactionHistoryDao.insert(
+            newTransactionHistoryEntity(
+                transactionId = transactionId,
+                offerId = offerId,
+                response = trimmed,
+                time = time,
+                status = status,
+            ),
+        )
     }
 }

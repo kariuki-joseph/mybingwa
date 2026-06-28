@@ -7,6 +7,7 @@ import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.data.mappers.toApiError
 import com.example.bingwahybrid.data.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
 import com.example.bingwahybrid.domain.repository.AccountHealthRepository

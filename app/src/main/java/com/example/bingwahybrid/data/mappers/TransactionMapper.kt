@@ -25,6 +25,7 @@ fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
         deletedAt = this.deletedAt,
         rescheduleInfo = this.rescheduleInfo?.toDomain(),
         lastSynced = this.lastSynced,
+        parentTransactionId = this.parentTransactionId,
     )
 }
 
@@ -47,5 +48,6 @@ fun Transaction.toEntity(): TransactionEntity {
         deletedAt = this.deletedAt,
         rescheduleInfo = this.rescheduleInfo?.toEntity(),
         lastSynced = this.lastSynced,
+        parentTransactionId = this.parentTransactionId,
     )
-} 
+}

@@ -6,10 +6,10 @@ import com.example.bingwahybrid.domain.engine.utils.isNonRetriableResponse
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.TransactionContext
+import com.example.bingwahybrid.domain.sms.utils.isConnectionProblemResponse
 import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
-import com.example.bingwahybrid.domain.sms.utils.isConnectionProblemResponse
 import javax.inject.Inject
 
 class ExternalRetryHandler @Inject constructor(
@@ -30,7 +30,6 @@ class ExternalRetryHandler @Inject constructor(
             )
         ) return context
 
-
         if (isNonRetriableResponse(transaction.responseMessage)) {
             val updated = transaction.copy(status = TransactionStatus.FAILED)
             updateTransactionUseCase(updated)
@@ -38,25 +37,39 @@ class ExternalRetryHandler @Inject constructor(
         }
 
         if (transaction.externalRetries >= offer.numberOfRetries) {
+            val failureReason = transaction.responseMessage.trim()
+            val responseMessage = buildString {
+                append("Failed after ${transaction.externalRetries} retries.")
+                if (failureReason.isNotBlank()) {
+                    append('\n')
+                    append(failureReason)
+                }
+            }
             val updated = transaction.copy(
                 status = TransactionStatus.FAILED,
-                responseMessage = "Failed after ${transaction.externalRetries} retries.\n${transaction.responseMessage}"
+                responseMessage = responseMessage,
             )
             updateTransactionUseCase(updated)
             return context.copy(transaction = updated, stopPipeline = true)
         }
 
-        if (!offer.autoRetry) return context
+        if (!offer.autoRetry) {
+            val updated = transaction.copy(status = TransactionStatus.FAILED)
+            updateTransactionUseCase(updated)
+            return context.copy(transaction = updated, stopPipeline = true)
+        }
 
         val incrementedTransaction = transaction.copy(externalRetries = transaction.externalRetries + 1)
         val retryTime = getTimeAfterMinutes(offer.retryIntervalMins)
 
         return when {
             isConnectionProblemResponse(transaction.responseMessage) && offer.autoRetryConnectionProblems -> {
+                updateTransactionUseCase(transaction)
+                val reason = "Rescheduled. Initial request failed due to connection problems"
                 val rescheduled = rescheduleTransactionUseCase(
                     incrementedTransaction,
                     time = retryTime,
-                    reason = "Rescheduled. Initial request failed due to connection problems",
+                    reason = reason,
                     incrementExternalRetries = false,
                 )
                 context.copy(
@@ -67,6 +80,7 @@ class ExternalRetryHandler @Inject constructor(
             }
 
             else -> {
+                updateTransactionUseCase(transaction)
                 val rescheduled = rescheduleTransactionUseCase(
                     incrementedTransaction,
                     time = retryTime,

@@ -24,6 +24,7 @@ import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.dao.TransactionHistoryDao
 import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_14_15
 import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_19_20
 import com.example.bingwahybrid.data.local.database.migrations.MIGRATION_9_11
@@ -42,6 +43,7 @@ import com.example.bingwahybrid.data.local.entity.SiteLinkEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPackageEntity
 import com.example.bingwahybrid.data.local.entity.SubscriptionPlanEntity
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
+import com.example.bingwahybrid.data.local.entity.TransactionHistoryEntity
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
 import com.example.bingwahybrid.data.offers.dao.OfferTransitionRuleDao
@@ -57,6 +59,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         PhonebookSyncLedgerEntity::class,
         OfferEntity::class,
         TransactionEntity::class,
+        TransactionHistoryEntity::class,
         PrefEntity::class,
         SubscriptionPackageEntity::class,
         AgentEntity::class,
@@ -74,7 +77,7 @@ import com.example.bingwahybrid.data.statistics.entity.StatisticsEntity
         EngageBotSessionEntity::class,
         OfferTransitionRuleEntity::class
     ],
-    version = 27,
+    version = 28,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // StatisticsEntity
@@ -157,6 +160,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun phonebookSyncLedgerDao(): PhonebookSyncLedgerDao
     abstract fun offerDao(): OfferDao
     abstract fun transactionDao(): TransactionDao
+    abstract fun transactionHistoryDao(): TransactionHistoryDao
     abstract fun prefDao(): PrefsDao
     abstract fun subscriptionPackageDao(): SubscriptionPackageDao
     abstract fun agentDao(): AgentDao

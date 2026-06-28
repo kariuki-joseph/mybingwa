@@ -141,7 +141,8 @@ sealed class AutoReplyPlaceHolder(val key: String, val description: String) {
                 "<mpesaCode>" to (values["mpesaCode"] ?: values["mpesa_code"] ?: ""),
                 "<amount>" to (values["amount"] ?: ""),
                 "<offerName>" to (values["offerName"] ?: values["offer_name"] ?: ""),
-                "<offerPrice>" to (values["offerPrice"] ?: values["offer_price"] ?: "")
+                "<offerPrice>" to (values["offerPrice"] ?: values["offer_price"] ?: ""),
+                "<topUpAmount>" to (values["topUpAmount"] ?: values["top_up_amount"] ?: ""),
             )
 
             return legacyMappings.entries.fold(template) { acc, (key, value) ->

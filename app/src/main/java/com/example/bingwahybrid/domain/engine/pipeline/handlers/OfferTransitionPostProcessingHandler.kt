@@ -4,17 +4,26 @@ import androidx.work.WorkManager
 import com.example.bingwahybrid.domain.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
+import com.example.bingwahybrid.domain.engagebot.usecase.StartEngageBotForTransactionUseCase
+import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionContext
+import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
+import com.example.bingwahybrid.domain.offers.workflows.model.OfferTransitionRule
 import com.example.bingwahybrid.domain.offers.workflows.repository.OfferTransitionRuleRepository
+import com.example.bingwahybrid.domain.offers.workflows.requiredTopUpAmount
+import com.example.bingwahybrid.domain.offers.workflows.selectTopUpCandidate
+import com.example.bingwahybrid.domain.offers.workflows.sortedForTransitionExecution
+import com.example.bingwahybrid.domain.offers.workflows.withoutTopUpRules
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import java.util.UUID
 import javax.inject.Inject
 
@@ -27,6 +36,8 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
+    private val startEngageBotForTransactionUseCase: StartEngageBotForTransactionUseCase,
+    private val featureFlags: FeatureFlags,
     @param:ApplicationContext private val appContext: Context,
 ) : TransactionHandler {
 
@@ -48,7 +59,9 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
                 return context
             }
 
-            val rules = offerTransitionRuleRepository.getNextRules(sourceOffer.id, snapshot.status)
+            val rules = offerTransitionRuleRepository
+                .getNextRules(sourceOffer.id, snapshot.status)
+                .sortedForTransitionExecution()
             if (rules.isEmpty()) {
                 Log.d(
                     TAG,
@@ -78,68 +91,154 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
                     "rules=${rules.size} resolved=${resolved.size} mpesaCode=${snapshot.mpesaCode}",
             )
 
-            val originalMpesaCode = snapshot.mpesaCode
-            WorkManager.getInstance(appContext).cancelAllWorkByTag(snapshot.id.toString())
-            transactionRepository.ongoingTransactions.remove(snapshot.id)
+            val autoTopUpEnabled = featureFlags.isAutoTopUpEnabled.first()
+            val dialableRules = if (autoTopUpEnabled) {
+                val topUpCandidate = resolved.selectTopUpCandidate(sourceOffer)
+                if (topUpCandidate != null) {
+                    val started = tryStartTopUpEngageBot(
+                        snapshot = snapshot,
+                        rule = topUpCandidate.first,
+                        nextOffer = topUpCandidate.second,
+                    )
+                    if (started) {
+                        Log.d(TAG, "started top-up EngageBot for transactionId=$txId")
+                        return context
+                    }
+                    Log.d(
+                        TAG,
+                        "top-up EngageBot not started for transactionId=$txId; continuing with non-top-up rules",
+                    )
+                }
 
-            val firstOffer = resolved.first().second
-            transactionRepository.updateTransactionOffer(snapshot.id, firstOffer.id)
-            Log.d(
-                TAG,
-                "updated transaction $txId to nextOfferId=${firstOffer.id}, scheduling dial",
-            )
+                resolved.withoutTopUpRules(sourceOffer)
+            } else {
+                Log.d(TAG, "auto-topup disabled; dialing alternative offers directly (transactionId=$txId)")
+                resolved
+            }
 
-            val afterOfferUpdate = transactionRepository.getTransactionById(snapshot.id) ?: run {
-                Log.w(TAG, "abort: transaction $txId missing after updateTransactionOffer")
+            if (dialableRules.isEmpty()) {
+                Log.d(TAG, "skip: only top-up rules matched and EngageBot did not start (transactionId=$txId)")
                 return context
             }
-            val toDialFirst = afterOfferUpdate.copy(
-                status = TransactionStatus.SCHEDULED,
-                internalRetries = 0,
-                externalRetries = 0,
-            )
-            updateTransactionUseCase(toDialFirst)
-            dialUssdUseCase(toDialFirst)
 
-            if (resolved.size <= 1) {
-                Log.d(TAG, "done: single rule path for transactionId=$txId")
-                return context
-            }
-
-            val template = afterOfferUpdate.copy(offer = firstOffer)
-            Log.d(
-                TAG,
-                "creating ${resolved.size - 1} extra transaction(s) for multi-rule match parent=$txId",
+            processDialableTransitions(
+                snapshot = snapshot,
+                resolved = dialableRules,
             )
-            for (i in 1 until resolved.size) {
-                val nextOffer = resolved[i].second
-                val child = Transaction(
-                    id = UUID.randomUUID(),
-                    mpesaCode = null,
-                    amount = template.amount,
-                    time = System.currentTimeMillis(),
-                    mpesaMessage = mpesaMessageForChild(template.mpesaMessage, originalMpesaCode),
-                    responseMessage = "",
-                    status = TransactionStatus.SCHEDULED,
-                    customer = template.customer,
-                    offer = nextOffer,
-                    recommendedSimForDialing = template.recommendedSimForDialing,
-                    type = template.type,
-                    internalRetries = 0,
-                    externalRetries = 0,
-                )
-                createTransactionUseCase(child)
-                Log.d(
-                    TAG,
-                    "created child transactionId=${child.id} nextOfferId=${nextOffer.id} (no mpesaCode), dialing",
-                )
-                dialUssdUseCase(child)
-            }
-            Log.d(TAG, "done: multi-rule path for transactionId=$txId")
         } catch (e: Exception) {
             Log.e(TAG, "error processing offer transition for transactionId=$txId", e)
         }
         return context
+    }
+
+    private suspend fun tryStartTopUpEngageBot(
+        snapshot: Transaction,
+        rule: OfferTransitionRule,
+        nextOffer: Offer,
+    ): Boolean {
+        val topUpAmount = requiredTopUpAmount(snapshot.amount, nextOffer)
+        if (topUpAmount <= 0) {
+            return false
+        }
+
+        val originalMpesaCode = snapshot.mpesaCode
+        WorkManager.getInstance(appContext).cancelAllWorkByTag(snapshot.id.toString())
+        transactionRepository.ongoingTransactions.remove(snapshot.id)
+
+        transactionRepository.swapOffer(snapshot.id, nextOffer.id)
+        val afterOfferUpdate = transactionRepository.getTransactionById(snapshot.id) ?: return false
+
+        val engageTransaction = afterOfferUpdate.copy(
+            status = TransactionStatus.ENGAGE_BOT_ACTIVE,
+            responseMessage = "EngageBot activated. Waiting for customer to top up Ksh.$topUpAmount for ${nextOffer.name}",
+        )
+        updateTransactionUseCase(engageTransaction)
+
+        val sessionStarted = startEngageBotForTransactionUseCase.startTopUpSession(
+            transaction = engageTransaction,
+            engageMessage = rule.topUpMessage,
+        )
+        if (!sessionStarted) {
+            updateTransactionUseCase(
+                afterOfferUpdate.copy(
+                    status = snapshot.status,
+                    responseMessage = snapshot.responseMessage,
+                ),
+            )
+            return false
+        }
+
+        Log.d(
+            TAG,
+            "top-up EngageBot session started transactionId=${snapshot.id} " +
+                "nextOfferId=${nextOffer.id} topUpAmount=$topUpAmount mpesaCode=$originalMpesaCode",
+        )
+        return true
+    }
+
+    private suspend fun processDialableTransitions(
+        snapshot: Transaction,
+        resolved: List<Pair<OfferTransitionRule, Offer>>,
+    ) {
+        val txId = snapshot.id
+        val originalMpesaCode = snapshot.mpesaCode
+        WorkManager.getInstance(appContext).cancelAllWorkByTag(snapshot.id.toString())
+        transactionRepository.ongoingTransactions.remove(snapshot.id)
+
+        val firstOffer = resolved.first().second
+        transactionRepository.swapOffer(snapshot.id, firstOffer.id)
+        Log.d(
+            TAG,
+            "updated transaction $txId to nextOfferId=${firstOffer.id}, scheduling dial",
+        )
+
+        val afterOfferUpdate = transactionRepository.getTransactionById(snapshot.id) ?: run {
+            Log.w(TAG, "abort: transaction $txId missing after updateTransactionOffer")
+            return
+        }
+        val toDialFirst = afterOfferUpdate.copy(
+            status = TransactionStatus.SCHEDULED,
+            internalRetries = 0,
+            externalRetries = 0,
+        )
+        updateTransactionUseCase(toDialFirst)
+        dialUssdUseCase(toDialFirst)
+
+        if (resolved.size <= 1) {
+            Log.d(TAG, "done: single rule path for transactionId=$txId")
+            return
+        }
+
+        val template = afterOfferUpdate.copy(offer = firstOffer)
+        Log.d(
+            TAG,
+            "creating ${resolved.size - 1} extra transaction(s) for multi-rule match parent=$txId",
+        )
+        for (i in 1 until resolved.size) {
+            val nextOffer = resolved[i].second
+            val child = Transaction(
+                id = UUID.randomUUID(),
+                mpesaCode = null,
+                amount = template.amount,
+                time = System.currentTimeMillis(),
+                mpesaMessage = mpesaMessageForChild(template.mpesaMessage, originalMpesaCode),
+                responseMessage = "",
+                status = TransactionStatus.SCHEDULED,
+                customer = template.customer,
+                offer = nextOffer,
+                recommendedSimForDialing = template.recommendedSimForDialing,
+                type = template.type,
+                internalRetries = 0,
+                externalRetries = 0,
+            )
+            createTransactionUseCase(child)
+            Log.d(
+                TAG,
+                "created child transactionId=${child.id} nextOfferId=${nextOffer.id} (no mpesaCode), dialing",
+            )
+            dialUssdUseCase(child)
+        }
+        Log.d(TAG, "done: multi-rule path for transactionId=$txId")
     }
 
     private fun mpesaMessageForChild(parentMessage: String, originalMpesaCode: String?): String {

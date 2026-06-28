@@ -26,7 +26,7 @@ class AlreadyRecommendedHandler @Inject constructor(
         if (engageBotActivated) {
             val updatedTransaction = transaction.copy(
                 status = TransactionStatus.ENGAGE_BOT_ACTIVE,
-                responseMessage = "EngageBot activated. Customer has already been recommended this offer today"
+                responseMessage = "EngageBot activated. Customer has already been recommended this offer today",
             )
             updateTransactionUseCase(updatedTransaction)
             return context.copy(
@@ -36,7 +36,7 @@ class AlreadyRecommendedHandler @Inject constructor(
         }
         
         if (!offer.autoReschedule) {
-            updateTransactionUseCase(transaction)
+            updateTransactionUseCase(transaction, updateResponse = false)
             return context.copy(stopPipeline = true)
         }
 

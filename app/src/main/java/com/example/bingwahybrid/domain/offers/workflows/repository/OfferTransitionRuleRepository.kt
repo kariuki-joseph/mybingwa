@@ -6,7 +6,9 @@ import java.util.UUID
 
 interface OfferTransitionRuleRepository {
     suspend fun addRule(rule: OfferTransitionRule)
+    suspend fun updateRule(rule: OfferTransitionRule)
     suspend fun deleteRule(ruleId: UUID)
+    suspend fun getRuleById(ruleId: UUID): OfferTransitionRule?
     suspend fun getNextRules(
         sourceOfferId: UUID,
         status: TransactionStatus

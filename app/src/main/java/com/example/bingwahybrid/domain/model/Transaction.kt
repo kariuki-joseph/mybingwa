@@ -26,6 +26,7 @@ data class Transaction(
     val deletedAt: Long? = null,
     val rescheduleInfo: RescheduleInfo? = null,
     val lastSynced: Long? = null,
+    val parentTransactionId: UUID? = null,
 ) : Comparable<Transaction> {
     override fun compareTo(other: Transaction): Int {
         val priorityOrder = listOf(
@@ -44,17 +45,11 @@ data class Transaction(
     }
 
     companion object {
-        fun Transaction.isSubscriptionRenewal() =
-            type == TransactionType.SUBSCRIPTION_RENEWAL
+        fun Transaction.isSubscriptionRenewal() = type == TransactionType.SUBSCRIPTION_RENEWAL
 
-        fun Transaction.isScheduled() =
-            status == TransactionStatus.SCHEDULED
+        fun Transaction.isScheduled() = status == TransactionStatus.SCHEDULED
 
-        fun Transaction.isProcessing() =
-            status == TransactionStatus.PROCESSING
-
-        fun Transaction.isRescheduled() =
-            status == TransactionStatus.RESCHEDULED && rescheduleInfo?.rescheduleMode == RescheduleMode.ONCE
+        fun Transaction.isProcessing() = status == TransactionStatus.PROCESSING
 
         fun Transaction.isAutoRenewalTransaction() =
             status == TransactionStatus.SCHEDULED && rescheduleInfo?.rescheduleMode == RescheduleMode.AUTO_RENEW
@@ -62,8 +57,7 @@ data class Transaction(
         fun Transaction.isAutoRenewalParentTransaction() =
             status == TransactionStatus.RESCHEDULED && rescheduleInfo == null
 
-        fun Transaction.isBalanceCheck() =
-            type == TransactionType.AIRTIME_BALANCE_CHECK
+        fun Transaction.isBalanceCheck() = type == TransactionType.AIRTIME_BALANCE_CHECK
     }
 
     fun toJson(): JSONObject {
@@ -81,6 +75,15 @@ data class Transaction(
             put("createdAt", createdAt)
             put("deletedAt", deletedAt ?: JSONObject.NULL)
             put("rescheduleInfo", rescheduleInfo?.toJson() ?: JSONObject.NULL)
+            put("parentTransactionId", parentTransactionId?.toString() ?: JSONObject.NULL)
         }
     }
+
+    fun mpesaMessages(topUpTransactions: List<Transaction> = emptyList()): List<String> =
+        buildList {
+            if (mpesaMessage.isNotBlank()) add(mpesaMessage)
+            topUpTransactions.sortedBy { it.time }.forEach { topUp ->
+                    if (topUp.mpesaMessage.isNotBlank()) add(topUp.mpesaMessage)
+                }
+        }
 }

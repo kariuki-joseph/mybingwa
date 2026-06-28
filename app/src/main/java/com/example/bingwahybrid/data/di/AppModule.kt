@@ -25,6 +25,7 @@ import com.example.bingwahybrid.data.local.dao.SiteLinkDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPackageDao
 import com.example.bingwahybrid.data.local.dao.SubscriptionPlanDao
 import com.example.bingwahybrid.data.local.dao.TransactionDao
+import com.example.bingwahybrid.data.local.dao.TransactionHistoryDao
 import com.example.bingwahybrid.data.local.database.AppDatabase
 import com.example.bingwahybrid.data.local.database.DatabaseInitializer
 import com.example.bingwahybrid.data.local.preferences.EncryptedPreferencesManager
@@ -177,6 +178,11 @@ object AppModule {
     }
 
     @Provides
+    fun provideTransactionHistoryDao(db: AppDatabase): TransactionHistoryDao {
+        return db.transactionHistoryDao()
+    }
+
+    @Provides
     fun provideCustomerDao(db: AppDatabase): CustomerDao {
         return db.customerDao()
     }
@@ -240,11 +246,13 @@ object AppModule {
     @Singleton
     fun provideTransactionRepository(
         transactionDao: TransactionDao,
+        transactionHistoryDao: TransactionHistoryDao,
         customerRepository: CustomerRepository,
         offerRepository: OfferRepository
     ): TransactionRepository {
         return TransactionRepositoryImpl(
             transactionDao,
+            transactionHistoryDao,
             customerRepository,
             offerRepository
         )

@@ -8,6 +8,8 @@ import com.example.bingwahybrid.data.devices.mappers.toDomain
 import com.example.bingwahybrid.data.auth.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.data.offers.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.model.CommissionRate
 import com.example.bingwahybrid.domain.repository.CommissionRateRepository

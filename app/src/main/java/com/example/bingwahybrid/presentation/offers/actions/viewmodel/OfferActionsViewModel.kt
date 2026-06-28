@@ -1,9 +1,9 @@
 package com.example.bingwahybrid.presentation.offers.actions.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.offers.model.supportsStrictMode
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
@@ -26,7 +26,8 @@ import javax.inject.Inject
 @HiltViewModel
 class OfferActionsViewModel @Inject constructor(
     private val offerRepository: OfferRepository,
-    private val offerTransitionRuleRepository: OfferTransitionRuleRepository
+    private val offerTransitionRuleRepository: OfferTransitionRuleRepository,
+    featureFlags: FeatureFlags,
 ) : ViewModel() {
     private var currentOfferId: UUID? = null
     private val _currentOffer = MutableStateFlow<Offer?>(null)
@@ -47,6 +48,8 @@ class OfferActionsViewModel @Inject constructor(
     private val _snackbarMessage = MutableStateFlow<String?>(null)
     val snackbarMessage: StateFlow<String?> = _snackbarMessage.asStateFlow()
 
+    val isAutoTopUpEnabled: StateFlow<Boolean> = featureFlags.isAutoTopUpEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     fun loadTransitionsForOffer(offerId: UUID) {
         currentOfferId = offerId
@@ -60,8 +63,10 @@ class OfferActionsViewModel @Inject constructor(
                 TransactionStatus.FAILED
             }
 
-            _uiState.value = _uiState.value.copy(selectedTransactionStatusFilter = defaultFilter)
-            _currentOffer.value = currentOffer
+            withContext(Dispatchers.Main) {
+                _uiState.value = _uiState.value.copy(selectedTransactionStatusFilter = defaultFilter)
+                _currentOffer.value = currentOffer
+            }
         }
     }
 
@@ -78,18 +83,28 @@ class OfferActionsViewModel @Inject constructor(
     }
 
     fun startOfferSearch() {
-        _uiState.value = _uiState.value.copy(isSearching = true, searchQuery = "")
+        _uiState.value = _uiState.value.copy(
+            isSearching = true,
+            searchQuery = "",
+        )
     }
 
     fun stopOfferSearch() {
-        _uiState.value = _uiState.value.copy(isSearching = false, searchQuery = "")
+        _uiState.value = _uiState.value.copy(
+            isSearching = false,
+            searchQuery = "",
+        )
     }
 
     fun setOfferSearchQuery(query: String) {
         _uiState.value = _uiState.value.copy(searchQuery = query)
     }
 
-    fun addTransitionRuleForNextOffer(nextOfferId: UUID) {
+    fun addTransitionRuleForNextOffer(
+        nextOfferId: UUID,
+        requireTopUp: Boolean,
+        topUpMessage: String,
+    ) {
         val sourceOfferId = currentOfferId ?: return
         val transactionStatus = _uiState.value.selectedTransactionStatusFilter
         viewModelScope.launch(Dispatchers.IO) {
@@ -97,20 +112,50 @@ class OfferActionsViewModel @Inject constructor(
                 val rule = OfferTransitionRule(
                     id = UUID.randomUUID(),
                     sourceOfferId = sourceOfferId,
-                    transactionStatus = transactionStatus,
+                    sourceTransactionStatus = transactionStatus,
                     nextOfferId = nextOfferId,
                     priority = 0,
+                    requireTopUp = requireTopUp,
+                    topUpMessage = topUpMessage
+                        .trim()
+                        .takeIf { requireTopUp && it.isNotEmpty() },
                 )
                 offerTransitionRuleRepository.addRule(rule)
                 val updated = offerTransitionRuleRepository.getRulesForOffer(sourceOfferId)
                 withContext(Dispatchers.Main) {
                     _transitionRules.value = updated
-                    _uiState.value = _uiState.value.copy(isSearching = false, searchQuery = "")
+                    _uiState.value = _uiState.value.copy(
+                        isSearching = false,
+                        searchQuery = "",
+                    )
                 }
             } catch (e: DuplicateOfferTransitionRuleException) {
                 withContext(Dispatchers.Main) {
                     _snackbarMessage.value = e.message
                 }
+            }
+        }
+    }
+
+    fun updateTransitionRuleTopUpSettings(
+        ruleId: UUID,
+        requireTopUp: Boolean,
+        topUpMessage: String,
+    ) {
+        val sourceOfferId = currentOfferId ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            val rule = offerTransitionRuleRepository.getRuleById(ruleId) ?: return@launch
+            val updatedRule = rule.copy(
+                requireTopUp = requireTopUp,
+                topUpMessage = topUpMessage
+                    .trim()
+                    .takeIf { requireTopUp && it.isNotEmpty() },
+            )
+            offerTransitionRuleRepository.updateRule(updatedRule)
+            val updated = offerTransitionRuleRepository.getRulesForOffer(sourceOfferId)
+            withContext(Dispatchers.Main) {
+                _transitionRules.value = updated
+                _snackbarMessage.value = "Auto-topup settings saved"
             }
         }
     }

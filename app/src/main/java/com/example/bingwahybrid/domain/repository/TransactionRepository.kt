@@ -6,6 +6,7 @@ import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.SortedMap
@@ -51,6 +52,10 @@ interface TransactionRepository {
 
     suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction?
 
+    fun getTopUpTransactionsForParent(parentTransactionId: UUID): Flow<List<Transaction>>
+
+    fun getTransactionHistory(transactionId: UUID): Flow<List<TransactionHistoryEntry>>
+
     suspend fun updateTransactionFields(
         transactionId: UUID,
         status: TransactionStatus? = null,
@@ -68,7 +73,7 @@ interface TransactionRepository {
         externalRetries: Int? = null,
     ): Transaction
 
-    suspend fun updateTransactionOffer(transactionId: UUID, offerId: UUID?)
+    suspend fun swapOffer(transactionId: UUID, newOfferId: UUID?)
 
     suspend fun swapCustomer(originalTransaction: Transaction, newCustomer: Customer): Transaction
 

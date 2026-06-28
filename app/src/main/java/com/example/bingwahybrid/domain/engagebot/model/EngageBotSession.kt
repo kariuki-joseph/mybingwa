@@ -9,4 +9,7 @@ data class EngageBotSession(
     val isActive: Boolean = false,
     val invalidAttemptCount: Int = 0,
     val lastInteractionTime: Long = System.currentTimeMillis(),
+    val engagedAmount: Int = 0,
+    val engageMessage: String? = null,
+    val isTopUp: Boolean = false,
 )

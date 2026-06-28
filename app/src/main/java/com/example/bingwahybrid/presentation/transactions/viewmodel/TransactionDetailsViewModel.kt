@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
@@ -14,6 +15,8 @@ import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +46,7 @@ class TransactionDetailsViewModel @Inject constructor(
 ) : ViewModel() {
     private var observeTransactionJob: Job? = null
     private var loadTransactionJob: Job? = null
+    private var detailsUpdatesJob: Job? = null
 
     private val _transaction = MutableStateFlow<Transaction?>(null)
     val transaction: StateFlow<Transaction?> = _transaction.asStateFlow()
@@ -62,6 +66,12 @@ class TransactionDetailsViewModel @Inject constructor(
     private val _isMarkingAsSuccessful = MutableStateFlow(false)
     val isMarkingAsSuccessful: StateFlow<Boolean> = _isMarkingAsSuccessful.asStateFlow()
 
+    private val _topUpTransactions = MutableStateFlow<List<Transaction>>(emptyList())
+    val topUpTransactions: StateFlow<List<Transaction>> = _topUpTransactions.asStateFlow()
+
+    private val _transactionHistory = MutableStateFlow<List<TransactionHistoryEntry>>(emptyList())
+    val transactionHistory: StateFlow<List<TransactionHistoryEntry>> = _transactionHistory.asStateFlow()
+
     private val _transactionLoadingState = MutableStateFlow<LoadingState>(LoadingState.Idle)
     val loadingState: StateFlow<LoadingState> = _transactionLoadingState
 
@@ -72,28 +82,57 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun getTransaction(transactionId: UUID) {
         loadTransactionJob?.cancel()
+        detailsUpdatesJob?.cancel()
         loadTransactionJob = viewModelScope.launch {
             _transactionLoadingState.value = LoadingState.Loading
+            _transaction.value = null
+            _transactionHistory.value = emptyList()
+            _topUpTransactions.value = emptyList()
             try {
-                val loaded = withTimeout(TRANSACTION_LOAD_TIMEOUT_MS) {
-                    transactionRepository.getTransactionByIdFlow(transactionId)
-                        .catch {
-                            emit(null)
+                val (loaded, history, topUps) = withTimeout(TRANSACTION_LOAD_TIMEOUT_MS) {
+                    coroutineScope {
+                        val transactionDeferred = async {
+                            transactionRepository.getTransactionByIdFlow(transactionId)
+                                .catch { emit(null) }
+                                .first()
                         }
-                        .first()
+                        val historyDeferred = async {
+                            transactionRepository.getTransactionHistory(transactionId).first()
+                        }
+                        val topUpsDeferred = async {
+                            transactionRepository.getTopUpTransactionsForParent(transactionId).first()
+                        }
+                        Triple(
+                            transactionDeferred.await(),
+                            historyDeferred.await(),
+                            topUpsDeferred.await(),
+                        )
+                    }
+                }
+                if (loaded == null) {
+                    _transactionLoadingState.value = LoadingState.Failure(TRANSACTION_NOT_FOUND_MESSAGE)
+                    return@launch
                 }
                 _transaction.value = loaded
-                _transactionLoadingState.value = if (loaded != null) {
-                    LoadingState.Success("Transaction loaded")
-                } else {
-                    LoadingState.Failure(TRANSACTION_NOT_FOUND_MESSAGE)
-                }
+                _transactionHistory.value = history
+                _topUpTransactions.value = topUps
+                _transactionLoadingState.value = LoadingState.Success("Transaction loaded")
 
-                if (loaded != null) {
+                detailsUpdatesJob = viewModelScope.launch {
                     launch {
                         transactionRepository.getTransactionByIdFlow(transactionId)
                             .drop(1)
                             .collectLatest { _transaction.value = it }
+                    }
+                    launch {
+                        transactionRepository.getTopUpTransactionsForParent(transactionId)
+                            .drop(1)
+                            .collectLatest { _topUpTransactions.value = it }
+                    }
+                    launch {
+                        transactionRepository.getTransactionHistory(transactionId)
+                            .drop(1)
+                            .collectLatest { _transactionHistory.value = it }
                     }
                 }
             } catch (_: TimeoutCancellationException) {

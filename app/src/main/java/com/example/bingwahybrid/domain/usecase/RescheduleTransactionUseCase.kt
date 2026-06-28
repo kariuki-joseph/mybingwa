@@ -33,7 +33,7 @@ class RescheduleTransactionUseCase @Inject constructor(
         try {
             clearInFlightProcessing(originalTransaction.id)
 
-            val rescheduleMessage = reason ?: originalTransaction.responseMessage
+            val rescheduleMessage = reason
             val externalRetries = if (incrementExternalRetries) {
                 originalTransaction.externalRetries + 1
             } else {
@@ -41,7 +41,7 @@ class RescheduleTransactionUseCase @Inject constructor(
             }
 
             newOffer?.let {
-                transactionRepository.updateTransactionOffer(originalTransaction.id, it.id)
+                transactionRepository.swapOffer(originalTransaction.id, it.id)
             }
 
             val rescheduled = transactionRepository.updateTransactionReschedule(

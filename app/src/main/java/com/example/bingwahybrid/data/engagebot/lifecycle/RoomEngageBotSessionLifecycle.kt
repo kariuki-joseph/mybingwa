@@ -5,11 +5,13 @@ import com.example.bingwahybrid.data.engagebot.mappers.toEntity
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.engagebot.model.EngageBotSession
+import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import javax.inject.Inject
 
 open class RoomEngageBotSessionLifecycle @Inject constructor(
     protected val engageBotSessionDao: EngageBotSessionDao,
-) : EngageBotSessionLifecycle() {
+    offerRepository: OfferRepository,
+) : EngageBotSessionLifecycle(offerRepository) {
 
     override suspend fun persistStart(session: EngageBotSession) {
         engageBotSessionDao.startSession(session.toEntity())

@@ -207,11 +207,7 @@ fun OfferSettingsScreen(
                                 value = state.numberOfRetries,
                                 onIncrement = { viewModel.updateNumberOfRetries(state.numberOfRetries + 1) },
                                 onDecrement = {
-                                    viewModel.updateNumberOfRetries(
-                                        (state.numberOfRetries - 1).coerceAtLeast(
-                                            0
-                                        )
-                                    )
+                                    viewModel.updateNumberOfRetries(state.numberOfRetries - 1)
                                 },
                             )
                         }

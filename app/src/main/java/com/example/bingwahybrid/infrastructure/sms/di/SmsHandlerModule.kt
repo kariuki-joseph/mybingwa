@@ -4,6 +4,7 @@ import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.AirtimeSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.BingwaSokoniCommissionSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.EngageBotSmsHandler
+import com.example.bingwahybrid.infrastructure.sms.handlers.EngageBotTopUpSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.DefaultSmsHandler
 import com.example.bingwahybrid.infrastructure.sms.handlers.UnmaskedTransactionHandler
 import dagger.Binds
@@ -15,6 +16,12 @@ import dagger.multibindings.IntoSet
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class SmsHandlerModule {
+
+    @Binds
+    @IntoSet
+    abstract fun bindEngageBotTopUpSmsHandler(
+        handler: EngageBotTopUpSmsHandler
+    ): PrioritizedSmsHandler
 
     @Binds
     @IntoSet

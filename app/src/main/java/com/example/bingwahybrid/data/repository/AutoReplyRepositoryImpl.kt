@@ -8,6 +8,8 @@ import com.example.bingwahybrid.data.auth.mappers.toDomain
 import com.example.bingwahybrid.data.auth.mappers.toEntity
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
+import com.example.bingwahybrid.data.offers.mappers.toDomain
+import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.repository.AutoReplyRepository

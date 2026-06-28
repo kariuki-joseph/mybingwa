@@ -9,5 +9,6 @@ object EngageBotDefaults {
         "Invalid input. Please try again"
     const val SESSION_TIMEOUT_RESPONSE =
         "Session Auto-Closed. Thank you for using Bingwa Sokoni"
+    const val TOP_UP_ENGAGE_MESSAGE = "Please top up Ksh.<topUpAmount> to get <offerName> instead."
     const val SESSION_TIMEOUT_MINS = 10
 }
