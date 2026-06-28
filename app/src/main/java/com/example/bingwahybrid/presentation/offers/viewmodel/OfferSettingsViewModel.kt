@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.offers.model.Offer
+import com.example.bingwahybrid.domain.offers.model.isBingwaOffer
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.presentation.offers.dto.OfferSettingsState
@@ -14,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -33,6 +35,9 @@ class OfferSettingsViewModel @Inject constructor(
     val currentOffer: StateFlow<Offer?> = _currentOffer.asStateFlow()
 
     val showOfferActions: StateFlow<Boolean> = featureFlags.isOfferActionsEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
+
+    val isCustomStrictModeEnabled: StateFlow<Boolean> = featureFlags.isCustomStrictModeEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initialValue = false)
 
     fun loadOffer(offerId: UUID) {
@@ -111,12 +116,14 @@ class OfferSettingsViewModel @Inject constructor(
 
     fun updateStrictMode(enabled: Boolean) {
         val offer = _currentOffer.value ?: return
-        if (enabled && !offer.canEnableStrictMode()) {
-            return
-        }
-        applySettingsChange { it.copy(strictMode = enabled) }
-        if (enabled) {
-            ensureAllowedToProcessMessagesFromDialingSim()
+        viewModelScope.launch {
+            if (enabled && !canEnableStrictMode(offer)) {
+                return@launch
+            }
+            applySettingsChange { it.copy(strictMode = enabled) }
+            if (enabled) {
+                ensureAllowedToProcessMessagesFromDialingSim()
+            }
         }
     }
 
@@ -182,6 +189,12 @@ class OfferSettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = true) }
 
                 val offer = _currentOffer.value ?: throw Exception("No offer loaded")
+                val customStrictModeEnabled = isCustomStrictModeEnabled.first()
+                val strictMode = if (customStrictModeEnabled) {
+                    offer.strictModeIfAllowed(_uiState.value.strictMode)
+                } else {
+                    _uiState.value.strictMode && offer.isBingwaOffer()
+                }
                 val updatedOffer = offer.copy(
                     autoReschedule = _uiState.value.autoReschedule,
                     autoRescheduleRunTime = _uiState.value.autoRescheduleRunTime,
@@ -190,7 +203,7 @@ class OfferSettingsViewModel @Inject constructor(
                     numberOfRetries = _uiState.value.numberOfRetries,
                     retryIntervalMins = _uiState.value.retryIntervalMins,
                     autoRetryConnectionProblems = _uiState.value.autoRetryConnectionProblems,
-                    strictMode = offer.strictModeIfAllowed(_uiState.value.strictMode),
+                    strictMode = strictMode,
                 )
 
                 offerRepository.updateOffer(updatedOffer)
@@ -241,6 +254,14 @@ class OfferSettingsViewModel @Inject constructor(
                     else -> {}
                 }
             }
+        }
+    }
+
+    private suspend fun canEnableStrictMode(offer: Offer): Boolean {
+        return if (isCustomStrictModeEnabled.first()) {
+            offer.canEnableStrictMode()
+        } else {
+            offer.isBingwaOffer()
         }
     }
 }

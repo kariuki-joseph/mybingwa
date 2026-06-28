@@ -69,6 +69,7 @@ fun OfferSettingsScreen(
     val state by viewModel.uiState.collectAsState()
     val currentOffer by viewModel.currentOffer.collectAsState()
     val showOfferActions by viewModel.showOfferActions.collectAsState()
+    val isCustomStrictModeEnabled by viewModel.isCustomStrictModeEnabled.collectAsState()
 
 
     val scope = rememberCoroutineScope()
@@ -90,8 +91,12 @@ fun OfferSettingsScreen(
         }
     }
 
-    val strictModeSubtitle = currentOffer?.completionMessage?.takeIf { it.isNotBlank() }
-        ?: "Only mark successful on receiving completion SMS"
+    val strictModeSubtitle = if (isCustomStrictModeEnabled) {
+        currentOffer?.completionMessage?.takeIf { it.isNotBlank() }
+            ?: "Only mark successful on receiving completion SMS"
+    } else {
+        "Only mark successful on receiving completion SMS"
+    }
 
     Scaffold(
         topBar = {
@@ -245,23 +250,37 @@ fun OfferSettingsScreen(
             }
 
             item {
-                SettingSwitchNavigateRow(
-                    title = "Strict Mode",
-                    subtitle = strictModeSubtitle,
-                    checked = state.strictMode,
-                    onNavigate = {
-                        navController.navigate(Route.Offers.completionMessage(offerId.toString()))
-                    },
-                    onCheckedChange = { enabled ->
-                        if (enabled && currentOffer?.canEnableStrictMode() != true) {
-                            navController.navigate(
-                                Route.Offers.completionMessage(offerId.toString())
-                            )
-                        } else {
+                if (isCustomStrictModeEnabled) {
+                    SettingSwitchNavigateRow(
+                        title = "Strict Mode",
+                        subtitle = strictModeSubtitle,
+                        checked = state.strictMode,
+                        onNavigate = {
+                            navController.navigate(Route.Offers.completionMessage(offerId.toString()))
+                        },
+                        onCheckedChange = { enabled ->
+                            if (enabled && currentOffer?.canEnableStrictMode() != true) {
+                                navController.navigate(
+                                    Route.Offers.completionMessage(offerId.toString())
+                                )
+                            } else {
+                                viewModel.updateStrictMode(enabled)
+                            }
+                        },
+                    )
+                } else {
+                    SettingSwitch(
+                        title = "Strict Mode",
+                        subtitle = strictModeSubtitle,
+                        checked = state.strictMode,
+                        onCheckedChange = { enabled ->
+                            if (enabled && currentOffer?.isBingwaOffer() != true) {
+                                return@SettingSwitch
+                            }
                             viewModel.updateStrictMode(enabled)
-                        }
-                    },
-                )
+                        },
+                    )
+                }
             }
 
             if (showOfferActions) {

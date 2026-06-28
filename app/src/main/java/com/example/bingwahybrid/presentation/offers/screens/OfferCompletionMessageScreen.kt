@@ -66,11 +66,18 @@ fun OfferCompletionMessageScreen(
     viewModel: OfferCompletionMessageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
+    val isCustomStrictModeEnabled by viewModel.isCustomStrictModeEnabled.collectAsState()
     val scope = rememberCoroutineScope()
     var textFieldValue by remember { mutableStateOf(TextFieldValue(state.completionMessage)) }
 
     LaunchedEffect(offerId) {
         viewModel.loadOffer(offerId)
+    }
+
+    LaunchedEffect(isCustomStrictModeEnabled) {
+        if (!isCustomStrictModeEnabled) {
+            navController.popBackStack()
+        }
     }
 
     LaunchedEffect(offerId, state.isLoading) {

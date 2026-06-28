@@ -21,7 +21,11 @@ class UnleashFeatureFlags @Inject constructor(
 
     override val isAutoTopUpEnabled: Flow<Boolean> = unleash.observeFeatureFlag(AUTO_TOP_UP)
 
+    override val isCustomStrictModeEnabled: Flow<Boolean> =
+        unleash.observeFeatureFlag(CUSTOM_STRICT_MODE)
+
     companion object {
         const val AUTO_TOP_UP = "hybrid.auto-top-up"
+        const val CUSTOM_STRICT_MODE = "hybrid.custom-strict-mode"
     }
 }

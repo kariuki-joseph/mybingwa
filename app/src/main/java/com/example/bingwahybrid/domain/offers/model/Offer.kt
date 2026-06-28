@@ -35,7 +35,7 @@ data class Offer(
         wantsStrictMode && canEnableStrictMode()
 
     fun awaitingCompletionMessage(): Boolean =
-        strictMode && canEnableStrictMode()
+        strictMode && (canEnableStrictMode() || isBingwaOffer())
 
         
     fun toJson(): JSONObject {
