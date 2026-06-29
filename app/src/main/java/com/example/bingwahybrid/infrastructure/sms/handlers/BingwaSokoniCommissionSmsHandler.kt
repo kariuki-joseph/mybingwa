@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.infrastructure.sms.handlers
 
 import android.util.Log
-import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.domain.sms.enums.SmsType
@@ -10,13 +10,15 @@ import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
 import com.example.bingwahybrid.domain.sms.utils.getSmsType
+import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject
 
 private const val TAG = "BingwaSokoniCommissionSmsHandler"
+private const val LOOKBACK_MS = 3 * 60 * 60 * 1000L
 
 class BingwaSokoniCommissionSmsHandler @Inject constructor(
     private val transactionRepository: TransactionRepository,
-    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
+    private val customerRepository: CustomerRepository,
     private val markTransactionAsSuccessfulUseCase: MarkTransactionAsSuccessfulUseCase,
 ) : PrioritizedSmsHandler {
     override val priority: Int = 50
@@ -42,8 +44,12 @@ class BingwaSokoniCommissionSmsHandler @Inject constructor(
         val customerPhone = commissionMessage.customerNumber
         if (customerPhone.isEmpty()) return null
 
-        val customer = getOrCreateCustomerUseCase(customerPhone, customerPhone)
-        return transactionRepository.getPendingAwaitingCommissionForCustomer(customer)
+        val customer = customerRepository.getCustomerByPhoneOrNull(
+            formatPhoneToTenDigits(customerPhone),
+        ) ?: return null
+
+        val sinceMillis = System.currentTimeMillis() - LOOKBACK_MS
+        return transactionRepository.getStrictModeCandidateTransactions(customer, sinceMillis)
             .firstOrNull { it.offer?.completionMessage.isNullOrBlank() }
     }
 }

@@ -221,15 +221,16 @@ interface TransactionDao {
         SELECT t.*
         FROM transactions t
         INNER JOIN offers o ON t.offerId = o.id
-        WHERE t.status = :status
-          AND t.customerId = :customerId
+        WHERE t.customerId = :customerId
           AND t.deletedAt IS NULL
-          AND o.completionMessage IS NOT NULL
+          AND t.status NOT IN (:excludedStatuses)
+          AND t.time >= :sinceMillis
         ORDER BY t.time ASC
         """
     )
-    suspend fun getPendingAwaitingCommissionForCustomer(
+    suspend fun getStrictModeCandidateTransactions(
         customerId: Int,
-        status: TransactionStatus = TransactionStatus.PENDING_AWAITING_COMMISSION,
+        sinceMillis: Long,
+        excludedStatuses: List<TransactionStatus>,
     ): List<TransactionEntity>
 }
