@@ -20,8 +20,12 @@ class AutoSyncContactHandler @Inject constructor(
             val existingCustomer =
                 customerRepositor.getCustomerByPhone(context.transaction.customer.phone)
 
-            if (existingCustomer.name != context.transaction.customer.name) {
-                customerRepositor.updateCustomerInfo(existingCustomer.copy(name = context.transaction.customer.name))
+            val transactionName = context.transaction.customer.name.trim()
+            if (
+                !isUnreliableCustomerName(transactionName) &&
+                existingCustomer.name != transactionName
+            ) {
+                customerRepositor.updateCustomerInfo(existingCustomer.copy(name = transactionName))
             }
 
             saveContactToPhoneBookUseCase(context.transaction.customer.phone)
@@ -29,4 +33,7 @@ class AutoSyncContactHandler @Inject constructor(
         }
         return context
     }
+
+    private fun isUnreliableCustomerName(name: String): Boolean =
+        name.isBlank() || name.equals("Unknown", ignoreCase = true)
 }

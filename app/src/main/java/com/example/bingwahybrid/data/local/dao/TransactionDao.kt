@@ -223,6 +223,7 @@ interface TransactionDao {
         INNER JOIN offers o ON t.offerId = o.id
         WHERE t.customerId = :customerId
           AND t.deletedAt IS NULL
+          AND o.strictMode = 1
           AND t.status NOT IN (:excludedStatuses)
           AND t.time >= :sinceMillis
         ORDER BY t.time ASC

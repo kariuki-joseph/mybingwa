@@ -4,12 +4,10 @@ import android.util.Log
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.sms.enums.SmsType
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
-import com.example.bingwahybrid.domain.sms.utils.getSmsType
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject
 
@@ -23,11 +21,7 @@ class BingwaSokoniCommissionSmsHandler @Inject constructor(
 ) : PrioritizedSmsHandler {
     override val priority: Int = 50
 
-    override suspend fun canHandle(context: SmsContext): Boolean {
-        if (context.isReplay) return false
-        if (getSmsType(context.message) !== SmsType.BINGWA_SOKONI_COMMISSION) return false
-        return findLegacyPendingTransaction(context.message) != null
-    }
+    override suspend fun canHandle(context: SmsContext): Boolean = false
 
     override suspend fun handle(context: SmsContext) {
         if (context.isReplay) return
