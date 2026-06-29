@@ -89,7 +89,7 @@ class UssdDialingHandler @Inject constructor(
                     val updated = if (offer != null && offer.awaitingCompletionMessage()) {
                         trans.copy(
                             status = TransactionStatus.PENDING_AWAITING_COMMISSION,
-                            responseMessage = "$response\nAwaiting commission message from safaricom"
+                            responseMessage = "$response\nAwaiting confirmation message from safaricom"
                         )
                     } else {
                         trans.copy(
