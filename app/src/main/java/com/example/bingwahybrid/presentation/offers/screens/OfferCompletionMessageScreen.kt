@@ -57,6 +57,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -142,14 +143,15 @@ fun OfferCompletionMessageContent(
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var autoDetectPhones by remember { mutableStateOf(false) }
+    var autoDetect by remember { mutableStateOf(true) }
     val interactionSource = remember { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
     val colors = OutlinedTextFieldDefaults.colors()
 
     fun applyTextUpdate(updated: TextFieldValue) {
-        val text = if (autoDetectPhones) {
-            CompletionMessageMatcher.replacePhoneNumbersWithPlaceholder(updated.text)
+        val isPaste = abs(updated.text.length - textFieldValue.text.length) > 1
+        val text = if (autoDetect && isPaste) {
+            CompletionMessageMatcher.applyAutoDetectPlaceholders(updated.text)
         } else {
             updated.text
         }
@@ -161,15 +163,16 @@ fun OfferCompletionMessageContent(
         onTextFieldValueChange(TextFieldValue(text, selection))
     }
 
-    LaunchedEffect(autoDetectPhones) {
-        if (autoDetectPhones) {
-            val replaced =
-                CompletionMessageMatcher.replacePhoneNumbersWithPlaceholder(textFieldValue.text)
+    LaunchedEffect(autoDetect) {
+        if (autoDetect) {
+            val replaced = CompletionMessageMatcher.applyAutoDetectPlaceholders(textFieldValue.text)
             if (replaced != textFieldValue.text) {
                 onTextFieldValueChange(TextFieldValue(replaced, TextRange(replaced.length)))
             }
         }
     }
+
+    val canSave = isSaveEnabled && CompletionMessageMatcher.hasPhonePlaceholder(textFieldValue.text)
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
@@ -238,21 +241,21 @@ fun OfferCompletionMessageContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Auto-detect ${CompletionMessageMatcher.PHONE_PLACEHOLDER}",
+                            text = "Auto-detect",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(end = 4.dp),
                         )
                         Switch(
-                            checked = autoDetectPhones,
-                            onCheckedChange = { autoDetectPhones = it },
+                            checked = autoDetect,
+                            onCheckedChange = { autoDetect = it },
                             modifier = Modifier.scale(0.8f),
                         )
                     }
                 }
             }
             Text(
-                text = "Use ${CompletionMessageMatcher.PHONE_PLACEHOLDER} where the customer number appears",
+                text = "Placeholders: ${CompletionMessageMatcher.PHONE_PLACEHOLDER} = customer phone;  ${CompletionMessageMatcher.AMOUNT_PLACEHOLDER} = amounts e.g. Ksh.2.0",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 16.dp, top = 4.dp),
@@ -261,7 +264,7 @@ fun OfferCompletionMessageContent(
 
         CustomButton(
             onClick = onSave,
-            enabled = isSaveEnabled,
+            enabled = canSave,
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (isSaving) {
