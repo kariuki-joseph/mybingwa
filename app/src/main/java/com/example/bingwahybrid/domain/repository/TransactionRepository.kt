@@ -105,6 +105,5 @@ interface TransactionRepository {
     // New: For paged/batched access to non-deleted transactions
     suspend fun getTransactionsPaged(offset: Int, limit: Int): List<Transaction>
     suspend fun getFirstBingwaTransactionTodayForCustomer(customer: Customer): Transaction?
-
-    suspend fun getPendingAwaitingCommissionForCustomer(customer: Customer): List<Transaction>
+    suspend fun getStrictModeCandidateTransactions(customer: Customer, sinceMillis: Long): List<Transaction>
 }

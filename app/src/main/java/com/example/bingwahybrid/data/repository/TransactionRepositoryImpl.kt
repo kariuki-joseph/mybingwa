@@ -640,14 +640,24 @@ class TransactionRepositoryImpl(
         }
     }
 
-    override suspend fun getPendingAwaitingCommissionForCustomer(customer: Customer): List<Transaction> {
+    override suspend fun getStrictModeCandidateTransactions(
+        customer: Customer,
+        sinceMillis: Long,
+    ): List<Transaction> {
         return try {
-            val entities = transactionDao.getPendingAwaitingCommissionForCustomer(customer.id)
+            val entities = transactionDao.getStrictModeCandidateTransactions(
+                customerId = customer.id,
+                sinceMillis = sinceMillis,
+                excludedStatuses = listOf(TransactionStatus.UNMATCHED, TransactionStatus.SUCCESS),
+            )
+            
             coroutineScope {
                 entities.map { entity ->
+                    val customerDeferred =
+                        async { customerRepository.getCustomerById(entity.customerId) }
                     val offerDeferred =
                         async { entity.offerId?.let { offerRepository.getOfferById(it) } }
-                    entity.toDomain(customer, offerDeferred.await())
+                    entity.toDomain(customerDeferred.await(), offerDeferred.await())
                 }
             }
         } catch (e: Exception) {

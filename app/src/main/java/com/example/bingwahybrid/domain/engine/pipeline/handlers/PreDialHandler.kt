@@ -47,7 +47,7 @@ class PreDialHandler @Inject constructor(
         ussdSessionManager.setCurrentTransaction(context.transaction)
 
         scope.launch {
-            updateTransactionUseCase(updatedTransaction, updateResponse = false)
+            updateTransactionUseCase(updatedTransaction, persistResponse = false)
 
             val offer = context.transaction.offer
             val isAdvancedMode = settingsRepository.processingMode.value == ProcessingMode.ADVANCED

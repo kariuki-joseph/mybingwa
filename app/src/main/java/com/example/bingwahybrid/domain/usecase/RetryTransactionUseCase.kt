@@ -32,7 +32,7 @@ class RetryTransactionUseCase @Inject constructor(
                 externalRetries = 0
             )
 
-            updateTransactionUseCase(updatedTransaction, updateResponse = false)
+            updateTransactionUseCase(updatedTransaction, persistResponse = false)
             cancelScheduledTransactionWork(transaction.id)
             dialUssdUseCase(updatedTransaction)
         } catch (e: Exception) {

@@ -36,7 +36,7 @@ class AlreadyRecommendedHandler @Inject constructor(
         }
         
         if (!offer.autoReschedule) {
-            updateTransactionUseCase(transaction, updateResponse = false)
+            updateTransactionUseCase(transaction)
             return context.copy(stopPipeline = true)
         }
 
