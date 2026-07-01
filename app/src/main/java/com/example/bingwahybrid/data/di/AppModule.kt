@@ -260,12 +260,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideCustomerRepository(db: AppDatabase): CustomerRepository {
-        return CustomerRepositoryImpl(db.customerDao())
-    }
-
-    @Provides
-    @Singleton
     fun provideSettingsRepository(
         sharedPrefsManager: SharedPrefsManager,
         prefsDao: PrefsDao,

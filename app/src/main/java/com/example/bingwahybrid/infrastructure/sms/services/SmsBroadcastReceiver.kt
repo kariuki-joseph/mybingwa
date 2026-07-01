@@ -70,7 +70,7 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
                                 putExtra("sender", sender)
                                 putExtra("simSlot", simSlot)
                                 putExtra("subscriptionId", subscriptionId)
-                                putExtra("isReplay", false)
+                                putExtra("timestamp", timestamp)
                             }
                         context.startForegroundService(serviceIntent)
                     } else {

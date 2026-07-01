@@ -43,6 +43,9 @@ interface CustomerDao {
     @Update
     suspend fun updateCustomerInfo(customer: CustomerEntity)
 
+    @Query("UPDATE customers SET name = :name, nameSearchKey = :nameSearchKey WHERE phone = :phone")
+    suspend fun updateCustomerNameByPhone(phone: String, name: String, nameSearchKey: String?)
+
     @Delete
     suspend fun deleteCustomer(customer: CustomerEntity)
 

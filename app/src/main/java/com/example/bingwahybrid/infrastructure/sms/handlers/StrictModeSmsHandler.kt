@@ -19,15 +19,12 @@ class StrictModeSmsHandler @Inject constructor(
     override val priority: Int = 55
 
     override suspend fun canHandle(context: SmsContext): Boolean {
-        if (context.isReplay) return false
         if (!featureFlags.isCustomStrictModeEnabled.first()) return false
         return findMatchingAwaitingCommissionTransactionUseCase(context.message) != null
     }
 
     override suspend fun handle(context: SmsContext) {
-        if (context.isReplay) return
         if (!featureFlags.isCustomStrictModeEnabled.first()) return
-
         try {
             val transaction = findMatchingAwaitingCommissionTransactionUseCase(context.message) ?: return
             markTransactionAsSuccessfulUseCase(transaction, context.message)

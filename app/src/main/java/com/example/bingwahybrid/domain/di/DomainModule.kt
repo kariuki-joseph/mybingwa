@@ -534,24 +534,4 @@ object DomainModule {
     ): ValidateStartupUseCase {
         return ValidateStartupUseCase(deviceSettingsRepository, tokenRepository)
     }
-
-    @Provides
-    @Singleton
-    fun provideAppLifecycleManager(
-        @ApplicationContext context: Context,
-        appControl: AppControl,
-        transactionRepository: TransactionRepository,
-        dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
-        dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
-        fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
-    ): AppLifecycleManager {
-        return AppLifecycleManager(
-            context,
-            appControl,
-            transactionRepository,
-            dialSkippedTransactionsUseCase,
-            dialPausedTransactionsUseCase,
-            fcmTokenRegistrationHelper
-        )
-    }
 }

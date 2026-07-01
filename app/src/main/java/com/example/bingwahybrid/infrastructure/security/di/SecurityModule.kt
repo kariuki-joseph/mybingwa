@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.infrastructure.security.di
 
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
+import com.example.bingwahybrid.domain.security.HashingService
 import com.example.bingwahybrid.domain.security.PKIInitializer
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.domain.security.SignatureVerifier
@@ -9,6 +10,7 @@ import com.example.bingwahybrid.infrastructure.security.AndroidKeystoreDeviceIdP
 import com.example.bingwahybrid.infrastructure.security.AndroidKeystorePKIInitializer
 import com.example.bingwahybrid.infrastructure.security.AndroidKeystorePublicKeyProvider
 import com.example.bingwahybrid.infrastructure.security.AndroidKeystoreSignatureVerifier
+import com.example.bingwahybrid.infrastructure.security.Sha256HashingService
 import com.example.bingwahybrid.infrastructure.security.TokenRefreshServiceImpl
 import dagger.Binds
 import dagger.Module
@@ -44,6 +46,12 @@ abstract class SecurityModule {
     abstract fun bindTokenRefreshService(
         tokenRefreshServiceImpl: TokenRefreshServiceImpl
     ): TokenRefreshService
+
+    @Binds
+    @Singleton
+    abstract fun bindHashingService(
+        impl: Sha256HashingService
+    ): HashingService
 
     companion object {
         @Provides

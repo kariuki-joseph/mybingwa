@@ -28,7 +28,6 @@ class EngageBotTopUpSmsHandler @Inject constructor(
 
     override suspend fun canHandle(context: SmsContext): Boolean {
         return try {
-            if (context.isReplay) return false
             val sms = extractMessageDetailsUseCase(context.message)
             if (sms.senderPhone.isEmpty()) return false
 
@@ -75,7 +74,6 @@ class EngageBotTopUpSmsHandler @Inject constructor(
     private suspend fun resolveCustomer(phone: String, name: String) =
         getOrCreateCustomerUseCase(
             phone = phone,
-            name = name,
-            source = CustomerSource.MpesaTransaction,
+            name = name
         )
 }
