@@ -16,7 +16,6 @@ class EngageBotSmsHandler @Inject constructor(
     override val priority: Int = 100
 
     override suspend fun canHandle(context: SmsContext): Boolean {
-        if (context.isReplay) return false
         val formattedPhone = formatPhoneToTenDigits(context.sender)
         val customer = customerRepository.getCustomerByPhoneOrNull(formattedPhone) ?: return false
         val session = engageBotSessionLifecycle.getActiveSession(customer) ?: return false

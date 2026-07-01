@@ -8,6 +8,7 @@ import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.sms.dispatcher.SmsDispatcher
+import com.example.bingwahybrid.domain.sms.fingerprinting.SmsFingerprintGenerator
 import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
@@ -25,7 +26,8 @@ class TransactionReceivedHandler @Inject constructor(
     private val deviceIdProvider: DeviceIdProvider,
     private val settingsRepository: SettingsRepository,
     private val linkedDevicesRepository: LinkedDevicesRepository,
-    private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase
+    private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
+    private val smsFingerprintGenerator: SmsFingerprintGenerator
 ) : FcmMessageHandler {
     val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
@@ -39,11 +41,14 @@ class TransactionReceivedHandler @Inject constructor(
 
             scope.launch {
                 try {
+                    val fingerprint =
+                        smsFingerprintGenerator.forMessage(message = mpesaMessage, sender = sender)
+
                     val context = SmsContext(
                         message = mpesaMessage,
                         sender = sender,
                         simSlot = simSlot,
-                        isReplay = false,
+                        fingerprint = fingerprint
                     )
                     smsDispatcher.dispatch(context)
                 } catch (_: Exception) {

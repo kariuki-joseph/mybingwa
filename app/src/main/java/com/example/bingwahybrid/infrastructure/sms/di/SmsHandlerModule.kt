@@ -36,11 +36,11 @@ abstract class SmsHandlerModule {
         handler: DefaultSmsHandler
     ): PrioritizedSmsHandler
 
-    @Binds
-    @IntoSet
-    abstract fun bindBingwaSokoniCommissionSmsHandler(
-        handler: BingwaSokoniCommissionSmsHandler
-    ): PrioritizedSmsHandler
+//    @Binds
+//    @IntoSet
+//    abstract fun bindBingwaSokoniCommissionSmsHandler(
+//        handler: BingwaSokoniCommissionSmsHandler
+//    ): PrioritizedSmsHandler
 
     @Binds
     @IntoSet

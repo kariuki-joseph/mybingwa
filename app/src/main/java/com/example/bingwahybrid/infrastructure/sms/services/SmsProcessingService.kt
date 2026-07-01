@@ -19,6 +19,7 @@ import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.model.SmsSender
 import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.domain.sms.dispatcher.SmsDispatcher
+import com.example.bingwahybrid.domain.sms.fingerprinting.SmsFingerprintGenerator
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ReadMpesaMessagesUseCase
 import dagger.hilt.android.AndroidEntryPoint
@@ -41,6 +42,9 @@ class SmsProcessingService : Service() {
         @Volatile
         var isRunning = false
     }
+
+    @Inject
+    lateinit var fingerprintGenerator: SmsFingerprintGenerator
 
     @Inject
     lateinit var smsDispatcher: SmsDispatcher
@@ -109,16 +113,23 @@ class SmsProcessingService : Service() {
             val sender = intent.getStringExtra("sender") ?: ""
             val simSlot = intent.getIntExtra("simSlot", -1)
             val subId = intent.getIntExtra("subscriptionId", -1)
-            val isReplay = intent.getBooleanExtra("isReplay", false)
+            val timestamp = intent.getLongExtra("timestamp", System.currentTimeMillis())
+
             serviceScope.launch {
                 currentSemaphore.withPermit {
                     try {
+                        val fingerprint = fingerprintGenerator.forMessage(
+                            message = message,
+                            sender = sender,
+                            timestamp = timestamp
+                        )
+
                         val context = SmsContext(
                             message = message,
                             sender = sender,
                             simSlot = simSlot,
                             subscriptionId = subId,
-                            isReplay = isReplay
+                            fingerprint = fingerprint
                         )
 
                         smsDispatcher.dispatch(context)
@@ -133,12 +144,18 @@ class SmsProcessingService : Service() {
                         launch {
                             backlogSemaphore.withPermit {
                                 try {
+                                    val fingerprint = fingerprintGenerator.forMessage(
+                                        message = msg.message,
+                                        sender = msg.sender,
+                                        timestamp = msg.timestamp
+                                    )
+
                                     val context = SmsContext(
                                         message = msg.message,
                                         sender = msg.sender,
                                         simSlot = msg.simSlot,
                                         subscriptionId = subId,
-                                        isReplay = true
+                                        fingerprint = fingerprint
                                     )
 
                                     smsDispatcher.dispatch(context)
@@ -166,11 +183,16 @@ class SmsProcessingService : Service() {
             try {
                 socketService.setOnNewMessageListener { message: String ->
                     serviceScope.launch {
+                        val fingerprint = fingerprintGenerator.forMessage(
+                            message = message,
+                            sender = SmsSender.HYBRID_CONNECT
+                        )
+
                         val context = SmsContext(
                             message = message,
                             sender = SmsSender.HYBRID_CONNECT,
                             simSlot = 1,
-                            isReplay = false,
+                            fingerprint = fingerprint
                         )
                         smsDispatcher.dispatch(context)
                     }
@@ -186,12 +208,17 @@ class SmsProcessingService : Service() {
             try {
                 onHybridConnectMessageListener.setOnMessageReceivedListener { message: String ->
                     serviceScope.launch {
+                        val fingerprint = fingerprintGenerator.forMessage(
+                            message = message,
+                            sender = SmsSender.HYBRID_CONNECT
+                        )
+
                         val context =
                             SmsContext(
                                 message,
                                 SmsSender.HYBRID_CONNECT,
                                 1,
-                                isReplay = false,
+                                fingerprint = fingerprint
                             )
                         smsDispatcher.dispatch(context)
                     }
@@ -210,11 +237,16 @@ class SmsProcessingService : Service() {
                         try {
                             val details = extractMessageDetailsUseCase(message)
 
+                            val fingerprint = fingerprintGenerator.forMessage(
+                                message = details.message,
+                                sender = SmsSender.SITELINK
+                            )
+
                             val context = SmsContext(
                                 message = details.message,
                                 sender = SmsSender.SITELINK,
                                 simSlot = 1,
-                                isReplay = false,
+                                fingerprint = fingerprint
                             )
 
                             smsDispatcher.dispatch(context)

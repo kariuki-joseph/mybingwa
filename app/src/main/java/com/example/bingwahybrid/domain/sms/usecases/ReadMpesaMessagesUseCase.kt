@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
 
 private const val TAG = "ReadMpesaMessagesUseCase"
+
 class ReadMpesaMessagesUseCase(
     private val context: Context,
     private val subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,

@@ -9,6 +9,7 @@ import com.example.bingwahybrid.domain.repository.TransactionRepository
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import com.example.bingwahybrid.infrastructure.sms.services.SmsProcessingService
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
+import com.example.bingwahybrid.domain.sms.repository.ReceivedSmsCache
 import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -16,16 +17,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import javax.inject.Singleton
 
 private const val TAG = "AppLifecycleManager"
 
+@Singleton
 class AppLifecycleManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appControl: AppControl,
     private val transactionRepository: TransactionRepository,
     private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
-    private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
+    private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper,
+    private val receivedSmsCache: ReceivedSmsCache
 ) {
     private var previousAppState: AppState? = null
 
@@ -46,6 +50,7 @@ class AppLifecycleManager @Inject constructor(
                     AppState.STATE_PAUSED -> {
                         if (previousAppState != AppState.STATE_PAUSED) {
                             stopUssdDialerService()
+                            receivedSmsCache.clear()
                         }
                     }
 
@@ -53,6 +58,7 @@ class AppLifecycleManager @Inject constructor(
                         transactionRepository.cleanupTransactions()
                         stopSmsProcessingService()
                         stopUssdDialerService()
+                        receivedSmsCache.clear()
                     }
                 }
                 previousAppState = appState

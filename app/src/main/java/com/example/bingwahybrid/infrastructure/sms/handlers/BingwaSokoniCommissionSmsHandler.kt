@@ -24,7 +24,6 @@ class BingwaSokoniCommissionSmsHandler @Inject constructor(
     override suspend fun canHandle(context: SmsContext): Boolean = false
 
     override suspend fun handle(context: SmsContext) {
-        if (context.isReplay) return
         try {
             val transaction = findLegacyPendingTransaction(context.message) ?: return
             markTransactionAsSuccessfulUseCase(transaction, context.message)

@@ -55,10 +55,7 @@ class TokenRefreshServiceImpl @Inject constructor(
     }
 
     override suspend fun refreshAccessToken(): Boolean {
-        val refreshToken = tokenRepository.getRefreshToken()
-        if (refreshToken == null) {
-            return false
-        }
+        val refreshToken = tokenRepository.getRefreshToken() ?: return false
 
         val deviceId = deviceIdProvider.getDeviceId()
         val userAgent =
