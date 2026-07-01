@@ -4,22 +4,24 @@ import android.util.Log
 import com.example.bingwahybrid.data.local.dao.CustomerDao
 import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.mappers.toEntity
-import com.example.bingwahybrid.data.offers.mappers.toDomain
-import com.example.bingwahybrid.data.offers.mappers.toEntity
 import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.customers.repository.CustomerNamePolicy
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.utils.normalizeNameSearchKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
+import javax.inject.Inject
 
 private const val TAG = "CustomerRepositoryImpl"
 
-class CustomerRepositoryImpl(
-    private val customerDao: CustomerDao
+class CustomerRepositoryImpl @Inject constructor(
+    private val customerDao: CustomerDao,
+    private val customerNamePolicy: CustomerNamePolicy
 ) : CustomerRepository {
     override suspend fun insertCustomer(customer: Customer) {
+        customerNamePolicy.validate(customer.name)
         customerDao.insert(customer.toEntity())
     }
 
@@ -78,11 +80,22 @@ class CustomerRepositoryImpl(
 
     override suspend fun updateCustomerInfo(customer: Customer) {
         try {
+            customerNamePolicy.validate(customer.name)
             customerDao.updateCustomerInfo(customer.toEntity())
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
         }
+    }
+
+    override suspend fun updateCustomerNameByPhone(phone: String, newName: String) {
+        val trimmedName = newName.trim()
+        customerNamePolicy.validate(trimmedName)
+        customerDao.updateCustomerNameByPhone(
+            phone = phone,
+            name = trimmedName,
+            nameSearchKey = normalizeNameSearchKey(trimmedName),
+        )
     }
 
     override suspend fun deleteCustomer(customer: Customer) {
