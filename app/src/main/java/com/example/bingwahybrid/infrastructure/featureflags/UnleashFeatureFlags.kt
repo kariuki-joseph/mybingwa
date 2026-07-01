@@ -24,8 +24,12 @@ class UnleashFeatureFlags @Inject constructor(
     override val isCustomStrictModeEnabled: Flow<Boolean> =
         unleash.observeFeatureFlag(CUSTOM_STRICT_MODE)
 
+    override val isSmsCacheEnabled: Flow<Boolean>
+        get() = unleash.observeFeatureFlag(SMS_CACHE)
+
     companion object {
         const val AUTO_TOP_UP = "hybrid.auto-top-up"
         const val CUSTOM_STRICT_MODE = "hybrid.custom-strict-mode"
+        const val SMS_CACHE = "hybrid.sms-cache"
     }
 }

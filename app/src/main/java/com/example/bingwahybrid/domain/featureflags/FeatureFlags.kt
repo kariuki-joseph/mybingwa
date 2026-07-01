@@ -7,4 +7,5 @@ interface FeatureFlags {
     val isSubscriptionFreePassEnabled: Flow<Boolean>
     val isAutoTopUpEnabled: Flow<Boolean>
     val isCustomStrictModeEnabled: Flow<Boolean>
+    val isSmsCacheEnabled: Flow<Boolean>
 }
