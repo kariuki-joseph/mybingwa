@@ -17,11 +17,12 @@ class UnleashUserContext @Inject constructor(
 ) {
     fun start() {
         applicationScope.launch {
-            combine(authRepository.currentUserGroups, authRepository.agent) { groups, agent ->
-                agent?.email to groups
-            }.collect { (email, groups) ->
+            combine(authRepository.agent, authRepository.currentUserGroups) { agent, groups ->
+                agent to groups
+            }.collect { (agent, groups) ->
                 val unleashContext = UnleashContext.newBuilder().apply {
-                    email?.takeIf { it.isNotBlank() }?.let { addProperty("email", it) }
+                    agent?.let { userId(it.id.toString()) }
+                    agent?.email?.takeIf { it.isNotBlank() }?.let { addProperty("email", it) }
                     if (groups.isNotEmpty()) addProperty("groups", groups.joinToString(","))
                 }.build()
                 unleash.setContext(unleashContext)
