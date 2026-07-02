@@ -16,8 +16,8 @@ android {
         applicationId = "com.example.bingwahybrid"
         minSdk = 29
         targetSdk = 36
-        versionCode = 9
-        versionName = "2.6.20"
+        versionCode = 10
+        versionName = "2.6.21"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -64,7 +64,7 @@ android {
 
     buildTypes {
         debug {
-            isDebuggable = true
+            isDebuggable = false
             isMinifyEnabled = false
             isShrinkResources = false
         }
