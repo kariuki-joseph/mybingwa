@@ -6,7 +6,7 @@ import com.example.bingwahybrid.domain.customers.enums.CustomerSource
 import com.example.bingwahybrid.domain.customers.exceptions.UnmaskNumberException
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.transactions.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.TransactionStatus
@@ -16,12 +16,12 @@ import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.domain.sms.usecases.ValidateMessageUseCase
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

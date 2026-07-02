@@ -5,13 +5,14 @@ import android.content.Intent
 import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.engine.UssdDialerService
 import com.example.bingwahybrid.domain.enums.AppState
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.infrastructure.messaging.FcmTokenRegistrationHelper
 import com.example.bingwahybrid.infrastructure.sms.services.SmsProcessingService
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.sms.repository.ReceivedSmsCache
-import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.DialSkippedTransactionsUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -26,6 +27,7 @@ class AppLifecycleManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val appControl: AppControl,
     private val transactionRepository: TransactionRepository,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val dialSkippedTransactionsUseCase: DialSkippedTransactionsUseCase,
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper,
@@ -55,6 +57,7 @@ class AppLifecycleManager @Inject constructor(
                     }
 
                     AppState.STATE_STOPPED -> {
+                        ongoingTransactionsRepository.clear()
                         transactionRepository.cleanupTransactions()
                         stopSmsProcessingService()
                         stopUssdDialerService()

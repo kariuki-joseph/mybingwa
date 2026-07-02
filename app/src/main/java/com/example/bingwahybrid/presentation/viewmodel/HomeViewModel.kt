@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.presentation.viewmodel
 
 import android.content.Context
+import android.util.Log
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -25,13 +26,13 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceChec
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isProcessing
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isScheduled
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.repository.AccountHealthRepository
-import com.example.bingwahybrid.domain.repository.AppUpdateRepository
-import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.settings.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.account.repository.AccountHealthRepository
+import com.example.bingwahybrid.domain.updates.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.statistics.repository.BalanceRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.security.TokenRefreshService
 import com.example.bingwahybrid.domain.security.exceptions.TokenExpiredException
 import com.example.bingwahybrid.domain.security.exceptions.TokenNotFoundException
@@ -41,7 +42,7 @@ import com.example.bingwahybrid.domain.statistics.model.AgentCommission
 import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesUseCase
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.updates.enums.UpdateState
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
 import com.example.bingwahybrid.infrastructure.subscriptions.workers.managers.SubscriptionMigrationWorkManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -548,9 +549,11 @@ class HomeViewModel @Inject constructor(
     fun refreshBalance() {
         viewModelScope.launch {
             try {
-                balanceRepository.refreshAirtimeBalance()
+                val balance = balanceRepository.refreshAirtimeBalance()
+                Log.d(TAG, "Balance refresh succeeded: $balance")
             } catch (e: Exception) {
-
+                Log.e(TAG, "Balance refresh failed", e)
+                _snackBarMessage.value = e.message ?: "Failed to refresh balance"
             }
         }
     }

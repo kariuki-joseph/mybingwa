@@ -16,7 +16,7 @@ import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -30,7 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.util.concurrent.PriorityBlockingQueue
 import javax.inject.Inject
 
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
@@ -45,7 +44,7 @@ class UssdDialerService : Service() {
     }
 
     @Inject
-    lateinit var transactionRepository: TransactionRepository
+    lateinit var ongoingTransactionsRepository: OngoingTransactionsRepository
 
     @Inject
     lateinit var appControl: AppControl
@@ -101,11 +100,8 @@ class UssdDialerService : Service() {
         isProcessingQueue = true
 
         serviceScope.launch {
-            val transactionQueue: PriorityBlockingQueue<Transaction> =
-                transactionRepository.transactionQueue
-
             while (isActive) {
-                val nextTransaction = transactionQueue.peek()
+                val nextTransaction = ongoingTransactionsRepository.peekNext()
 
                 if (nextTransaction == null) {
                     if (!hasShownStandByMode) {
@@ -125,7 +121,7 @@ class UssdDialerService : Service() {
                     continue
                 }
 
-                val transaction = transactionQueue.poll() ?: continue
+                val transaction = ongoingTransactionsRepository.pollNext() ?: continue
                 hasShownStandByMode = false
                 withContext(Dispatchers.IO) {
                     var transactionForPostProcess = transaction

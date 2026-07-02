@@ -10,8 +10,8 @@ import androidx.core.net.toUri
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.updates.enums.UpdateState
-import com.example.bingwahybrid.domain.repository.AppUpdateRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.updates.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.Constants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

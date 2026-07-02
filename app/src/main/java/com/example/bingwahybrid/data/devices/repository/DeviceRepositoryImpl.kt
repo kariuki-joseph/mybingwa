@@ -9,7 +9,7 @@ import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.devices.model.Device
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import javax.inject.Inject
 
 private const val TAG = "DeviceRepositoryImpl"

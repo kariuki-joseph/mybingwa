@@ -2,7 +2,7 @@ package com.example.bingwahybrid.testutil.fakes
 
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

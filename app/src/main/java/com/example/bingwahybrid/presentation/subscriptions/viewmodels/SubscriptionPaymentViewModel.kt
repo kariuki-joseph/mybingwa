@@ -12,10 +12,10 @@ import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.subscriptions.repository.PaymentRepository
+import com.example.bingwahybrid.domain.transactions.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.sms.utils.isInsufficientBalanceResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers

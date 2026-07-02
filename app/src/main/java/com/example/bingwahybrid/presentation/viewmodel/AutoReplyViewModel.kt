@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.model.AutoReply
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow

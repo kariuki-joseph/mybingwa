@@ -34,20 +34,19 @@ import com.example.bingwahybrid.data.local.preferences.SharedPrefsManager
 import com.example.bingwahybrid.data.offers.dao.OfferDao
 import com.example.bingwahybrid.data.offers.dao.OfferSettingDao
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.repository.AccessibilityRepositoryImpl
-import com.example.bingwahybrid.data.repository.AccountHealthRepositoryImpl
-import com.example.bingwahybrid.data.repository.AgentCommissionRepositoryImpl
-import com.example.bingwahybrid.data.repository.AuthorizedSenderRepositoryImpl
-import com.example.bingwahybrid.data.repository.AutoReplyRepositoryImpl
-import com.example.bingwahybrid.data.repository.BalanceRepositoryImpl
-import com.example.bingwahybrid.data.repository.CommissionRateRepositoryImpl
+import com.example.bingwahybrid.data.settings.repository.AccessibilityRepositoryImpl
+import com.example.bingwahybrid.data.account.repository.AccountHealthRepositoryImpl
+import com.example.bingwahybrid.data.statistics.repository.AgentCommissionRepositoryImpl
+import com.example.bingwahybrid.data.settings.repository.AuthorizedSenderRepositoryImpl
+import com.example.bingwahybrid.data.settings.repository.AutoReplyRepositoryImpl
+import com.example.bingwahybrid.data.statistics.repository.BalanceRepositoryImpl
+import com.example.bingwahybrid.data.statistics.repository.CommissionRateRepositoryImpl
 import com.example.bingwahybrid.data.customers.repository.CustomerRepositoryImpl
 import com.example.bingwahybrid.data.offers.dao.OfferTransitionRuleDao
-import com.example.bingwahybrid.data.repository.DeviceSettingsRepositoryImpl
-import com.example.bingwahybrid.data.repository.SettingsRepositoryImpl
-import com.example.bingwahybrid.data.repository.StatisticsRepositoryImpl
-import com.example.bingwahybrid.data.repository.SubscriptionPackageRepositoryImpl
-import com.example.bingwahybrid.data.repository.TransactionRepositoryImpl
+import com.example.bingwahybrid.data.settings.repository.DeviceSettingsRepositoryImpl
+import com.example.bingwahybrid.data.settings.repository.SettingsRepositoryImpl
+import com.example.bingwahybrid.data.statistics.repository.StatisticsRepositoryImpl
+import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionPackageRepositoryImpl
 import com.example.bingwahybrid.data.ussd.repository.UssdStepsRepositoryImpl
 import com.example.bingwahybrid.data.sitelink.repository.SiteLinkRepositoryImpl
 import com.example.bingwahybrid.data.subscriptions.repository.SubscriptionJsonSerializer
@@ -56,23 +55,22 @@ import com.example.bingwahybrid.domain.auth.repository.AuthRepository
 import com.example.bingwahybrid.domain.devices.repository.CurrentDeviceRepository
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepository
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.transactions.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.features.repository.FeaturePassRepository
 import com.example.bingwahybrid.domain.features.repository.FeatureRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.repository.AccountHealthRepository
-import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
-import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.CommissionRateRepository
+import com.example.bingwahybrid.domain.settings.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.account.repository.AccountHealthRepository
+import com.example.bingwahybrid.domain.statistics.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.settings.repository.AuthorizedSenderRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.statistics.repository.BalanceRepository
+import com.example.bingwahybrid.domain.statistics.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
-import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionPackageRepository
 import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
@@ -81,7 +79,7 @@ import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionStatusUseCase
 import com.example.bingwahybrid.domain.utils.Constants
 import com.example.bingwahybrid.infrastructure.security.JwtParser
 import dagger.Module
@@ -240,22 +238,6 @@ object AppModule {
     @Provides
     fun provideOfferSettingDao(db: AppDatabase): OfferSettingDao {
         return db.offerSettingDao()
-    }
-
-    @Provides
-    @Singleton
-    fun provideTransactionRepository(
-        transactionDao: TransactionDao,
-        transactionHistoryDao: TransactionHistoryDao,
-        customerRepository: CustomerRepository,
-        offerRepository: OfferRepository
-    ): TransactionRepository {
-        return TransactionRepositoryImpl(
-            transactionDao,
-            transactionHistoryDao,
-            customerRepository,
-            offerRepository
-        )
     }
 
     @Provides

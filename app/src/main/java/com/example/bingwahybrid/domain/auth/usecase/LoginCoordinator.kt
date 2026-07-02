@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.auth.usecase
 
 import android.util.Log
-import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.PaymentRepository
 import javax.inject.Inject
 import javax.inject.Singleton
 

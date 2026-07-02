@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.testutil.fakes
 
-import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
+import com.example.bingwahybrid.domain.settings.repository.AuthorizedSenderRepository
 import com.example.bingwahybrid.domain.sms.model.AuthorizedSender
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow

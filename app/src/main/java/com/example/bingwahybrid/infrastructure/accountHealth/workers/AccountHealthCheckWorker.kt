@@ -10,9 +10,9 @@ import com.example.bingwahybrid.data.mappers.toDomain
 import com.example.bingwahybrid.data.offers.mappers.toDomain
 import com.example.bingwahybrid.data.remote.api.ApiService
 import com.example.bingwahybrid.domain.enums.AccountHealthStatus
-import com.example.bingwahybrid.domain.repository.AccountHealthRepository
+import com.example.bingwahybrid.domain.account.repository.AccountHealthRepository
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
 import com.example.bingwahybrid.domain.auth.usecase.LogoutUserUseCase
 import com.example.bingwahybrid.domain.utils.AccountHealthHelper.generateHealthCheckPayload

@@ -8,7 +8,7 @@ import com.example.bingwahybrid.domain.features.model.Feature
 import com.example.bingwahybrid.domain.features.model.FeaturePass
 import com.example.bingwahybrid.domain.features.repository.FeaturePassRepository
 import com.example.bingwahybrid.domain.features.repository.FeatureRepository
-import com.example.bingwahybrid.domain.repository.PaymentRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.PaymentRepository
 import com.example.bingwahybrid.domain.subscriptions.model.Subscription
 import com.example.bingwahybrid.domain.subscriptions.model.isExpired
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository

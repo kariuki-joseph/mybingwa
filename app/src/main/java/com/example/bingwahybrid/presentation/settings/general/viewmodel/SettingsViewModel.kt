@@ -11,8 +11,8 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.SimCard
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
 import com.example.bingwahybrid.presentation.navigation.Route
 import com.example.bingwahybrid.presentation.settings.general.components.DeactivateStrictModeOffersDialog

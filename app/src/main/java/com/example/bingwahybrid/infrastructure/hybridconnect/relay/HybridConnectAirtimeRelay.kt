@@ -3,9 +3,9 @@ package com.example.bingwahybrid.infrastructure.hybridconnect.relay
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.statistics.repository.BalanceRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay

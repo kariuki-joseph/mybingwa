@@ -4,7 +4,7 @@ import com.example.bingwahybrid.domain.devices.repository.LinkedDevicesRepositor
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.infrastructure.hybridconnect.utils.toWsUrl
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler

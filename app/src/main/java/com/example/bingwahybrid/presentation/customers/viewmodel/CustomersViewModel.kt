@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.customers.usecases.GetCustomersUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel

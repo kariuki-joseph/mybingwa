@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.usecase.customer
 import android.util.Log
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import javax.inject.Inject
 
 private const val TAG = "DeleteCustomerUseCase"

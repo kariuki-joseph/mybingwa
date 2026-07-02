@@ -8,8 +8,8 @@ import com.example.bingwahybrid.domain.exception.InvalidSubscriptionId
 import com.example.bingwahybrid.domain.exception.RecommendationExpiredException
 import com.example.bingwahybrid.domain.exception.RecommendationTimedOutException
 import com.example.bingwahybrid.domain.sms.model.SmsSender
-import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.AuthorizedSenderRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import com.example.bingwahybrid.domain.sms.utils.getSmsType
 import javax.inject.Inject

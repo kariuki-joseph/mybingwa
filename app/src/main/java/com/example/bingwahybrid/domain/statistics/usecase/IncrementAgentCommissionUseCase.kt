@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.statistics.usecase
 import android.util.Log
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.offers.model.Offer
-import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.statistics.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.statistics.model.AgentCommission
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.validation.usecase
 
-import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.utils.Responses
 import kotlinx.coroutines.runBlocking

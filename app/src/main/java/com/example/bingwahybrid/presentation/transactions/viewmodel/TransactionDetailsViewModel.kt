@@ -7,11 +7,11 @@ import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.enums.LoadingState
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.usecases.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.MarkTransactionAsSuccessfulUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionStatusUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException

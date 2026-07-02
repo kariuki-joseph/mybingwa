@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.enums.AutoReplyType
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
 import javax.inject.Inject
 
 private const val TAG = "SendAutoReplyMessageUseCase"

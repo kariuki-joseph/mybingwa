@@ -10,7 +10,7 @@ import android.telephony.SubscriptionManager
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import javax.inject.Inject
 
 class SubscriptionIdFetcherUseCase @Inject constructor(

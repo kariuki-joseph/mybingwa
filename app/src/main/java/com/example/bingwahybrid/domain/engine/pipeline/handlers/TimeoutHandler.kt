@@ -8,10 +8,10 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionContext
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
 import com.example.bingwahybrid.domain.ussd.repository.UssdStepsRepository
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import javax.inject.Inject
 
 private const val TAG = "TimeoutHandler"
@@ -39,8 +39,7 @@ class TimeoutHandler @Inject constructor(
                 ussdSessionManager.resetSession()
             }
 
-            else -> {
-            }
+            else -> {}
         }
 
         return context.copy(

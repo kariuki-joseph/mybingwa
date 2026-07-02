@@ -7,6 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.bingwahybrid.data.contacts.PhonebookSyncLedgerRepositoryImpl
 import com.example.bingwahybrid.data.customers.di.CustomersModule
+import com.example.bingwahybrid.data.transactions.di.TransactionsModule
 import com.example.bingwahybrid.data.customers.repository.DatabaseCustomerNamePolicy
 import com.example.bingwahybrid.data.di.AppModule
 import com.example.bingwahybrid.data.di.ContactsBindsModule
@@ -50,18 +51,19 @@ import com.example.bingwahybrid.domain.features.repository.FeatureRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferVerificationRepository
 import com.example.bingwahybrid.domain.offers.workflows.repository.OfferTransitionRuleRepository
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.repository.AccountHealthRepository
-import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
-import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.CommissionRateRepository
-import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.settings.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.account.repository.AccountHealthRepository
+import com.example.bingwahybrid.domain.statistics.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.settings.repository.AuthorizedSenderRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.statistics.repository.BalanceRepository
+import com.example.bingwahybrid.domain.statistics.repository.CommissionRateRepository
+import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionPackageRepository
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
@@ -84,6 +86,7 @@ import javax.inject.Singleton
         AppModule::class,
         OfferModule::class,
         CustomersModule::class,
+        TransactionsModule::class,
         EngageBotModule::class,
         ContactsBindsModule::class,
         ContactsProvidesModule::class,
@@ -158,6 +161,7 @@ object TestAppModule {
     @Provides fun provideOfferSettingDao(db: AppDatabase): OfferSettingDao = db.offerSettingDao()
     @Provides fun providePhonebookSyncLedgerDao(db: AppDatabase): PhonebookSyncLedgerDao = db.phonebookSyncLedgerDao()
 
+    @Provides @Singleton fun provideOngoingTransactionsRepository(): OngoingTransactionsRepository = TestFakes.ongoingTransactionsRepository
     @Provides @Singleton fun provideTransactionRepository(): TransactionRepository = TestFakes.transactionRepository
     @Provides @Singleton fun provideSettingsRepository(): SettingsRepository = TestFakes.settingsRepository
     @Provides @Singleton fun provideSubscriptionPackageRepository(): SubscriptionPackageRepository = TestFakes.subscriptionPackageRepository

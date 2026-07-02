@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.usecases.FindMatchingAwaitingCommissionTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.MarkTransactionAsSuccessfulUseCase
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 

@@ -16,7 +16,7 @@ import com.example.bingwahybrid.domain.features.enums.FeatureCodes
 import com.example.bingwahybrid.domain.features.model.Feature
 import com.example.bingwahybrid.domain.security.PublicKeyProvider
 import com.example.bingwahybrid.domain.features.model.FeaturePass
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.security.SignatureVerifier
 import com.example.bingwahybrid.domain.subscriptions.model.SignedSubscription

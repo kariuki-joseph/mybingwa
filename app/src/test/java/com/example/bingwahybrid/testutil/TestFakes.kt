@@ -15,19 +15,21 @@ import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferVerificationRepository
 import com.example.bingwahybrid.domain.offers.workflows.repository.OfferTransitionRuleRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.repository.AccountHealthRepository
-import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
-import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.repository.BalanceRepository
-import com.example.bingwahybrid.domain.repository.CommissionRateRepository
-import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
-import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.settings.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.account.repository.AccountHealthRepository
+import com.example.bingwahybrid.domain.statistics.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.settings.repository.AuthorizedSenderRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.statistics.repository.BalanceRepository
+import com.example.bingwahybrid.domain.statistics.repository.CommissionRateRepository
+import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.PaymentRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionPackageRepository
+import com.example.bingwahybrid.data.transactions.repository.OngoingTransactionsRepositoryImpl
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionRepository
@@ -44,6 +46,7 @@ object TestFakes {
     val deviceSettingsRepository = FakeDeviceSettingsRepository()
 
     val customerRepository: CustomerRepository = mockk(relaxed = true)
+    var ongoingTransactionsRepository: OngoingTransactionsRepository = OngoingTransactionsRepositoryImpl()
     val transactionRepository: TransactionRepository = mockk(relaxed = true)
     val offerRepository: OfferRepository = mockk(relaxed = true)
     val offerVerificationRepository: OfferVerificationRepository = mockk(relaxed = true)
@@ -77,6 +80,7 @@ object TestFakes {
         settingsRepository.reset()
         authorizedSenderRepository.reset()
         deviceSettingsRepository.reset()
+        ongoingTransactionsRepository.clear()
         clearMocks(
             customerRepository,
             transactionRepository,

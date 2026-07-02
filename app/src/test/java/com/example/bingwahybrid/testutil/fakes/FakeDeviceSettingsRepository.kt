@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.testutil.fakes
 
-import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
 
 class FakeDeviceSettingsRepository : DeviceSettingsRepository {
     var autoTimeEnabled: Boolean = true

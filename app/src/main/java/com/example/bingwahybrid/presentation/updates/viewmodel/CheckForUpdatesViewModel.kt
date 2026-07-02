@@ -3,7 +3,7 @@ package com.example.bingwahybrid.presentation.updates.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.updates.enums.UpdateState
-import com.example.bingwahybrid.domain.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.updates.repository.AppUpdateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

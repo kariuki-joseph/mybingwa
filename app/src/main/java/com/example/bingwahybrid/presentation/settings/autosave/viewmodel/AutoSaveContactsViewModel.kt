@@ -9,7 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.contacts.PhonebookSyncMode
 import com.example.bingwahybrid.domain.contacts.usecase.SyncPhonebookContactsUseCase
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.infrastructure.contacts.PhonebookContactsSyncCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext

@@ -14,6 +14,17 @@ interface TransactionHistoryDao {
     @Insert
     suspend fun insert(entry: TransactionHistoryEntity)
 
+    @Query("DELETE FROM transaction_history WHERE transactionId = :transactionId")
+    suspend fun deleteHistoryForTransaction(transactionId: UUID)
+
+    @Query(
+        """
+        DELETE FROM transaction_history
+        WHERE transactionId IN (SELECT id FROM transactions WHERE customerId = :customerId)
+        """,
+    )
+    suspend fun deleteHistoryForCustomer(customerId: Int)
+
     @Transaction
     @Query(
         """

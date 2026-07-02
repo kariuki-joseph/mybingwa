@@ -30,19 +30,3 @@ fun TransactionHistoryEntry.toEntity(): TransactionHistoryEntity =
         time = time,
         status = status,
     )
-
-fun newTransactionHistoryEntity(
-    transactionId: UUID,
-    offerId: UUID?,
-    response: String,
-    time: Long,
-    status: TransactionStatus,
-): TransactionHistoryEntity =
-    TransactionHistoryEntity(
-        id = UUID.randomUUID(),
-        transactionId = transactionId,
-        offerId = offerId,
-        response = response.trim(),
-        time = time,
-        status = status,
-    )

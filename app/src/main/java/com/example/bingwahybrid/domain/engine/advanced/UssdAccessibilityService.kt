@@ -17,8 +17,8 @@ import com.example.bingwahybrid.domain.offers.model.VerifiedOfferStep
 import com.example.bingwahybrid.domain.offers.model.alternatePhoneNumberKey
 import com.example.bingwahybrid.domain.offers.model.isPhoneNumberInput
 import com.example.bingwahybrid.domain.offers.model.processDynamicInput
-import com.example.bingwahybrid.domain.repository.AccessibilityRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.AccessibilityRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.ussd.enums.OfferStepState
 import com.example.bingwahybrid.domain.ussd.enums.StepAction
 import com.example.bingwahybrid.domain.ussd.repository.OfferSession

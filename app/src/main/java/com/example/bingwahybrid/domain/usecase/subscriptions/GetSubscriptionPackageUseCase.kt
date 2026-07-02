@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.usecase.subscriptions
 
 import com.example.bingwahybrid.domain.model.SubscriptionPackage
-import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionPackageRepository
 import java.util.UUID
 import javax.inject.Inject
 

@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.infrastructure.sms.handlers
 
-import com.example.bingwahybrid.domain.repository.BalanceRepository
+import com.example.bingwahybrid.domain.statistics.repository.BalanceRepository
 import com.example.bingwahybrid.domain.sms.enums.SmsType
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.SmsContext

@@ -19,7 +19,7 @@ import com.example.bingwahybrid.domain.auth.models.Agent
 import com.example.bingwahybrid.domain.auth.models.AuthDetails
 import com.example.bingwahybrid.domain.auth.models.AuthToken
 import com.example.bingwahybrid.domain.auth.repository.AuthRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.infrastructure.security.JwtParser
 import kotlinx.coroutines.flow.Flow
