@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.statistics.usecase
 
-import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.statistics.repository.AgentCommissionRepository
 import com.example.bingwahybrid.domain.statistics.model.AgentCommission
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject

@@ -9,7 +9,7 @@ import android.provider.ContactsContract
 import android.util.Log
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.usecase.customer.exceptions.CustomerAlreadySavedInPhoneBookException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject

@@ -1,7 +1,7 @@
 package com.example.bingwahybrid.domain.usecase
 
 import com.example.bingwahybrid.domain.model.AutoReply
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject

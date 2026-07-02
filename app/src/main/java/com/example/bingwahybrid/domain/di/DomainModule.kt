@@ -2,7 +2,7 @@ package com.example.bingwahybrid.domain.di
 
 import android.content.Context
 import com.example.bingwahybrid.data.remote.api.ApiService
-import com.example.bingwahybrid.data.repository.PaymentRepositoryImpl
+import com.example.bingwahybrid.data.subscriptions.repository.PaymentRepositoryImpl
 import com.example.bingwahybrid.domain.app_lifecycle.AppLifecycleManager
 import com.example.bingwahybrid.domain.app_lifecycle.DefaultAppControl
 import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
@@ -13,7 +13,7 @@ import com.example.bingwahybrid.domain.auth.usecase.RegisterUserUseCase
 import com.example.bingwahybrid.domain.auth.usecase.ResendEmailVerificationOtpUseCase
 import com.example.bingwahybrid.domain.auth.usecase.UpdateAgentUseCase
 import com.example.bingwahybrid.domain.auth.usecase.VerifyOtpUseCase
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.transactions.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.engine.FormatUssdUseCase
 import com.example.bingwahybrid.domain.engine.advanced.UssdAccessibilityService
 import com.example.bingwahybrid.domain.engine.validation.TransactionValidator
@@ -21,17 +21,19 @@ import com.example.bingwahybrid.domain.messaging.usecase.SendAutoReplyMessageUse
 import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
 import com.example.bingwahybrid.domain.portal.TransactionRelay
-import com.example.bingwahybrid.domain.repository.AgentCommissionRepository
-import com.example.bingwahybrid.domain.repository.AuthorizedSenderRepository
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
-import com.example.bingwahybrid.domain.repository.CommissionRateRepository
+import com.example.bingwahybrid.domain.statistics.repository.AgentCommissionRepository
+import com.example.bingwahybrid.domain.settings.repository.AuthorizedSenderRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.statistics.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
-import com.example.bingwahybrid.domain.repository.DeviceSettingsRepository
-import com.example.bingwahybrid.domain.repository.PaymentRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.StatisticsRepository
-import com.example.bingwahybrid.domain.repository.SubscriptionPackageRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.transactions.guards.TransactionStatusTransitionPolicy
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.PaymentRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
+import com.example.bingwahybrid.domain.subscriptions.repository.SubscriptionPackageRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.security.repository.TokenRepository
 import com.example.bingwahybrid.domain.services.ConnectIdScheduler
 import com.example.bingwahybrid.domain.sitelink.repository.SiteLinkRepository
@@ -48,28 +50,28 @@ import com.example.bingwahybrid.domain.statistics.usecase.GetCommissionForDatesU
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementAgentCommissionUseCase
 import com.example.bingwahybrid.domain.statistics.usecase.IncrementCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.usecase.ActivateSiteLinkUseCase
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.CreateTransactionUseCase
 import com.example.bingwahybrid.domain.customers.usecases.DecrementCustomerBalanceUseCase
-import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.DialPausedTransactionsUseCase
-import com.example.bingwahybrid.domain.usecase.DialSkippedTransactionsUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.DialPausedTransactionsUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.DialSkippedTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.GetAutoRepliesUseCase
 import com.example.bingwahybrid.domain.usecase.GetCommissionUseCase
 import com.example.bingwahybrid.domain.customers.usecases.GetCustomerBalanceUseCase
 import com.example.bingwahybrid.domain.customers.usecases.GetCustomersUseCase
-import com.example.bingwahybrid.domain.usecase.GetLastTransactionForCustomerUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.GetLastTransactionForCustomerUseCase
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.GetTransactionUseCase
 import com.example.bingwahybrid.domain.customers.usecases.GetTransactionsForCustomerUseCase
-import com.example.bingwahybrid.domain.usecase.GetTransactionsForPeriodUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionsUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.GetTransactionsForPeriodUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionStatusUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionsUseCase
 import com.example.bingwahybrid.domain.usecase.PermissionHandlerUseCase
 import com.example.bingwahybrid.domain.usecase.RefreshCommissionRatesUseCase
-import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RescheduleTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.SubscriptionIdFetcherUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.usecase.customer.DeleteCustomerUseCase
 import com.example.bingwahybrid.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.example.bingwahybrid.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
@@ -204,12 +206,14 @@ object DomainModule {
         @ApplicationContext context: Context,
         validators: Set<@JvmSuppressWildcards TransactionValidator>,
         transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
         updateTransactionUseCase: UpdateTransactionUseCase
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context = context,
             validators = validators,
             transactionRepository = transactionRepository,
+            ongoingTransactionsRepository = ongoingTransactionsRepository,
             updateTransactionUseCase = updateTransactionUseCase
         )
     }
@@ -330,9 +334,15 @@ object DomainModule {
     fun provideDeleteTransactionUseCase(
         @ApplicationContext context: Context,
         transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
         transactionRelay: TransactionRelay,
     ): DeleteTransactionUseCase {
-        return DeleteTransactionUseCase(context, transactionRepository, transactionRelay)
+        return DeleteTransactionUseCase(
+            context,
+            transactionRepository,
+            ongoingTransactionsRepository,
+            transactionRelay,
+        )
     }
 
     @Provides
@@ -345,13 +355,17 @@ object DomainModule {
     @Singleton
     fun provideUpdateTransactionUseCase(
         transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
         statisticsRepository: StatisticsRepository,
         transactionRelay: TransactionRelay,
+        transitionPolicy: TransactionStatusTransitionPolicy,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(
             transactionRepository,
+            ongoingTransactionsRepository,
             statisticsRepository,
-            transactionRelay
+            transactionRelay,
+            transitionPolicy,
         )
     }
 
@@ -451,10 +465,15 @@ object DomainModule {
         updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
         @ApplicationContext context: Context,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
-            updateTransactionUseCase, dialUssdUseCase, transactionRepository, context
+            updateTransactionUseCase,
+            dialUssdUseCase,
+            transactionRepository,
+            ongoingTransactionsRepository,
+            context,
         )
     }
 
@@ -463,12 +482,16 @@ object DomainModule {
     fun provideRescheduleTransactionUseCase(
         @ApplicationContext context: Context,
         transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
+        updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         transactionRelay: TransactionRelay,
     ): RescheduleTransactionUseCase {
         return RescheduleTransactionUseCase(
             context,
             transactionRepository,
+            ongoingTransactionsRepository,
+            updateTransactionUseCase,
             dialUssdUseCase,
             transactionRelay,
         )
@@ -495,9 +518,14 @@ object DomainModule {
     @Singleton
     fun provideDialSkippedTransactionsUseCase(
         transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
         dialUssdUseCase: DialUssdUseCase,
     ): DialSkippedTransactionsUseCase {
-        return DialSkippedTransactionsUseCase(transactionRepository, dialUssdUseCase)
+        return DialSkippedTransactionsUseCase(
+            transactionRepository,
+            ongoingTransactionsRepository,
+            dialUssdUseCase,
+        )
     }
 
     @Provides

@@ -4,13 +4,13 @@ import android.util.Log
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import com.example.bingwahybrid.domain.enums.AppSetting
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.messageextractor.MessageExtractor
 import com.example.bingwahybrid.domain.sms.model.SmsContext
 import com.example.bingwahybrid.domain.sms.model.SmsSender
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
 import javax.inject.Inject
 import javax.inject.Named
 

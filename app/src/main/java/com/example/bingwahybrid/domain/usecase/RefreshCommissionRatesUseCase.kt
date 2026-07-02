@@ -1,6 +1,6 @@
 package com.example.bingwahybrid.domain.usecase
 
-import com.example.bingwahybrid.domain.repository.CommissionRateRepository
+import com.example.bingwahybrid.domain.statistics.repository.CommissionRateRepository
 import javax.inject.Inject
 
 class RefreshCommissionRatesUseCase @Inject constructor(

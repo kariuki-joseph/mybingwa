@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.OnHybridConnectMessageListener
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.example.bingwahybrid.infrastructure.hybridconnect.relay.contract.HybridConnectRelay

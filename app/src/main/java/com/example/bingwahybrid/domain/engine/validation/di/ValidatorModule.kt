@@ -3,6 +3,7 @@ package com.example.bingwahybrid.domain.engine.validation.di
 import com.example.bingwahybrid.domain.engine.validation.AdvancedModeValidator
 import com.example.bingwahybrid.domain.engine.validation.AutoTimeValidator
 import com.example.bingwahybrid.domain.engine.validation.CustomerBlacklistValidator
+import com.example.bingwahybrid.domain.engine.validation.TransactionSequenceValidator
 import com.example.bingwahybrid.domain.engine.validation.OfferValidator
 import com.example.bingwahybrid.domain.engine.validation.PermissionValidator
 import com.example.bingwahybrid.domain.engine.validation.StatusValidator
@@ -42,6 +43,10 @@ abstract class ValidatorModule {
     @Binds
     @IntoSet
     abstract fun bindOfferValidator(impl: OfferValidator): TransactionValidator
+
+    @Binds
+    @IntoSet
+    abstract fun bindTransactionSequenceValidator(impl: TransactionSequenceValidator): TransactionValidator
 
     @Binds
     @IntoSet

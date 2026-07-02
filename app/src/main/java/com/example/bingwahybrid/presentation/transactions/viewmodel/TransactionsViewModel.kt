@@ -14,9 +14,10 @@ import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewal
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isAutoRenewalTransaction
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isBalanceCheck
 import com.example.bingwahybrid.domain.model.Transaction.Companion.isSubscriptionRenewal
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.usecases.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
 import com.example.bingwahybrid.domain.utils.last30DaysRange
 import com.example.bingwahybrid.domain.utils.last7DaysRange
 import com.example.bingwahybrid.domain.utils.todayRange
@@ -51,6 +52,7 @@ private const val TAG = "TransactionsViewModel"
 class TransactionsViewModel @Inject constructor(
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val transactionRepository: TransactionRepository,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
 ) : ViewModel() {
 
@@ -107,7 +109,7 @@ class TransactionsViewModel @Inject constructor(
                 transactionRepository.getPagedTransactions(statusList, type, startDate, endDate)
                     .map { pagingData ->
                         pagingData.filter { transaction ->
-                            !transactionRepository.transactionQueue.contains(transaction)
+                            !ongoingTransactionsRepository.contains(transaction.id)
                         }
                     }
             } else {

@@ -19,12 +19,12 @@ import com.example.bingwahybrid.domain.messaging.usecase.SendSmsUseCase
 import com.example.bingwahybrid.domain.model.AutoReplyPlaceHolder
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.sms.model.SmsMessage
 import com.example.bingwahybrid.domain.sms.usecases.CreateTopUpTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RescheduleTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.epochMillisTomorrowAt
 import com.example.bingwahybrid.domain.utils.formatAmPm
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits

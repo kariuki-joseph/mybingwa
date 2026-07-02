@@ -1,0 +1,71 @@
+package com.example.bingwahybrid.domain.transactions.engine
+
+import androidx.test.core.app.ApplicationProvider
+import com.example.bingwahybrid.data.transactions.repository.OngoingTransactionsRepositoryImpl
+import com.example.bingwahybrid.domain.engine.validation.TransactionSequenceValidator
+import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.transactions.guards.TransactionStatusTransitionPolicy
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
+import com.example.bingwahybrid.testutil.fixtures.CommonFixtures
+import com.example.bingwahybrid.testutil.fixtures.OfferFixtures
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29], manifest = Config.NONE)
+class DialUssdUseCaseOfferSuccessHistoryTest {
+
+    private val ongoingTransactionsRepository = OngoingTransactionsRepositoryImpl()
+    private val transactionRepository = mockk<TransactionRepository>(relaxed = true)
+    private val updateTransactionUseCase = mockk<UpdateTransactionUseCase>(relaxed = true)
+    private val transactionSequenceValidator = TransactionSequenceValidator(
+        TransactionStatusTransitionPolicy(transactionRepository),
+    )
+    private val useCase = DialUssdUseCase(
+        context = ApplicationProvider.getApplicationContext(),
+        validators = setOf(transactionSequenceValidator),
+        transactionRepository = transactionRepository,
+        ongoingTransactionsRepository = ongoingTransactionsRepository,
+        updateTransactionUseCase = updateTransactionUseCase,
+    )
+
+    @Test
+    fun `skips dialing when history already has success for same offer`() = runTest {
+        val offer = OfferFixtures.dataOffer()
+        val transaction = CommonFixtures.transaction(
+            status = TransactionStatus.SCHEDULED,
+            offer = offer,
+        )
+        coEvery {
+            transactionRepository.hasSuccessfulHistoryForOffer(transaction.id, offer.id)
+        } returns true
+
+        useCase(transaction)
+
+        coVerify(exactly = 0) { transactionRepository.addLiveTransaction(any()) }
+        coVerify(exactly = 1) { updateTransactionUseCase(any()) }
+    }
+
+    @Test
+    fun `dials when history has success for a different offer`() = runTest {
+        val offer = OfferFixtures.dataOffer()
+        val transaction = CommonFixtures.transaction(
+            status = TransactionStatus.SCHEDULED,
+            offer = offer,
+        )
+        coEvery {
+            transactionRepository.hasSuccessfulHistoryForOffer(transaction.id, offer.id)
+        } returns false
+
+        useCase(transaction)
+
+        coVerify(exactly = 1) { transactionRepository.addLiveTransaction(transaction) }
+    }
+}

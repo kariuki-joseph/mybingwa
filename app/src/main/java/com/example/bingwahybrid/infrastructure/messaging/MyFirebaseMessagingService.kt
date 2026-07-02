@@ -4,7 +4,7 @@ import android.util.Log
 import com.example.bingwahybrid.domain.devices.repository.DeviceRepository
 import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.infrastructure.messaging.handlers.contract.FcmMessageHandler
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage

@@ -7,7 +7,7 @@ import androidx.work.WorkerParameters
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
 import com.example.bingwahybrid.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.example.bingwahybrid.domain.enums.TransactionStatus
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

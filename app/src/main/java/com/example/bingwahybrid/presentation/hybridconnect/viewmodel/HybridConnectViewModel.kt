@@ -12,8 +12,8 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.enums.SocketEvent
 import com.example.bingwahybrid.domain.hybridconnect.HybridConnectWebSocketClient
 import com.example.bingwahybrid.domain.hybridconnect.enums.ConnectionState
-import com.example.bingwahybrid.domain.repository.HybridConnectRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.hybridconnect.repository.HybridConnectRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.socket.SocketService
 import com.example.bingwahybrid.infrastructure.socket.services.SocketForegroundService
 import dagger.hilt.android.lifecycle.HiltViewModel

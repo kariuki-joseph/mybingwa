@@ -9,8 +9,8 @@ import com.example.bingwahybrid.domain.offers.model.Offer
 import com.example.bingwahybrid.domain.model.RescheduleInfo
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.customers.usecases.GetOrCreateCustomerUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow

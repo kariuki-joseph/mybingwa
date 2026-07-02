@@ -7,8 +7,8 @@ import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.sms.utils.isConnectionProblemResponse
-import com.example.bingwahybrid.domain.usecase.RescheduleTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RescheduleTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import com.example.bingwahybrid.domain.utils.getTimeAfterMinutes
 import javax.inject.Inject
 

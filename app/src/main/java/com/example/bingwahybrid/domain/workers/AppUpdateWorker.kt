@@ -5,7 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.example.bingwahybrid.data.di.WorkerEntryPoint
-import com.example.bingwahybrid.domain.repository.AppUpdateRepository
+import com.example.bingwahybrid.domain.updates.repository.AppUpdateRepository
 import dagger.hilt.android.EntryPointAccessors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

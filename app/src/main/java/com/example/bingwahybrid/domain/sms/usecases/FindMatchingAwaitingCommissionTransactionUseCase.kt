@@ -3,7 +3,7 @@ package com.example.bingwahybrid.domain.sms.usecases
 import com.example.bingwahybrid.domain.customers.model.Customer
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.sms.utils.CompletionMessageMatcher
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject

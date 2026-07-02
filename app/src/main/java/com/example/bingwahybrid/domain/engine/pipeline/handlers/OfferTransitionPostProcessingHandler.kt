@@ -1,12 +1,13 @@
 package com.example.bingwahybrid.domain.engine.pipeline.handlers
 
 import androidx.work.WorkManager
-import com.example.bingwahybrid.domain.engine.DialUssdUseCase
+import com.example.bingwahybrid.domain.transactions.engine.DialUssdUseCase
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionHandler
 import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain
 import com.example.bingwahybrid.domain.engagebot.usecase.StartEngageBotForTransactionUseCase
 import com.example.bingwahybrid.domain.featureflags.FeatureFlags
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.offers.model.Offer
@@ -17,9 +18,10 @@ import com.example.bingwahybrid.domain.offers.workflows.requiredTopUpAmount
 import com.example.bingwahybrid.domain.offers.workflows.selectTopUpCandidate
 import com.example.bingwahybrid.domain.offers.workflows.sortedForTransitionExecution
 import com.example.bingwahybrid.domain.offers.workflows.withoutTopUpRules
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.CreateTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.usecases.CreateTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -33,6 +35,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
     private val offerTransitionRuleRepository: OfferTransitionRuleRepository,
     private val offerRepository: OfferRepository,
     private val transactionRepository: TransactionRepository,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
@@ -46,6 +49,9 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
         @Suppress("UNUSED_PARAMETER") chain: HandlerChain,
     ): TransactionContext? {
         val txId = context.transaction.id
+        if (context.transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) {
+            return context
+        }
         try {
             Log.d(TAG, "handle start transactionId=$txId")
             val snapshot = transactionRepository.getTransactionById(txId)
@@ -143,7 +149,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
 
         val originalMpesaCode = snapshot.mpesaCode
         WorkManager.getInstance(appContext).cancelAllWorkByTag(snapshot.id.toString())
-        transactionRepository.ongoingTransactions.remove(snapshot.id)
+        ongoingTransactionsRepository.remove(snapshot.id)
 
         transactionRepository.swapOffer(snapshot.id, nextOffer.id)
         val afterOfferUpdate = transactionRepository.getTransactionById(snapshot.id) ?: return false
@@ -183,7 +189,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
         val txId = snapshot.id
         val originalMpesaCode = snapshot.mpesaCode
         WorkManager.getInstance(appContext).cancelAllWorkByTag(snapshot.id.toString())
-        transactionRepository.ongoingTransactions.remove(snapshot.id)
+        ongoingTransactionsRepository.remove(snapshot.id)
 
         val firstOffer = resolved.first().second
         transactionRepository.swapOffer(snapshot.id, firstOffer.id)

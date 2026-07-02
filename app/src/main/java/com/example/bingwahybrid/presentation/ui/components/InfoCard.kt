@@ -84,22 +84,31 @@ fun InfoCard(
         transaction.mpesaMessages(topUpTransactions)
     }
 
+    val responseItems = remember(transactionHistory, transaction.responseMessage) {
+        buildList {
+            addAll(transactionHistory.map { it.response })
+            if (transaction.responseMessage.isNotBlank()) {
+                add(transaction.responseMessage)
+            }
+        }
+    }
+
     var responseIndex by remember(transaction.id) {
-        mutableIntStateOf(transactionHistory.lastIndex.coerceAtLeast(0))
+        mutableIntStateOf(responseItems.lastIndex.coerceAtLeast(0))
     }
     var mpesaIndex by remember(transaction.id) {
         mutableIntStateOf(mpesaMessages.lastIndex.coerceAtLeast(0))
     }
 
-    LaunchedEffect(transactionHistory.size) {
-        responseIndex = transactionHistory.lastIndex.coerceAtLeast(0)
+    LaunchedEffect(responseItems.size) {
+        responseIndex = responseItems.lastIndex.coerceAtLeast(0)
     }
     LaunchedEffect(mpesaMessages.size) {
         mpesaIndex = mpesaMessages.lastIndex.coerceAtLeast(0)
     }
 
-    val selectedEntry = transactionHistory.getOrNull(responseIndex)
-    val displayOffer = selectedEntry?.offer ?: transaction.offer
+    val selectedHistoryEntry = transactionHistory.getOrNull(responseIndex)
+    val displayOffer = selectedHistoryEntry?.offer ?: transaction.offer
 
     fun copyToClipboard(value: String, setFlag: (Boolean) -> Unit) {
         clipboardManager.setText(AnnotatedString(value))
@@ -242,17 +251,15 @@ fun InfoCard(
 
                 else -> {
                     if (!transaction.isAutoRenewalParentTransaction() && transactionHistory.isNotEmpty()) {
-                        val responseColors = transactionHistory.mapIndexed { index, entry ->
-                            val status = if (index == transactionHistory.lastIndex) {
-                                transaction.status
-                            } else {
-                                entry.status
+                        val responseColors = buildList {
+                            addAll(transactionHistory.map { getColorForTransactionStatus(it.status) })
+                            if (transaction.responseMessage.isNotBlank()) {
+                                add(getColorForTransactionStatus(transaction.status))
                             }
-                            getColorForTransactionStatus(status)
                         }
 
                         PagedTextNavigator(
-                            items = transactionHistory.map { it.response },
+                            items = responseItems,
                             itemColors = responseColors,
                             selectedIndex = responseIndex,
                             onSelectedIndexChange = { responseIndex = it },
@@ -360,13 +367,13 @@ fun ActionButtons(
             IconButton(
                 onClick = onRetry,
                 modifier = Modifier.size(24.dp),
-                enabled = when {
-                    transaction.status == TransactionStatus.SUCCESS -> false
-                    transaction.status == TransactionStatus.PROCESSING -> false
-                    transaction.status == TransactionStatus.UNMATCHED -> false
-                    transaction.isAutoRenewalParentTransaction() -> false
-                    else -> true
-                }
+//                enabled = when {
+//                    transaction.status == TransactionStatus.SUCCESS -> false
+//                    transaction.status == TransactionStatus.PROCESSING -> false
+//                    transaction.status == TransactionStatus.UNMATCHED -> false
+//                    transaction.isAutoRenewalParentTransaction() -> false
+//                    else -> true
+//                }
             ) {
                 Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
             }

@@ -12,8 +12,7 @@ open class HandlerChain(
     private val parallelHandlers: List<TransactionHandler>,
 ) {
     suspend fun proceed(transaction: Transaction?): Transaction? {
-        val initialContext = transaction?.let { TransactionContext(it) } ?: return null
-        return proceed(initialContext)?.transaction
+        return proceed(transaction?.let { TransactionContext(it) } ?: return null)?.transaction
     }
 
     suspend fun proceed(context: TransactionContext): TransactionContext? {
@@ -21,10 +20,13 @@ open class HandlerChain(
 
         for (handler in sequentialHandlers) {
             current = handler.handle(current, this) ?: return null
+            if (current.stopPipeline) return current
         }
 
-        coroutineScope {
-            parallelHandlers.map { async { it.handle(current, this@HandlerChain) } }.awaitAll()
+        if (!current.stopPipeline) {
+            coroutineScope {
+                parallelHandlers.map { async { it.handle(current, this@HandlerChain) } }.awaitAll()
+            }
         }
 
         return current

@@ -98,6 +98,5 @@ fun Offer.isBingwaOffer(): Boolean {
         .removeSuffix("#")
         .split("*")
 
-    return type == OfferType.DATA &&
-            parts.zipWithNext().any { (a, b) -> a == "180" && b == "5" }
+    return parts.zipWithNext().any { (a, b) -> a == "180" && b == "5" }
 }

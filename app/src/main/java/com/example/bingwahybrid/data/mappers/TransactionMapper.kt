@@ -1,10 +1,15 @@
 package com.example.bingwahybrid.data.mappers
 
+import androidx.core.graphics.translationMatrix
 import com.example.bingwahybrid.data.local.entity.TransactionEntity
+import com.example.bingwahybrid.data.local.entity.TransactionHistoryEntity
 import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.domain.customers.model.Customer
+import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.Transaction
+import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
 import com.example.bingwahybrid.domain.offers.model.Offer
+import java.util.UUID
 
 fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {
     return Transaction(
@@ -49,5 +54,16 @@ fun Transaction.toEntity(): TransactionEntity {
         rescheduleInfo = this.rescheduleInfo?.toEntity(),
         lastSynced = this.lastSynced,
         parentTransactionId = this.parentTransactionId,
+    )
+}
+
+fun TransactionEntity.toHistory(): TransactionHistoryEntity {
+    return TransactionHistoryEntity(
+        id = UUID.randomUUID(),
+        transactionId = id,
+        offerId = offerId,
+        response = responseMessage,
+        status = status,
+        time = System.currentTimeMillis()
     )
 }

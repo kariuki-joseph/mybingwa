@@ -7,29 +7,47 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.offers.repository.OfferVerificationRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.ussd.repository.OfferSession
 import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
-import com.example.bingwahybrid.domain.usecase.UpdateTransactionUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import com.example.bingwahybrid.domain.transactions.guards.TransactionStatusTransitionPolicy
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import javax.inject.Inject
 
 class PreDialHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
+    private val transitionPolicy: TransactionStatusTransitionPolicy,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val ussdSessionManager: UssdSessionManager,
     private val offerVerificationRepository: OfferVerificationRepository,
     private val offerSession: OfferSession,
     private val settingsRepository: SettingsRepository
 ) : TransactionHandler {
-    private val scope = CoroutineScope(Dispatchers.IO)
-
     override suspend fun handle(
         context: TransactionContext,
         chain: HandlerChain,
     ): TransactionContext? {
+
+        if (!transitionPolicy.isTransitionAllowed(
+                transactionId = context.transaction.id,
+                offerId = context.transaction.offer?.id,
+                targetStatus = TransactionStatus.PROCESSING,
+            )
+        ) {
+            ongoingTransactionsRepository.remove(context.transaction.id)
+
+            return context.copy(
+                transaction = context.transaction.copy(
+                    status = TransactionStatus.FAILED,
+                    responseMessage = TransactionStatusTransitionPolicy.ABORT_MESSAGE,
+                ),
+                stopPipeline = true,
+                shouldSendAutoReply = false,
+                stopReason = TransactionStatusTransitionPolicy.ABORT_MESSAGE,
+            )
+        }
 
         val ussdCode = context.transaction.let {
             formatUssdUseCase(
@@ -46,18 +64,16 @@ class PreDialHandler @Inject constructor(
         ussdSessionManager.resetSession()
         ussdSessionManager.setCurrentTransaction(context.transaction)
 
-        scope.launch {
-            updateTransactionUseCase(updatedTransaction, persistResponse = false)
+        updateTransactionUseCase(updatedTransaction, persistResponse = false)
 
-            val offer = context.transaction.offer
-            val isAdvancedMode = settingsRepository.processingMode.value == ProcessingMode.ADVANCED
+        val offer = context.transaction.offer
+        val isAdvancedMode = settingsRepository.processingMode.value == ProcessingMode.ADVANCED
 
-            if (offer != null && offer.isVerified && isAdvancedMode) {
-                val verificationInfo = offerVerificationRepository.findByOfferId(offer.id)
-                verificationInfo?.let { offerSession.start(it.steps) }
-            } else {
-                offerSession.clear()
-            }
+        if (offer != null && offer.isVerified && isAdvancedMode) {
+            val verificationInfo = offerVerificationRepository.findByOfferId(offer.id)
+            verificationInfo?.let { offerSession.start(it.steps) }
+        } else {
+            offerSession.clear()
         }
 
         return context.copy(

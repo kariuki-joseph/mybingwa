@@ -22,8 +22,29 @@ class TransactionPipeline @Inject constructor(
         .addSequential(branchingHandler)
         .build()
 
-    suspend fun execute(transaction: Transaction): Transaction? {
-        val context = TransactionContext(transaction)
-        return pipeline.proceed(context)?.transaction
+    suspend fun execute(transaction: Transaction): TransactionContext? {
+        return pipeline.proceed(TransactionContext(transaction))
+    }
+}
+
+private class PipelineBuilder {
+    private val sequentialHandlers = mutableListOf<TransactionHandler>()
+    private val parallelHandlers = mutableListOf<TransactionHandler>()
+
+    fun addSequential(handler: TransactionHandler): PipelineBuilder {
+        sequentialHandlers += handler
+        return this
+    }
+
+    fun addParallel(handler: TransactionHandler): PipelineBuilder {
+        parallelHandlers += handler
+        return this
+    }
+
+    fun build(): HandlerChain {
+        return HandlerChain(
+            sequentialHandlers = sequentialHandlers,
+            parallelHandlers = parallelHandlers
+        )
     }
 }

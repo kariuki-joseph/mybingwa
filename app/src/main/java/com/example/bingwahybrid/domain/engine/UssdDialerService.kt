@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.example.bingwahybrid.R
+import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
 import com.example.bingwahybrid.domain.engine.pipeline.TransactionPipeline
 import com.example.bingwahybrid.domain.engine.pipeline.chains.FailureChain
 import com.example.bingwahybrid.domain.engine.pipeline.chains.PostProcessingChain
@@ -15,9 +16,8 @@ import com.example.bingwahybrid.domain.engine.pipeline.chains.TimeoutChain
 import com.example.bingwahybrid.domain.enums.AppState
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.enums.TransactionType
-import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.app_lifecycle.interfaces.AppControl
+import com.example.bingwahybrid.domain.model.TransactionContext
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,7 +30,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import java.util.concurrent.PriorityBlockingQueue
 import javax.inject.Inject
 
 private const val CHANNEL_ID = "BINGWA_HYBRID_DIALER_SERVICE"
@@ -45,7 +44,7 @@ class UssdDialerService : Service() {
     }
 
     @Inject
-    lateinit var transactionRepository: TransactionRepository
+    lateinit var ongoingTransactionsRepository: OngoingTransactionsRepository
 
     @Inject
     lateinit var appControl: AppControl
@@ -101,11 +100,8 @@ class UssdDialerService : Service() {
         isProcessingQueue = true
 
         serviceScope.launch {
-            val transactionQueue: PriorityBlockingQueue<Transaction> =
-                transactionRepository.transactionQueue
-
             while (isActive) {
-                val nextTransaction = transactionQueue.peek()
+                val nextTransaction = ongoingTransactionsRepository.peekNext()
 
                 if (nextTransaction == null) {
                     if (!hasShownStandByMode) {
@@ -125,16 +121,17 @@ class UssdDialerService : Service() {
                     continue
                 }
 
-                val transaction = transactionQueue.poll() ?: continue
+                val transaction = ongoingTransactionsRepository.pollNext() ?: continue
                 hasShownStandByMode = false
                 withContext(Dispatchers.IO) {
-                    var transactionForPostProcess = transaction
+                    var pipelineResults: TransactionContext? = null
                     try {
                         mutex.lock()
                         showNotification("Processing", "Processing transaction")
-                        transactionForPostProcess = withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
-                            transactionPipeline.execute(transaction)
-                        } ?: transaction
+                        pipelineResults =
+                            withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
+                                transactionPipeline.execute(transaction)
+                            }
                     } catch (_: TimeoutCancellationException) {
                         timeoutChain.proceed(transaction)
                     } catch (e: Exception) {
@@ -150,9 +147,12 @@ class UssdDialerService : Service() {
                         }
 
                         lastProcessedTransactionTime = System.currentTimeMillis()
-                        try {
-                            postProcessingChain.proceed(transactionForPostProcess)
-                        } catch (_: Exception) {
+                        if (pipelineResults?.stopPipeline != true) {
+                            try {
+                                val finalTransaction = pipelineResults?.transaction ?: transaction
+                                postProcessingChain.proceed(finalTransaction)
+                            } catch (_: Exception) {
+                            }
                         }
                     }
                 }

@@ -6,9 +6,9 @@ import com.example.bingwahybrid.domain.offers.enums.OfferTag
 import com.example.bingwahybrid.domain.offers.enums.OfferType
 import com.example.bingwahybrid.domain.model.AutoReply
 import com.example.bingwahybrid.domain.offers.model.Offer
-import com.example.bingwahybrid.domain.repository.AutoReplyRepository
+import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.offers.repository.OfferRepository
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import java.util.UUID
 
 class DatabaseInitializer(

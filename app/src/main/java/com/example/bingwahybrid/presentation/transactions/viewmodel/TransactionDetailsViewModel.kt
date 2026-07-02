@@ -5,13 +5,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.bingwahybrid.domain.enums.DeleteState
 import com.example.bingwahybrid.domain.enums.LoadingState
+import com.example.bingwahybrid.domain.enums.isSuccessful
+import com.example.bingwahybrid.domain.enums.isTerminal
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.model.TransactionHistoryEntry
-import com.example.bingwahybrid.domain.repository.TransactionRepository
-import com.example.bingwahybrid.domain.usecase.DeleteTransactionUseCase
-import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
-import com.example.bingwahybrid.domain.usecase.ObserveTransactionStatusUseCase
-import com.example.bingwahybrid.domain.usecase.RetryTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.usecases.DeleteTransactionUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.MarkTransactionAsSuccessfulUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.ObserveTransactionStatusUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.RetryTransactionUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
@@ -165,23 +167,33 @@ class TransactionDetailsViewModel @Inject constructor(
 
     fun retryTransaction(transactionId: UUID) {
         viewModelScope.launch {
+            observeTransactionJob?.cancel()
             try {
                 _isRetrying.value = true
                 val savedTransaction = transactionRepository.getTransactionById(transactionId)
                     ?: throw Exception("Transaction not found")
 
-                // Start observing transaction status by collecting the flow
-                observeTransactionJob?.cancel()
                 observeTransactionJob = observeTransactionStatusUseCase(transactionId)
                     .onEach { (success, message) ->
                         _isRetrying.value = false
                         _snackbarMessage.value =
                             if (success) "Success: $message" else "Failed: $message"
-
                         observeTransactionJob?.cancel()
                     }.launchIn(viewModelScope)
 
                 retryTransactionUseCase(savedTransaction)
+
+                val updatedTransaction = transactionRepository.getTransactionById(transactionId)
+                if (_isRetrying.value && updatedTransaction?.status?.isTerminal() == true) {
+                    observeTransactionJob?.cancel()
+                    _isRetrying.value = false
+                    val succeeded = updatedTransaction.status.isSuccessful()
+                    _snackbarMessage.value = if (succeeded) {
+                        "Success: ${updatedTransaction.responseMessage}"
+                    } else {
+                        "Failed: ${updatedTransaction.responseMessage}"
+                    }
+                }
             } catch (e: Exception) {
                 observeTransactionJob?.cancel()
                 _snackbarMessage.value = e.message

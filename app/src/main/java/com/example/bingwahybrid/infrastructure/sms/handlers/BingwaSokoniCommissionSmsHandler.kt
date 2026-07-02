@@ -3,11 +3,11 @@ package com.example.bingwahybrid.infrastructure.sms.handlers
 import android.util.Log
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.model.Transaction
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import com.example.bingwahybrid.domain.sms.handler.PrioritizedSmsHandler
 import com.example.bingwahybrid.domain.sms.model.BingwaSokoniCommissionMessage
 import com.example.bingwahybrid.domain.sms.model.SmsContext
-import com.example.bingwahybrid.domain.usecase.MarkTransactionAsSuccessfulUseCase
+import com.example.bingwahybrid.domain.transactions.usecases.MarkTransactionAsSuccessfulUseCase
 import com.example.bingwahybrid.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject
 

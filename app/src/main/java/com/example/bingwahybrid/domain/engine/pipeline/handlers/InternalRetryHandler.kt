@@ -8,15 +8,15 @@ import com.example.bingwahybrid.domain.enums.ProcessingMode
 import com.example.bingwahybrid.domain.enums.TransactionStatus
 import com.example.bingwahybrid.domain.model.TransactionContext
 import com.example.bingwahybrid.domain.offers.enums.OfferType
-import com.example.bingwahybrid.domain.repository.SettingsRepository
-import com.example.bingwahybrid.domain.repository.TransactionRepository
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.sms.utils.isInsufficientBalanceResponse
 import javax.inject.Inject
 
 private const val TAG = "InternalRetryHandler"
 
 class InternalRetryHandler @Inject constructor(
-    private val transactionRepository: TransactionRepository,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val settingsRepository: SettingsRepository,
 ) : TransactionHandler {
 
@@ -72,12 +72,7 @@ class InternalRetryHandler @Inject constructor(
                 status = TransactionStatus.SCHEDULED
             )
 
-            transactionRepository.transactionQueue.add(retried)
-
-            Log.d(
-                TAG,
-                "Retrying transaction ${transaction.id}, attempt ${retried.internalRetries}/$maxRetries"
-            )
+            ongoingTransactionsRepository.requeue(retried)
             return null //stop here → do NOT proceed further
         }
 

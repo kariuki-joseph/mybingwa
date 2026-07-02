@@ -5,7 +5,7 @@ import com.example.bingwahybrid.domain.enums.AppSetting
 import com.example.bingwahybrid.domain.messaging.model.DeviceMessage
 import com.example.bingwahybrid.domain.messaging.repository.MessagingRepository
 import com.example.bingwahybrid.domain.sms.model.SmsSender
-import com.example.bingwahybrid.domain.repository.SettingsRepository
+import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.security.DeviceIdProvider
 import com.example.bingwahybrid.domain.sms.dispatcher.SmsDispatcher
 import com.example.bingwahybrid.domain.sms.fingerprinting.SmsFingerprintGenerator
