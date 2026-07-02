@@ -13,9 +13,6 @@
         </DropdownSelection>
         <DialogSelection />
       </SelectionState>
-      <SelectionState runConfigName="TransactionsFilterChipsPreview">
-        <option name="selectionMode" value="DROPDOWN" />
-      </SelectionState>
       <SelectionState runConfigName="PreviewDialog">
         <option name="selectionMode" value="DROPDOWN" />
         <DropdownSelection timestamp="2026-04-14T19:56:22.436354352Z">
