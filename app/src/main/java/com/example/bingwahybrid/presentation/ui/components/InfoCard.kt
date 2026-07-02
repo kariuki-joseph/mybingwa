@@ -367,13 +367,13 @@ fun ActionButtons(
             IconButton(
                 onClick = onRetry,
                 modifier = Modifier.size(24.dp),
-                enabled = when {
-                    transaction.status == TransactionStatus.SUCCESS -> false
-                    transaction.status == TransactionStatus.PROCESSING -> false
-                    transaction.status == TransactionStatus.UNMATCHED -> false
-                    transaction.isAutoRenewalParentTransaction() -> false
-                    else -> true
-                }
+//                enabled = when {
+//                    transaction.status == TransactionStatus.SUCCESS -> false
+//                    transaction.status == TransactionStatus.PROCESSING -> false
+//                    transaction.status == TransactionStatus.UNMATCHED -> false
+//                    transaction.isAutoRenewalParentTransaction() -> false
+//                    else -> true
+//                }
             ) {
                 Icon(imageVector = Icons.Filled.Refresh, contentDescription = "Retry")
             }

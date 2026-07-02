@@ -10,11 +10,15 @@ import com.example.bingwahybrid.domain.offers.repository.OfferVerificationReposi
 import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
 import com.example.bingwahybrid.domain.ussd.repository.OfferSession
 import com.example.bingwahybrid.domain.ussd.repository.UssdSessionManager
+import com.example.bingwahybrid.domain.transactions.guards.TransactionStatusTransitionPolicy
+import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
 import com.example.bingwahybrid.domain.transactions.usecases.UpdateTransactionUseCase
 import javax.inject.Inject
 
 class PreDialHandler @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
+    private val transitionPolicy: TransactionStatusTransitionPolicy,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val ussdSessionManager: UssdSessionManager,
     private val offerVerificationRepository: OfferVerificationRepository,
@@ -25,6 +29,25 @@ class PreDialHandler @Inject constructor(
         context: TransactionContext,
         chain: HandlerChain,
     ): TransactionContext? {
+
+        if (!transitionPolicy.isTransitionAllowed(
+                transactionId = context.transaction.id,
+                offerId = context.transaction.offer?.id,
+                targetStatus = TransactionStatus.PROCESSING,
+            )
+        ) {
+            ongoingTransactionsRepository.remove(context.transaction.id)
+
+            return context.copy(
+                transaction = context.transaction.copy(
+                    status = TransactionStatus.FAILED,
+                    responseMessage = TransactionStatusTransitionPolicy.ABORT_MESSAGE,
+                ),
+                stopPipeline = true,
+                shouldSendAutoReply = false,
+                stopReason = TransactionStatusTransitionPolicy.ABORT_MESSAGE,
+            )
+        }
 
         val ussdCode = context.transaction.let {
             formatUssdUseCase(

@@ -50,3 +50,10 @@ fun TransactionStatus.isFailed(): Boolean = when (this) {
 
     else -> false
 }
+
+fun TransactionStatus.isSuccessful(): Boolean = when (this) {
+    TransactionStatus.SUCCESS,
+    TransactionStatus.PENDING_AWAITING_COMMISSION -> true
+
+    else -> false
+}

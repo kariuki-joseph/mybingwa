@@ -278,6 +278,14 @@ class TransactionRepositoryImpl @Inject constructor(
             .mapLatest { entries -> entries.map { it.toDomain() }.dropLast(1) }
     }
 
+    override suspend fun hasSuccessfulHistoryForOffer(transactionId: UUID, offerId: UUID): Boolean {
+        return transactionHistoryDao.hasHistoryForOffer(
+            transactionId = transactionId,
+            offerId = offerId,
+            status = TransactionStatus.SUCCESS,
+        )
+    }
+
     override suspend fun updateTransactionFields(
         transactionId: UUID,
         status: TransactionStatus?,

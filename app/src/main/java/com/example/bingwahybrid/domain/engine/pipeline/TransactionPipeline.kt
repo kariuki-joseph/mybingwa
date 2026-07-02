@@ -22,9 +22,8 @@ class TransactionPipeline @Inject constructor(
         .addSequential(branchingHandler)
         .build()
 
-    suspend fun execute(transaction: Transaction): Transaction? {
-        val context = TransactionContext(transaction)
-        return pipeline.proceed(context)?.transaction
+    suspend fun execute(transaction: Transaction): TransactionContext? {
+        return pipeline.proceed(TransactionContext(transaction))
     }
 }
 

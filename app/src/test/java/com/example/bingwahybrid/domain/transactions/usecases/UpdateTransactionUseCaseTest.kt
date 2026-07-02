@@ -6,7 +6,9 @@ import com.example.bingwahybrid.domain.enums.TransactionType
 import com.example.bingwahybrid.testutil.TestFakes
 import com.example.bingwahybrid.testutil.UseCaseHiltTest
 import com.example.bingwahybrid.testutil.fixtures.CommonFixtures
+import com.example.bingwahybrid.testutil.fixtures.OfferFixtures
 import dagger.hilt.android.testing.HiltAndroidTest
+import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
@@ -76,5 +78,72 @@ class UpdateTransactionUseCaseTest : UseCaseHiltTest() {
         useCase(transaction)
 
         coVerify(exactly = 0) { TestFakes.statisticsRepository.addAirtimeUsedToday(any()) }
+    }
+
+    @Test
+    fun `blocks non-success update when history has success for same offer`() = runTest {
+        val offer = OfferFixtures.dataOffer()
+        val transaction = CommonFixtures.transaction(
+            status = TransactionStatus.FAILED,
+            offer = offer,
+        )
+        coEvery {
+            TestFakes.transactionRepository.hasSuccessfulHistoryForOffer(transaction.id, offer.id)
+        } returns true
+
+        useCase(transaction)
+
+        coVerify(exactly = 0) {
+            TestFakes.transactionRepository.updateTransactionFields(any(), any(), any(), any(), any())
+        }
+        coVerify(exactly = 0) { TestFakes.transactionRelay.send(any()) }
+    }
+
+    @Test
+    fun `allows success update when history has success for same offer`() = runTest {
+        val offer = OfferFixtures.dataOffer()
+        val transaction = CommonFixtures.transaction(
+            status = TransactionStatus.SUCCESS,
+            offer = offer,
+        )
+        coEvery {
+            TestFakes.transactionRepository.hasSuccessfulHistoryForOffer(transaction.id, offer.id)
+        } returns true
+
+        useCase(transaction)
+
+        coVerify(exactly = 1) {
+            TestFakes.transactionRepository.updateTransactionFields(
+                transactionId = transaction.id,
+                status = TransactionStatus.SUCCESS,
+                responseMessage = transaction.responseMessage.trim().takeIf { it.isNotBlank() },
+                internalRetries = transaction.internalRetries,
+                externalRetries = transaction.externalRetries,
+            )
+        }
+    }
+
+    @Test
+    fun `allows non-success update when history has success for different offer`() = runTest {
+        val offer = OfferFixtures.dataOffer()
+        val transaction = CommonFixtures.transaction(
+            status = TransactionStatus.SCHEDULED,
+            offer = offer,
+        )
+        coEvery {
+            TestFakes.transactionRepository.hasSuccessfulHistoryForOffer(transaction.id, offer.id)
+        } returns false
+
+        useCase(transaction)
+
+        coVerify(exactly = 1) {
+            TestFakes.transactionRepository.updateTransactionFields(
+                transactionId = transaction.id,
+                status = TransactionStatus.SCHEDULED,
+                responseMessage = transaction.responseMessage.trim().takeIf { it.isNotBlank() },
+                internalRetries = transaction.internalRetries,
+                externalRetries = transaction.externalRetries,
+            )
+        }
     }
 }

@@ -73,11 +73,6 @@ class InternalRetryHandler @Inject constructor(
             )
 
             ongoingTransactionsRepository.requeue(retried)
-
-            Log.d(
-                TAG,
-                "Retrying transaction ${transaction.id}, attempt ${retried.internalRetries}/$maxRetries"
-            )
             return null //stop here → do NOT proceed further
         }
 

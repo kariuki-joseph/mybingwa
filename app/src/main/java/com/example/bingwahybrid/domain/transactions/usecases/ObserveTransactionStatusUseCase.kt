@@ -1,6 +1,7 @@
 package com.example.bingwahybrid.domain.transactions.usecases
 
 import com.example.bingwahybrid.domain.enums.TransactionStatus
+import com.example.bingwahybrid.domain.enums.isSuccessful
 import com.example.bingwahybrid.domain.enums.isTerminal
 import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
 import kotlinx.coroutines.flow.Flow
@@ -33,8 +34,7 @@ class ObserveTransactionStatusUseCase @Inject constructor(
             if (hasChanged && transaction.status.isTerminal()) {
                 emit(
                     Pair(
-                        transaction.status == TransactionStatus.SUCCESS || 
-                        transaction.status == TransactionStatus.PENDING_AWAITING_COMMISSION,
+                        transaction.status.isSuccessful(),
                         transaction.responseMessage
                     )
                 )

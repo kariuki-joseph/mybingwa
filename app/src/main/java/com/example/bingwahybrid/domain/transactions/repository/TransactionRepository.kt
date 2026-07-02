@@ -51,6 +51,8 @@ interface TransactionRepository {
 
     fun getTransactionHistory(transactionId: UUID): Flow<List<TransactionHistoryEntry>>
 
+    suspend fun hasSuccessfulHistoryForOffer(transactionId: UUID, offerId: UUID): Boolean
+
     suspend fun updateTransactionFields(
         transactionId: UUID,
         status: TransactionStatus? = null,

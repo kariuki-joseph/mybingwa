@@ -7,6 +7,7 @@ import com.example.bingwahybrid.domain.enums.isTerminal
 import com.example.bingwahybrid.domain.model.Transaction
 import com.example.bingwahybrid.domain.portal.TransactionRelay
 import com.example.bingwahybrid.domain.portal.events.TransactionEvent
+import com.example.bingwahybrid.domain.transactions.guards.TransactionStatusTransitionPolicy
 import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
 import com.example.bingwahybrid.domain.statistics.repository.StatisticsRepository
 import com.example.bingwahybrid.domain.transactions.repository.TransactionRepository
@@ -19,12 +20,22 @@ class UpdateTransactionUseCase @Inject constructor(
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val statisticsRepository: StatisticsRepository,
     private val transactionRelay: TransactionRelay,
+    private val transitionPolicy: TransactionStatusTransitionPolicy,
 ) {
     suspend operator fun invoke(
         updatedTransaction: Transaction,
         persistResponse: Boolean = true,
     ) {
         try {
+            if (!transitionPolicy.isTransitionAllowed(
+                    transactionId = updatedTransaction.id,
+                    offerId = updatedTransaction.offer?.id,
+                    targetStatus = updatedTransaction.status,
+                )
+            ) {
+                return
+            }
+
             val responseMessage = updatedTransaction.responseMessage
                 .trim()
                 .takeIf { persistResponse && it.isNotBlank() }

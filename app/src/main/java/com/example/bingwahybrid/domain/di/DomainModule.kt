@@ -27,6 +27,7 @@ import com.example.bingwahybrid.domain.settings.repository.AutoReplyRepository
 import com.example.bingwahybrid.domain.statistics.repository.CommissionRateRepository
 import com.example.bingwahybrid.domain.customers.repository.CustomerRepository
 import com.example.bingwahybrid.domain.settings.repository.DeviceSettingsRepository
+import com.example.bingwahybrid.domain.transactions.guards.TransactionStatusTransitionPolicy
 import com.example.bingwahybrid.domain.transactions.repository.OngoingTransactionsRepository
 import com.example.bingwahybrid.domain.subscriptions.repository.PaymentRepository
 import com.example.bingwahybrid.domain.settings.repository.SettingsRepository
@@ -357,12 +358,14 @@ object DomainModule {
         ongoingTransactionsRepository: OngoingTransactionsRepository,
         statisticsRepository: StatisticsRepository,
         transactionRelay: TransactionRelay,
+        transitionPolicy: TransactionStatusTransitionPolicy,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(
             transactionRepository,
             ongoingTransactionsRepository,
             statisticsRepository,
             transactionRelay,
+            transitionPolicy,
         )
     }
 

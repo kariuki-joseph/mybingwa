@@ -25,8 +25,8 @@ import java.util.UUID
         ),
     ],
     indices = [
-        Index(value = ["transactionId"]),
         Index(value = ["offerId"]),
+        Index(value = ["transactionId", "offerId", "status"]),
     ],
 )
 data class TransactionHistoryEntity(
