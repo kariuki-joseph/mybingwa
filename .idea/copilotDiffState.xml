@@ -7,8 +7,8 @@
           <value>
             <PendingDiffInfo>
               <option name="filePath" value="$PROJECT_DIR$/app/src/main/java/com/example/bingwahybrid/domain/engine/pipeline/TransactionHandler.kt" />
-              <option name="originalContent" value="package com.example.bingwahybrid.domain.engine.pipeline&#10;&#10;import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain&#10;import com.example.bingwahybrid.domain.model.TransactionContext&#10;&#10;interface TransactionHandler {&#10;    suspend fun handle(context: TransactionContext, chain: HandlerChain): TransactionContext?&#10;}" />
-              <option name="updatedContent" value="package com.example.bingwahybrid.domain.engine.pipeline&#10;&#10;import com.example.bingwahybrid.domain.engine.pipeline.chains.HandlerChain&#10;import com.example.bingwahybrid.domain.model.TransactionContext&#10;&#10;interface TransactionHandler {&#10;    suspend fun handle(context: TransactionContext, chain: HandlerChain): TransactionContext?&#10;}" />
+              <option name="originalContent" value="package com.onebingwa.app.domain.engine.pipeline&#10;&#10;import com.onebingwa.app.domain.engine.pipeline.chains.HandlerChain&#10;import com.onebingwa.app.domain.model.TransactionContext&#10;&#10;interface TransactionHandler {&#10;    suspend fun handle(context: TransactionContext, chain: HandlerChain): TransactionContext?&#10;}" />
+              <option name="updatedContent" value="package com.onebingwa.app.domain.engine.pipeline&#10;&#10;import com.onebingwa.app.domain.engine.pipeline.chains.HandlerChain&#10;import com.onebingwa.app.domain.model.TransactionContext&#10;&#10;interface TransactionHandler {&#10;    suspend fun handle(context: TransactionContext, chain: HandlerChain): TransactionContext?&#10;}" />
             </PendingDiffInfo>
           </value>
         </entry>

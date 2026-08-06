@@ -18,6 +18,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Bingwa Hybrid"
+rootProject.name = "OneBingwa"
 include(":app")
  

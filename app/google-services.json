@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "867815692371",
-    "project_id": "bingwa-hybrid-4d3c2",
-    "storage_bucket": "bingwa-hybrid-4d3c2.firebasestorage.app"
+    "project_number": "795680084344",
+    "project_id": "one-bingwa",
+    "storage_bucket": "one-bingwa.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:867815692371:android:7c3020346c1d698f2d8ea6",
+        "mobilesdk_app_id": "1:795680084344:android:3e7396d83622caf9d5f88d",
         "android_client_info": {
-          "package_name": "com.example.bingwahybrid"
+          "package_name": "com.onebingwa.app"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyDGpnfwkqwz_kQIoD2L2TZrZjvkN_QWhGc"
+          "current_key": "AIzaSyC1St3D8FK88k3HQpybDf3dlzA4HU1bLNc"
         }
       ],
       "services": {

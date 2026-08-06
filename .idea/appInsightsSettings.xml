@@ -9,7 +9,7 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="com.example.bingwahybrid" />
+                  <option name="appId" value="com.onebingwa.app" />
                   <option name="mobileSdkAppId" value="1:867815692371:android:7c3020346c1d698f2d8ea6" />
                   <option name="projectId" value="bingwa-hybrid-4d3c2" />
                   <option name="projectNumber" value="867815692371" />

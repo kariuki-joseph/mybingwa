@@ -9,20 +9,17 @@ plugins {
 }
 
 android {
-    namespace = "com.example.bingwahybrid"
+    namespace = "com.onebingwa.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.bingwahybrid"
+        applicationId = "com.onebingwa.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = 10
-        versionName = "2.6.22"
+        versionCode = 1
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        vectorDrawables {
-            useSupportLibrary = true
-        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -33,9 +30,6 @@ android {
     }
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.7"
     }
     packaging {
         resources {
@@ -85,6 +79,7 @@ android {
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
@@ -94,13 +89,13 @@ dependencies {
     implementation(libs.androidx.material.icons.extended)
     implementation(libs.androidx.navigation.runtime.ktx)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.hilt.navigation.compose)
     // Hilt
     implementation(libs.hilt.android)
     implementation(libs.androidx.hilt.common)
     implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.appcompat)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
     // Room dependencies
     implementation(libs.androidx.room.runtime)
     implementation(libs.support.annotations)
@@ -109,7 +104,6 @@ dependencies {
     // Room Paging
     implementation(libs.androidx.paging.runtime)
     implementation(libs.androidx.room.paging)
-    implementation(libs.androidx.paging.compose)
     // work manager
     implementation(libs.androidx.work.runtime.ktx)
     // AndroidX Security Crypto for encrypted shared preferences
@@ -118,8 +112,6 @@ dependencies {
     implementation(libs.retrofit)
     implementation(libs.converter.gson)
     implementation(libs.logging.interceptor)
-    // Charts
-    implementation(libs.compose.charts)
     // Socket.io
     implementation("io.socket:socket.io-client:2.1.1") {
         exclude(group = "org.json", module = "json")
@@ -140,15 +132,6 @@ dependencies {
     implementation("io.ktor:ktor-client-websockets:$ktorVersion")
     implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-gson:$ktorVersion")
-    // CameraX for custom scanner UI
-    val cameraxVersion = "1.3.1"
-    implementation("androidx.camera:camera-core:${cameraxVersion}")
-    implementation("androidx.camera:camera-camera2:${cameraxVersion}")
-    implementation("androidx.camera:camera-lifecycle:${cameraxVersion}")
-    implementation("androidx.camera:camera-view:${cameraxVersion}")
-    implementation("androidx.camera:camera-extensions:${cameraxVersion}")
-    // ML Kit Barcode Scanning
-    implementation("com.google.mlkit:barcode-scanning:17.2.0")
 
     // unleash
     implementation("io.getunleash:unleash-android:3.2.3")
@@ -165,12 +148,8 @@ dependencies {
     testRuntimeOnly(libs.slf4j.nop)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.ui.test.junit4)
-    debugImplementation(libs.androidx.ui.tooling)
-    debugImplementation(libs.androidx.ui.test.manifest)
-    // Work testing
     androidTestImplementation(libs.androidx.work.testing)
+    debugImplementation(libs.androidx.ui.tooling)
 }
 
 java {

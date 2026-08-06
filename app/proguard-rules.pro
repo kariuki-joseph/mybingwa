@@ -24,7 +24,7 @@
 -keepattributes Signature,*Annotation*,EnclosingMethod
 
 # Keep selected API models only
--keep @com.example.bingwahybrid.core.proguard.KeepApiModel class * { *; }
+-keep @com.onebingwa.app.core.proguard.KeepApiModel class * { *; }
 
 # Preserve Gson Annotations
 -keepclassmembernames class * {
