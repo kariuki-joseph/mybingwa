@@ -13,6 +13,7 @@ import com.onebingwa.app.domain.auth.usecase.RegisterUserUseCase
 import com.onebingwa.app.domain.auth.usecase.ResendEmailVerificationOtpUseCase
 import com.onebingwa.app.domain.auth.usecase.UpdateAgentUseCase
 import com.onebingwa.app.domain.auth.usecase.VerifyOtpUseCase
+import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
 import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.engine.FormatUssdUseCase
 import com.onebingwa.app.domain.engine.advanced.UssdAccessibilityService
@@ -153,6 +154,7 @@ object DomainModule {
         authRepository: AuthRepository,
         socketService: SocketService,
         appControl: AppControl,
+        centrifugoPort: CentrifugoPort,
     ): LogoutUserUseCase {
         return LogoutUserUseCase(
             settingsRepository,
@@ -160,6 +162,7 @@ object DomainModule {
             authRepository,
             socketService,
             appControl,
+            centrifugoPort,
         )
     }
 

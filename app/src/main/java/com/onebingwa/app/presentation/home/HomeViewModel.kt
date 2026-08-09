@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.application.auth.AuthFacade
 import com.onebingwa.app.application.home.HomeFacade
 import com.onebingwa.app.domain.auth.models.Agent
+import com.onebingwa.app.centrifugo.domain.model.ConnectionState
+import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.domain.enums.AppState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -30,11 +32,24 @@ class HomeViewModel @Inject constructor(
     val airtimeBalance: StateFlow<String> = homeFacade.airtimeBalance
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "—")
 
+    val centrifugoState: StateFlow<ConnectionState> = homeFacade.centrifugoConnectionState
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ConnectionState.DISCONNECTED,
+        )
+
+    val centrifugoStatus: StateFlow<String> = homeFacade.centrifugoStatusMessage
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "Not connected")
+
     private val _isRefreshingBalance = MutableStateFlow(false)
     val isRefreshingBalance: StateFlow<Boolean> = _isRefreshingBalance.asStateFlow()
 
     private val _isTogglingApp = MutableStateFlow(false)
     val isTogglingApp: StateFlow<Boolean> = _isTogglingApp.asStateFlow()
+
+    private val _isTogglingCentrifugo = MutableStateFlow(false)
+    val isTogglingCentrifugo: StateFlow<Boolean> = _isTogglingCentrifugo.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -83,6 +98,28 @@ class HomeViewModel @Inject constructor(
                 _message.value = e.message ?: "Failed to stop"
             } finally {
                 _isTogglingApp.value = false
+            }
+        }
+    }
+
+    fun toggleCentrifugo() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isTogglingCentrifugo.value = true
+                if (centrifugoState.value == ConnectionState.CONNECTED ||
+                    centrifugoState.value == ConnectionState.CONNECTING
+                ) {
+                    homeFacade.disconnectCentrifugo()
+                } else {
+                    homeFacade.connectCentrifugo()
+                }
+            } catch (e: Exception) {
+                _message.value = UserFacingErrors.of(
+                    e.message,
+                    "Realtime connection failed. Please try again.",
+                )
+            } finally {
+                _isTogglingCentrifugo.value = false
             }
         }
     }

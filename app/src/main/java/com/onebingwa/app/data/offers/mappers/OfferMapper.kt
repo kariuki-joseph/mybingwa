@@ -105,7 +105,7 @@ fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
         id = offerId,
         name = this.name,
         ussdCode = this.ussdCode,
-        price = this.price,
+        price = this.price.toInt(),
         type = OfferType.valueOf(this.type),
         isVerified = true,
     )

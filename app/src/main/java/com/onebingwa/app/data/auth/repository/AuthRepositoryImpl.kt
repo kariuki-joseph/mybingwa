@@ -2,32 +2,31 @@ package com.onebingwa.app.data.auth.repository
 
 import android.util.Log
 import com.onebingwa.app.data.auth.exeptions.AgentIdNotFoundException
-import com.onebingwa.app.data.local.dao.AgentDao
-import com.onebingwa.app.data.mappers.toApiError
 import com.onebingwa.app.data.auth.mappers.toAuthDetails
 import com.onebingwa.app.data.auth.mappers.toDomain
 import com.onebingwa.app.data.auth.mappers.toEntity
-import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.data.auth.requests.ResendOtpRequest
 import com.onebingwa.app.data.auth.requests.SignInRequest
 import com.onebingwa.app.data.auth.requests.SignUpRequest
+import com.onebingwa.app.data.auth.requests.UpdatePinRequest
 import com.onebingwa.app.data.auth.requests.UpdateProfileRequest
 import com.onebingwa.app.data.auth.requests.VerifyOtpRequest
-import com.onebingwa.app.data.auth.requests.UpdatePinRequest
-import com.onebingwa.app.domain.enums.AppSetting
+import com.onebingwa.app.data.local.dao.AgentDao
+import com.onebingwa.app.data.mappers.toApiError
+import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.domain.auth.models.Agent
 import com.onebingwa.app.domain.auth.models.AuthDetails
 import com.onebingwa.app.domain.auth.models.AuthToken
 import com.onebingwa.app.domain.auth.repository.AuthRepository
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
+import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.security.repository.TokenRepository
+import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.infrastructure.security.JwtParser
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import java.util.UUID
-import kotlin.collections.emptySet
 
 private const val TAG = "AuthRepositoryImpl"
 
@@ -55,27 +54,23 @@ class AuthRepositoryImpl(
 
     override suspend fun registerAgent(agent: Agent) {
         val signUpRequest = SignUpRequest(
-            name = agent.firstName + " " + agent.lastName,
-            email = agent.email,
-            phone = agent.phoneNumber,
+            firstName = agent.firstName.trim(),
+            lastName = agent.lastName.trim(),
+            email = agent.email.trim(),
+            phone = normalizePhone(agent.phoneNumber),
             pin = agent.pin ?: "",
         )
-        try {
-            val response = apiService.signUp(signUpRequest)
-            if (!response.isSuccessful) {
-                throw Exception(
-                    response.errorBody().toApiError()?.message
-                        ?: "Error creating your account. Please try again"
-                )
-            }
-            val token = response.body()?.data?.token
-            if (token.isNullOrEmpty()) {
-                throw Exception("Couldn't get registration token. Please try again")
-            }
-            tokenRepository.saveAccessToken(token)
-        } catch (e: Exception) {
-            throw e
+        val response = apiService.signUp(signUpRequest)
+        if (!response.isSuccessful) {
+            throw Exception(
+                response.errorBody().toApiError()?.message
+                    ?: "Error creating your account. Please try again"
+            )
         }
+        // Registration returns a token pair; UI still routes to login.
+        response.body()?.data ?: throw Exception(
+            response.body()?.message ?: "Couldn't complete registration. Please try again"
+        )
     }
 
     override suspend fun saveAgent(agent: Agent) {
@@ -91,14 +86,14 @@ class AuthRepositoryImpl(
                 ?: "Unable to fetch profile at the moment. Please try again later"
             throw Exception(message)
         }
-        val apiAgent = response.body()?.data
+        val apiUser = response.body()?.data
             ?: throw Exception("Unable to get your profile at the moment. Please try again later")
 
-        return apiAgent.toDomain()
+        return apiUser.toDomain()
     }
 
     override suspend fun loginUser(email: String, pin: String): AuthDetails {
-        val request = SignInRequest(email, pin)
+        val request = SignInRequest(email.trim(), pin)
         try {
             val response = apiService.signIn(request)
             if (!response.isSuccessful) {
@@ -107,20 +102,10 @@ class AuthRepositoryImpl(
                 )
             }
 
-            if (response.body() == null) {
-                throw Exception("Null body received")
-            }
+            val authResponse = response.body()?.data
+                ?: throw Exception(response.body()?.message ?: "Null body received")
 
-            val signInResponse = response.body()?.data
-            signInResponse?.agent?.toDomain()
-                ?: throw Exception("Couldn't get complete agent info. Please log in again")
-
-            val apiAgent = signInResponse.agent
-            if (apiAgent.isSuspended) {
-                throw Exception("Your account seems not to be active. Please contact admin for assistance")
-            }
-
-            return signInResponse.toAuthDetails()
+            return authResponse.toAuthDetails()
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e
@@ -143,6 +128,7 @@ class AuthRepositoryImpl(
 
     override suspend fun logoutUser() {
         try {
+            runCatching { apiService.logout() }
             val agent = getLoggedInAgent()
             agentDao.deleteAgent(agent.toEntity())
             _agent.value = null
@@ -227,6 +213,16 @@ class AuthRepositoryImpl(
         } catch (e: Exception) {
             Log.e(TAG, "updateAgentPin", e)
             throw e
+        }
+    }
+
+    private fun normalizePhone(raw: String): String {
+        val trimmed = raw.trim().replace(" ", "")
+        return when {
+            trimmed.startsWith("+") -> trimmed
+            trimmed.startsWith("0") && trimmed.length >= 10 -> "+254${trimmed.drop(1)}"
+            trimmed.startsWith("254") -> "+$trimmed"
+            else -> trimmed
         }
     }
 }

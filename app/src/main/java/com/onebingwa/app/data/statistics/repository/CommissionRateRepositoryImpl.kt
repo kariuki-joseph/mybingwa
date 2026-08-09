@@ -27,7 +27,7 @@ class CommissionRateRepositoryImpl(
                 throw Exception("Error getting commission rates")
             }
             if (response.body() != null && response.body()?.success == false) {
-                throw Exception(response.body()?.msg)
+                throw Exception(response.body()?.message)
             }
 
             response.body()?.data?.let { rates ->

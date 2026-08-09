@@ -4,11 +4,9 @@ import android.util.Log
 import com.onebingwa.app.data.auth.requests.RefreshAccessTokenRequest
 import com.onebingwa.app.data.mappers.toApiError
 import com.onebingwa.app.data.remote.api.ApiService
-import com.onebingwa.app.domain.security.DeviceIdProvider
 import com.onebingwa.app.domain.security.TokenRefreshService
 import com.onebingwa.app.domain.security.repository.TokenRepository
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.domain.utils.DeviceUtils
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -23,7 +21,6 @@ private const val TAG = "TokenRefreshService"
 @Singleton
 class TokenRefreshServiceImpl @Inject constructor(
     private val tokenRepository: TokenRepository,
-    private val deviceIdProvider: DeviceIdProvider
 ) : TokenRefreshService {
 
     private val refreshApiService: ApiService by lazy {
@@ -57,16 +54,7 @@ class TokenRefreshServiceImpl @Inject constructor(
     override suspend fun refreshAccessToken(): Boolean {
         val refreshToken = tokenRepository.getRefreshToken() ?: return false
 
-        val deviceId = deviceIdProvider.getDeviceId()
-        val userAgent =
-            "${Constants.CLIENT_TYPE}/${Constants.APP_VERSION} ${DeviceUtils.getDeviceModel()}"
-
-        val refreshRequest = RefreshAccessTokenRequest(
-            refreshToken = refreshToken,
-            deviceId = deviceId,
-            userAgent = userAgent
-        )
-
+        val refreshRequest = RefreshAccessTokenRequest(refreshToken = refreshToken)
         val refreshResponse = refreshApiService.refreshAccessToken(refreshRequest)
 
         if (refreshResponse.isSuccessful && refreshResponse.body() != null) {
@@ -78,8 +66,8 @@ class TokenRefreshServiceImpl @Inject constructor(
         } else {
             val message = refreshResponse.errorBody()?.toApiError()?.message
                 ?: "Unknown error"
+            Log.e(TAG, "Token refresh failed: $message")
             throw Exception(message)
         }
     }
 }
-

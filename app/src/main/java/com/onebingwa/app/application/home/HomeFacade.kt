@@ -4,6 +4,8 @@ import com.onebingwa.app.domain.app_lifecycle.interfaces.AppControl
 import com.onebingwa.app.domain.auth.models.Agent
 import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.auth.usecase.LogoutUserUseCase
+import com.onebingwa.app.centrifugo.domain.model.ConnectionState
+import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.SubscriptionType
@@ -35,6 +37,7 @@ class HomeFacade @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository,
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val centrifugoPort: CentrifugoPort,
 ) {
     val agent: StateFlow<Agent?> = authRepository.agent
     val appState: StateFlow<AppState> = appControl.appState
@@ -43,6 +46,9 @@ class HomeFacade @Inject constructor(
     val liveTransactions: StateFlow<Map<UUID, Transaction>> = transactionRepository.liveTransactions
     val airtimeBalance: StateFlow<String> = balanceRepository.getAirtimeBalance()
     val totalTransactedToday: StateFlow<String> = balanceRepository.getTotalTransactedToday()
+    val centrifugoConnectionState: StateFlow<ConnectionState> =
+        centrifugoPort.connectionState
+    val centrifugoStatusMessage: StateFlow<String> = centrifugoPort.statusMessage
 
     suspend fun startApp() {
         appControl.startApp()
@@ -58,6 +64,14 @@ class HomeFacade @Inject constructor(
 
     suspend fun logout() {
         logoutUserUseCase()
+    }
+
+    suspend fun connectCentrifugo() {
+        centrifugoPort.connect()
+    }
+
+    fun disconnectCentrifugo() {
+        centrifugoPort.disconnect()
     }
 
     suspend fun retryTransaction(transaction: Transaction) {

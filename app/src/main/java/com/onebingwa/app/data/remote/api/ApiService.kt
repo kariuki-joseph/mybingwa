@@ -1,47 +1,48 @@
 package com.onebingwa.app.data.remote.api
 
 import com.onebingwa.app.data.auth.requests.RefreshAccessTokenRequest
+import com.onebingwa.app.data.auth.requests.ResendOtpRequest
+import com.onebingwa.app.data.auth.requests.SignInRequest
+import com.onebingwa.app.data.auth.requests.SignUpRequest
+import com.onebingwa.app.data.auth.requests.UpdatePinRequest
+import com.onebingwa.app.data.auth.requests.UpdateProfileRequest
+import com.onebingwa.app.data.auth.requests.VerifyOtpRequest
+import com.onebingwa.app.data.auth.response.ApiUser
+import com.onebingwa.app.data.auth.response.AuthenticationResponse
+import com.onebingwa.app.data.devices.requests.UpdateDeviceTokenRequest
 import com.onebingwa.app.data.devices.response.DeviceResponse
+import com.onebingwa.app.data.devices.response.UpdateDeviceTokenResponse
 import com.onebingwa.app.data.features.response.FeaturePassResponse
 import com.onebingwa.app.data.features.response.FeatureResponse
+import com.onebingwa.app.data.messaging.requests.FcmMessageRequest
+import com.onebingwa.app.data.messaging.response.CentrifugoConnectionTokenResponse
+import com.onebingwa.app.data.messaging.requests.MessagingTokenRequest
+import com.onebingwa.app.data.offers.request.OfferChannelDto
 import com.onebingwa.app.data.offers.request.SyncOfferRequest
 import com.onebingwa.app.data.offers.response.ApiOffer
 import com.onebingwa.app.data.offers.response.ApiOfferVerificationInfo
 import com.onebingwa.app.data.remote.api.request.AccountHealthRequest
 import com.onebingwa.app.data.remote.api.request.AddRemoteOfferRequest
-import com.onebingwa.app.data.auth.requests.ResendOtpRequest
-import com.onebingwa.app.data.auth.requests.SignInRequest
-import com.onebingwa.app.data.auth.requests.SignUpRequest
-import com.onebingwa.app.data.sitelink.requests.CreateSiteLinkRequest
-import com.onebingwa.app.data.remote.api.request.StkRequest
-import com.onebingwa.app.data.subscriptions.requests.SubscriptionRequest
-import com.onebingwa.app.data.auth.requests.UpdateProfileRequest
-import com.onebingwa.app.data.sitelink.requests.UpdateSiteLinkOfferRequest
-import com.onebingwa.app.data.sitelink.requests.UpdateSiteLinkRequest
-import com.onebingwa.app.data.auth.requests.VerifyOtpRequest
 import com.onebingwa.app.data.remote.api.request.RedeemCouponRequest
-import com.onebingwa.app.data.remote.api.response.RedeemCouponResult
+import com.onebingwa.app.data.remote.api.request.StkRequest
 import com.onebingwa.app.data.remote.api.response.AccountHealthResponse
 import com.onebingwa.app.data.remote.api.response.AdminPhoneResponse
-import com.onebingwa.app.data.auth.response.ApiAgent
 import com.onebingwa.app.data.remote.api.response.ApiResponse
 import com.onebingwa.app.data.remote.api.response.CommissionRateResponse
 import com.onebingwa.app.data.remote.api.response.HybridConnectResponse
 import com.onebingwa.app.data.remote.api.response.LatestAppVersionResponse
+import com.onebingwa.app.data.remote.api.response.RedeemCouponResult
 import com.onebingwa.app.data.remote.api.response.ResendOtpResponse
-import com.onebingwa.app.data.auth.response.SignInResponse
-import com.onebingwa.app.data.auth.response.SignUpResponse
+import com.onebingwa.app.data.remote.api.response.SubscriptionPackageResponse
+import com.onebingwa.app.data.sitelink.requests.CreateSiteLinkRequest
+import com.onebingwa.app.data.sitelink.requests.UpdateSiteLinkOfferRequest
+import com.onebingwa.app.data.sitelink.requests.UpdateSiteLinkRequest
 import com.onebingwa.app.data.sitelink.response.SiteLinkDetailsResponse
 import com.onebingwa.app.data.sitelink.response.SiteLinkResponse
-import com.onebingwa.app.data.remote.api.response.SubscriptionPackageResponse
-import com.onebingwa.app.data.subscriptions.response.SignedSubscriptionResponse
-import com.onebingwa.app.data.auth.requests.UpdatePinRequest
-import com.onebingwa.app.data.devices.requests.UpdateDeviceTokenRequest
-import com.onebingwa.app.data.devices.response.UpdateDeviceTokenResponse
-import com.onebingwa.app.data.messaging.requests.FcmMessageRequest
-import com.onebingwa.app.data.offers.request.OfferChannelDto
 import com.onebingwa.app.data.sitelink.response.UsernameAvailabilityResponse
 import com.onebingwa.app.data.subscriptions.requests.SignExistingSubscriptionRequest
+import com.onebingwa.app.data.subscriptions.requests.SubscriptionRequest
+import com.onebingwa.app.data.subscriptions.response.SignedSubscriptionResponse
 import com.onebingwa.app.domain.auth.models.AuthToken
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -53,15 +54,15 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 interface ApiService {
-    @POST("signup")
+    @POST("api/v1/auth/register")
     suspend fun signUp(
         @Body request: SignUpRequest,
-    ): retrofit2.Response<ApiResponse<SignUpResponse>>
+    ): retrofit2.Response<ApiResponse<AuthenticationResponse>>
 
-    @POST("signin")
+    @POST("api/v1/auth/login")
     suspend fun signIn(
         @Body request: SignInRequest,
-    ): retrofit2.Response<ApiResponse<SignInResponse>>
+    ): retrofit2.Response<ApiResponse<AuthenticationResponse>>
 
     @POST("api/v1/auth/verify")
     suspend fun verifyOtp(
@@ -78,13 +79,16 @@ interface ApiService {
         @Body request: UpdatePinRequest
     ): retrofit2.Response<ApiResponse<Unit>>
 
-    @POST("auth/token")
+    @POST("api/v1/auth/refresh")
     suspend fun refreshAccessToken(
         @Body request: RefreshAccessTokenRequest
-    ): retrofit2.Response<ApiResponse<AuthToken>>
+    ): retrofit2.Response<ApiResponse<AuthenticationResponse>>
 
-    @GET("me")
-    suspend fun getMyProfile(): retrofit2.Response<ApiResponse<ApiAgent>>
+    @POST("api/v1/auth/logout")
+    suspend fun logout(): retrofit2.Response<Unit>
+
+    @GET("api/v1/users/me")
+    suspend fun getMyProfile(): retrofit2.Response<ApiResponse<ApiUser>>
 
     @POST("stk")
     suspend fun sendStkPush(
@@ -235,9 +239,13 @@ interface ApiService {
         @Body request: UpdateDeviceTokenRequest
     ): retrofit2.Response<ApiResponse<UpdateDeviceTokenResponse>>
 
-    // Verified Offers
-    @GET("api/v1/offers/verified")
-    suspend fun getVerifiedOffers(): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
+    // Verified Offers (Signature Offers)
+    @GET("api/v1/verified-offers")
+    suspend fun getVerifiedOffers(
+        @Query("offset") offset: Int = 0,
+        @Query("limit") limit: Int = 100,
+        @Query("type") type: String? = null,
+    ): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
 
     // Features
     @GET("features")
@@ -255,6 +263,11 @@ interface ApiService {
 
 
     // Messaging
+    @POST("api/v1/messaging/token")
+    suspend fun getCentrifugoConnectionToken(
+        @Body request: MessagingTokenRequest,
+    ): retrofit2.Response<CentrifugoConnectionTokenResponse>
+
     @POST("api/v1/messaging/device")
     suspend fun sendMessageToDevice(
         @Body request: FcmMessageRequest

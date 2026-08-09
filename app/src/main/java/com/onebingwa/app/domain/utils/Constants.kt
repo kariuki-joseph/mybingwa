@@ -9,10 +9,11 @@ object Constants {
     const val APP_VERSION = "2.6.22"
     const val DATABASE_NAME = "app_database"
     val BASE_URL = when (APP_MODE) {
-        AppMode.PRODUCTION -> "https://api.bingwahybrid.com"
-        AppMode.TESTING -> "https://test.api.bingwahybrid.com"
-        AppMode.DEVELOPMENT -> "http://192.168.100.227:4500"
+        AppMode.PRODUCTION,
+        AppMode.TESTING -> "https://api.onebingwa.com/"
+        AppMode.DEVELOPMENT -> "http://192.168.100.227:3000/"
     }
+    const val CENTRIFUGO_WS_URL = "wss://ws.refpesa.com/connection/websocket"
     const val SOCKET_URL = "http://192.168.100.227:8080"
     const val KEY_PREFS_NAME = "onebingwa_prefs"
     const val AIRTIME_SUBSCRIPTION_USSD_CODE = "*140*AMT*BH#"

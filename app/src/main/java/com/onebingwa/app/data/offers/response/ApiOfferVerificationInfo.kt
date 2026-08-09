@@ -1,16 +1,23 @@
 package com.onebingwa.app.data.offers.response
 
 import com.onebingwa.app.core.proguard.KeepApiModel
+import com.google.gson.annotations.SerializedName
 
 @KeepApiModel
 data class ApiOfferVerificationInfo(
     val id: String,
     val name: String,
+    @SerializedName("ussd_code")
     val ussdCode: String,
     val type: String,
-    val price: Int,
+    val price: Double,
     val code: String,
     val version: Int,
+    @SerializedName("max_pagination")
     val maxPagination: Int,
-    val steps: List<ApiVerifiedOfferStep>
+    val steps: List<ApiVerifiedOfferStep>,
+    @SerializedName("created_at")
+    val createdAt: String? = null,
+    @SerializedName("updated_at")
+    val updatedAt: String? = null,
 )
