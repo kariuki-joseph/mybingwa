@@ -2,7 +2,7 @@ package com.onebingwa.app.data.local.entity
 
 import androidx.room.Embedded
 import androidx.room.Relation
-import com.onebingwa.app.data.offers.entity.OfferEntity
+import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
 
 data class TransactionHistoryWithOffer(
     @Embedded val history: TransactionHistoryEntity,

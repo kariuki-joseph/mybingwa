@@ -1,8 +1,8 @@
 package com.onebingwa.app.testutil.fixtures
 
-import com.onebingwa.app.domain.offers.enums.OfferTag
-import com.onebingwa.app.domain.offers.enums.OfferType
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.enums.OfferTag
+import com.onebingwa.app.offers.domain.enums.OfferType
+import com.onebingwa.app.offers.domain.model.Offer
 import java.util.UUID
 
 object OfferFixtures {

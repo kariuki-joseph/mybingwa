@@ -3,7 +3,7 @@ package com.onebingwa.app.domain.sms.usecases
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.sms.model.SmsMessage
 import java.util.UUID

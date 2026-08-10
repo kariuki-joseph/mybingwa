@@ -5,12 +5,12 @@ import com.onebingwa.app.data.engagebot.mappers.toEntity
 import com.onebingwa.app.domain.customers.model.Customer
 import com.onebingwa.app.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.domain.engagebot.model.EngageBotSession
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import javax.inject.Inject
 
 open class RoomEngageBotSessionLifecycle @Inject constructor(
     protected val engageBotSessionDao: EngageBotSessionDao,
-    offerRepository: OfferRepository,
+    offerRepository: OfferStorePort,
 ) : EngageBotSessionLifecycle(offerRepository) {
 
     override suspend fun persistStart(session: EngageBotSession) {

@@ -7,7 +7,7 @@ import com.onebingwa.app.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.domain.engagebot.model.EngageBotSession
 import com.onebingwa.app.domain.engagebot.model.isTopUpSession
 import com.onebingwa.app.domain.exception.InvalidMessageFormatException
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.sms.handler.PrioritizedSmsHandler
 import com.onebingwa.app.domain.sms.model.SmsContext
 import com.onebingwa.app.domain.sms.usecases.ExtractMessageDetailsUseCase
@@ -21,7 +21,7 @@ class EngageBotTopUpSmsHandler @Inject constructor(
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val engageBotSessionLifecycle: EngageBotSessionLifecycle,
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
 ) : PrioritizedSmsHandler {
 
     override val priority: Int = 110

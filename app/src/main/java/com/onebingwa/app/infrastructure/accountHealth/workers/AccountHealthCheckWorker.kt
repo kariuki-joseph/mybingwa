@@ -7,7 +7,7 @@ import androidx.work.WorkerParameters
 import com.onebingwa.app.data.di.WorkerEntryPoint
 import com.onebingwa.app.data.mappers.toApiError
 import com.onebingwa.app.data.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.domain.enums.AccountHealthStatus
 import com.onebingwa.app.domain.account.repository.AccountHealthRepository

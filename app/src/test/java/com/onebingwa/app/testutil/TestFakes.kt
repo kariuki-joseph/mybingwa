@@ -11,9 +11,9 @@ import com.onebingwa.app.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.domain.engagebot.repository.EngageBotRepository
 import com.onebingwa.app.domain.features.repository.FeaturePassRepository
 import com.onebingwa.app.domain.features.repository.FeatureRepository
-import com.onebingwa.app.domain.offers.repository.OfferRepository
-import com.onebingwa.app.domain.offers.repository.OfferVerificationRepository
-import com.onebingwa.app.domain.offers.workflows.repository.OfferTransitionRuleRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
 import com.onebingwa.app.domain.portal.TransactionRelay
 import com.onebingwa.app.domain.settings.repository.AccessibilityRepository
 import com.onebingwa.app.domain.account.repository.AccountHealthRepository
@@ -48,9 +48,9 @@ object TestFakes {
     val customerRepository: CustomerRepository = mockk(relaxed = true)
     var ongoingTransactionsRepository: OngoingTransactionsRepository = OngoingTransactionsRepositoryImpl()
     val transactionRepository: TransactionRepository = mockk(relaxed = true)
-    val offerRepository: OfferRepository = mockk(relaxed = true)
-    val offerVerificationRepository: OfferVerificationRepository = mockk(relaxed = true)
-    val offerTransitionRuleRepository: OfferTransitionRuleRepository = mockk(relaxed = true)
+    val offerRepository: OfferStorePort = mockk(relaxed = true)
+    val offerVerificationRepository: OfferVerificationPort = mockk(relaxed = true)
+    val offerTransitionRuleRepository: OfferTransitionRulePort = mockk(relaxed = true)
     val authRepository: AuthRepository = mockk(relaxed = true)
     val siteLinkRepository: SiteLinkRepository = mockk(relaxed = true)
     val commissionRateRepository: CommissionRateRepository = mockk(relaxed = true)

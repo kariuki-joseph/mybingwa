@@ -11,12 +11,12 @@ import com.onebingwa.app.domain.devices.repository.CurrentDeviceRepository
 import com.onebingwa.app.domain.engine.utils.UssdUtils
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.ussd.enums.UssdSessionState
-import com.onebingwa.app.domain.offers.enums.InputMode
-import com.onebingwa.app.domain.offers.enums.StepType
-import com.onebingwa.app.domain.offers.model.VerifiedOfferStep
-import com.onebingwa.app.domain.offers.model.alternatePhoneNumberKey
-import com.onebingwa.app.domain.offers.model.isPhoneNumberInput
-import com.onebingwa.app.domain.offers.model.processDynamicInput
+import com.onebingwa.app.offers.domain.enums.InputMode
+import com.onebingwa.app.offers.domain.enums.StepType
+import com.onebingwa.app.offers.domain.model.VerifiedOfferStep
+import com.onebingwa.app.offers.domain.model.alternatePhoneNumberKey
+import com.onebingwa.app.offers.domain.model.isPhoneNumberInput
+import com.onebingwa.app.offers.domain.model.processDynamicInput
 import com.onebingwa.app.domain.settings.repository.AccessibilityRepository
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.ussd.enums.OfferStepState
@@ -25,6 +25,7 @@ import com.onebingwa.app.domain.ussd.repository.OfferSession
 import com.onebingwa.app.domain.ussd.repository.UssdSessionManager
 import com.onebingwa.app.domain.ussd.repository.UssdStepsRepository
 import com.onebingwa.app.domain.ussd.utils.OfferScanner
+import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +57,9 @@ class UssdAccessibilityService : AccessibilityService() {
 
     @Inject
     lateinit var offerScanner: OfferScanner
+
+    @Inject
+    lateinit var offerVerificationPort: OfferVerificationPort
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -114,7 +118,7 @@ class UssdAccessibilityService : AccessibilityService() {
                 if (currentStep == null || offerSession.isComplete()) {
                     val response = getFinalResponse(event)
                     dismissCurrentDialog(event)
-                    completeSession(response)
+                    completeSessionAfterSteps(response)
                 } else {
                     val isInvalidPhoneNumber =
                         currentStep.isPhoneNumberInput() && offerScanner.isInvalidChoice(screenText)
@@ -128,7 +132,7 @@ class UssdAccessibilityService : AccessibilityService() {
                     if (currentStep == null || offerSession.isComplete()) {
                         val response = getFinalResponse(event)
                         dismissCurrentDialog(event)
-                        completeSession(response)
+                        completeSessionAfterSteps(response)
                     } else {
                         val inputValue = when (currentStep.type) {
                             StepType.SELECT -> {
@@ -204,7 +208,11 @@ class UssdAccessibilityService : AccessibilityService() {
         if (isFinalDialog(event)) {
             val finalResponse = getFinalResponse(event)
             clickFinalDialogButton(event)
-            completeSession(finalResponse)
+            if (offerSession.isDryRun()) {
+                completeSessionAfterSteps(finalResponse)
+            } else {
+                completeSession(finalResponse)
+            }
             return
         }
     }
@@ -395,19 +403,42 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
+    private fun completeSessionAfterSteps(finalResponse: String) {
+        dismissAllDialogs()
+        if (offerSession.isDryRun()) {
+            // Truncated path finished — treat as dry-run success regardless of wording.
+            sessionManager.completeSession(UssdSessionState.Success(finalResponse))
+            return
+        }
+        completeSession(finalResponse)
+    }
+
     private fun completeSession(finalResponse: String) {
         dismissAllDialogs()
 
-        if (UssdUtils.isSuccessfulResponse(finalResponse)) {
+        val offerCode = resolveCurrentOfferCode()
+        if (UssdUtils.isSuccessfulResponse(finalResponse, offerCode)) {
             sessionManager.completeSession(UssdSessionState.Success(finalResponse))
         } else {
             sessionManager.completeSession(UssdSessionState.Failure(finalResponse))
         }
     }
 
+    private fun resolveCurrentOfferCode(): String? {
+        val offerId = sessionManager.getCurrentTransaction()?.offer?.id ?: return null
+        return offerVerificationPort.findByOfferIdSync(offerId)?.code
+    }
+
     private fun completeSessionWithResponse(event: AccessibilityEvent) {
         val response = getFinalResponse(event)
         dismissCurrentDialog(event)
+        if (offerSession.isDryRun()) {
+            dismissAllDialogs()
+            sessionManager.completeSession(
+                UssdSessionState.Failure(response.ifBlank { "Step did not match expected pattern" }),
+            )
+            return
+        }
         completeSession(response)
     }
 

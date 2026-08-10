@@ -18,7 +18,7 @@ import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.messaging.usecase.SendSmsUseCase
 import com.onebingwa.app.domain.model.AutoReplyPlaceHolder
 import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.sms.model.SmsMessage
 import com.onebingwa.app.domain.sms.usecases.CreateTopUpTransactionUseCase
@@ -40,7 +40,7 @@ private const val TAG = "BingwaEngageBotSessionLifecycle"
 @Singleton
 class BingwaEngageBotSessionLifecycle @Inject constructor(
     engageBotSessionDao: EngageBotSessionDao,
-    offerRepository: OfferRepository,
+    offerRepository: OfferStorePort,
     @ApplicationContext private val context: Context,
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,

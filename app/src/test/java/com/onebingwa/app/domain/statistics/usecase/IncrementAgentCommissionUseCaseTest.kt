@@ -1,7 +1,7 @@
 package com.onebingwa.app.domain.statistics.usecase
 
-import com.onebingwa.app.domain.offers.enums.OfferTag
-import com.onebingwa.app.domain.offers.enums.OfferType
+import com.onebingwa.app.offers.domain.enums.OfferTag
+import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.testutil.TestFakes
 import com.onebingwa.app.testutil.UseCaseHiltTest
 import com.onebingwa.app.testutil.fixtures.OfferFixtures

@@ -19,12 +19,7 @@ class UssdCommandHandler @Inject constructor(
     }
 
     override suspend fun handle(context: CommandContext) {
-        val ussdCode = context.data
-            ?.get("ussd_code")
-            ?.takeIf { !it.isJsonNull }
-            ?.asString
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
+        val ussdCode = context.data.stringOrNull(CommandDataKeys.USSD_CODE)
 
         if (ussdCode == null) {
             Log.w(TAG, "Missing data.ussd_code in payload: ${context.rawJson}")

@@ -18,7 +18,7 @@ class AgentCommissionHandler @Inject constructor(
         context: TransactionContext,
         chain: HandlerChain
     ): TransactionContext? {
-        if (context.transaction.status != TransactionStatus.SUCCESS) return context
+        if (context.isDryRun || context.transaction.status != TransactionStatus.SUCCESS) return context
         withContext(Dispatchers.IO) {
             incrementAgentCommissionUseCase(context.transaction.offer)
         }

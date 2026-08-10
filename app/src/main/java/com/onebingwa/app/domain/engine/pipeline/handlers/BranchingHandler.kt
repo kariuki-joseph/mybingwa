@@ -31,6 +31,11 @@ class BranchingHandler @Inject constructor(
             }
 
             TransactionStatus.FAILED -> {
+                // Dry runs must never retry/reschedule — persist terminal status via FailureChain.
+                if (context.isDryRun) {
+                    return failureChain.proceed(context)
+                }
+
                 var result = internalRetryChain.proceed(context)
                 if (result == null || result.stopPipeline) {
                     return result
@@ -45,6 +50,9 @@ class BranchingHandler @Inject constructor(
             }
 
             TransactionStatus.FAILED_ALREADY_RECOMMENDED -> {
+                if (context.isDryRun) {
+                    return failureChain.proceed(context)
+                }
                 alreadyRecommendedChain.proceed(context)
             }
 

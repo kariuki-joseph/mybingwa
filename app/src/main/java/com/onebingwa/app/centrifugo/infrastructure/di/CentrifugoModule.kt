@@ -2,12 +2,14 @@ package com.onebingwa.app.centrifugo.infrastructure.di
 
 import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.ChannelIdentityPort
+import com.onebingwa.app.centrifugo.domain.port.outbound.OfferRunPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.UssdDialPort
 import com.onebingwa.app.centrifugo.infrastructure.adapter.ApiTokenAdapter
 import com.onebingwa.app.centrifugo.infrastructure.adapter.AuthChannelIdentityAdapter
 import com.onebingwa.app.centrifugo.infrastructure.adapter.ClientAdapter
 import com.onebingwa.app.centrifugo.infrastructure.adapter.DialUssdAdapter
+import com.onebingwa.app.centrifugo.infrastructure.adapter.OfferRunAdapter
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -33,4 +35,8 @@ abstract class CentrifugoModule {
     @Binds
     @Singleton
     abstract fun bindUssdDialPort(impl: DialUssdAdapter): UssdDialPort
+
+    @Binds
+    @Singleton
+    abstract fun bindOfferRunPort(impl: OfferRunAdapter): OfferRunPort
 }

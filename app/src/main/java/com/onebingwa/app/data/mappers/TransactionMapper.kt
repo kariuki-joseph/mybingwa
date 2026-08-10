@@ -8,7 +8,7 @@ import com.onebingwa.app.domain.customers.model.Customer
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.model.TransactionHistoryEntry
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import java.util.UUID
 
 fun TransactionEntity.toDomain(customer: Customer, offer: Offer?): Transaction {

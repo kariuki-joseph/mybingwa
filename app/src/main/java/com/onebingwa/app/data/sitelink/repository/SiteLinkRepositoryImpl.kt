@@ -5,14 +5,14 @@ import com.onebingwa.app.data.local.dao.SiteLinkDao
 import com.onebingwa.app.data.mappers.toApiError
 import com.onebingwa.app.data.mappers.toDomain
 import com.onebingwa.app.data.mappers.toEntity
-import com.onebingwa.app.data.offers.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toEntity
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toEntity
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.data.remote.api.request.AddRemoteOfferRequest
 import com.onebingwa.app.data.sitelink.requests.UpdateSiteLinkRequest
 import com.onebingwa.app.data.sitelink.requests.CreateSiteLinkRequest
 import com.onebingwa.app.data.sitelink.requests.UpdateSiteLinkOfferRequest
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.sitelink.enums.SiteLinkAccountType
 import com.onebingwa.app.domain.sitelink.model.SiteLink
 import com.onebingwa.app.domain.sitelink.repository.SiteLinkRepository

@@ -2,18 +2,18 @@ package com.onebingwa.app.data.local.database
 
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.AutoReplyType
-import com.onebingwa.app.domain.offers.enums.OfferTag
-import com.onebingwa.app.domain.offers.enums.OfferType
+import com.onebingwa.app.offers.domain.enums.OfferTag
+import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.domain.model.AutoReply
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.settings.repository.AutoReplyRepository
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import java.util.UUID
 
 class DatabaseInitializer(
     private val settingsRepository: SettingsRepository,
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
     private val autoReplyRepository: AutoReplyRepository,
 ) {
     suspend fun initialize() {

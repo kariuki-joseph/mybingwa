@@ -23,6 +23,7 @@ import com.onebingwa.app.domain.ussd.enums.UssdSessionState
 import com.onebingwa.app.domain.ussd.repository.OfferSession
 import com.onebingwa.app.domain.ussd.repository.UssdSessionManager
 import com.onebingwa.app.domain.ussd.repository.UssdStepsRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -38,6 +39,7 @@ class UssdDialingHandler @Inject constructor(
     private val ussdSessionManager: UssdSessionManager,
     private val ussdStepsRepository: UssdStepsRepository,
     private val offerSession: OfferSession,
+    private val offerVerificationPort: OfferVerificationPort,
 ) : TransactionHandler {
 
     override suspend fun handle(
@@ -81,9 +83,14 @@ class UssdDialingHandler @Inject constructor(
         val tm = this.context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
 
+        val offerCode = context.transaction.offer?.id?.let { offerId ->
+            offerVerificationPort.findByOfferId(offerId)?.code
+        }
+
         return suspendCancellableCoroutine { cont ->
             val callback = CustomUssdResponseCallback(
-                context.transaction,
+                transaction = context.transaction,
+                offerCode = offerCode,
                 onSuccess = { trans, response ->
                     val offer = trans.offer
                     val updated = if (offer != null && offer.awaitingCompletionMessage()) {

@@ -10,6 +10,7 @@ import androidx.work.WorkManager
 import com.onebingwa.app.domain.engine.UssdDialerService
 import com.onebingwa.app.domain.engine.validation.TransactionValidator
 import com.onebingwa.app.domain.engine.validation.enums.ValidationResult
+import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
@@ -34,19 +35,17 @@ class DialUssdUseCase @Inject constructor(
             return
         }
 
+        // Dry runs are never deferred / scheduled by WorkManager.
+        if (transaction.type == TransactionType.DRY_RUN) {
+            enqueueImmediate(transaction)
+            return
+        }
+
         val delay = maxOf(0, time - System.currentTimeMillis())
         val thirtySeconds = TimeUnit.SECONDS.toMillis(30)
 
         if (delay in 0..thirtySeconds) {
-            if (!ongoingTransactionsRepository.add(transaction)) {
-                return
-            }
-            transactionRepository.addLiveTransaction(transaction)
-
-            if (!UssdDialerService.isRunning) {
-                val intent = Intent(context, UssdDialerService::class.java)
-                ContextCompat.startForegroundService(context, intent)
-            }
+            enqueueImmediate(transaction)
         } else {
             val inputData = Data.Builder()
                 .putString(ScheduleTransactionWorker.TRANSACTION_ID, transaction.id.toString())
@@ -63,10 +62,24 @@ class DialUssdUseCase @Inject constructor(
         }
     }
 
+    private suspend fun enqueueImmediate(transaction: Transaction) {
+        if (!ongoingTransactionsRepository.add(transaction)) {
+            return
+        }
+        transactionRepository.addLiveTransaction(transaction)
+
+        if (!UssdDialerService.isRunning) {
+            val intent = Intent(context, UssdDialerService::class.java)
+            ContextCompat.startForegroundService(context, intent)
+        }
+    }
+
     private suspend fun runValidators(transaction: Transaction): Boolean {
         for (validator in validators) {
             when (val result = validator.validate(transaction)) {
                 is ValidationResult.Failure -> {
+                    // Ensure live map has the tx so observers (e.g. dry-run) can see the failure.
+                    transactionRepository.addLiveTransaction(transaction)
                     updateTransactionUseCase(
                         transaction.copy(
                             status = result.status,

@@ -7,7 +7,7 @@ import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.model.RescheduleInfo
 import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.portal.TransactionRelay
 import com.onebingwa.app.domain.portal.events.TransactionEvent
 import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository

@@ -5,6 +5,7 @@ import com.onebingwa.app.domain.engine.pipeline.handlers.BranchingHandler
 import com.onebingwa.app.domain.engine.pipeline.handlers.PreDialHandler
 import com.onebingwa.app.domain.engine.pipeline.handlers.TransactionStatusClassifier
 import com.onebingwa.app.domain.engine.pipeline.handlers.UssdDialingHandler
+import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.model.TransactionContext
 import javax.inject.Inject
@@ -23,7 +24,14 @@ class TransactionPipeline @Inject constructor(
         .build()
 
     suspend fun execute(transaction: Transaction): TransactionContext? {
-        return pipeline.proceed(TransactionContext(transaction))
+        val isDryRun = transaction.type == TransactionType.DRY_RUN
+        return pipeline.proceed(
+            TransactionContext(
+                transaction = transaction,
+                isDryRun = isDryRun,
+                shouldSendAutoReply = !isDryRun,
+            ),
+        )
     }
 }
 

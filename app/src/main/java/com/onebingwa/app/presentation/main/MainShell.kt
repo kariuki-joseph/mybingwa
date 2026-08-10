@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MoreHoriz
@@ -56,6 +57,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.presentation.devices.DevicesScreen
 import com.onebingwa.app.presentation.home.HomeScreen
 import com.onebingwa.app.presentation.home.HomeViewModel
 import com.onebingwa.app.presentation.navigation.Route
@@ -145,6 +147,9 @@ fun MainShell(
             composable(Route.Offers.path) {
                 OffersScreen()
             }
+            composable(Route.Devices.path) {
+                DevicesScreen()
+            }
             composable(Route.Settings.path) {
                 SettingsScreen(
                     onOpenAccessibilityGuide = onOpenAccessibilityGuide,
@@ -184,6 +189,15 @@ fun MainShell(
                         modifier = Modifier.weight(1f),
                     )
                     MoreGridItem(
+                        label = "Devices",
+                        icon = Icons.Outlined.Devices,
+                        selected = currentRoute == Route.Devices.path,
+                        onClick = {
+                            dismissMoreMenu { navigateToTab(Route.Devices.path) }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                    MoreGridItem(
                         label = "Settings",
                         icon = Icons.Outlined.Settings,
                         selected = currentRoute == Route.Settings.path,
@@ -207,7 +221,9 @@ private fun MainBottomBar(
     onMoreClick: () -> Unit,
     onToggleClick: () -> Unit,
 ) {
-    val moreSelected = currentRoute == Route.Offers.path || currentRoute == Route.Settings.path
+    val moreSelected = currentRoute == Route.Offers.path ||
+        currentRoute == Route.Devices.path ||
+        currentRoute == Route.Settings.path
 
     Row(
         modifier = Modifier

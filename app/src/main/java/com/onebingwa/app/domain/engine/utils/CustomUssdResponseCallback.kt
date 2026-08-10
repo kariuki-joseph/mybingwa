@@ -3,11 +3,11 @@ package com.onebingwa.app.domain.engine.utils
 import android.annotation.SuppressLint
 import android.telephony.TelephonyManager
 import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.engine.utils.UssdUtils
 
 @SuppressLint("NewApi")
 class CustomUssdResponseCallback(
     private val transaction: Transaction,
+    private val offerCode: String? = null,
     private val onSuccess: (transaction: Transaction, response: String) -> Unit,
     private val onFailure: (transaction: Transaction, failureCode: Int, response: String) -> Unit,
 ) : TelephonyManager.UssdResponseCallback() {
@@ -17,7 +17,7 @@ class CustomUssdResponseCallback(
         response: CharSequence?,
     ) {
         val responseText = response?.toString() ?: ""
-        if (responseText.isNotEmpty() && UssdUtils.isSuccessfulResponse(responseText)) {
+        if (responseText.isNotEmpty() && UssdUtils.isSuccessfulResponse(responseText, offerCode)) {
             onSuccess(transaction, responseText)
         } else {
             onFailure(transaction, -1, responseText.ifEmpty { "No response received" })

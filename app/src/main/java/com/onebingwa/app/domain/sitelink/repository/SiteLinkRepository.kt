@@ -1,6 +1,6 @@
 package com.onebingwa.app.domain.sitelink.repository
 
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.sitelink.enums.SiteLinkAccountType
 import com.onebingwa.app.domain.sitelink.model.SiteLink
 import kotlinx.coroutines.flow.StateFlow

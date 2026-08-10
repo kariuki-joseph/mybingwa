@@ -6,9 +6,9 @@ import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.offers.enums.OfferType
-import com.onebingwa.app.domain.offers.model.Offer
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.enums.OfferType
+import com.onebingwa.app.offers.domain.model.Offer
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.socket.SocketService
@@ -33,7 +33,7 @@ private const val TAG = "TransactionRelay"
 class TransactionRelay @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val transactionRepository: TransactionRepository,
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCaseProvider: Provider<CreateTransactionUseCase>,
     private val dialUssdUseCaseProvider: Provider<DialUssdUseCase>,

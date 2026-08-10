@@ -2,9 +2,9 @@ package com.onebingwa.app.data.sitelink.response
 
 import com.onebingwa.app.core.proguard.KeepApiModel
 import com.onebingwa.app.domain.enums.OfferSettingKey
-import com.onebingwa.app.domain.offers.enums.OfferTag
-import com.onebingwa.app.domain.offers.enums.OfferType
-import com.onebingwa.app.domain.offers.model.OfferSetting
+import com.onebingwa.app.offers.domain.enums.OfferTag
+import com.onebingwa.app.offers.domain.enums.OfferType
+import com.onebingwa.app.offers.domain.model.OfferSetting
 import com.google.gson.annotations.SerializedName
 
 @KeepApiModel

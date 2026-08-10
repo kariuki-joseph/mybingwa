@@ -1,7 +1,7 @@
 package com.onebingwa.app.domain.model
 
 import com.onebingwa.app.domain.enums.TransactionStatus
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import java.util.UUID
 
 data class TransactionHistoryEntry(

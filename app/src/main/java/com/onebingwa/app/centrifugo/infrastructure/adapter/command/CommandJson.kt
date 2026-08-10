@@ -1,0 +1,62 @@
+package com.onebingwa.app.centrifugo.infrastructure.adapter.command
+
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+
+/**
+ * Centrifugo publication `data` fields are always snake_case.
+ */
+object CommandDataKeys {
+    const val USSD_CODE = "ussd"
+    const val OFFER_CODE = "offer_code"
+    const val PHONE_NUMBERS = "phone_numbers"
+    const val AMOUNT = "amount"
+    const val VERSION = "version"
+}
+
+fun JsonObject?.stringOrNull(key: String): String? {
+    if (this == null) return null
+    return get(key)
+        ?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
+        ?.asString
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+}
+
+fun JsonObject?.intOrNull(key: String): Int? {
+    if (this == null) return null
+    val element = get(key)?.takeIf { !it.isJsonNull && it.isJsonPrimitive } ?: return null
+    val primitive = element.asJsonPrimitive
+    return when {
+        primitive.isNumber -> primitive.asInt
+        primitive.isString -> primitive.asString.trim().toIntOrNull()
+        else -> null
+    }
+}
+
+fun JsonObject?.stringListOrEmpty(key: String): List<String> {
+    if (this == null) return emptyList()
+    return parseStringList(get(key))
+}
+
+private fun parseStringList(element: JsonElement?): List<String> {
+    if (element == null || element.isJsonNull) return emptyList()
+    return when {
+        element.isJsonArray -> {
+            val array: JsonArray = element.asJsonArray
+            array.mapNotNull { item ->
+                item?.takeIf { !it.isJsonNull && it.isJsonPrimitive }
+                    ?.asString
+                    ?.trim()
+                    ?.takeIf { it.isNotBlank() }
+            }
+        }
+
+        element.isJsonPrimitive -> {
+            element.asString.trim().takeIf { it.isNotBlank() }?.let { listOf(it) }.orEmpty()
+        }
+
+        else -> emptyList()
+    }
+}

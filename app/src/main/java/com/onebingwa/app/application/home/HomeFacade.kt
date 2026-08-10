@@ -16,6 +16,7 @@ import com.onebingwa.app.domain.statistics.repository.BalanceRepository
 import com.onebingwa.app.domain.subscriptions.repository.SubscriptionRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.transactions.usecases.RetryTransactionUseCase
+import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 import javax.inject.Inject
@@ -38,6 +39,7 @@ class HomeFacade @Inject constructor(
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val centrifugoPort: CentrifugoPort,
+    private val successPatternsPort: SuccessPatternsPort,
 ) {
     val agent: StateFlow<Agent?> = authRepository.agent
     val appState: StateFlow<AppState> = appControl.appState
@@ -48,7 +50,6 @@ class HomeFacade @Inject constructor(
     val totalTransactedToday: StateFlow<String> = balanceRepository.getTotalTransactedToday()
     val centrifugoConnectionState: StateFlow<ConnectionState> =
         centrifugoPort.connectionState
-    val centrifugoStatusMessage: StateFlow<String> = centrifugoPort.statusMessage
 
     suspend fun startApp() {
         appControl.startApp()
@@ -68,10 +69,7 @@ class HomeFacade @Inject constructor(
 
     suspend fun connectCentrifugo() {
         centrifugoPort.connect()
-    }
-
-    fun disconnectCentrifugo() {
-        centrifugoPort.disconnect()
+        runCatching { successPatternsPort.sync() }
     }
 
     suspend fun retryTransaction(transaction: Transaction) {

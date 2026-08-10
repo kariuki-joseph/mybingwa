@@ -1,7 +1,7 @@
 package com.onebingwa.app.domain.engagebot.model
 
 import com.onebingwa.app.domain.model.AutoReplyPlaceHolder
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 
 fun EngageBotSession.isTopUpSession(): Boolean = isTopUp
 
@@ -21,7 +21,7 @@ fun EngageBotSession.topUpMessageValues(): Map<String, String> {
 
 suspend fun EngageBotSession.isTopUpSession(
     additionalAmount: Int,
-    offerRepository: OfferRepository
+    offerRepository: OfferStorePort
 ): Boolean {
     if (!isTopUp) return false
     if (additionalAmount <= 0) return false

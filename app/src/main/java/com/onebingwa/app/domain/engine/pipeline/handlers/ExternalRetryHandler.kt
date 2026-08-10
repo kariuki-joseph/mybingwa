@@ -21,6 +21,11 @@ class ExternalRetryHandler @Inject constructor(
         context: TransactionContext,
         chain: HandlerChain
     ): TransactionContext {
+        if (context.isDryRun) {
+            // Persist terminal status; BranchingHandler routes dry-run failures here as a safety net.
+            return context
+        }
+
         val transaction = context.transaction
         val offer = transaction.offer ?: return context
 

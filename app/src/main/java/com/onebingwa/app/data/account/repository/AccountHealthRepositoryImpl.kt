@@ -3,8 +3,8 @@ package com.onebingwa.app.data.account.repository
 import com.onebingwa.app.data.local.dao.AccountHealthDao
 import com.onebingwa.app.data.mappers.toDomain
 import com.onebingwa.app.data.mappers.toEntity
-import com.onebingwa.app.data.offers.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toEntity
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toEntity
 import com.onebingwa.app.domain.enums.AccountHealthStatus
 import com.onebingwa.app.domain.model.AccountHealth
 import com.onebingwa.app.domain.account.repository.AccountHealthRepository

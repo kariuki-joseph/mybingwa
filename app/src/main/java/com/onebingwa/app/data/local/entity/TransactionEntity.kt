@@ -4,7 +4,7 @@ import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.PrimaryKey
-import com.onebingwa.app.data.offers.entity.OfferEntity
+import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
 import java.util.UUID

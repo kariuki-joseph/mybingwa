@@ -1,7 +1,7 @@
 package com.onebingwa.app.domain.statistics.repository
 
 import com.onebingwa.app.domain.statistics.model.AgentCommission
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 

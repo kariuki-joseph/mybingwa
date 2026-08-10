@@ -7,7 +7,7 @@ import com.onebingwa.app.domain.featureflags.FeatureFlags
 import com.onebingwa.app.domain.features.repository.FeatureRepository
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.features.enums.FeatureCodes
-import com.onebingwa.app.domain.offers.repository.OfferVerificationRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
 import com.onebingwa.app.domain.subscriptions.repository.SubscriptionRepository
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
@@ -16,7 +16,7 @@ import javax.inject.Singleton
 @Singleton
 class SubscriptionValidator @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository,
-    private val offerVerificationRepository: OfferVerificationRepository,
+    private val offerVerificationRepository: OfferVerificationPort,
     private val featureRepository: FeatureRepository,
     private val featureFlags: FeatureFlags
 ) : TransactionValidator {

@@ -31,10 +31,10 @@ import com.onebingwa.app.data.local.database.AppDatabase
 import com.onebingwa.app.data.local.database.DatabaseInitializer
 import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
 import com.onebingwa.app.data.local.preferences.SharedPrefsManager
-import com.onebingwa.app.data.offers.dao.OfferDao
-import com.onebingwa.app.data.offers.dao.OfferSettingDao
-import com.onebingwa.app.data.offers.dao.OfferTransitionRuleDao
-import com.onebingwa.app.data.offers.di.OfferModule
+import com.onebingwa.app.offers.infrastructure.dao.OfferDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
+import com.onebingwa.app.offers.infrastructure.di.OffersModule
 import com.onebingwa.app.data.subscriptions.repository.SubscriptionJsonSerializer
 import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.contacts.repository.DeviceContactsRepository
@@ -48,9 +48,9 @@ import com.onebingwa.app.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.domain.engagebot.repository.EngageBotRepository
 import com.onebingwa.app.domain.features.repository.FeaturePassRepository
 import com.onebingwa.app.domain.features.repository.FeatureRepository
-import com.onebingwa.app.domain.offers.repository.OfferRepository
-import com.onebingwa.app.domain.offers.repository.OfferVerificationRepository
-import com.onebingwa.app.domain.offers.workflows.repository.OfferTransitionRuleRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
 import com.onebingwa.app.domain.settings.repository.AccessibilityRepository
 import com.onebingwa.app.domain.account.repository.AccountHealthRepository
 import com.onebingwa.app.domain.statistics.repository.AgentCommissionRepository
@@ -84,7 +84,7 @@ import javax.inject.Singleton
     components = [SingletonComponent::class],
     replaces = [
         AppModule::class,
-        OfferModule::class,
+        OffersModule::class,
         CustomersModule::class,
         TransactionsModule::class,
         EngageBotModule::class,
@@ -109,7 +109,7 @@ object TestAppModule {
     @Singleton
     fun provideDatabaseInitializer(
         settingsRepository: SettingsRepository,
-        offerRepository: OfferRepository,
+        offerRepository: OfferStorePort,
         autoReplyRepository: AutoReplyRepository,
     ): DatabaseInitializer = DatabaseInitializer(settingsRepository, offerRepository, autoReplyRepository)
 
@@ -186,9 +186,9 @@ object TestAppModule {
     @Provides @Singleton fun provideLinkedDevicesRepository(): LinkedDevicesRepository = TestFakes.linkedDevicesRepository
     @Provides @Singleton fun provideCustomerRepository(): CustomerRepository = TestFakes.customerRepository
     @Provides @Singleton fun provideCustomerNamePolicy(): CustomerNamePolicy = DatabaseCustomerNamePolicy()
-    @Provides @Singleton fun provideOfferRepository(): OfferRepository = TestFakes.offerRepository
-    @Provides @Singleton fun provideOfferVerificationRepository(): OfferVerificationRepository = TestFakes.offerVerificationRepository
-    @Provides @Singleton fun provideOfferTransitionRuleRepository(): OfferTransitionRuleRepository = TestFakes.offerTransitionRuleRepository
+    @Provides @Singleton fun provideOfferStorePort(): OfferStorePort = TestFakes.offerRepository
+    @Provides @Singleton fun provideOfferVerificationPort(): OfferVerificationPort = TestFakes.offerVerificationRepository
+    @Provides @Singleton fun provideOfferTransitionRulePort(): OfferTransitionRulePort = TestFakes.offerTransitionRuleRepository
     @Provides @Singleton fun provideEngageBotRepository(): EngageBotRepository = TestFakes.engageBotRepository
     @Provides @Singleton fun provideEngageBotSessionLifecycle(): EngageBotSessionLifecycle = TestFakes.engageBotSessionLifecycle
     @Provides @Singleton fun provideDeviceContactsRepository(): DeviceContactsRepository = TestFakes.deviceContactsRepository

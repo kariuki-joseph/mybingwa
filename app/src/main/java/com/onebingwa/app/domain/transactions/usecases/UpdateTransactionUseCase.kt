@@ -54,7 +54,8 @@ class UpdateTransactionUseCase @Inject constructor(
 
             if (updatedTransaction.status == TransactionStatus.SUCCESS) {
                 val shouldNotIncrementAirtimeUsageList = listOf(
-                    TransactionType.AIRTIME_BALANCE_CHECK
+                    TransactionType.AIRTIME_BALANCE_CHECK,
+                    TransactionType.DRY_RUN,
                 )
 
                 if (updatedTransaction.type !in shouldNotIncrementAirtimeUsageList) {

@@ -20,7 +20,7 @@ import com.onebingwa.app.domain.engine.advanced.UssdAccessibilityService
 import com.onebingwa.app.domain.engine.validation.TransactionValidator
 import com.onebingwa.app.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import com.onebingwa.app.domain.messaging.usecase.SendSmsUseCase
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.portal.TransactionRelay
 import com.onebingwa.app.domain.statistics.repository.AgentCommissionRepository
 import com.onebingwa.app.domain.settings.repository.AuthorizedSenderRepository
@@ -381,7 +381,7 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideDeleteSiteLinkOfferUseCase(
-        offerRepository: OfferRepository,
+        offerRepository: OfferStorePort,
     ): DeleteSiteLinkOfferUseCase {
         return DeleteSiteLinkOfferUseCase(offerRepository)
     }

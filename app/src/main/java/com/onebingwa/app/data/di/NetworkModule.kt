@@ -9,7 +9,7 @@ import com.onebingwa.app.domain.updates.repository.AppUpdateRepository
 import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.statistics.repository.BalanceRepository
 import com.onebingwa.app.domain.hybridconnect.repository.HybridConnectRepository
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.statistics.repository.StatisticsRepository
 import com.onebingwa.app.domain.security.TokenRefreshService
@@ -143,7 +143,7 @@ object NetworkModule {
         appControl: AppControl,
         balanceRepository: BalanceRepository,
         statisticsRepository: StatisticsRepository,
-        offerRepository: OfferRepository,
+        offerRepository: OfferStorePort,
         socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
     ): SocketService {
         return SocketServiceImpl(

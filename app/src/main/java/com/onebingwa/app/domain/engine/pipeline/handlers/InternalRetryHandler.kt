@@ -7,7 +7,7 @@ import com.onebingwa.app.domain.engine.utils.isNonRetriableResponse
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.model.TransactionContext
-import com.onebingwa.app.domain.offers.enums.OfferType
+import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.sms.utils.isInsufficientBalanceResponse
@@ -24,6 +24,10 @@ class InternalRetryHandler @Inject constructor(
         context: TransactionContext,
         chain: HandlerChain
     ): TransactionContext? {
+        if (context.isDryRun) {
+            return context
+        }
+
         val transaction = context.transaction
         val offer = transaction.offer ?: return context // just pass along
 

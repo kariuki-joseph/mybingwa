@@ -20,7 +20,7 @@ import com.onebingwa.app.domain.enums.isTerminal
 import com.onebingwa.app.domain.model.RescheduleInfo
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.model.TransactionHistoryEntry
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.utils.todayRange
 import kotlinx.coroutines.CoroutineScope
@@ -51,7 +51,7 @@ class TransactionRepositoryImpl @Inject constructor(
     private val transactionDao: TransactionDao,
     private val transactionHistoryDao: TransactionHistoryDao,
     private val customerRepository: CustomerRepository,
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
 ) : TransactionRepository {
     private val transactionCounter = AtomicLong(0)
 

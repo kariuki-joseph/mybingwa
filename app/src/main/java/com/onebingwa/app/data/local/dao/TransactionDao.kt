@@ -8,7 +8,7 @@ import androidx.room.Update
 import com.onebingwa.app.data.local.entity.TransactionEntity
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.offers.enums.OfferType
+import com.onebingwa.app.offers.domain.enums.OfferType
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
 

@@ -12,15 +12,18 @@ import com.onebingwa.app.data.auth.response.AuthenticationResponse
 import com.onebingwa.app.data.devices.requests.UpdateDeviceTokenRequest
 import com.onebingwa.app.data.devices.response.DeviceResponse
 import com.onebingwa.app.data.devices.response.UpdateDeviceTokenResponse
+import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
+import com.onebingwa.app.devices.infrastructure.dto.RenameDeviceRequest
 import com.onebingwa.app.data.features.response.FeaturePassResponse
 import com.onebingwa.app.data.features.response.FeatureResponse
 import com.onebingwa.app.data.messaging.requests.FcmMessageRequest
 import com.onebingwa.app.data.messaging.response.CentrifugoConnectionTokenResponse
 import com.onebingwa.app.data.messaging.requests.MessagingTokenRequest
-import com.onebingwa.app.data.offers.request.OfferChannelDto
-import com.onebingwa.app.data.offers.request.SyncOfferRequest
-import com.onebingwa.app.data.offers.response.ApiOffer
-import com.onebingwa.app.data.offers.response.ApiOfferVerificationInfo
+import com.onebingwa.app.offers.infrastructure.request.OfferChannelDto
+import com.onebingwa.app.offers.infrastructure.request.SyncOfferRequest
+import com.onebingwa.app.offers.infrastructure.response.ApiOffer
+import com.onebingwa.app.offers.infrastructure.response.ApiOfferVerificationInfo
+import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternConfigDto
 import com.onebingwa.app.data.remote.api.request.AccountHealthRequest
 import com.onebingwa.app.data.remote.api.request.AddRemoteOfferRequest
 import com.onebingwa.app.data.remote.api.request.RedeemCouponRequest
@@ -233,6 +236,21 @@ interface ApiService {
     @GET("devices/agent/me")
     suspend fun getMyDevices(): retrofit2.Response<ApiResponse<List<DeviceResponse>>>
 
+    @POST("api/v1/devices/claim")
+    suspend fun claimDevice(): retrofit2.Response<ApiResponse<DeviceDto>>
+
+    @GET("api/v1/devices/me")
+    suspend fun listMyDevices(
+        @Query("offset") offset: Int = 0,
+        @Query("limit") limit: Int = 100,
+    ): retrofit2.Response<ApiResponse<List<DeviceDto>>>
+
+    @PATCH("api/v1/devices/{deviceId}")
+    suspend fun renameDevice(
+        @Path("deviceId") deviceId: String,
+        @Body request: RenameDeviceRequest,
+    ): retrofit2.Response<ApiResponse<DeviceDto>>
+
     @PUT("api/v1/devices/{connectId}/token")
     suspend fun updateDeviceToken(
         @Path("connectId") connectId: String,
@@ -246,6 +264,10 @@ interface ApiService {
         @Query("limit") limit: Int = 100,
         @Query("type") type: String? = null,
     ): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
+
+    // USSD success patterns (remote-configurable)
+    @GET("api/v1/success-patterns")
+    suspend fun getSuccessPatterns(): retrofit2.Response<ApiResponse<SuccessPatternConfigDto>>
 
     // Features
     @GET("features")

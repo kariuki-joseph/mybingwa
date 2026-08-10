@@ -39,12 +39,12 @@ import com.onebingwa.app.data.local.entity.SubscriptionPackageEntity
 import com.onebingwa.app.data.local.entity.SubscriptionPlanEntity
 import com.onebingwa.app.data.local.entity.TransactionEntity
 import com.onebingwa.app.data.local.entity.TransactionHistoryEntity
-import com.onebingwa.app.data.offers.dao.OfferDao
-import com.onebingwa.app.data.offers.dao.OfferSettingDao
-import com.onebingwa.app.data.offers.dao.OfferTransitionRuleDao
-import com.onebingwa.app.data.offers.entity.OfferEntity
-import com.onebingwa.app.data.offers.entity.OfferSettingEntity
-import com.onebingwa.app.data.offers.entity.OfferTransitionRuleEntity
+import com.onebingwa.app.offers.infrastructure.dao.OfferDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
+import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
+import com.onebingwa.app.offers.infrastructure.entity.OfferSettingEntity
+import com.onebingwa.app.offers.infrastructure.entity.OfferTransitionRuleEntity
 import com.onebingwa.app.data.statistics.dao.StatisticsDao
 import com.onebingwa.app.data.statistics.entity.StatisticsEntity
 

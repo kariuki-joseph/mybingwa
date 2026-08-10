@@ -1,8 +1,8 @@
 package com.onebingwa.app.domain.statistics.usecase
 
 import android.util.Log
-import com.onebingwa.app.domain.offers.enums.OfferType
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.enums.OfferType
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.statistics.repository.AgentCommissionRepository
 import com.onebingwa.app.domain.statistics.model.AgentCommission
 import java.time.LocalDate

@@ -2,8 +2,8 @@ package com.onebingwa.app.domain.portal
 
 import android.util.Log
 import com.onebingwa.app.domain.enums.AppSetting
-import com.onebingwa.app.domain.offers.model.Offer
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.model.Offer
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.portal.events.OfferEvent
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.socket.SocketService
@@ -26,7 +26,7 @@ inline fun <reified T> List<Any>.getOrNull(index: Int = 0): T? {
 
 @Singleton
 class OfferRelay @Inject constructor(
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
     private val settingsRepository: SettingsRepository,
 ) : SocketRelay {
     private var socketService: SocketService? = null;

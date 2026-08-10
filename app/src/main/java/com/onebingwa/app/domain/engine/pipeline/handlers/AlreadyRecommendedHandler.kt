@@ -19,6 +19,10 @@ class AlreadyRecommendedHandler @Inject constructor(
         context: TransactionContext,
         chain: HandlerChain
     ): TransactionContext {
+        if (context.isDryRun) {
+            return context.copy(stopPipeline = true)
+        }
+
         val transaction = context.transaction
         val offer = transaction.offer ?: return context
 

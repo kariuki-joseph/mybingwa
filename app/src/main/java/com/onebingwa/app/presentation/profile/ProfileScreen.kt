@@ -43,6 +43,7 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = hiltViewModel(),
 ) {
     val agent by viewModel.agent.collectAsState()
+    val isOnline by viewModel.isOnline.collectAsState()
     val isLoggingOut by viewModel.isLoggingOut.collectAsState()
     val message by viewModel.message.collectAsState()
     val loggedOut by viewModel.loggedOut.collectAsState()
@@ -94,12 +95,18 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            UserAvatar(initials = initials, size = 88.dp)
+            UserAvatar(initials = initials, size = 88.dp, online = isOnline)
             Spacer(modifier = Modifier.height(16.dp))
             Text(
                 text = displayName,
                 style = MaterialTheme.typography.headlineSmall,
                 color = MaterialTheme.colorScheme.onBackground,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = if (isOnline) "Online" else "Offline",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (isOnline) Color(0xFF00A651) else Color(0xFFC62828),
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(

@@ -24,6 +24,15 @@ class ObserveTransactionStatusUseCase @Inject constructor(
 
             if (initialStatus == null) {
                 initialStatus = transaction.status
+                // Already terminal when observation starts (fast finish / validation failure).
+                if (transaction.status.isTerminal()) {
+                    emit(
+                        Pair(
+                            transaction.status.isSuccessful(),
+                            transaction.responseMessage,
+                        ),
+                    )
+                }
                 return@collect
             }
 
@@ -35,8 +44,8 @@ class ObserveTransactionStatusUseCase @Inject constructor(
                 emit(
                     Pair(
                         transaction.status.isSuccessful(),
-                        transaction.responseMessage
-                    )
+                        transaction.responseMessage,
+                    ),
                 )
             }
         }

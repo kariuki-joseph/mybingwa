@@ -6,10 +6,10 @@ import com.onebingwa.app.domain.engagebot.model.EngageBotSession
 import com.onebingwa.app.domain.engagebot.model.isTopUpSession
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.sms.model.SmsMessage
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 
 abstract class EngageBotSessionLifecycle(
-    protected val offerRepository: OfferRepository,
+    protected val offerRepository: OfferStorePort,
 ) {
 
     suspend fun startSession(

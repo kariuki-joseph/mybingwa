@@ -11,7 +11,10 @@ import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.ChannelIdentityPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
+import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.domain.security.JwtExpiry
 import com.onebingwa.app.domain.utils.Constants
+import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
 import io.github.centrifugal.centrifuge.Client
 import io.github.centrifugal.centrifuge.ConnectedEvent
 import io.github.centrifugal.centrifuge.ConnectingEvent
@@ -29,27 +32,40 @@ import io.github.centrifugal.centrifuge.TokenCallback
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.min
 
 private const val TAG = "Centrifugo.ClientAdapter"
+private const val MIN_RECONNECT_DELAY_MS = 500
+private const val MAX_RECONNECT_DELAY_MS = 20_000
+private const val APP_RECONNECT_BASE_MS = 1_000L
+private const val APP_RECONNECT_MAX_MS = 30_000L
 
 @Singleton
 class ClientAdapter @Inject constructor(
     private val tokenPort: TokenPort,
     private val channelIdentityPort: ChannelIdentityPort,
+    private val devicesPort: DevicesPort,
     private val commandDispatcher: CommandDispatcher,
+    private val networkReconnectMonitor: NetworkReconnectMonitor,
+    private val successPatternsPort: SuccessPatternsPort,
 ) : CentrifugoPort {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -70,50 +86,70 @@ class ClientAdapter @Inject constructor(
     @Volatile
     private var subscribedChannels: List<String> = emptyList()
 
+    private val wantConnected = AtomicBoolean(false)
+    private val reconnectAttempts = AtomicInteger(0)
+    private var reconnectJob: Job? = null
+
     private val clientListener = object : EventListener() {
         override fun onConnecting(client: Client, event: ConnectingEvent) {
+            if (!wantConnected.get()) return
             _connectionState.value = ConnectionState.CONNECTING
             _statusMessage.value = "Connecting…"
+            Log.d(TAG, "Connecting: ${event.reason}")
         }
 
         override fun onConnected(client: Client, event: ConnectedEvent) {
+            if (!wantConnected.get()) return
+            reconnectAttempts.set(0)
             _connectionState.value = ConnectionState.CONNECTING
             _statusMessage.value = "Connecting…"
             Log.i(TAG, "Connected clientId=${event.client}")
         }
 
         override fun onDisconnected(client: Client, event: DisconnectedEvent) {
-            _connectionState.value = ConnectionState.DISCONNECTED
-            _statusMessage.value = "Disconnected"
+            Log.i(TAG, "Disconnected code=${event.code} reason=${event.reason}")
+            if (!wantConnected.get()) {
+                _connectionState.value = ConnectionState.DISCONNECTED
+                _statusMessage.value = "Not connected"
+                return
+            }
+            // Terminal disconnect from SDK — schedule our own reconnect.
+            _connectionState.value = ConnectionState.CONNECTING
+            _statusMessage.value = "Connecting…"
+            scheduleReconnect("disconnected:${event.code}")
         }
 
         override fun onError(client: Client, event: ErrorEvent) {
+            // Do not tear down the client; the SDK reconnects on recoverable errors.
             Log.e(TAG, "Client error", event.error)
-            failConnect(
-                UserFacingErrors.of(
-                    event.error?.message,
-                    "Realtime connection failed. Please try again.",
-                ),
-            )
+            if (wantConnected.get()) {
+                _connectionState.value = ConnectionState.CONNECTING
+                _statusMessage.value = "Connecting…"
+            }
         }
 
         override fun onSubscribing(client: Client, event: ServerSubscribingEvent) {
+            if (!wantConnected.get()) return
             _connectionState.value = ConnectionState.CONNECTING
             _statusMessage.value = "Connecting…"
             Log.d(TAG, "Server subscribing to ${event.channel}")
         }
 
         override fun onSubscribed(client: Client, event: ServerSubscribedEvent) {
+            if (!wantConnected.get()) return
+            reconnectAttempts.set(0)
+            cancelReconnect()
             _connectionState.value = ConnectionState.CONNECTED
             _statusMessage.value = "Connected"
             Log.i(TAG, "Server subscribed to ${event.channel}")
+            scope.launch {
+                runCatching { successPatternsPort.sync() }
+                    .onFailure { Log.w(TAG, "Success patterns sync failed", it) }
+            }
         }
 
         override fun onUnsubscribed(client: Client, event: ServerUnsubscribedEvent) {
             Log.d(TAG, "Server unsubscribed from ${event.channel}")
-            if (_connectionState.value == ConnectionState.CONNECTED) {
-                failConnect("Disconnected from realtime channel.")
-            }
         }
 
         override fun onPublication(client: Client, event: ServerPublicationEvent) {
@@ -122,23 +158,107 @@ class ClientAdapter @Inject constructor(
     }
 
     override suspend fun connect() {
-        if (_connectionState.value == ConnectionState.CONNECTED ||
-            _connectionState.value == ConnectionState.CONNECTING
-        ) {
+        wantConnected.set(true)
+        networkReconnectMonitor.start(::onNetworkAvailable)
+        if (_connectionState.value == ConnectionState.CONNECTED) {
+            return
+        }
+        if (_connectionState.value == ConnectionState.CONNECTING && client != null) {
+            return
+        }
+        cancelReconnect()
+        reconnectAttempts.set(0)
+        openConnection()
+    }
+
+    override fun disconnect() {
+        wantConnected.set(false)
+        cancelReconnect()
+        reconnectAttempts.set(0)
+        networkReconnectMonitor.stop()
+        disconnectInternal()
+        scope.launch {
+            runCatching { tokenPort.clearConnectionToken() }
+        }
+        _connectionState.value = ConnectionState.DISCONNECTED
+        _statusMessage.value = "Not connected"
+    }
+
+    override suspend fun refreshConnectionTokenIfNeeded(windowMs: Long) {
+        if (!wantConnected.get()) return
+
+        val channels = subscribedChannels.ifEmpty {
+            runCatching { resolveChannels() }.getOrNull() ?: return
+        }
+
+        val stored = tokenPort.getStoredConnectionToken()
+        if (!JwtExpiry.expiresWithin(stored, windowMs)) {
+            Log.d(TAG, "Centrifugo JWT still within validity (outside refresh window)")
             return
         }
 
-        val userId = channelIdentityPort.currentUserId()
-        val channels = listOf("notifications:$userId")
-        subscribedChannels = channels
+        Log.i(TAG, "Centrifugo JWT within refresh window — requesting new join token")
+        val token = try {
+            tokenPort.fetchConnectionToken(channels)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Proactive Centrifugo JWT refresh failed", e)
+            throw e
+        }
+
+        val liveClient = client
+        if (liveClient != null) {
+            liveClient.setToken(token)
+            Log.i(TAG, "Applied refreshed Centrifugo JWT to live client")
+        }
+    }
+
+    private fun onNetworkAvailable() {
+        if (!wantConnected.get()) return
+        if (_connectionState.value == ConnectionState.CONNECTED) return
+
+        Log.i(TAG, "Network available — reconnecting")
+        cancelReconnect()
+        reconnectAttempts.set(0)
+        _connectionState.value = ConnectionState.CONNECTING
+        _statusMessage.value = "Connecting…"
+        scope.launch {
+            try {
+                openConnection()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Network-triggered reconnect failed", e)
+                if (wantConnected.get()) {
+                    scheduleReconnect("network-reconnect-failed")
+                }
+            }
+        }
+    }
+
+    private suspend fun openConnection() {
+        if (!wantConnected.get()) return
 
         _connectionState.value = ConnectionState.CONNECTING
         _statusMessage.value = "Connecting…"
 
+        val channels = try {
+            resolveChannels()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val message = UserFacingErrors.of(e.message, "Could not prepare realtime channels")
+            markError(message)
+            if (wantConnected.get()) scheduleReconnect("channel-error")
+            throw Exception(message)
+        }
+
         val token = try {
             tokenPort.fetchConnectionToken(channels)
         } catch (e: TimeoutCancellationException) {
-            failConnect("Token request timed out. Please try again.")
+            markError("Token request timed out. Please try again.")
+            if (wantConnected.get()) scheduleReconnect("token-timeout")
             throw Exception("Token request timed out. Please try again.")
         } catch (e: CancellationException) {
             throw e
@@ -147,9 +267,12 @@ class ClientAdapter @Inject constructor(
                 e.message,
                 "Could not get a realtime token. Please try again.",
             )
-            failConnect(message)
+            markError(message)
+            if (wantConnected.get()) scheduleReconnect("token-error")
             throw Exception(message)
         }
+
+        if (!wantConnected.get()) return
 
         disconnectInternal()
 
@@ -157,15 +280,25 @@ class ClientAdapter @Inject constructor(
             setToken(token)
             setName(Constants.CLIENT_TYPE)
             setVersion(Constants.APP_VERSION)
+            setMinReconnectDelay(MIN_RECONNECT_DELAY_MS)
+            setMaxReconnectDelay(MAX_RECONNECT_DELAY_MS)
             setTokenGetter(object : ConnectionTokenGetter() {
                 override fun getConnectionToken(event: ConnectionTokenEvent, cb: TokenCallback) {
                     try {
                         val refreshed = runBlocking {
-                            tokenPort.fetchConnectionToken(subscribedChannels)
+                            val stored = tokenPort.getStoredConnectionToken()
+                            if (!JwtExpiry.expiresWithin(stored, JwtExpiry.REFRESH_WINDOW_MS) &&
+                                !stored.isNullOrBlank()
+                            ) {
+                                stored
+                            } else {
+                                Log.i(TAG, "SDK requested Centrifugo JWT — fetching new join token")
+                                tokenPort.fetchConnectionToken(subscribedChannels)
+                            }
                         }
                         cb.Done(null, refreshed)
                     } catch (e: Exception) {
-                        Log.e(TAG, "Token refresh failed", e)
+                        Log.e(TAG, "Centrifugo JWT refresh via token getter failed", e)
                         cb.Done(Exception("Could not refresh realtime token"), "")
                     }
                 }
@@ -177,13 +310,54 @@ class ClientAdapter @Inject constructor(
         newClient.connect()
     }
 
-    override fun disconnect() {
-        disconnectInternal()
-        scope.launch {
-            runCatching { tokenPort.clearConnectionToken() }
+    private fun scheduleReconnect(reason: String) {
+        if (!wantConnected.get()) return
+        if (reconnectJob?.isActive == true) return
+
+        val attempt = reconnectAttempts.getAndIncrement()
+        val delayMs = min(
+            APP_RECONNECT_MAX_MS,
+            APP_RECONNECT_BASE_MS * (1L shl min(attempt, 5)),
+        )
+        Log.i(TAG, "Scheduling reconnect in ${delayMs}ms (attempt=$attempt reason=$reason)")
+
+        reconnectJob = scope.launch {
+            delay(delayMs)
+            if (!isActive || !wantConnected.get()) return@launch
+            try {
+                openConnection()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Reconnect attempt failed", e)
+                if (wantConnected.get()) {
+                    scheduleReconnect("reconnect-failed")
+                }
+            }
         }
-        _connectionState.value = ConnectionState.DISCONNECTED
-        _statusMessage.value = "Not connected"
+    }
+
+    private fun cancelReconnect() {
+        reconnectJob?.cancel()
+        reconnectJob = null
+    }
+
+    private suspend fun resolveChannels(): List<String> {
+        val userId = channelIdentityPort.currentUserId()
+        val device = devicesPort.getOrClaimCurrentDevice()
+        val channels = listOf(
+            "public",
+            "notifications:$userId",
+            "device:${device.deviceId}",
+        )
+        subscribedChannels = channels
+        Log.i(TAG, "Realtime channels prepared: $channels")
+        return channels
+    }
+
+    private fun markError(message: String) {
+        _connectionState.value = ConnectionState.ERROR
+        _statusMessage.value = message
     }
 
     private fun handlePublication(channel: String, data: ByteArray) {
@@ -219,15 +393,6 @@ class ClientAdapter @Inject constructor(
                 Log.e(TAG, "Failed to dispatch command=$command", e)
             }
         }
-    }
-
-    private fun failConnect(message: String) {
-        disconnectInternal()
-        scope.launch {
-            runCatching { tokenPort.clearConnectionToken() }
-        }
-        _connectionState.value = ConnectionState.ERROR
-        _statusMessage.value = message
     }
 
     private fun disconnectInternal() {

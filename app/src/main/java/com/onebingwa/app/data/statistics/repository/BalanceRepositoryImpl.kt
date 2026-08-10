@@ -3,9 +3,9 @@ package com.onebingwa.app.data.statistics.repository
 import android.util.Log
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.LoadingState
-import com.onebingwa.app.domain.offers.enums.OfferType
+import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.statistics.repository.BalanceRepository

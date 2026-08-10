@@ -53,7 +53,7 @@ object CommonFixtures {
 
     fun transaction(
         customer: Customer = customer(),
-        offer: com.onebingwa.app.domain.offers.model.Offer? = OfferFixtures.dataOffer(),
+        offer: com.onebingwa.app.offers.domain.model.Offer? = OfferFixtures.dataOffer(),
         status: TransactionStatus = TransactionStatus.SCHEDULED,
         amount: Int = offer?.price ?: 100,
         id: UUID = UUID.randomUUID(),

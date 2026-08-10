@@ -29,8 +29,8 @@ import com.onebingwa.app.data.local.database.DatabaseInitializer
 import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.data.local.preferences.SharedPrefsManager
-import com.onebingwa.app.data.offers.dao.OfferDao
-import com.onebingwa.app.data.offers.dao.OfferSettingDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.data.settings.repository.AccessibilityRepositoryImpl
 import com.onebingwa.app.data.account.repository.AccountHealthRepositoryImpl
@@ -40,7 +40,7 @@ import com.onebingwa.app.data.settings.repository.AutoReplyRepositoryImpl
 import com.onebingwa.app.data.statistics.repository.BalanceRepositoryImpl
 import com.onebingwa.app.data.statistics.repository.CommissionRateRepositoryImpl
 import com.onebingwa.app.data.customers.repository.CustomerRepositoryImpl
-import com.onebingwa.app.data.offers.dao.OfferTransitionRuleDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
 import com.onebingwa.app.data.settings.repository.DeviceSettingsRepositoryImpl
 import com.onebingwa.app.data.settings.repository.SettingsRepositoryImpl
 import com.onebingwa.app.data.statistics.repository.StatisticsRepositoryImpl
@@ -56,7 +56,7 @@ import com.onebingwa.app.domain.devices.repository.LinkedDevicesRepository
 import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.features.repository.FeaturePassRepository
 import com.onebingwa.app.domain.features.repository.FeatureRepository
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.settings.repository.AccessibilityRepository
 import com.onebingwa.app.domain.account.repository.AccountHealthRepository
 import com.onebingwa.app.domain.statistics.repository.AgentCommissionRepository
@@ -103,7 +103,7 @@ object AppModule {
     @Singleton
     fun provideDatabaseInitializer(
         settingsRepository: SettingsRepository,
-        offerRepository: OfferRepository,
+        offerRepository: OfferStorePort,
         autoReplyRepository: AutoReplyRepository,
     ): DatabaseInitializer {
         return DatabaseInitializer(

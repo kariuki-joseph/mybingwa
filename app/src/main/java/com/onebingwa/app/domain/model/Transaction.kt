@@ -4,7 +4,7 @@ import com.onebingwa.app.domain.customers.model.Customer
 import com.onebingwa.app.domain.enums.RescheduleMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import org.json.JSONObject
 import java.util.UUID
 
@@ -31,6 +31,7 @@ data class Transaction(
     override fun compareTo(other: Transaction): Int {
         val priorityOrder = listOf(
             TransactionType.SUBSCRIPTION_RENEWAL,
+            TransactionType.DRY_RUN,
             TransactionType.QUICK_DIAL,
             TransactionType.AIRTIME_BALANCE_CHECK
         )
@@ -46,6 +47,8 @@ data class Transaction(
 
     companion object {
         fun Transaction.isSubscriptionRenewal() = type == TransactionType.SUBSCRIPTION_RENEWAL
+
+        fun Transaction.isDryRun() = type == TransactionType.DRY_RUN
 
         fun Transaction.isScheduled() = status == TransactionStatus.SCHEDULED
 

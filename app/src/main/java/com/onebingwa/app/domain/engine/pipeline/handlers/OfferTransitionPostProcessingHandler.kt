@@ -10,14 +10,14 @@ import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.model.TransactionContext
-import com.onebingwa.app.domain.offers.model.Offer
-import com.onebingwa.app.domain.offers.repository.OfferRepository
-import com.onebingwa.app.domain.offers.workflows.model.OfferTransitionRule
-import com.onebingwa.app.domain.offers.workflows.repository.OfferTransitionRuleRepository
-import com.onebingwa.app.domain.offers.workflows.requiredTopUpAmount
-import com.onebingwa.app.domain.offers.workflows.selectTopUpCandidate
-import com.onebingwa.app.domain.offers.workflows.sortedForTransitionExecution
-import com.onebingwa.app.domain.offers.workflows.withoutTopUpRules
+import com.onebingwa.app.offers.domain.model.Offer
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.offers.domain.model.OfferTransitionRule
+import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
+import com.onebingwa.app.offers.domain.workflows.requiredTopUpAmount
+import com.onebingwa.app.offers.domain.workflows.selectTopUpCandidate
+import com.onebingwa.app.offers.domain.workflows.sortedForTransitionExecution
+import com.onebingwa.app.offers.domain.workflows.withoutTopUpRules
 import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.transactions.usecases.CreateTransactionUseCase
@@ -32,8 +32,8 @@ import javax.inject.Inject
 private const val TAG = "OfferTransitionPP"
 
 class OfferTransitionPostProcessingHandler @Inject constructor(
-    private val offerTransitionRuleRepository: OfferTransitionRuleRepository,
-    private val offerRepository: OfferRepository,
+    private val offerTransitionRuleRepository: OfferTransitionRulePort,
+    private val offerRepository: OfferStorePort,
     private val transactionRepository: TransactionRepository,
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
@@ -49,7 +49,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
         @Suppress("UNUSED_PARAMETER") chain: HandlerChain,
     ): TransactionContext? {
         val txId = context.transaction.id
-        if (context.transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) {
+        if (context.isDryRun || context.transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) {
             return context
         }
         try {

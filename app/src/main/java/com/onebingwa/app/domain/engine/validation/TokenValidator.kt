@@ -14,7 +14,11 @@ class TokenValidator @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository
 ) : TransactionValidator {
     private val excludedTypes =
-        setOf(TransactionType.SUBSCRIPTION_RENEWAL, TransactionType.AIRTIME_BALANCE_CHECK)
+        setOf(
+            TransactionType.SUBSCRIPTION_RENEWAL,
+            TransactionType.AIRTIME_BALANCE_CHECK,
+            TransactionType.DRY_RUN,
+        )
     private val featureCode = FeatureCodes.SUBSCRIPTION_ONEBINGWA
 
     override suspend fun validate(transaction: Transaction): ValidationResult {

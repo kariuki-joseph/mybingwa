@@ -12,4 +12,15 @@ interface CentrifugoPort {
 
     suspend fun connect()
     fun disconnect()
+
+    /**
+     * Proactively refresh the Centrifugo join JWT when it is within [windowMs] of expiry.
+     * Uses the app access JWT (via API) to request a new connection token, then applies it
+     * to the live client. Distinct from app access-token refresh.
+     */
+    suspend fun refreshConnectionTokenIfNeeded(windowMs: Long = DEFAULT_TOKEN_REFRESH_WINDOW_MS)
+
+    companion object {
+        const val DEFAULT_TOKEN_REFRESH_WINDOW_MS = 20L * 60L * 1000L
+    }
 }

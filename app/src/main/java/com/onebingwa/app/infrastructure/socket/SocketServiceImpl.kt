@@ -6,8 +6,8 @@ import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.SocketEvent
-import com.onebingwa.app.domain.offers.model.Offer
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.model.Offer
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.portal.SocketRelay
 import com.onebingwa.app.domain.statistics.repository.BalanceRepository
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
@@ -41,7 +41,7 @@ class SocketServiceImpl(
     private val appControl: AppControl,
     private val balanceRepository: BalanceRepository,
     private val statisticsRepository: StatisticsRepository,
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
     private val socketRelays: Set<@JvmSuppressWildcards SocketRelay>,
 ) : SocketService {
     private lateinit var socket: Socket

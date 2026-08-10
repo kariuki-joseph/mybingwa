@@ -8,11 +8,11 @@ import com.onebingwa.app.data.auth.mappers.toDomain
 import com.onebingwa.app.data.auth.mappers.toEntity
 import com.onebingwa.app.data.mappers.toDomain
 import com.onebingwa.app.data.mappers.toEntity
-import com.onebingwa.app.data.offers.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toEntity
-import com.onebingwa.app.domain.offers.enums.OfferTag
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toEntity
+import com.onebingwa.app.offers.domain.enums.OfferTag
 import com.onebingwa.app.domain.statistics.model.AgentCommission
-import com.onebingwa.app.domain.offers.model.Offer
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.statistics.repository.AgentCommissionRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

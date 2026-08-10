@@ -1,7 +1,6 @@
 package com.onebingwa.app.data.ussd.repository
 
-import com.onebingwa.app.domain.offers.model.VerifiedOfferStep
-import com.onebingwa.app.domain.portal.getOrNull
+import com.onebingwa.app.offers.domain.model.VerifiedOfferStep
 import com.onebingwa.app.domain.ussd.enums.OfferStepState
 import com.onebingwa.app.domain.ussd.repository.OfferSession
 import javax.inject.Inject
@@ -14,8 +13,10 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
     private var pointer = 0
     private var paginationCount = 0
     private var substitutionCount = 0
-
     private var stepState = OfferStepState.IDLE
+    private var dryRunArmed = false
+    private var dryRunActive = false
+    private var armedDryRunSteps: List<VerifiedOfferStep> = emptyList()
 
     override fun currentStepState(): OfferStepState = stepState
 
@@ -23,8 +24,27 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         stepState = state
     }
 
+    override fun armDryRun(steps: List<VerifiedOfferStep>) {
+        dryRunArmed = true
+        armedDryRunSteps = if (steps.size <= 1) emptyList() else steps.dropLast(1)
+    }
+
+    override fun isDryRun(): Boolean = dryRunActive
+
     override fun start(steps: List<VerifiedOfferStep>) {
-        this.steps = steps.toMutableList()
+        val effectiveSteps = if (dryRunArmed) {
+            dryRunArmed = false
+            dryRunActive = true
+            val armed = armedDryRunSteps
+            armedDryRunSteps = emptyList()
+            armed.ifEmpty {
+                if (steps.size <= 1) emptyList() else steps.dropLast(1)
+            }
+        } else {
+            dryRunActive = false
+            steps
+        }
+        this.steps = effectiveSteps.toMutableList()
         pointer = 0
         paginationCount = 0
         resetStepState()
@@ -75,6 +95,9 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         steps = mutableListOf()
         pointer = 0
         paginationCount = 0
+        dryRunArmed = false
+        dryRunActive = false
+        armedDryRunSteps = emptyList()
         resetStepState()
     }
 

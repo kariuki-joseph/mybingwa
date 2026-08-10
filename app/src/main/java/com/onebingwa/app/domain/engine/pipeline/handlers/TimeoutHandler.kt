@@ -9,6 +9,7 @@ import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.model.TransactionContext
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
+import com.onebingwa.app.domain.ussd.repository.OfferSession
 import com.onebingwa.app.domain.ussd.repository.UssdSessionManager
 import com.onebingwa.app.domain.ussd.repository.UssdStepsRepository
 import com.onebingwa.app.domain.transactions.usecases.UpdateTransactionUseCase
@@ -21,6 +22,7 @@ class TimeoutHandler @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val ussdStepsRepository: UssdStepsRepository,
     private val ussdSessionManager: UssdSessionManager,
+    private val offerSession: OfferSession,
 ) : TransactionHandler {
     override suspend fun handle(
         context: TransactionContext,
@@ -37,6 +39,7 @@ class TimeoutHandler @Inject constructor(
             ProcessingMode.ADVANCED -> {
                 ussdStepsRepository.clearSteps()
                 ussdSessionManager.resetSession()
+                offerSession.clear()
             }
 
             else -> {}

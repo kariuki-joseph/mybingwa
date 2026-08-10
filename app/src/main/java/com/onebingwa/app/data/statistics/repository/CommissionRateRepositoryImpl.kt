@@ -8,8 +8,8 @@ import com.onebingwa.app.data.devices.mappers.toDomain
 import com.onebingwa.app.data.auth.mappers.toDomain
 import com.onebingwa.app.data.mappers.toDomain
 import com.onebingwa.app.data.mappers.toEntity
-import com.onebingwa.app.data.offers.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toEntity
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toEntity
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.domain.model.CommissionRate
 import com.onebingwa.app.domain.statistics.repository.CommissionRateRepository

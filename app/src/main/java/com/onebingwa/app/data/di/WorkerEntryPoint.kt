@@ -3,6 +3,7 @@ package com.onebingwa.app.data.di
 import com.onebingwa.app.data.local.dao.SubscriptionPlanDao
 import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
 import com.onebingwa.app.data.remote.api.ApiService
+import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
 import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.engine.FormatUssdUseCase
 import com.onebingwa.app.domain.account.repository.AccountHealthRepository
@@ -13,7 +14,7 @@ import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.subscriptions.repository.SubscriptionPackageRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.ussd.repository.UssdSessionManager
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.ussd.repository.UssdStepsRepository
 import com.onebingwa.app.domain.security.DeviceIdProvider
 import com.onebingwa.app.domain.security.TokenRefreshService
@@ -57,7 +58,7 @@ interface WorkerEntryPoint {
     fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
     fun customerRepository(): CustomerRepository
     fun getAppControl(): AppControl
-    fun offerRepository(): OfferRepository
+    fun offerRepository(): OfferStorePort
     fun tokenRepository(): TokenRepository
     fun deviceIdProvider(): DeviceIdProvider
     fun tokenRefreshService(): TokenRefreshService
@@ -66,4 +67,5 @@ interface WorkerEntryPoint {
     fun sendSmsUseCase(): SendSmsUseCase
     fun engageBotSessionLifecycle(): EngageBotSessionLifecycle
     fun syncPhonebookContactsUseCase(): SyncPhonebookContactsUseCase
+    fun centrifugoPort(): CentrifugoPort
 }

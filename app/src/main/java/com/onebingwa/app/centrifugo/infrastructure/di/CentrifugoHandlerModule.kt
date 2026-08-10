@@ -1,7 +1,11 @@
 package com.onebingwa.app.centrifugo.infrastructure.di
 
 import com.onebingwa.app.centrifugo.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.centrifugo.infrastructure.adapter.command.OfferRunCommandHandler
+import com.onebingwa.app.centrifugo.infrastructure.adapter.command.SuccessPatternsSyncCommandHandler
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.UssdCommandHandler
+import com.onebingwa.app.centrifugo.infrastructure.adapter.command.UssdRunCommandHandler
+import com.onebingwa.app.centrifugo.infrastructure.adapter.command.VerifiedOffersSyncCommandHandler
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -16,5 +20,29 @@ abstract class CentrifugoHandlerModule {
     @IntoSet
     abstract fun bindUssdCommandHandler(
         handler: UssdCommandHandler,
+    ): PrioritizedCommandHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindUssdRunCommandHandler(
+        handler: UssdRunCommandHandler,
+    ): PrioritizedCommandHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindOfferRunCommandHandler(
+        handler: OfferRunCommandHandler,
+    ): PrioritizedCommandHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindSuccessPatternsSyncCommandHandler(
+        handler: SuccessPatternsSyncCommandHandler,
+    ): PrioritizedCommandHandler
+
+    @Binds
+    @IntoSet
+    abstract fun bindVerifiedOffersSyncCommandHandler(
+        handler: VerifiedOffersSyncCommandHandler,
     ): PrioritizedCommandHandler
 }

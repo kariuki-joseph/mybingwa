@@ -190,6 +190,7 @@ class UssdDialerService : Service() {
 
     private val allowedWhenNotRunning = setOf(
         TransactionType.QUICK_DIAL,
+        TransactionType.DRY_RUN,
         TransactionType.SUBSCRIPTION_RENEWAL,
         TransactionType.AIRTIME_BALANCE_CHECK,
     )

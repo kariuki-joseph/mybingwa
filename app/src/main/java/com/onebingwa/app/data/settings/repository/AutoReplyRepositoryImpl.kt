@@ -8,8 +8,8 @@ import com.onebingwa.app.data.auth.mappers.toDomain
 import com.onebingwa.app.data.auth.mappers.toEntity
 import com.onebingwa.app.data.mappers.toDomain
 import com.onebingwa.app.data.mappers.toEntity
-import com.onebingwa.app.data.offers.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toEntity
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toEntity
 import com.onebingwa.app.domain.enums.AutoReplyType
 import com.onebingwa.app.domain.model.AutoReply
 import com.onebingwa.app.domain.settings.repository.AutoReplyRepository

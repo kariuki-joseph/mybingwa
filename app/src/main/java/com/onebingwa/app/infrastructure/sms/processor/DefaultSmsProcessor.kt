@@ -15,7 +15,7 @@ import com.onebingwa.app.domain.exception.RecommendationExpiredException
 import com.onebingwa.app.domain.exception.RecommendationTimedOutException
 import com.onebingwa.app.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import com.onebingwa.app.domain.messaging.usecase.SendSmsUseCase
-import com.onebingwa.app.domain.offers.repository.OfferRepository
+import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.onebingwa.app.domain.sms.usecases.ExtractMessageDetailsUseCase
@@ -33,7 +33,7 @@ class DefaultSmsProcessor @Inject constructor(
     private val validateMessageUseCase: ValidateMessageUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-    private val offerRepository: OfferRepository,
+    private val offerRepository: OfferStorePort,
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,

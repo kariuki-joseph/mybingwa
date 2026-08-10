@@ -7,8 +7,8 @@ import com.onebingwa.app.data.auth.mappers.toDomain
 import com.onebingwa.app.data.auth.mappers.toEntity
 import com.onebingwa.app.data.mappers.toDomain
 import com.onebingwa.app.data.mappers.toEntity
-import com.onebingwa.app.data.offers.mappers.toDomain
-import com.onebingwa.app.data.offers.mappers.toEntity
+import com.onebingwa.app.offers.infrastructure.mapper.toDomain
+import com.onebingwa.app.offers.infrastructure.mapper.toEntity
 import com.onebingwa.app.domain.sms.model.AuthorizedSender
 import com.onebingwa.app.domain.settings.repository.AuthorizedSenderRepository
 import kotlinx.coroutines.flow.Flow

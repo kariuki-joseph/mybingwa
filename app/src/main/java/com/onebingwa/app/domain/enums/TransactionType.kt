@@ -9,4 +9,5 @@ enum class TransactionType {
     QUICK_DIAL,
     AIRTIME_BALANCE_CHECK,
     TOP_UP,
+    DRY_RUN,
 }
