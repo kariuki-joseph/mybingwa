@@ -17,3 +17,4 @@ gradle.properties
 keystore/
 app/release/
 .kotlin/sessions/
+.idea/misc.xml
