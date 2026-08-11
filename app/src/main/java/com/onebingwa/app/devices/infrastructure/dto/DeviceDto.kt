@@ -8,7 +8,8 @@ data class DeviceDto(
     val id: String,
     @SerializedName("device_id")
     val deviceId: String,
-    val label: String,
+    @SerializedName(value = "name", alternate = ["label"])
+    val name: String,
     @SerializedName("is_online")
     val isOnline: Boolean = false,
     @SerializedName("last_seen")
@@ -17,5 +18,5 @@ data class DeviceDto(
 
 @KeepApiModel
 data class RenameDeviceRequest(
-    val label: String,
+    val name: String,
 )

@@ -7,6 +7,7 @@ import com.onebingwa.app.application.home.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.domain.auth.models.Agent
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.domain.model.Transaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -41,6 +42,10 @@ class HomeViewModel @Inject constructor(
             ConnectionState.DISCONNECTED,
         )
 
+    val liveTransactions: StateFlow<List<Transaction>> = homeFacade.liveTransactions
+        .map { map -> map.values.toList().asReversed() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     private val _isRefreshingBalance = MutableStateFlow(false)
     val isRefreshingBalance: StateFlow<Boolean> = _isRefreshingBalance.asStateFlow()
 
@@ -49,6 +54,9 @@ class HomeViewModel @Inject constructor(
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
+
+    private val _isRetrying = MutableStateFlow(false)
+    val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -98,6 +106,32 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    fun pauseApp() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isTogglingApp.value = true
+                homeFacade.pauseApp()
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Failed to pause"
+            } finally {
+                _isTogglingApp.value = false
+            }
+        }
+    }
+
+    fun resumeApp() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isTogglingApp.value = true
+                homeFacade.resumeApp()
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Failed to resume"
+            } finally {
+                _isTogglingApp.value = false
+            }
+        }
+    }
+
     fun stopApp() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -107,6 +141,20 @@ class HomeViewModel @Inject constructor(
                 _message.value = e.message ?: "Failed to stop"
             } finally {
                 _isTogglingApp.value = false
+            }
+        }
+    }
+
+    fun retryTransaction(transaction: Transaction) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isRetrying.value = true
+                homeFacade.retryTransaction(transaction)
+                _message.value = "Retry started"
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Failed to retry transaction"
+            } finally {
+                _isRetrying.value = false
             }
         }
     }

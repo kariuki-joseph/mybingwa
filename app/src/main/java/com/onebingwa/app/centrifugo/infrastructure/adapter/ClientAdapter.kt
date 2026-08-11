@@ -153,6 +153,14 @@ class ClientAdapter @Inject constructor(
         }
 
         override fun onPublication(client: Client, event: ServerPublicationEvent) {
+            val raw = runCatching {
+                String(event.data, StandardCharsets.UTF_8)
+            }.getOrElse { "<binary ${event.data.size} bytes>" }
+            Log.d(
+                TAG,
+                "Centrifugo message received channel=${event.channel} " +
+                    "bytes=${event.data.size} offset=${event.offset} payload=$raw",
+            )
             handlePublication(event.channel, event.data)
         }
     }
@@ -373,14 +381,15 @@ class ClientAdapter @Inject constructor(
             dataJson = dataJson,
             rawJson = raw,
         )
-        Log.i(TAG, "Message on $channel: $raw")
+        Log.d(TAG, "Centrifugo parsed message channel=$channel command=$command data=$dataJson raw=$raw")
         scope.launch {
             _messages.emit(message)
             if (command.isNullOrBlank()) {
-                Log.w(TAG, "Ignoring message without command")
+                Log.w(TAG, "Ignoring message without command channel=$channel raw=$raw")
                 return@launch
             }
             try {
+                Log.d(TAG, "Dispatching Centrifugo command=$command channel=$channel")
                 commandDispatcher.dispatch(
                     CommandContext(
                         channel = channel,
@@ -390,7 +399,7 @@ class ClientAdapter @Inject constructor(
                     ),
                 )
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to dispatch command=$command", e)
+                Log.e(TAG, "Failed to dispatch command=$command channel=$channel", e)
             }
         }
     }

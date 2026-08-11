@@ -137,6 +137,7 @@ class TransactionRepositoryImpl @Inject constructor(
     override fun addLiveTransaction(transaction: Transaction) {
         _liveTransactions.update { oldState ->
             LinkedHashMap<UUID, Transaction>(oldState).apply {
+                remove(transaction.id)
                 put(transaction.id, transaction)
                 while (size > LIVE_TRANSACTIONS_MAX_BUFFER) {
                     remove(keys.first())
@@ -391,6 +392,7 @@ class TransactionRepositoryImpl @Inject constructor(
                     if (existing.status.isTerminal() && !updated.status.isTerminal()) {
                         return@update oldState
                     }
+                    remove(transactionId)
                     put(transactionId, updated)
                 }
             }

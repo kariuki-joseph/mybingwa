@@ -40,19 +40,30 @@ class ApiDeviceRemoteAdapter @Inject constructor(
         return response.body()?.data?.map { it.toDomain() }.orEmpty()
     }
 
-    override suspend fun rename(deviceId: String, label: String): Device {
+    override suspend fun rename(deviceId: String, name: String): Device {
         val response = apiService.renameDevice(
             deviceId = deviceId,
-            request = RenameDeviceRequest(label = label.trim()),
+            request = RenameDeviceRequest(name = name.trim()),
         )
         if (!response.isSuccessful) {
             val message = UserFacingErrors.of(
                 response.errorBody()?.toApiError()?.message,
-                "Could not update device label",
+                "Could not update device name",
             )
             throw Exception(message)
         }
         return response.body()?.data?.toDomain()
-            ?: throw Exception("Could not update device label")
+            ?: throw Exception("Could not update device name")
+    }
+
+    override suspend fun delete(deviceId: String) {
+        val response = apiService.deleteDevice(deviceId)
+        if (!response.isSuccessful) {
+            val message = UserFacingErrors.of(
+                response.errorBody()?.toApiError()?.message,
+                "Could not delete device",
+            )
+            throw Exception(message)
+        }
     }
 }

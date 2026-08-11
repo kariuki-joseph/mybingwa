@@ -24,12 +24,20 @@ class DevicesAdapter @Inject constructor(
 
     override suspend fun listMyDevices(): List<Device> = remote.listMine()
 
-    override suspend fun renameDevice(deviceId: String, label: String): Device {
-        val renamed = remote.rename(deviceId, label)
+    override suspend fun renameDevice(deviceId: String, name: String): Device {
+        val renamed = remote.rename(deviceId, name)
         val cached = localStore.get()
         if (cached != null && cached.deviceId.equals(renamed.deviceId, ignoreCase = true)) {
             localStore.save(renamed)
         }
         return renamed
+    }
+
+    override suspend fun deleteDevice(deviceId: String) {
+        remote.delete(deviceId)
+        val cached = localStore.get()
+        if (cached != null && cached.deviceId.equals(deviceId, ignoreCase = true)) {
+            localStore.clear()
+        }
     }
 }

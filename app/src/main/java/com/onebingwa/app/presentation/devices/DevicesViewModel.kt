@@ -51,10 +51,10 @@ class DevicesViewModel @Inject constructor(
         }
     }
 
-    fun renameDevice(deviceId: String, label: String) {
-        val trimmed = label.trim()
+    fun renameDevice(deviceId: String, name: String) {
+        val trimmed = name.trim()
         if (trimmed.isEmpty()) {
-            _message.value = "Label cannot be empty"
+            _message.value = "Name cannot be empty"
             return
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -62,9 +62,26 @@ class DevicesViewModel @Inject constructor(
                 _isSaving.value = true
                 devicesPort.renameDevice(deviceId, trimmed)
                 _devices.value = devicesPort.listMyDevices()
-                _message.value = "Label updated"
+                _message.value = "Name updated"
             } catch (e: Exception) {
-                _message.value = e.message ?: "Failed to update label"
+                _message.value = e.message ?: "Failed to update name"
+            } finally {
+                _isSaving.value = false
+            }
+        }
+    }
+
+    fun deleteDevice(deviceId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isSaving.value = true
+                devicesPort.deleteDevice(deviceId)
+                val current = runCatching { devicesPort.getOrClaimCurrentDevice() }.getOrNull()
+                _currentDeviceId.value = current?.deviceId
+                _devices.value = devicesPort.listMyDevices()
+                _message.value = "Device deleted"
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Failed to delete device"
             } finally {
                 _isSaving.value = false
             }

@@ -13,5 +13,7 @@ interface DevicesPort {
 
     suspend fun listMyDevices(): List<Device>
 
-    suspend fun renameDevice(deviceId: String, label: String): Device
+    suspend fun renameDevice(deviceId: String, name: String): Device
+
+    suspend fun deleteDevice(deviceId: String)
 }

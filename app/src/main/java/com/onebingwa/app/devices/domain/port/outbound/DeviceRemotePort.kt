@@ -7,5 +7,7 @@ interface DeviceRemotePort {
 
     suspend fun listMine(offset: Int = 0, limit: Int = 100): List<Device>
 
-    suspend fun rename(deviceId: String, label: String): Device
+    suspend fun rename(deviceId: String, name: String): Device
+
+    suspend fun delete(deviceId: String)
 }

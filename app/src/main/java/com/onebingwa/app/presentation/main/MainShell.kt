@@ -14,18 +14,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.LocalOffer
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,6 +34,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,13 +57,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.presentation.apikeys.ApiKeysScreen
+import com.onebingwa.app.presentation.components.PowerControl
 import com.onebingwa.app.presentation.devices.DevicesScreen
 import com.onebingwa.app.presentation.home.HomeScreen
 import com.onebingwa.app.presentation.home.HomeViewModel
 import com.onebingwa.app.presentation.navigation.Route
 import com.onebingwa.app.presentation.offers.OffersScreen
 import com.onebingwa.app.presentation.settings.SettingsScreen
-import com.onebingwa.app.presentation.theme.SafaricomGreen
 import com.onebingwa.app.presentation.theme.StatusRunning
 import com.onebingwa.app.presentation.theme.StatusStopped
 import kotlinx.coroutines.launch
@@ -83,9 +84,9 @@ fun MainShell(
     val isTogglingApp by homeViewModel.isTogglingApp.collectAsState()
     val message by homeViewModel.message.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
-    val isRunning = appState == AppState.STATE_RUNNING
 
     var showMoreMenu by remember { mutableStateOf(false) }
+    var showStopConfirm by remember { mutableStateOf(false) }
     val moreSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -115,18 +116,53 @@ fun MainShell(
         }
     }
 
+    if (showStopConfirm) {
+        AlertDialog(
+            onDismissRequest = { showStopConfirm = false },
+            title = { Text("Stop the app?") },
+            text = {
+                Text(
+                    "You are about to stop the app completely. " +
+                        "No more transactions will be recorded until you start it again.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showStopConfirm = false
+                        homeViewModel.stopApp()
+                    },
+                ) {
+                    Text("Stop")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStopConfirm = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             MainBottomBar(
                 currentRoute = currentRoute,
-                isRunning = isRunning,
+                appState = appState,
                 isToggling = isTogglingApp,
                 onHomeClick = { navigateToTab(Route.Home.path) },
                 onMoreClick = { showMoreMenu = true },
-                onToggleClick = {
-                    if (isRunning) homeViewModel.stopApp() else homeViewModel.startApp()
+                onShortPress = {
+                    if (appState == AppState.STATE_PAUSED) homeViewModel.resumeApp()
+                },
+                onLongPress = {
+                    when (appState) {
+                        AppState.STATE_STOPPED -> homeViewModel.startApp()
+                        AppState.STATE_RUNNING -> homeViewModel.pauseApp()
+                        AppState.STATE_PAUSED -> showStopConfirm = true
+                    }
                 },
             )
         },
@@ -149,6 +185,9 @@ fun MainShell(
             }
             composable(Route.Devices.path) {
                 DevicesScreen()
+            }
+            composable(Route.ApiKeys.path) {
+                ApiKeysScreen()
             }
             composable(Route.Settings.path) {
                 SettingsScreen(
@@ -198,6 +237,21 @@ fun MainShell(
                         modifier = Modifier.weight(1f),
                     )
                     MoreGridItem(
+                        label = "API Keys",
+                        icon = Icons.Outlined.Key,
+                        selected = currentRoute == Route.ApiKeys.path,
+                        onClick = {
+                            dismissMoreMenu { navigateToTab(Route.ApiKeys.path) }
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    MoreGridItem(
                         label = "Settings",
                         icon = Icons.Outlined.Settings,
                         selected = currentRoute == Route.Settings.path,
@@ -206,6 +260,8 @@ fun MainShell(
                         },
                         modifier = Modifier.weight(1f),
                     )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         }
@@ -215,15 +271,28 @@ fun MainShell(
 @Composable
 private fun MainBottomBar(
     currentRoute: String?,
-    isRunning: Boolean,
+    appState: AppState,
     isToggling: Boolean,
     onHomeClick: () -> Unit,
     onMoreClick: () -> Unit,
-    onToggleClick: () -> Unit,
+    onShortPress: () -> Unit,
+    onLongPress: () -> Unit,
 ) {
     val moreSelected = currentRoute == Route.Offers.path ||
         currentRoute == Route.Devices.path ||
+        currentRoute == Route.ApiKeys.path ||
         currentRoute == Route.Settings.path
+
+    val statusLabel = when (appState) {
+        AppState.STATE_RUNNING -> "Running"
+        AppState.STATE_PAUSED -> "Paused"
+        AppState.STATE_STOPPED -> "Stopped"
+    }
+    val statusColor = when (appState) {
+        AppState.STATE_RUNNING -> StatusRunning
+        AppState.STATE_PAUSED -> Color(0xFFF9A825)
+        AppState.STATE_STOPPED -> StatusStopped
+    }
 
     Row(
         modifier = Modifier
@@ -250,34 +319,25 @@ private fun MainBottomBar(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.padding(horizontal = 4.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(if (isRunning) Color(0xFF1F2933) else SafaricomGreen)
-                    .clickable(enabled = !isToggling, onClick = onToggleClick),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(contentAlignment = Alignment.Center) {
+                PowerControl(
+                    appState = appState,
+                    onShortPress = onShortPress,
+                    onLongPress = onLongPress,
+                    enabled = !isToggling,
+                )
                 if (isToggling) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(22.dp),
                         strokeWidth = 2.dp,
-                        color = Color.White,
-                    )
-                } else {
-                    Icon(
-                        imageVector = if (isRunning) Icons.Filled.Stop else Icons.Filled.PlayArrow,
-                        contentDescription = if (isRunning) "Stop" else "Start",
-                        tint = Color.White,
-                        modifier = Modifier.size(26.dp),
+                        color = MaterialTheme.colorScheme.primary,
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = if (isRunning) "Running" else "Stopped",
+                text = statusLabel,
                 style = MaterialTheme.typography.labelMedium,
-                color = if (isRunning) StatusRunning else StatusStopped,
+                color = statusColor,
             )
         }
 

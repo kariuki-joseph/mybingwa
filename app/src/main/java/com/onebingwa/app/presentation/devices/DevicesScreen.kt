@@ -2,7 +2,6 @@ package com.onebingwa.app.presentation.devices
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,8 +18,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
@@ -55,6 +59,7 @@ fun DevicesScreen(
     val message by viewModel.message.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var editingDevice by remember { mutableStateOf<Device?>(null) }
+    var deletingDevice by remember { mutableStateOf<Device?>(null) }
 
     LaunchedEffect(message) {
         val text = message
@@ -111,7 +116,8 @@ fun DevicesScreen(
                         DeviceRow(
                             device = device,
                             isThisDevice = device.deviceId.equals(currentDeviceId, ignoreCase = true),
-                            onEditLabel = { editingDevice = device },
+                            onEdit = { editingDevice = device },
+                            onDelete = { deletingDevice = device },
                         )
                     }
                 }
@@ -127,9 +133,45 @@ fun DevicesScreen(
             device = deviceToEdit,
             isSaving = isSaving,
             onDismiss = { editingDevice = null },
-            onConfirm = { label ->
-                viewModel.renameDevice(deviceToEdit.deviceId, label)
+            onConfirm = { name ->
+                viewModel.renameDevice(deviceToEdit.deviceId, name)
                 editingDevice = null
+            },
+        )
+    }
+
+    val deviceToDelete = deletingDevice
+    if (deviceToDelete != null) {
+        val isThisDevice = deviceToDelete.deviceId.equals(currentDeviceId, ignoreCase = true)
+        AlertDialog(
+            onDismissRequest = { if (!isSaving) deletingDevice = null },
+            title = { Text("Delete device?") },
+            text = {
+                Text(
+                    if (isThisDevice) {
+                        "“${deviceToDelete.name}” (${deviceToDelete.deviceId}) is this phone. " +
+                            "Deleting it removes the claim; a new device id will be claimed next time."
+                    } else {
+                        "“${deviceToDelete.name}” (${deviceToDelete.deviceId}) will be permanently removed. " +
+                            "This cannot be undone."
+                    },
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteDevice(deviceToDelete.deviceId)
+                        deletingDevice = null
+                    },
+                    enabled = !isSaving,
+                ) {
+                    Text(if (isSaving) "Deleting…" else "Delete")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingDevice = null }, enabled = !isSaving) {
+                    Text("Cancel")
+                }
             },
         )
     }
@@ -139,7 +181,8 @@ fun DevicesScreen(
 private fun DeviceRow(
     device: Device,
     isThisDevice: Boolean,
-    onEditLabel: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     val onlineColor = Color(0xFF00A651)
     val offlineColor = Color(0xFFC62828)
@@ -151,7 +194,6 @@ private fun DeviceRow(
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
             .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-            .clickable(onClick = onEditLabel)
             .padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -164,7 +206,7 @@ private fun DeviceRow(
             Spacer(modifier = Modifier.width(10.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = device.label,
+                    text = device.name,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -175,24 +217,35 @@ private fun DeviceRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            IconButton(onClick = onEdit) {
+                Icon(
+                    Icons.Outlined.Edit,
+                    contentDescription = "Rename",
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Outlined.Delete,
+                    contentDescription = "Delete",
+                    tint = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = if (device.isOnline) "Online" else "Offline",
                 style = MaterialTheme.typography.labelLarge,
                 color = if (device.isOnline) onlineColor else offlineColor,
             )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = lastSeenText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = lastSeenText,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Tap to rename",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.primary,
-        )
     }
 }
 
@@ -203,7 +256,7 @@ private fun RenameDeviceDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
-    var label by remember(device.deviceId) { mutableStateOf(device.label) }
+    var name by remember(device.deviceId) { mutableStateOf(device.name) }
 
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -217,10 +270,10 @@ private fun RenameDeviceDialog(
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedTextField(
-                    value = label,
-                    onValueChange = { label = it },
+                    value = name,
+                    onValueChange = { name = it },
                     singleLine = true,
-                    label = { Text("Label") },
+                    label = { Text("Name") },
                     enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -228,8 +281,8 @@ private fun RenameDeviceDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(label) },
-                enabled = !isSaving && label.trim().isNotEmpty(),
+                onClick = { onConfirm(name) },
+                enabled = !isSaving && name.trim().isNotEmpty(),
             ) {
                 Text(if (isSaving) "Saving…" else "Save")
             }

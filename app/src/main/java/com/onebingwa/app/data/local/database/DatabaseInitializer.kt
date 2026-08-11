@@ -41,6 +41,7 @@ class DatabaseInitializer(
         settingsRepository.saveSetting(AppSetting.SEND_SMS_VIA_SIM_1, "true")
         settingsRepository.saveSetting(AppSetting.PROCESS_TILL_MESSAGES, "true")
         settingsRepository.saveSetting(AppSetting.PROCESS_MPESA_MESSAGES, "true")
+        settingsRepository.saveSetting(AppSetting.PROCESS_PAY_BILL_MESSAGES, "true")
         settingsRepository.saveSetting(AppSetting.PROCESS_SITE_LINK_MESSAGES, "true")
         settingsRepository.saveSetting(AppSetting.AUTO_SAVE_CONTACTS_SUFFIX, "Bingwa")
     }

@@ -55,6 +55,14 @@ class HomeFacade @Inject constructor(
         appControl.startApp()
     }
 
+    suspend fun pauseApp() {
+        appControl.pauseApp()
+    }
+
+    suspend fun resumeApp() {
+        appControl.resumeApp()
+    }
+
     suspend fun stopApp() {
         appControl.stopApp()
     }

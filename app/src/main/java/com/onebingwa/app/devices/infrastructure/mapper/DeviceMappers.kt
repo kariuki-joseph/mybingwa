@@ -6,7 +6,7 @@ import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
 fun DeviceDto.toDomain() = Device(
     id = id,
     deviceId = deviceId,
-    label = label,
+    name = name,
     isOnline = isOnline,
     lastSeenIso = lastSeen,
 )
@@ -14,7 +14,7 @@ fun DeviceDto.toDomain() = Device(
 fun Device.toDto() = DeviceDto(
     id = id,
     deviceId = deviceId,
-    label = label,
+    name = name,
     isOnline = isOnline,
     lastSeen = lastSeenIso,
 )

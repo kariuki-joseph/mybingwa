@@ -19,6 +19,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.SimCard
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -50,6 +52,11 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val useSim2 by viewModel.useSim2.collectAsState()
+    val processMpesa by viewModel.processMpesa.collectAsState()
+    val processTill by viewModel.processTill.collectAsState()
+    val processPaybill by viewModel.processPaybill.collectAsState()
+    val receiveFromSim1 by viewModel.receiveFromSim1.collectAsState()
+    val receiveFromSim2 by viewModel.receiveFromSim2.collectAsState()
     val processingMode by viewModel.processingMode.collectAsState()
     val isAccessibilityEnabled by viewModel.isAccessibilityEnabled.collectAsState()
     val needsAccessibilityGuide by viewModel.needsAccessibilityGuide.collectAsState()
@@ -97,31 +104,50 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Text(
-            text = "USSD SIM",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Choose which SIM card runs USSD dialing.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
+        SettingsSection(
+            title = "Messages to process",
+            subtitle = "Choose which payment SMS types the app should handle.",
+        ) {
+            SettingCheckboxRow(
+                title = "Mpesa Messages",
+                checked = processMpesa,
+                onCheckedChange = viewModel::setProcessMpesa,
+            )
+            SettingCheckboxRow(
+                title = "Till Messages",
+                checked = processTill,
+                onCheckedChange = viewModel::setProcessTill,
+            )
+            SettingCheckboxRow(
+                title = "Paybill Messages",
+                checked = processPaybill,
+                onCheckedChange = viewModel::setProcessPaybill,
+            )
+        }
 
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(18.dp),
-                )
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        Spacer(modifier = Modifier.height(28.dp))
+
+        SettingsSection(
+            title = "Receive Payments From",
+            subtitle = "Allow payment SMS from these SIM slots.",
+        ) {
+            SettingCheckboxRow(
+                title = "Sim1",
+                checked = receiveFromSim1,
+                onCheckedChange = viewModel::setReceiveFromSim1,
+            )
+            SettingCheckboxRow(
+                title = "Sim2",
+                checked = receiveFromSim2,
+                onCheckedChange = viewModel::setReceiveFromSim2,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(28.dp))
+
+        SettingsSection(
+            title = "USSD SIM",
+            subtitle = "Choose which SIM card runs USSD dialing.",
         ) {
             SettingOptionRow(
                 title = "SIM 1",
@@ -139,31 +165,9 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        Text(
-            text = "Processing Mode",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Express handles single-step USSD. Advanced unlocks multi-step flows and needs Accessibility.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(
-                    width = 1.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                    shape = RoundedCornerShape(18.dp),
-                )
-                .padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+        SettingsSection(
+            title = "Processing Mode",
+            subtitle = "Express handles single-step USSD. Advanced unlocks multi-step flows and needs Accessibility.",
         ) {
             SettingOptionRow(
                 title = "Express Mode",
@@ -187,6 +191,73 @@ fun SettingsScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         SnackbarHost(hostState = snackbarHostState)
+    }
+}
+
+@Composable
+private fun SettingsSection(
+    title: String,
+    subtitle: String,
+    content: @Composable () -> Unit,
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onBackground,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    Text(
+        text = subtitle,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outline,
+                shape = RoundedCornerShape(18.dp),
+            )
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        content = { content() },
+    )
+}
+
+@Composable
+private fun SettingCheckboxRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (checked) SafaricomGreenSoft else MaterialTheme.colorScheme.surface)
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f),
+        )
+        Checkbox(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = CheckboxDefaults.colors(
+                checkedColor = MaterialTheme.colorScheme.primary,
+            ),
+        )
     }
 }
 
