@@ -11,7 +11,9 @@ object CommandDataKeys {
     const val USSD_CODE = "ussd"
     const val OFFER_CODE = "offer_code"
     const val PHONE_NUMBERS = "phone_numbers"
+    const val PHONE = "phone"
     const val AMOUNT = "amount"
+    const val TRANSFER_ID = "transfer_id"
     const val MESSAGE = "message"
     const val VERSION = "version"
 }
