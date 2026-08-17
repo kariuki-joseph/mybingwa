@@ -1,7 +1,7 @@
 package com.onebingwa.app.presentation.offers
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,17 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sms
+import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.outlined.LocalOffer
+import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -33,8 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,15 +52,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.presentation.components.AppTextField
-import com.onebingwa.app.presentation.theme.SafaricomGreenSoft
+import com.onebingwa.app.presentation.components.GlyphBadge
+import com.onebingwa.app.presentation.components.GroupedDivider
+import com.onebingwa.app.presentation.components.GroupedSurface
+import com.onebingwa.app.presentation.components.ScreenTopBar
 
 @Composable
 fun OffersScreen(
+    onBack: () -> Unit,
     viewModel: OffersViewModel = hiltViewModel(),
 ) {
     val myOffers by viewModel.myOffers.collectAsState()
@@ -74,6 +86,7 @@ fun OffersScreen(
     val isDeleting by viewModel.isDeleting.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedCategory by remember { mutableStateOf(OfferCategory.ALL) }
 
     LaunchedEffect(selectedTab) {
         if (selectedTab == 1) viewModel.loadSignatureOffers()
@@ -92,34 +105,35 @@ fun OffersScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        Text(
-            text = "Offers",
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ScreenTopBar(title = "Offers", onBack = onBack)
+
+        SegmentedControl(
+            selectedIndex = selectedTab,
+            options = listOf(
+                SegmentOption("Mine", Icons.Filled.Inventory2),
+                SegmentOption("Catalog", Icons.Filled.CloudDownload),
+            ),
+            onSelect = { selectedTab = it },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 6.dp),
         )
 
-        TabRow(selectedTabIndex = selectedTab) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text("My Offers") },
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text("Signature Offers") },
-            )
-        }
+        SegmentedControl(
+            selectedIndex = selectedCategory.ordinal,
+            options = OfferCategory.entries.map { SegmentOption(it.label) },
+            onSelect = { selectedCategory = OfferCategory.entries[it] },
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
+        )
 
         when (selectedTab) {
             0 -> MyOffersTab(
                 offers = myOffers,
+                category = selectedCategory,
                 onEdit = viewModel::startEdit,
                 onDelete = viewModel::requestDelete,
             )
             else -> SignatureOffersTab(
                 items = signatureOffers,
+                category = selectedCategory,
                 isLoading = isLoadingSignature,
                 downloadingIds = downloadingIds,
                 dryRunningIds = dryRunningIds,
@@ -162,7 +176,6 @@ fun OffersScreen(
 
     dryRunPrompt?.let { prompt ->
         DryRunPhoneDialog(
-            offerName = prompt.item.offer.name,
             phoneText = prompt.phoneText,
             onPhoneChange = viewModel::updateDryRunPhone,
             onDismiss = viewModel::dismissDryRunPrompt,
@@ -187,44 +200,140 @@ fun OffersScreen(
     }
 }
 
+private enum class OfferCategory(val label: String) {
+    ALL("All"),
+    DATA("Data"),
+    MINUTES("Minutes"),
+    SMS("SMS"),
+}
+
+private fun OfferType.matches(category: OfferCategory): Boolean = when (category) {
+    OfferCategory.ALL -> true
+    OfferCategory.DATA -> this == OfferType.DATA
+    OfferCategory.MINUTES -> this == OfferType.VOICE
+    OfferCategory.SMS -> this == OfferType.SMS
+}
+
+private fun OfferType.sortIndex(): Int = when (this) {
+    OfferType.DATA -> 0
+    OfferType.VOICE -> 1
+    OfferType.SMS -> 2
+    OfferType.NONE -> 3
+}
+
+private data class SegmentOption(
+    val label: String,
+    val icon: ImageVector? = null,
+)
+
+@Composable
+private fun SegmentedControl(
+    selectedIndex: Int,
+    options: List<SegmentOption>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        options.forEachIndexed { index, option ->
+            val selected = index == selectedIndex
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(
+                        if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
+                    )
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                option.icon?.let { icon ->
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = option.label,
+                        tint = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                Text(
+                    text = option.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onBackground
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun MyOffersTab(
     offers: List<Offer>,
+    category: OfferCategory,
     onEdit: (Offer) -> Unit,
     onDelete: (Offer) -> Unit,
 ) {
-    if (offers.isEmpty()) {
-        EmptyState("No offers yet. Download from Signature Offers.")
+    val visible = offers
+        .filter { it.type.matches(category) }
+        .sortedBy { it.type.sortIndex() }
+    if (visible.isEmpty()) {
+        EmptyState(
+            icon = Icons.Outlined.LocalOffer,
+            text = if (offers.isEmpty() || category == OfferCategory.ALL) {
+                "No offers"
+            } else {
+                "No ${category.label} offers"
+            },
+        )
         return
     }
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        items(offers, key = { it.id }) { offer ->
-            OfferCard(
-                title = offer.name,
-                subtitle = "${offer.ussdCode} · ${offer.type.name}",
-                price = "Ksh ${offer.price}",
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { onEdit(offer) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Edit,
+        item {
+            GroupedSurface {
+                visible.forEachIndexed { index, offer ->
+                    OfferCard(
+                        title = offer.name,
+                        price = "Ksh ${offer.price}",
+                        type = offer.type,
+                        actions = {
+                            OfferIconAction(
+                                icon = Icons.Outlined.Edit,
                                 contentDescription = "Edit",
-                                tint = MaterialTheme.colorScheme.primary,
+                                onClick = { onEdit(offer) },
                             )
-                        }
-                        IconButton(onClick = { onDelete(offer) }) {
-                            Icon(
-                                imageVector = Icons.Outlined.Delete,
+                            OfferIconAction(
+                                icon = Icons.Outlined.Delete,
                                 contentDescription = "Delete",
                                 tint = Color(0xFFC62828),
+                                onClick = { onDelete(offer) },
                             )
-                        }
+                        },
+                    )
+                    if (index < visible.lastIndex) {
+                        GroupedDivider()
                     }
-                },
-            )
+                }
+            }
         }
     }
 }
@@ -232,6 +341,7 @@ private fun MyOffersTab(
 @Composable
 private fun SignatureOffersTab(
     items: List<SignatureOfferItem>,
+    category: OfferCategory,
     isLoading: Boolean,
     downloadingIds: Set<String>,
     dryRunningIds: Set<String>,
@@ -239,82 +349,91 @@ private fun SignatureOffersTab(
     onDryRun: (SignatureOfferItem) -> Unit,
     onRefresh: () -> Unit,
 ) {
+    val visible = items
+        .filter { it.offer.type.matches(category) }
+        .sortedBy { it.offer.type.sortIndex() }
     when {
         isLoading && items.isEmpty() -> {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 2.5.dp)
             }
         }
         items.isEmpty() -> {
             EmptyState(
-                text = "No Signature Offers found.",
-                actionLabel = "Refresh",
+                icon = Icons.Filled.CloudDownload,
+                text = "Nothing here",
+                actionIcon = Icons.Filled.Refresh,
+                actionDescription = "Refresh",
                 onAction = onRefresh,
+            )
+        }
+        visible.isEmpty() -> {
+            EmptyState(
+                icon = Icons.Filled.CloudDownload,
+                text = "No ${category.label} offers",
             )
         }
         else -> {
             LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {
-                items(items, key = { it.remoteId }) { item ->
-                    val downloading = downloadingIds.contains(item.remoteId)
-                    val dryRunning = dryRunningIds.contains(item.remoteId)
-                    OfferCard(
-                        title = item.offer.name,
-                        subtitle = "${item.offer.ussdCode} · code ${item.verification.code}",
-                        price = "Ksh ${item.offer.price}",
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (item.isDownloaded) {
-                                    Text(
-                                        text = "Saved",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(end = 4.dp),
-                                    )
-                                }
-                                if (dryRunning) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .padding(end = 8.dp)
-                                            .size(22.dp),
-                                        strokeWidth = 2.dp,
-                                    )
-                                } else {
-                                    IconButton(
-                                        onClick = { onDryRun(item) },
-                                        enabled = !downloading,
-                                    ) {
+                item {
+                    GroupedSurface {
+                        visible.forEachIndexed { index, item ->
+                            val downloading = downloadingIds.contains(item.remoteId)
+                            val dryRunning = dryRunningIds.contains(item.remoteId)
+                            OfferCard(
+                                title = item.offer.name,
+                                price = "Ksh ${item.offer.price}",
+                                type = item.offer.type,
+                                actions = {
+                                    if (item.isDownloaded) {
                                         Icon(
-                                            imageVector = Icons.Outlined.PlayArrow,
-                                            contentDescription = "Dry run",
+                                            imageVector = Icons.Filled.Check,
+                                            contentDescription = "Saved",
                                             tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier
+                                                .padding(end = 4.dp)
+                                                .size(18.dp),
                                         )
                                     }
-                                }
-                                if (downloading) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier
-                                            .padding(end = 8.dp)
-                                            .size(22.dp),
-                                        strokeWidth = 2.dp,
-                                    )
-                                } else {
-                                    IconButton(
-                                        onClick = { onDownload(item) },
-                                        enabled = !dryRunning,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Download,
-                                            contentDescription = "Download",
-                                            tint = MaterialTheme.colorScheme.primary,
+                                    if (dryRunning) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier
+                                                .padding(horizontal = 11.dp)
+                                                .size(18.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    } else {
+                                        OfferIconAction(
+                                            icon = Icons.Outlined.PlayCircle,
+                                            contentDescription = "Try",
+                                            onClick = { onDryRun(item) },
+                                            enabled = !downloading,
                                         )
                                     }
-                                }
+                                    if (downloading) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier
+                                                .padding(horizontal = 11.dp)
+                                                .size(18.dp),
+                                            strokeWidth = 2.dp,
+                                        )
+                                    } else {
+                                        OfferIconAction(
+                                            icon = Icons.Outlined.Download,
+                                            contentDescription = "Save",
+                                            onClick = { onDownload(item) },
+                                            enabled = !dryRunning,
+                                        )
+                                    }
+                                },
+                            )
+                            if (index < visible.lastIndex) {
+                                GroupedDivider()
                             }
-                        },
-                    )
+                        }
+                    }
                 }
             }
         }
@@ -324,50 +443,83 @@ private fun SignatureOffersTab(
 @Composable
 private fun OfferCard(
     title: String,
-    subtitle: String,
     price: String,
-    trailing: @Composable () -> Unit,
+    type: OfferType,
+    actions: @Composable () -> Unit,
 ) {
+    val glyph = offerGlyph(type)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        GlyphBadge(icon = glyph.first, tint = glyph.second)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 12.dp),
+        ) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
                 text = price,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SafaricomGreenSoft)
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
-        trailing()
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            actions()
+        }
+    }
+}
+
+@Composable
+private fun OfferIconAction(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    enabled: Boolean = true,
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(40.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else tint.copy(alpha = 0.35f),
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+private fun offerGlyph(type: OfferType): Pair<ImageVector, Color> {
+    return when (type) {
+        OfferType.DATA -> Icons.Filled.Wifi to Color(0xFF007AFF)
+        OfferType.VOICE -> Icons.Filled.Call to Color(0xFF34C759)
+        OfferType.SMS -> Icons.Filled.Sms to Color(0xFFAF52DE)
+        OfferType.NONE -> Icons.Outlined.LocalOffer to Color(0xFFFF9500)
     }
 }
 
 @Composable
 private fun EmptyState(
+    icon: ImageVector,
     text: String,
-    actionLabel: String? = null,
+    actionIcon: ImageVector? = null,
+    actionDescription: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
     Column(
@@ -377,15 +529,27 @@ private fun EmptyState(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+            modifier = Modifier.size(48.dp),
+        )
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (actionLabel != null && onAction != null) {
-            Spacer(modifier = Modifier.height(16.dp))
-            TextButton(onClick = onAction) {
-                Text(actionLabel)
+        if (actionIcon != null && onAction != null) {
+            Spacer(modifier = Modifier.height(8.dp))
+            IconButton(onClick = onAction) {
+                Icon(
+                    imageVector = actionIcon,
+                    contentDescription = actionDescription,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
             }
         }
     }
@@ -403,7 +567,7 @@ private fun EditOfferDialog(
 
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
-        title = { Text("Edit offer") },
+        title = { Text("Edit") },
         text = {
             Column {
                 AppTextField(
@@ -452,29 +616,21 @@ private fun DownloadAmountDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Download offer") },
+        title = { Text(offerName) },
         text = {
-            Column {
-                Text(
-                    text = offerName,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                AppTextField(
-                    value = amountText,
-                    onValueChange = onAmountChange,
-                    label = "Sell amount (Ksh)",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                )
-            }
+            AppTextField(
+                value = amountText,
+                onValueChange = onAmountChange,
+                label = "Price",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 enabled = amountText.isNotBlank(),
             ) {
-                Text("Continue")
+                Text("Save")
             }
         },
         dismissButton = {
@@ -494,16 +650,16 @@ private fun OverwriteOfferDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Offer already exists") },
+        title = { Text("Replace?") },
         text = {
             Text(
-                text = "“$existingName” is already saved at Ksh $amount. Overwrite it, or cancel and pick a different amount.",
+                text = "$existingName · Ksh $amount",
                 style = MaterialTheme.typography.bodyMedium,
             )
         },
         confirmButton = {
             TextButton(onClick = onOverwrite) {
-                Text("Overwrite")
+                Text("Replace")
             }
         },
         dismissButton = {
@@ -516,7 +672,6 @@ private fun OverwriteOfferDialog(
 
 @Composable
 private fun DryRunPhoneDialog(
-    offerName: String,
     phoneText: String,
     onPhoneChange: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -524,29 +679,21 @@ private fun DryRunPhoneDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Dry run") },
+        title = { Text("Try") },
         text = {
-            Column {
-                Text(
-                    text = "Runs $offerName in Advanced mode and skips the last confirm step.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                AppTextField(
-                    value = phoneText,
-                    onValueChange = onPhoneChange,
-                    label = "Phone number",
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                )
-            }
+            AppTextField(
+                value = phoneText,
+                onValueChange = onPhoneChange,
+                label = "Phone",
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+            )
         },
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
                 enabled = phoneText.isNotBlank(),
             ) {
-                Text("Start dry run")
+                Text("Start")
             }
         },
         dismissButton = {
@@ -589,7 +736,7 @@ private fun DryRunResultDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close")
+                Text("OK")
             }
         },
     )
@@ -604,10 +751,10 @@ private fun DeleteOfferDialog(
 ) {
     AlertDialog(
         onDismissRequest = { if (!deleting) onDismiss() },
-        title = { Text("Delete offer") },
+        title = { Text("Delete?") },
         text = {
             Text(
-                text = "Remove “${offer.name}” (Ksh ${offer.price}) from My Offers?",
+                text = offer.name,
                 style = MaterialTheme.typography.bodyMedium,
             )
         },

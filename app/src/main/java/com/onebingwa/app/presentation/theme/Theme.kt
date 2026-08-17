@@ -19,7 +19,7 @@ val SafaricomGreenDark = Color(0xFF008A43)
 val SafaricomGreenSoft = Color(0xFFE8F6EE)
 val Ink = Color(0xFF0F1A14)
 val InkMuted = Color(0xFF5C6B62)
-val Canvas = Color(0xFFF4F7F5)
+val Canvas = Color(0xFFF2F2F7)
 val SurfaceWhite = Color(0xFFFFFFFF)
 val Danger = Color(0xFFC62828)
 val StatusRunning = Color(0xFF00A651)
@@ -106,8 +106,8 @@ private val AppTypography = Typography(
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(12.dp),
     extraLarge = RoundedCornerShape(24.dp),
 )
 

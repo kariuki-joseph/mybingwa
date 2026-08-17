@@ -109,9 +109,7 @@ object TestAppModule {
     @Singleton
     fun provideDatabaseInitializer(
         settingsRepository: SettingsRepository,
-        offerRepository: OfferStorePort,
-        autoReplyRepository: AutoReplyRepository,
-    ): DatabaseInitializer = DatabaseInitializer(settingsRepository, offerRepository, autoReplyRepository)
+    ): DatabaseInitializer = DatabaseInitializer(settingsRepository)
 
     @Provides
     @Singleton

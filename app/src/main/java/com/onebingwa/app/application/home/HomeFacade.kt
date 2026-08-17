@@ -15,6 +15,7 @@ import com.onebingwa.app.domain.socket.SocketService
 import com.onebingwa.app.domain.statistics.repository.BalanceRepository
 import com.onebingwa.app.domain.subscriptions.repository.SubscriptionRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
+import com.onebingwa.app.domain.transactions.usecases.DeleteTransactionUseCase
 import com.onebingwa.app.domain.transactions.usecases.RetryTransactionUseCase
 import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
 import kotlinx.coroutines.flow.StateFlow
@@ -38,6 +39,7 @@ class HomeFacade @Inject constructor(
     private val subscriptionRepository: SubscriptionRepository,
     private val logoutUserUseCase: LogoutUserUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
+    private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val centrifugoPort: CentrifugoPort,
     private val successPatternsPort: SuccessPatternsPort,
 ) {
@@ -82,6 +84,10 @@ class HomeFacade @Inject constructor(
 
     suspend fun retryTransaction(transaction: Transaction) {
         retryTransactionUseCase(transaction)
+    }
+
+    suspend fun deleteTransaction(transaction: Transaction) {
+        deleteTransactionUseCase(transaction.id)
     }
 
     suspend fun getActiveSubscriptionTypes(): List<SubscriptionType> {

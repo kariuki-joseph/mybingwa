@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.onebingwa.app.presentation.components.AppTextField
@@ -55,22 +54,20 @@ fun LoginScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(scrollState)
-            .padding(horizontal = 28.dp, vertical = 32.dp),
+            .padding(horizontal = 24.dp, vertical = 36.dp),
     ) {
-        BrandMark()
-        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Welcome back",
+            text = "OneBingwa",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(28.dp))
+        Text(
+            text = "Sign In",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Sign in with your email and PIN to continue.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(36.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         AppTextField(
             value = email,
@@ -79,18 +76,18 @@ fun LoginScreen(
             enabled = !isLoading,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
         )
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         AppTextField(
             value = pin,
             onValueChange = viewModel::onPinChanged,
-            label = "4-digit PIN",
+            label = "PIN",
             enabled = !isLoading,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         )
 
         if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = errorMessage.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
@@ -98,25 +95,24 @@ fun LoginScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
         PrimaryButton(
-            text = "Sign in",
+            text = "Continue",
             onClick = viewModel::login,
             loading = isLoading,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         TextButton(
             onClick = onNavigateToRegister,
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "Create an account",
+                text = "Register",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -145,22 +141,20 @@ fun RegisterScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .verticalScroll(scrollState)
-            .padding(horizontal = 28.dp, vertical = 32.dp),
+            .padding(horizontal = 24.dp, vertical = 36.dp),
     ) {
-        BrandMark()
-        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Create account",
+            text = "OneBingwa",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Spacer(modifier = Modifier.height(28.dp))
+        Text(
+            text = "Register",
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Set up your agent profile to get started.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -169,14 +163,14 @@ fun RegisterScreen(
             AppTextField(
                 value = firstName,
                 onValueChange = viewModel::onFirstNameChanged,
-                label = "First name",
+                label = "First",
                 enabled = !isLoading,
                 modifier = Modifier.weight(1f),
             )
             AppTextField(
                 value = lastName,
                 onValueChange = viewModel::onLastNameChanged,
-                label = "Last name",
+                label = "Last",
                 enabled = !isLoading,
                 modifier = Modifier.weight(1f),
             )
@@ -185,7 +179,7 @@ fun RegisterScreen(
         AppTextField(
             value = phoneNumber,
             onValueChange = viewModel::onPhoneNumberChanged,
-            label = "Phone number",
+            label = "Phone",
             enabled = !isLoading,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
         )
@@ -201,14 +195,14 @@ fun RegisterScreen(
         AppTextField(
             value = pin,
             onValueChange = viewModel::onPinChanged,
-            label = "4-digit PIN",
+            label = "PIN",
             enabled = !isLoading,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         )
 
         if (errorMessage != null) {
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = errorMessage.orEmpty(),
                 color = MaterialTheme.colorScheme.error,
@@ -216,25 +210,24 @@ fun RegisterScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(28.dp))
+        Spacer(modifier = Modifier.height(24.dp))
         PrimaryButton(
-            text = "Create account",
+            text = "Continue",
             onClick = viewModel::register,
             loading = isLoading,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(4.dp))
         TextButton(
             onClick = onNavigateToLogin,
             enabled = !isLoading,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "Already registered? Sign in",
+                text = "Sign In",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
             )
         }
-        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -261,8 +254,12 @@ fun SplashScreen(
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BrandMark(centered = true)
-            Spacer(modifier = Modifier.height(28.dp))
+            Text(
+                text = "OneBingwa",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(24.dp))
             CircularProgressIndicator(
                 modifier = Modifier.size(28.dp),
                 strokeWidth = 2.5.dp,
@@ -270,26 +267,5 @@ fun SplashScreen(
                 trackColor = SafaricomGreenSoft,
             )
         }
-    }
-}
-
-@Composable
-private fun BrandMark(centered: Boolean = false) {
-    Column(
-        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-    ) {
-        Text(
-            text = "OneBingwa",
-            style = MaterialTheme.typography.displaySmall,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Agent operations",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-        )
     }
 }

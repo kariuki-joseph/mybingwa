@@ -4,6 +4,13 @@ import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
 import com.onebingwa.app.devices.domain.port.outbound.DeviceLocalStorePort
 import com.onebingwa.app.devices.domain.port.outbound.DeviceRemotePort
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -13,31 +20,43 @@ class DevicesAdapter @Inject constructor(
     private val localStore: DeviceLocalStorePort,
 ) : DevicesPort {
 
-    override suspend fun getOrClaimCurrentDevice(): Device {
-        localStore.get()?.let { return it }
+    private val currentDeviceMutex = Mutex()
+    private val _currentDevice = MutableStateFlow(localStore.get())
+
+    override suspend fun getOrClaimCurrentDevice(): Device = currentDeviceMutex.withLock {
+        cachedOrStore()?.let { return it }
         val claimed = remote.claim()
-        localStore.save(claimed)
-        return claimed
+        withContext(NonCancellable) {
+            persist(claimed)
+        }
+        claimed
     }
 
-    override fun getCachedCurrentDevice(): Device? = localStore.get()
+    override fun getCachedCurrentDevice(): Device? = cachedOrStore()
 
-    override suspend fun listMyDevices(): List<Device> = remote.listMine()
+    override fun observeCurrentDevice(): Flow<Device?> = _currentDevice.asStateFlow()
 
     override suspend fun renameDevice(deviceId: String, name: String): Device {
         val renamed = remote.rename(deviceId, name)
-        val cached = localStore.get()
-        if (cached != null && cached.deviceId.equals(renamed.deviceId, ignoreCase = true)) {
-            localStore.save(renamed)
+        currentDeviceMutex.withLock {
+            val cached = cachedOrStore()
+            if (cached != null && cached.deviceId.equals(renamed.deviceId, ignoreCase = true)) {
+                persist(renamed)
+            }
         }
         return renamed
     }
 
-    override suspend fun deleteDevice(deviceId: String) {
-        remote.delete(deviceId)
-        val cached = localStore.get()
-        if (cached != null && cached.deviceId.equals(deviceId, ignoreCase = true)) {
-            localStore.clear()
+    private fun cachedOrStore(): Device? {
+        val fresh = localStore.get()
+        if (_currentDevice.value != fresh) {
+            _currentDevice.value = fresh
         }
+        return fresh
+    }
+
+    private fun persist(device: Device) {
+        localStore.save(device)
+        _currentDevice.value = device
     }
 }

@@ -5,12 +5,14 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.SystemClock
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "Centrifugo.NetworkMonitor"
+private const val NOTIFY_DEBOUNCE_MS = 1_000L
 
 @Singleton
 class NetworkReconnectMonitor @Inject constructor(
@@ -25,10 +27,13 @@ class NetworkReconnectMonitor @Inject constructor(
     @Volatile
     private var registered = false
 
+    private val notifyLock = Any()
+    private var lastNotifyAtMs = 0L
+
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             Log.i(TAG, "Network available")
-            listener?.invoke()
+            notifyNetworkAvailable()
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
@@ -36,9 +41,18 @@ class NetworkReconnectMonitor @Inject constructor(
                 networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
             ) {
                 Log.i(TAG, "Network validated")
-                listener?.invoke()
+                notifyNetworkAvailable()
             }
         }
+    }
+
+    private fun notifyNetworkAvailable() {
+        val now = SystemClock.elapsedRealtime()
+        synchronized(notifyLock) {
+            if (now - lastNotifyAtMs < NOTIFY_DEBOUNCE_MS) return
+            lastNotifyAtMs = now
+        }
+        listener?.invoke()
     }
 
     fun start(onNetworkAvailable: () -> Unit) {
@@ -64,6 +78,9 @@ class NetworkReconnectMonitor @Inject constructor(
         } catch (_: Exception) {
         }
         registered = false
+        synchronized(notifyLock) {
+            lastNotifyAtMs = 0L
+        }
         Log.i(TAG, "Network callback unregistered")
     }
 }

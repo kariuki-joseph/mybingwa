@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.application.auth.AuthFacade
 import com.onebingwa.app.application.home.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
+import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
 import com.onebingwa.app.domain.auth.models.Agent
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.model.Transaction
@@ -25,6 +26,7 @@ import javax.inject.Inject
 class HomeViewModel @Inject constructor(
     private val homeFacade: HomeFacade,
     private val authFacade: AuthFacade,
+    private val devicesPort: DevicesPort,
 ) : ViewModel() {
     val agent: StateFlow<Agent?> = homeFacade.agent
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -58,6 +60,9 @@ class HomeViewModel @Inject constructor(
     private val _isRetrying = MutableStateFlow(false)
     val isRetrying: StateFlow<Boolean> = _isRetrying.asStateFlow()
 
+    private val _isDeleting = MutableStateFlow(false)
+    val isDeleting: StateFlow<Boolean> = _isDeleting.asStateFlow()
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -77,6 +82,10 @@ class HomeViewModel @Inject constructor(
                     } catch (_: Exception) {
                     }
                 }
+        }
+
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { devicesPort.getOrClaimCurrentDevice() }
         }
     }
 
@@ -155,6 +164,19 @@ class HomeViewModel @Inject constructor(
                 _message.value = e.message ?: "Failed to retry transaction"
             } finally {
                 _isRetrying.value = false
+            }
+        }
+    }
+
+    fun deleteTransaction(transaction: Transaction) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                _isDeleting.value = true
+                homeFacade.deleteTransaction(transaction)
+            } catch (e: Exception) {
+                _message.value = e.message ?: "Failed to delete transaction"
+            } finally {
+                _isDeleting.value = false
             }
         }
     }

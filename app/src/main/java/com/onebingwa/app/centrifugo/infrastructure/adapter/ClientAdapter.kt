@@ -45,6 +45,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -89,6 +91,7 @@ class ClientAdapter @Inject constructor(
     private val wantConnected = AtomicBoolean(false)
     private val reconnectAttempts = AtomicInteger(0)
     private var reconnectJob: Job? = null
+    private val openConnectionMutex = Mutex()
 
     private val clientListener = object : EventListener() {
         override fun onConnecting(client: Client, event: ConnectingEvent) {
@@ -167,11 +170,16 @@ class ClientAdapter @Inject constructor(
 
     override suspend fun connect() {
         wantConnected.set(true)
+        val previousState = _connectionState.value
+        if (previousState != ConnectionState.CONNECTED) {
+            _connectionState.value = ConnectionState.CONNECTING
+            _statusMessage.value = "Connecting…"
+        }
         networkReconnectMonitor.start(::onNetworkAvailable)
-        if (_connectionState.value == ConnectionState.CONNECTED) {
+        if (previousState == ConnectionState.CONNECTED) {
             return
         }
-        if (_connectionState.value == ConnectionState.CONNECTING && client != null) {
+        if (previousState == ConnectionState.CONNECTING && client != null) {
             return
         }
         cancelReconnect()
@@ -225,6 +233,7 @@ class ClientAdapter @Inject constructor(
     private fun onNetworkAvailable() {
         if (!wantConnected.get()) return
         if (_connectionState.value == ConnectionState.CONNECTED) return
+        if (_connectionState.value == ConnectionState.CONNECTING) return
 
         Log.i(TAG, "Network available — reconnecting")
         cancelReconnect()
@@ -245,8 +254,9 @@ class ClientAdapter @Inject constructor(
         }
     }
 
-    private suspend fun openConnection() {
+    private suspend fun openConnection() = openConnectionMutex.withLock {
         if (!wantConnected.get()) return
+        if (_connectionState.value == ConnectionState.CONNECTED && client != null) return
 
         _connectionState.value = ConnectionState.CONNECTING
         _statusMessage.value = "Connecting…"

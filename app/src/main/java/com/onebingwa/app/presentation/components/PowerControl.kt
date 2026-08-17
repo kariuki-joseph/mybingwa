@@ -33,8 +33,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.presentation.theme.StatusRunning
 
-private val RunningGreen = Color(0xFF2E7D32)
 private val PausedAmber = Color(0xFFF9A825)
 
 /**
@@ -100,7 +100,7 @@ fun PowerControl(
     )
 
     val containerColor = when (appState) {
-        AppState.STATE_RUNNING -> RunningGreen
+        AppState.STATE_RUNNING -> StatusRunning
         AppState.STATE_PAUSED -> PausedAmber.copy(alpha = pauseBlink)
         AppState.STATE_STOPPED -> surfaceVariant
     }
@@ -125,7 +125,7 @@ fun PowerControl(
                 fun drawBubble(progress: Float) {
                     val radius = size.minDimension * (0.32f + 0.4f * progress)
                     drawCircle(
-                        color = RunningGreen.copy(alpha = (1f - progress) * 0.4f),
+                        color = StatusRunning.copy(alpha = (1f - progress) * 0.4f),
                         radius = radius,
                         center = center,
                         style = Stroke(width = 2.5.dp.toPx()),

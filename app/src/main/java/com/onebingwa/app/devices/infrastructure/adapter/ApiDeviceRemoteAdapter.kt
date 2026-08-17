@@ -28,18 +28,6 @@ class ApiDeviceRemoteAdapter @Inject constructor(
             ?: throw Exception("Could not claim a device name. Please try again.")
     }
 
-    override suspend fun listMine(offset: Int, limit: Int): List<Device> {
-        val response = apiService.listMyDevices(offset = offset, limit = limit)
-        if (!response.isSuccessful) {
-            val message = UserFacingErrors.of(
-                response.errorBody()?.toApiError()?.message,
-                "Could not load devices",
-            )
-            throw Exception(message)
-        }
-        return response.body()?.data?.map { it.toDomain() }.orEmpty()
-    }
-
     override suspend fun rename(deviceId: String, name: String): Device {
         val response = apiService.renameDevice(
             deviceId = deviceId,
@@ -54,16 +42,5 @@ class ApiDeviceRemoteAdapter @Inject constructor(
         }
         return response.body()?.data?.toDomain()
             ?: throw Exception("Could not update device name")
-    }
-
-    override suspend fun delete(deviceId: String) {
-        val response = apiService.deleteDevice(deviceId)
-        if (!response.isSuccessful) {
-            val message = UserFacingErrors.of(
-                response.errorBody()?.toApiError()?.message,
-                "Could not delete device",
-            )
-            throw Exception(message)
-        }
     }
 }

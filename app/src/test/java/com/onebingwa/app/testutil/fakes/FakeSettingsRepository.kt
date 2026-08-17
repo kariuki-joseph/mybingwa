@@ -25,15 +25,6 @@ class FakeSettingsRepository : SettingsRepository {
         values[setting] = value
     }
 
-    fun enableSim1() {
-        set(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_1, "true")
-        set(AppSetting.RECEIVE_PAYMENTS_VIA_SIM_2, "false")
-    }
-
-    fun enableMpesaProcessing() {
-        set(AppSetting.PROCESS_MPESA_MESSAGES, "true")
-    }
-
     override suspend fun saveSetting(setting: AppSetting, value: String) {
         values[setting] = value
     }

@@ -1,9 +1,5 @@
 package com.onebingwa.app.data.remote.api
 
-import com.onebingwa.app.apikeys.infrastructure.dto.ApiKeyResponseDto
-import com.onebingwa.app.apikeys.infrastructure.dto.CreateApiKeyRequestDto
-import com.onebingwa.app.apikeys.infrastructure.dto.CreatedApiKeyResponseDto
-import com.onebingwa.app.apikeys.infrastructure.dto.UpdateApiKeyRequestDto
 import com.onebingwa.app.data.auth.requests.RefreshAccessTokenRequest
 import com.onebingwa.app.data.auth.requests.ResendOtpRequest
 import com.onebingwa.app.data.auth.requests.SignInRequest
@@ -243,22 +239,11 @@ interface ApiService {
     @POST("api/v1/devices/claim")
     suspend fun claimDevice(): retrofit2.Response<ApiResponse<DeviceDto>>
 
-    @GET("api/v1/devices/me")
-    suspend fun listMyDevices(
-        @Query("offset") offset: Int = 0,
-        @Query("limit") limit: Int = 100,
-    ): retrofit2.Response<ApiResponse<List<DeviceDto>>>
-
     @PATCH("api/v1/devices/{deviceId}")
     suspend fun renameDevice(
         @Path("deviceId") deviceId: String,
         @Body request: RenameDeviceRequest,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
-
-    @DELETE("api/v1/devices/{deviceId}")
-    suspend fun deleteDevice(
-        @Path("deviceId") deviceId: String,
-    ): retrofit2.Response<Unit>
 
     @PUT("api/v1/devices/{connectId}/token")
     suspend fun updateDeviceToken(
@@ -303,24 +288,4 @@ interface ApiService {
     suspend fun sendMessageToDevice(
         @Body request: FcmMessageRequest
     ): retrofit2.Response<ApiResponse<Unit>>
-
-    // Account API keys
-    @GET("api/v1/account/keys")
-    suspend fun listApiKeys(): retrofit2.Response<ApiResponse<List<ApiKeyResponseDto>>>
-
-    @POST("api/v1/account/keys")
-    suspend fun createApiKey(
-        @Body request: CreateApiKeyRequestDto,
-    ): retrofit2.Response<ApiResponse<CreatedApiKeyResponseDto>>
-
-    @PATCH("api/v1/account/keys/{id}")
-    suspend fun updateApiKey(
-        @Path("id") id: String,
-        @Body request: UpdateApiKeyRequestDto,
-    ): retrofit2.Response<ApiResponse<ApiKeyResponseDto>>
-
-    @DELETE("api/v1/account/keys/{id}")
-    suspend fun revokeApiKey(
-        @Path("id") id: String,
-    ): retrofit2.Response<Unit>
 }

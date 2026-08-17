@@ -177,10 +177,9 @@ object DomainModule {
     @Provides
     @Singleton
     fun provideValidateMessageUseCase(
-        settingsRepository: SettingsRepository,
         authorizedSenderRepository: AuthorizedSenderRepository,
     ): ValidateMessageUseCase {
-        return ValidateMessageUseCase(settingsRepository, authorizedSenderRepository)
+        return ValidateMessageUseCase(authorizedSenderRepository)
     }
 
     @Provides
