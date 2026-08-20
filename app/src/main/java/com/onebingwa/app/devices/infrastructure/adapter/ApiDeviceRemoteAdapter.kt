@@ -43,4 +43,17 @@ class ApiDeviceRemoteAdapter @Inject constructor(
         return response.body()?.data?.toDomain()
             ?: throw Exception("Could not update device name")
     }
+
+    override suspend fun renewLease(deviceId: String): Device {
+        val response = apiService.renewDeviceLease(deviceId)
+        if (!response.isSuccessful) {
+            val message = UserFacingErrors.of(
+                response.errorBody()?.toApiError()?.message,
+                "Could not renew device online status",
+            )
+            throw Exception(message)
+        }
+        return response.body()?.data?.toDomain()
+            ?: throw Exception("Could not renew device online status")
+    }
 }

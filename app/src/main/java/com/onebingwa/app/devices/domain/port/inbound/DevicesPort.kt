@@ -15,4 +15,6 @@ interface DevicesPort {
     fun observeCurrentDevice(): Flow<Device?>
 
     suspend fun renameDevice(deviceId: String, name: String): Device
+
+    suspend fun renewOnlineLease(): Device
 }

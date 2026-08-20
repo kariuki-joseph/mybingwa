@@ -245,6 +245,11 @@ interface ApiService {
         @Body request: RenameDeviceRequest,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
 
+    @POST("api/v1/devices/{deviceId}/heartbeat")
+    suspend fun renewDeviceLease(
+        @Path("deviceId") deviceId: String,
+    ): retrofit2.Response<ApiResponse<DeviceDto>>
+
     @PUT("api/v1/devices/{connectId}/token")
     suspend fun updateDeviceToken(
         @Path("connectId") connectId: String,

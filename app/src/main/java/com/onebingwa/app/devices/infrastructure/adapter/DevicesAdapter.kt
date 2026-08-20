@@ -47,6 +47,18 @@ class DevicesAdapter @Inject constructor(
         return renamed
     }
 
+    override suspend fun renewOnlineLease(): Device {
+        val deviceId = currentDeviceMutex.withLock {
+            cachedOrStore()?.deviceId
+        } ?: getOrClaimCurrentDevice().deviceId
+
+        val renewed = remote.renewLease(deviceId)
+        currentDeviceMutex.withLock {
+            persist(renewed)
+        }
+        return renewed
+    }
+
     private fun cachedOrStore(): Device? {
         val fresh = localStore.get()
         if (_currentDevice.value != fresh) {

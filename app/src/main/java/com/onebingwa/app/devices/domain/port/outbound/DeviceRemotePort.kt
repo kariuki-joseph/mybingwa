@@ -6,4 +6,6 @@ interface DeviceRemotePort {
     suspend fun claim(): Device
 
     suspend fun rename(deviceId: String, name: String): Device
+
+    suspend fun renewLease(deviceId: String): Device
 }

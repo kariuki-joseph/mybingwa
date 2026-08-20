@@ -14,6 +14,7 @@ object CommandDataKeys {
     const val PHONE = "phone"
     const val AMOUNT = "amount"
     const val TRANSFER_ID = "transfer_id"
+    const val COMMAND_ID = "command_id"
     const val MESSAGE = "message"
     const val VERSION = "version"
 }

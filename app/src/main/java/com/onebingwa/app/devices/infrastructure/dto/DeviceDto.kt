@@ -14,6 +14,8 @@ data class DeviceDto(
     val isOnline: Boolean = false,
     @SerializedName("last_seen")
     val lastSeen: String? = null,
+    @SerializedName("online_until")
+    val onlineUntil: String? = null,
 )
 
 @KeepApiModel

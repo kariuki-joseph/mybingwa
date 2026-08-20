@@ -6,4 +6,5 @@ data class Device(
     val name: String,
     val isOnline: Boolean,
     val lastSeenIso: String?,
+    val onlineUntilIso: String? = null,
 )

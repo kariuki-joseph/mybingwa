@@ -60,6 +60,21 @@ class DevicesAdapterTest {
         coVerify(exactly = 0) { remote.claim() }
     }
 
+    @Test
+    fun `renewOnlineLease updates the cached device`() = runTest {
+        val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
+        val remote = mockk<DeviceRemotePort>()
+        val renewed = claimedDevice.copy(isOnline = true, lastSeenIso = "2026-08-20T12:00:00Z")
+        coEvery { remote.renewLease("device-1") } returns renewed
+        val adapter = DevicesAdapter(remote, localStore)
+
+        val result = adapter.renewOnlineLease()
+
+        assertEquals(renewed, result)
+        assertEquals(renewed, adapter.getCachedCurrentDevice())
+        coVerify(exactly = 1) { remote.renewLease("device-1") }
+    }
+
     private class InMemoryDeviceLocalStore : DeviceLocalStorePort {
         private val stored = AtomicReference<Device?>(null)
 

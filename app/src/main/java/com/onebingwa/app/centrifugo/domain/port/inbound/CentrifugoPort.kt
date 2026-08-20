@@ -20,6 +20,12 @@ interface CentrifugoPort {
      */
     suspend fun refreshConnectionTokenIfNeeded(windowMs: Long = DEFAULT_TOKEN_REFRESH_WINDOW_MS)
 
+    /**
+     * Confirm that a backend command reached this device over the existing
+     * Centrifugo connection (`rpc command.ack`).
+     */
+    suspend fun ackCommand(commandId: String)
+
     companion object {
         const val DEFAULT_TOKEN_REFRESH_WINDOW_MS = 20L * 60L * 1000L
     }

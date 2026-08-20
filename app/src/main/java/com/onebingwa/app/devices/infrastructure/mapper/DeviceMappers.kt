@@ -9,6 +9,7 @@ fun DeviceDto.toDomain() = Device(
     name = name,
     isOnline = isOnline,
     lastSeenIso = lastSeen,
+    onlineUntilIso = onlineUntil,
 )
 
 fun Device.toDto() = DeviceDto(
@@ -17,4 +18,5 @@ fun Device.toDto() = DeviceDto(
     name = name,
     isOnline = isOnline,
     lastSeen = lastSeenIso,
+    onlineUntil = onlineUntilIso,
 )
