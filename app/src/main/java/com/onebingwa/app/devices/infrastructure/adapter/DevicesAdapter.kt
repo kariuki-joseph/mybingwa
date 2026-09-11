@@ -36,27 +36,38 @@ class DevicesAdapter @Inject constructor(
 
     override fun observeCurrentDevice(): Flow<Device?> = _currentDevice.asStateFlow()
 
-    override suspend fun renameDevice(deviceId: String, name: String): Device {
-        val renamed = remote.rename(deviceId, name)
-        currentDeviceMutex.withLock {
-            val cached = cachedOrStore()
-            if (cached != null && cached.deviceId.equals(renamed.deviceId, ignoreCase = true)) {
-                persist(renamed)
-            }
-        }
-        return renamed
-    }
-
     override suspend fun renewOnlineLease(): Device {
         val deviceId = currentDeviceMutex.withLock {
             cachedOrStore()?.deviceId
-        } ?: getOrClaimCurrentDevice().deviceId
+        } ?: throw Exception("Scan a group QR to join this device")
 
         val renewed = remote.renewLease(deviceId)
         currentDeviceMutex.withLock {
             persist(renewed)
         }
         return renewed
+    }
+
+    override suspend fun acceptJoinedDevice(device: Device) {
+        currentDeviceMutex.withLock {
+            persist(device)
+        }
+    }
+
+    override suspend fun applyAssignedName(name: String) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        currentDeviceMutex.withLock {
+            val cached = cachedOrStore() ?: return
+            persist(cached.copy(name = trimmed))
+        }
+    }
+
+    override suspend fun clearCurrentDevice() {
+        currentDeviceMutex.withLock {
+            localStore.clear()
+            _currentDevice.value = null
+        }
     }
 
     private fun cachedOrStore(): Device? {

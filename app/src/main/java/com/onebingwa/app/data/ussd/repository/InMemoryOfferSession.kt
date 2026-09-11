@@ -1,6 +1,6 @@
 package com.onebingwa.app.data.ussd.repository
 
-import com.onebingwa.app.offers.domain.model.VerifiedOfferStep
+import com.onebingwa.app.offers.domain.model.OfferStep
 import com.onebingwa.app.domain.ussd.enums.OfferStepState
 import com.onebingwa.app.domain.ussd.repository.OfferSession
 import javax.inject.Inject
@@ -9,14 +9,14 @@ import javax.inject.Singleton
 @Singleton
 class InMemoryOfferSession @Inject constructor() : OfferSession {
 
-    private var steps: MutableList<VerifiedOfferStep> = mutableListOf()
+    private var steps: MutableList<OfferStep> = mutableListOf()
     private var pointer = 0
     private var paginationCount = 0
     private var substitutionCount = 0
     private var stepState = OfferStepState.IDLE
     private var dryRunArmed = false
     private var dryRunActive = false
-    private var armedDryRunSteps: List<VerifiedOfferStep> = emptyList()
+    private var armedDryRunSteps: List<OfferStep> = emptyList()
 
     override fun currentStepState(): OfferStepState = stepState
 
@@ -24,14 +24,14 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         stepState = state
     }
 
-    override fun armDryRun(steps: List<VerifiedOfferStep>) {
+    override fun armDryRun(steps: List<OfferStep>) {
         dryRunArmed = true
         armedDryRunSteps = if (steps.size <= 1) emptyList() else steps.dropLast(1)
     }
 
     override fun isDryRun(): Boolean = dryRunActive
 
-    override fun start(steps: List<VerifiedOfferStep>) {
+    override fun start(steps: List<OfferStep>) {
         val effectiveSteps = if (dryRunArmed) {
             dryRunArmed = false
             dryRunActive = true
@@ -50,7 +50,7 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         resetStepState()
     }
 
-    override fun currentStep(): VerifiedOfferStep? {
+    override fun currentStep(): OfferStep? {
         return steps.getOrNull(pointer)
     }
 
@@ -80,7 +80,7 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         return steps.isNotEmpty() && !isComplete()
     }
 
-    override fun substituteCurrentStep(step: VerifiedOfferStep, maxSubstitutions: Int): Boolean {
+    override fun substituteCurrentStep(step: OfferStep, maxSubstitutions: Int): Boolean {
         if (substitutionCount >= maxSubstitutions || pointer >= steps.size) {
             return false
         }

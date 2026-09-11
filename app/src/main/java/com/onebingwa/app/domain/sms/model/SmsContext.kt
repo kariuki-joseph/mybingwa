@@ -6,4 +6,5 @@ data class SmsContext(
     val simSlot: Int,
     val fingerprint: String,
     val subscriptionId: Int? = null,
+    val namespace: String? = null,
 )

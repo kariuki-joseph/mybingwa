@@ -20,21 +20,21 @@ interface OfferSettingDao {
     @Update
     suspend fun update(setting: OfferSettingEntity)
 
-    @Query("SELECT * FROM offer_settings WHERE offerId = :offerId")
-    suspend fun getSettingsForOffer(offerId: UUID): List<OfferSettingEntity>
+    @Query("SELECT * FROM offer_settings WHERE namespace = :namespace AND offerId = :offerId")
+    suspend fun getSettingsForOffer(namespace: String, offerId: UUID): List<OfferSettingEntity>
 
-    @Query("SELECT * FROM offer_settings WHERE offerId = :offerId AND `key` = :key")
-    suspend fun getSetting(offerId: UUID, key: OfferSettingKey): OfferSettingEntity?
+    @Query("SELECT * FROM offer_settings WHERE namespace = :namespace AND offerId = :offerId AND `key` = :key")
+    suspend fun getSetting(namespace: String, offerId: UUID, key: OfferSettingKey): OfferSettingEntity?
 
-    @Query("DELETE FROM offer_settings WHERE offerId = :offerId")
-    suspend fun deleteSettingsForOffer(offerId: UUID)
+    @Query("DELETE FROM offer_settings WHERE namespace = :namespace AND offerId = :offerId")
+    suspend fun deleteSettingsForOffer(namespace: String, offerId: UUID)
 
-    @Query("DELETE FROM offer_settings WHERE offerId = :offerId AND `key` = :key")
-    suspend fun deleteSetting(offerId: UUID, key: OfferSettingKey)
+    @Query("DELETE FROM offer_settings WHERE namespace = :namespace AND offerId = :offerId AND `key` = :key")
+    suspend fun deleteSetting(namespace: String, offerId: UUID, key: OfferSettingKey)
 
-    @Query("SELECT * FROM offer_settings WHERE offerId IN (:offerIds)")
-    suspend fun getSettingsForOffers(offerIds: List<UUID>): List<OfferSettingEntity>
+    @Query("SELECT * FROM offer_settings WHERE namespace = :namespace")
+    suspend fun getSettingsByNamespace(namespace: String): List<OfferSettingEntity>
 
-    @Query("SELECT * FROM offer_settings WHERE offerId IN (:offerIds) AND `key` = :key")
-    suspend fun getSettingsByKeyForOffers(offerIds: List<UUID>, key: OfferSettingKey): List<OfferSettingEntity>
+    @Query("DELETE FROM offer_settings WHERE namespace = :namespace")
+    suspend fun deleteByNamespace(namespace: String)
 }

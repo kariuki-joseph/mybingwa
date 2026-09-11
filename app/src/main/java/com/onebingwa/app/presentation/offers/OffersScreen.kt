@@ -60,11 +60,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.presentation.components.AppTextField
-import com.onebingwa.app.presentation.components.GlyphBadge
-import com.onebingwa.app.presentation.components.GroupedDivider
-import com.onebingwa.app.presentation.components.GroupedSurface
-import com.onebingwa.app.presentation.components.ScreenTopBar
+import com.onebingwa.app.home.components.AppTextField
+import com.onebingwa.app.home.components.GlyphBadge
+import com.onebingwa.app.home.components.GroupedDivider
+import com.onebingwa.app.home.components.GroupedSurface
+import com.onebingwa.app.home.components.ScreenTopBar
 
 @Composable
 fun OffersScreen(

@@ -10,6 +10,7 @@ import com.onebingwa.app.presentation.auth.SplashScreen
 import com.onebingwa.app.presentation.main.MainShell
 import com.onebingwa.app.presentation.profile.ProfileScreen
 import com.onebingwa.app.presentation.settings.AccessibilityInfoScreen
+import com.onebingwa.app.worker.presentation.ScanJoinScreen
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
@@ -21,11 +22,6 @@ fun AppNavGraph(navController: NavHostController) {
             SplashScreen(
                 onNavigateHome = {
                     navController.navigate(Route.Main.path) {
-                        popUpTo(Route.Splash.path) { inclusive = true }
-                    }
-                },
-                onNavigateLogin = {
-                    navController.navigate(Route.Login.path) {
                         popUpTo(Route.Splash.path) { inclusive = true }
                     }
                 },
@@ -60,19 +56,23 @@ fun AppNavGraph(navController: NavHostController) {
                 onOpenProfile = {
                     navController.navigate(Route.Profile.path)
                 },
+                onOpenScanJoin = {
+                    navController.navigate(Route.ScanJoin.path)
+                },
                 onOpenAccessibilityGuide = {
                     navController.navigate(Route.AccessibilityInfo.path)
                 },
             )
         }
+        composable(Route.ScanJoin.path) {
+            ScanJoinScreen(
+                onBack = { navController.popBackStack() },
+                onJoined = { navController.popBackStack() },
+            )
+        }
         composable(Route.Profile.path) {
             ProfileScreen(
                 onBack = { navController.popBackStack() },
-                onLoggedOut = {
-                    navController.navigate(Route.Login.path) {
-                        popUpTo(Route.Main.path) { inclusive = true }
-                    }
-                },
             )
         }
         composable(Route.AccessibilityInfo.path) {

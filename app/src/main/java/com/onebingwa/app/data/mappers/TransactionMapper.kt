@@ -43,6 +43,7 @@ fun Transaction.toEntity(): TransactionEntity {
         mpesaMessage = this.mpesaMessage,
         responseMessage = this.responseMessage,
         customerId = this.customer.id,
+        offerNamespace = if (this.type == TransactionType.SUBSCRIPTION_RENEWAL) null else this.offer?.namespace,
         offerId = if (this.type == TransactionType.SUBSCRIPTION_RENEWAL) null else this.offer?.id,
         recommendedSimForDialing = this.recommendedSimForDialing,
         status = this.status,
@@ -61,6 +62,7 @@ fun TransactionEntity.toHistory(): TransactionHistoryEntity {
     return TransactionHistoryEntity(
         id = UUID.randomUUID(),
         transactionId = id,
+        offerNamespace = offerNamespace,
         offerId = offerId,
         response = responseMessage,
         status = status,

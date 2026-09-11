@@ -13,18 +13,20 @@ import java.util.UUID
     foreignKeys = [
         ForeignKey(
             entity = OfferEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["offerId"],
+            parentColumns = ["namespace", "id"],
+            childColumns = ["namespace", "offerId"],
             onDelete = ForeignKey.Companion.CASCADE
         )
     ],
     indices = [
-        Index(value = ["offerId", "key"], unique = true)
+        Index(value = ["namespace", "offerId", "key"], unique = true)
     ]
 )
 data class OfferSettingEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
+    @ColumnInfo(defaultValue = "''")
+    val namespace: String = "",
     val offerId: UUID,
     val key: OfferSettingKey,
     val value: String,

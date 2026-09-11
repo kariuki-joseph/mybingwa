@@ -13,26 +13,28 @@ import java.util.UUID
     foreignKeys = [
         ForeignKey(
             entity = OfferEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["sourceOfferId"],
+            parentColumns = ["namespace", "id"],
+            childColumns = ["namespace", "sourceOfferId"],
             onDelete = ForeignKey.CASCADE
         ), ForeignKey(
             entity = OfferEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["nextOfferId"],
+            parentColumns = ["namespace", "id"],
+            childColumns = ["namespace", "nextOfferId"],
             onDelete = ForeignKey.CASCADE
         )
     ],
     indices = [
         Index(
-            value = ["sourceOfferId", "transactionStatus", "nextOfferId"],
+            value = ["namespace", "sourceOfferId", "transactionStatus", "nextOfferId"],
             unique = true,
         ),
-        Index(value = ["nextOfferId"]),
+        Index(value = ["namespace", "nextOfferId"]),
     ]
 )
 data class OfferTransitionRuleEntity(
     @PrimaryKey val id: UUID,
+    @ColumnInfo(defaultValue = "''")
+    val namespace: String = "",
     val sourceOfferId: UUID,
     val transactionStatus: TransactionStatus,
     val nextOfferId: UUID,

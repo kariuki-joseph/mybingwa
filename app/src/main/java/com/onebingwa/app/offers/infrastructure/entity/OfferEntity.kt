@@ -2,14 +2,18 @@ package com.onebingwa.app.offers.infrastructure.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 import com.onebingwa.app.offers.domain.enums.OfferTag
 import com.onebingwa.app.offers.domain.enums.OfferType
 import java.util.UUID
 
-@Entity(tableName = "offers")
+@Entity(
+    tableName = "offers",
+    primaryKeys = ["namespace", "id"],
+)
 data class OfferEntity(
-    @PrimaryKey val id: UUID,
+    val id: UUID,
+    @ColumnInfo(defaultValue = "''")
+    val namespace: String = "",
     var name: String,
     var ussdCode: String,
     var price: Int,

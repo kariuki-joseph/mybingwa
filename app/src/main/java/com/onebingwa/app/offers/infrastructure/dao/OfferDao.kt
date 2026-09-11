@@ -22,21 +22,36 @@ interface OfferDao {
     @Query("SELECT * FROM offers")
     fun getOffersFlow(): Flow<List<OfferEntity>>
 
-    @Query("SELECT * FROM offers WHERE price = :price")
-    suspend fun getOfferByPrice(price: Int): OfferEntity?
+    @Query("SELECT * FROM offers WHERE namespace = :namespace")
+    fun getOffersFlow(namespace: String): Flow<List<OfferEntity>>
 
-    @Query("SELECT * FROM offers WHERE id = :id")
-    suspend fun getOfferById(id: UUID): OfferEntity?
+    @Query("SELECT * FROM offers WHERE namespace = :namespace AND price = :price LIMIT 1")
+    suspend fun getOfferByPrice(namespace: String, price: Int): OfferEntity?
+
+    @Query("SELECT * FROM offers WHERE namespace = :namespace AND id = :id")
+    suspend fun getOffer(namespace: String, id: UUID): OfferEntity?
+
+    @Query("SELECT * FROM offers WHERE namespace = :namespace AND isDirty = 1")
+    suspend fun getDirtyOffers(namespace: String): List<OfferEntity>
 
     @Query("SELECT * FROM offers WHERE isDirty = 1")
     suspend fun getDirtyOffers(): List<OfferEntity>
 
-    @Query("DELETE FROM offers WHERE id = :id")
-    suspend fun deleteOfferById(id: UUID)
+    @Query("DELETE FROM offers WHERE namespace = :namespace AND id = :id")
+    suspend fun deleteOffer(namespace: String, id: UUID)
+
+    @Query("SELECT * FROM offers WHERE namespace = :namespace")
+    suspend fun getOffersByNamespace(namespace: String): List<OfferEntity>
+
+    @Query("DELETE FROM offers WHERE namespace = :namespace")
+    suspend fun deleteByNamespace(namespace: String)
+
+    @Query("DELETE FROM offers")
+    suspend fun deleteAllOffers()
 
     @Update
     suspend fun update(offer: OfferEntity): Int
 
-    @Query("UPDATE offers SET isDirty = 0 WHERE id = :id")
-    suspend fun markAsClean(id: UUID)
+    @Query("UPDATE offers SET isDirty = 0 WHERE namespace = :namespace AND id = :id")
+    suspend fun markAsClean(namespace: String, id: UUID)
 }

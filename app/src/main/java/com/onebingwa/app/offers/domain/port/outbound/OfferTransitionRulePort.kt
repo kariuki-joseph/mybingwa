@@ -11,8 +11,9 @@ interface OfferTransitionRulePort {
     suspend fun getRuleById(ruleId: UUID): OfferTransitionRule?
     suspend fun getNextRules(
         sourceOfferId: UUID,
-        status: TransactionStatus
+        status: TransactionStatus,
+        namespace: String? = null,
     ): List<OfferTransitionRule>
 
-    suspend fun getRulesForOffer(offerId: UUID): List<OfferTransitionRule>
+    suspend fun getRulesForOffer(offerId: UUID, namespace: String? = null): List<OfferTransitionRule>
 }

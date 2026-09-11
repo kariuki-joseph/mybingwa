@@ -1,6 +1,7 @@
 package com.onebingwa.app.devices.infrastructure.adapter
 
 import com.onebingwa.app.devices.domain.model.Device
+import com.onebingwa.app.devices.domain.model.DeviceId
 import com.onebingwa.app.devices.domain.port.outbound.DeviceLocalStorePort
 import com.onebingwa.app.devices.domain.port.outbound.DeviceRemotePort
 import io.mockk.coEvery
@@ -11,6 +12,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.atomic.AtomicInteger
@@ -20,10 +22,10 @@ class DevicesAdapterTest {
 
     private val claimedDevice = Device(
         id = "1",
-        deviceId = "device-1",
+        deviceId = DeviceId.parse("otter-7k"),
         name = "Cedar",
         isOnline = false,
-        lastSeenIso = null,
+        lastSeen = null,
     )
 
     @Test
@@ -64,15 +66,50 @@ class DevicesAdapterTest {
     fun `renewOnlineLease updates the cached device`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>()
-        val renewed = claimedDevice.copy(isOnline = true, lastSeenIso = "2026-08-20T12:00:00Z")
-        coEvery { remote.renewLease("device-1") } returns renewed
+        val renewed = claimedDevice.copy(isOnline = true, lastSeen = 1_755_691_200_000L)
+        coEvery { remote.renewLease(DeviceId.parse("otter-7k")) } returns renewed
         val adapter = DevicesAdapter(remote, localStore)
 
         val result = adapter.renewOnlineLease()
 
         assertEquals(renewed, result)
         assertEquals(renewed, adapter.getCachedCurrentDevice())
-        coVerify(exactly = 1) { remote.renewLease("device-1") }
+        coVerify(exactly = 1) { remote.renewLease(DeviceId.parse("otter-7k")) }
+    }
+
+    @Test
+    fun `acceptJoinedDevice stores the enrolled device without claiming`() = runTest {
+        val localStore = InMemoryDeviceLocalStore()
+        val remote = mockk<DeviceRemotePort>(relaxed = true)
+        val adapter = DevicesAdapter(remote, localStore)
+        val joined = claimedDevice.copy(name = "falcon-wf", deviceId = DeviceId.parse("falcon-wf"))
+
+        adapter.acceptJoinedDevice(joined)
+
+        assertEquals(joined, adapter.getCachedCurrentDevice())
+        coVerify(exactly = 0) { remote.claim() }
+    }
+
+    @Test
+    fun `applyAssignedName updates the cached display name without claiming`() = runTest {
+        val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
+        val remote = mockk<DeviceRemotePort>(relaxed = true)
+        val adapter = DevicesAdapter(remote, localStore)
+
+        adapter.applyAssignedName("Kitchen till")
+
+        assertEquals("Kitchen till", adapter.getCachedCurrentDevice()?.name)
+        coVerify(exactly = 0) { remote.claim() }
+    }
+
+    @Test
+    fun `clearCurrentDevice removes the cached device`() = runTest {
+        val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
+        val adapter = DevicesAdapter(mockk(relaxed = true), localStore)
+
+        adapter.clearCurrentDevice()
+
+        assertNull(adapter.getCachedCurrentDevice())
     }
 
     private class InMemoryDeviceLocalStore : DeviceLocalStorePort {

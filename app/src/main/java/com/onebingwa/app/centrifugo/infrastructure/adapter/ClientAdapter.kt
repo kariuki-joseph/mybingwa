@@ -4,7 +4,9 @@ import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.onebingwa.app.centrifugo.domain.dispatcher.CommandDispatcher
+import com.onebingwa.app.centrifugo.domain.model.CentrifugoChannel
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
+import com.onebingwa.app.centrifugo.domain.model.Commands
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.centrifugo.domain.model.Message
 import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
@@ -12,7 +14,10 @@ import com.onebingwa.app.centrifugo.domain.port.outbound.ChannelIdentityPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.domain.security.JwtExpiry
+import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import com.onebingwa.app.domain.utils.Constants
 import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.CommandDataKeys
@@ -73,6 +78,9 @@ class ClientAdapter @Inject constructor(
     private val tokenPort: TokenPort,
     private val channelIdentityPort: ChannelIdentityPort,
     private val devicesPort: DevicesPort,
+    private val kubelet: Kubelet,
+    private val workerCredentials: WorkerCredentialPort,
+    private val groupConfig: GroupConfigSynchronizer,
     private val commandDispatcher: CommandDispatcher,
     private val networkReconnectMonitor: NetworkReconnectMonitor,
     private val successPatternsPort: SuccessPatternsPort,
@@ -412,6 +420,19 @@ class ClientAdapter @Inject constructor(
             ) {
                 runCatching { devicesPort.renewOnlineLease() }
                     .onFailure { Log.w(TAG, "Online lease renewal failed", it) }
+                runCatching { groupConfig.refreshProfiles() }
+                    .onFailure { Log.w(TAG, "Group profile refresh failed", it) }
+                if (wantConnected.get() && _connectionState.value == ConnectionState.CONNECTED) {
+                    scope.launch {
+                        val refreshed = runCatching { kubelet.reconcileAirtime() }
+                            .onFailure { Log.w(TAG, "Airtime reconcile failed", it) }
+                            .getOrDefault(false)
+                        if (refreshed && wantConnected.get()) {
+                            runCatching { devicesPort.renewOnlineLease() }
+                                .onFailure { Log.w(TAG, "Online lease renewal failed", it) }
+                        }
+                    }
+                }
                 delay(ONLINE_LEASE_HEARTBEAT_MS)
             }
         }
@@ -423,13 +444,17 @@ class ClientAdapter @Inject constructor(
     }
 
     private suspend fun resolveChannels(): List<String> {
-        val userId = channelIdentityPort.currentUserId()
-        val device = devicesPort.getOrClaimCurrentDevice()
-        val channels = listOf(
-            "public",
-            "notifications:$userId",
-            "device:${device.deviceId}",
+        val device = devicesPort.getCachedCurrentDevice()
+            ?: throw Exception("Scan a group QR to join this device")
+        val channels = mutableListOf(
+            CentrifugoChannel.PUBLIC,
+            CentrifugoChannel.device(device.deviceId),
         )
+        if (!workerCredentials.hasCredential()) {
+            runCatching { channelIdentityPort.currentUserId() }.getOrNull()?.let { userId ->
+                channels += CentrifugoChannel.notifications(userId)
+            }
+        }
         subscribedChannels = channels
         Log.i(TAG, "Realtime channels prepared: $channels")
         return channels
@@ -441,6 +466,7 @@ class ClientAdapter @Inject constructor(
     }
 
     private fun handlePublication(channel: String, data: ByteArray) {
+        val normalizedChannel = CentrifugoChannel.normalize(channel)
         val raw = String(data, StandardCharsets.UTF_8)
         val parsed = runCatching { gson.fromJson(raw, JsonObject::class.java) }.getOrNull()
         val command = parsed?.get("command")?.takeIf { !it.isJsonNull }?.asString
@@ -448,39 +474,54 @@ class ClientAdapter @Inject constructor(
         val dataObject = dataElement?.takeIf { it.isJsonObject }?.asJsonObject
         val dataJson = dataElement?.takeIf { !it.isJsonNull }?.toString()
         val message = Message(
-            channel = channel,
+            channel = normalizedChannel,
             command = command,
             dataJson = dataJson,
             rawJson = raw,
         )
-        Log.d(TAG, "Centrifugo parsed message channel=$channel command=$command data=$dataJson raw=$raw")
+        Log.d(TAG, "Centrifugo parsed message channel=$normalizedChannel command=$command data=$dataJson raw=$raw")
         scope.launch {
             _messages.emit(message)
             if (command.isNullOrBlank()) {
-                Log.w(TAG, "Ignoring message without command channel=$channel raw=$raw")
+                Log.w(TAG, "Ignoring message without command channel=$normalizedChannel raw=$raw")
                 return@launch
             }
-            ackReceivedCommand(parsed, dataObject)
+            ackReceivedCommand(parsed, dataObject, afterApply = false)
             try {
-                Log.d(TAG, "Dispatching Centrifugo command=$command channel=$channel")
+                Log.d(TAG, "Dispatching Centrifugo command=$command channel=$normalizedChannel")
                 commandDispatcher.dispatch(
                     CommandContext(
-                        channel = channel,
+                        channel = normalizedChannel,
                         command = command,
                         data = dataObject,
                         rawJson = raw,
                     ),
                 )
+                ackReceivedCommand(parsed, dataObject, afterApply = true)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to dispatch command=$command channel=$channel", e)
+                Log.e(TAG, "Failed to dispatch command=$command channel=$normalizedChannel", e)
             }
         }
     }
 
-    private fun ackReceivedCommand(parsed: JsonObject?, dataObject: JsonObject?) {
+    private fun ackReceivedCommand(
+        parsed: JsonObject?,
+        dataObject: JsonObject?,
+        afterApply: Boolean,
+    ) {
+        val command = parsed.stringOrNull("command")
+        val ackAfterApply = command.equals(Commands.UPDATE_DEVICE_NAME, ignoreCase = true)
+        if (ackAfterApply != afterApply) {
+            return
+        }
+
         val commandId = parsed.stringOrNull(CommandDataKeys.COMMAND_ID)
-            ?: dataObject.stringOrNull(CommandDataKeys.COMMAND_ID)
-            ?: dataObject.stringOrNull(CommandDataKeys.TRANSFER_ID)
+            ?: if (ackAfterApply) {
+                null
+            } else {
+                dataObject.stringOrNull(CommandDataKeys.COMMAND_ID)
+                    ?: dataObject.stringOrNull(CommandDataKeys.TRANSFER_ID)
+            }
             ?: return
 
         scope.launch {

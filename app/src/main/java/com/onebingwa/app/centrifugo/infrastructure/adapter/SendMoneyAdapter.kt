@@ -50,9 +50,10 @@ class SendMoneyAdapter @Inject constructor(
             }
 
             val verification = offerVerificationRepository.findByCode(offerCode)
-                ?: throw Exception("No verified offer found for code \"$offerCode\"")
+                ?: throw Exception("No offer found for code \"$offerCode\"")
 
-            val offer = offerRepository.getOfferById(verification.offerId)
+            val offer = offerRepository.getOffer(verification.namespace, verification.offerId)
+                ?: offerRepository.getOfferById(verification.offerId, verification.namespace)
                 ?: throw Exception("Offer for code \"$offerCode\" is not installed on this device")
 
             if (!offer.isVerified) {

@@ -28,8 +28,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.onebingwa.app.presentation.components.AppTextField
-import com.onebingwa.app.presentation.components.PrimaryButton
+import com.onebingwa.app.home.components.AppTextField
+import com.onebingwa.app.home.components.PrimaryButton
 import com.onebingwa.app.presentation.theme.SafaricomGreenSoft
 
 @Composable
@@ -234,7 +234,6 @@ fun RegisterScreen(
 @Composable
 fun SplashScreen(
     onNavigateHome: () -> Unit,
-    onNavigateLogin: () -> Unit,
     viewModel: SplashViewModel = hiltViewModel(),
 ) {
     val destination by viewModel.destination.collectAsState()
@@ -242,7 +241,6 @@ fun SplashScreen(
     LaunchedEffect(destination) {
         when (destination) {
             SplashDestination.Home -> onNavigateHome()
-            SplashDestination.Login -> onNavigateLogin()
             SplashDestination.Loading -> Unit
         }
     }

@@ -22,11 +22,17 @@ class UssdCommandHandler @Inject constructor(
         val ussdCode = context.data.stringOrNull(CommandDataKeys.USSD_CODE)
 
         if (ussdCode == null) {
-            Log.w(TAG, "Missing data.ussd_code in payload: ${context.rawJson}")
+            Log.w(TAG, "Missing data.ussd in payload: ${context.rawJson}")
             return
         }
 
-        Log.i(TAG, "Dialing USSD from Centrifugo: $ussdCode")
-        ussdDialPort.dial(ussdCode)
+        val simSlot = context.data.intOrNull(CommandDataKeys.SIM_SLOT)?.takeIf { it in 1..2 }
+
+        try {
+            Log.i(TAG, "Dialing USSD from Centrifugo: $ussdCode simSlot=$simSlot")
+            ussdDialPort.dial(ussdCode, simSlot)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to dial ussd code=$ussdCode", e)
+        }
     }
 }

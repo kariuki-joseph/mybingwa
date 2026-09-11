@@ -32,6 +32,7 @@ class TokenRefreshServiceImpl @Inject constructor(
             val requestBuilder = chain.request().newBuilder()
             requestBuilder.addHeader("X-Client-Type", Constants.CLIENT_TYPE)
             requestBuilder.addHeader("X-Client-Version", Constants.APP_VERSION)
+            requestBuilder.addHeader("ngrok-skip-browser-warning", "1")
             chain.proceed(requestBuilder.build())
         }
 

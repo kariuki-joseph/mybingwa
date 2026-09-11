@@ -12,11 +12,24 @@ data class DryRunResult(
 
 /**
  * Application-facing port for My Offers / Signature Offers UI flows.
+ *
+ * Local reads default to the current namespace (joined group UUID) so callers
+ * do not thread that id through every call.
  */
 interface OffersPort {
     val myOffers: Flow<List<Offer>>
 
-    suspend fun getVerifiedOffers(): List<Pair<Offer, OfferVerificationInfo>>
+    /** Remote Signature Offers catalog (not namespace-scoped). */
+    suspend fun getSignatureOffers(): List<Pair<Offer, OfferVerificationInfo>>
+
+    /**
+     * Local offers in [namespace], or the current namespace when omitted.
+     * Includes verification when present.
+     */
+    suspend fun getOffers(namespace: String? = null): List<Pair<Offer, OfferVerificationInfo>>
+
+    /** Local offer in [namespace], or the current namespace when omitted. */
+    suspend fun getOffer(id: UUID, namespace: String? = null): Offer?
 
     suspend fun createVerified(offer: Offer, verification: OfferVerificationInfo)
 
@@ -27,19 +40,29 @@ interface OffersPort {
 
     suspend fun deleteOffer(offer: Offer)
 
-    suspend fun findVerificationByOfferId(offerId: UUID): OfferVerificationInfo?
+    /** Wipes locally cached offers for the current namespace only. */
+    suspend fun clearLocalClusterOffers()
+
+    /** Removes only the given offer ids and their verification payloads. */
+    suspend fun clearOffersByIds(offerIds: Collection<String>)
+
+    /** Removes every local offer, setting, rule, and verification for one namespace. */
+    suspend fun clearOffersByNamespace(namespace: String)
+
+    suspend fun findLocalById(offerId: String): Offer?
+
+    suspend fun findVerificationByOfferId(offerId: UUID, namespace: String? = null): OfferVerificationInfo?
 
     suspend fun findExistingByCodeAndAmount(code: String, amount: Int): Offer?
 
     /**
-     * Re-fetch remote verified offers and refresh locally saved ones matched by code.
+     * Re-fetch remote offers and refresh locally saved ones matched by code.
      * Preserves each local offer's name and price; replaces verification steps and
      * other remote fields (ussd, type, version, etc.).
      *
-     * @param offerCode optional hint from a push notification (for logging / callers).
-     *   Sync always refreshes every locally saved verified offer that still exists remotely.
+     * Defaults to the current namespace. Sync never deletes another namespace.
      */
-    suspend fun syncSavedVerifiedOffers(offerCode: String? = null)
+    suspend fun syncSavedOffers(offerCode: String? = null, namespace: String? = null)
 
     suspend fun dryRun(
         templateOffer: Offer,

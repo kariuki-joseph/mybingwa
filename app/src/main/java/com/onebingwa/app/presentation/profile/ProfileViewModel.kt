@@ -2,12 +2,13 @@ package com.onebingwa.app.presentation.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.onebingwa.app.application.auth.AuthFacade
 import com.onebingwa.app.application.home.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
-import com.onebingwa.app.domain.auth.models.Agent
+import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
+import com.onebingwa.app.worker.domain.GroupSubscription
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,12 +23,10 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val homeFacade: HomeFacade,
-    private val authFacade: AuthFacade,
     private val devicesPort: DevicesPort,
+    private val workerCredentials: WorkerCredentialPort,
+    private val groupConfig: GroupConfigSynchronizer,
 ) : ViewModel() {
-    val agent: StateFlow<Agent?> = homeFacade.agent
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
     val isOnline: StateFlow<Boolean> = homeFacade.centrifugoConnectionState
         .map { it == ConnectionState.CONNECTED }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -39,60 +38,48 @@ class ProfileViewModel @Inject constructor(
             devicesPort.getCachedCurrentDevice(),
         )
 
-    private val _isLoggingOut = MutableStateFlow(false)
-    val isLoggingOut: StateFlow<Boolean> = _isLoggingOut.asStateFlow()
+    val memberships: StateFlow<List<GroupSubscription>> = workerCredentials.observeMemberships()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            workerCredentials.getMemberships(),
+        )
 
-    private val _isSavingDevice = MutableStateFlow(false)
-    val isSavingDevice: StateFlow<Boolean> = _isSavingDevice.asStateFlow()
+    val capabilities: StateFlow<List<String>> = workerCredentials.observeCapabilities()
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            workerCredentials.getCapabilities(),
+        )
+
+    private val _leavingGroupId = MutableStateFlow<String?>(null)
+    val leavingGroupId: StateFlow<String?> = _leavingGroupId.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    private val _loggedOut = MutableStateFlow(false)
-    val loggedOut: StateFlow<Boolean> = _loggedOut.asStateFlow()
-
     init {
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                authFacade.getLoggedInAgent()
-            } catch (_: Exception) {
-            }
-        }
-        viewModelScope.launch(Dispatchers.IO) {
-            runCatching { devicesPort.getOrClaimCurrentDevice() }
+            runCatching { groupConfig.refreshProfiles() }
         }
     }
 
-    fun renameCurrentDevice(name: String) {
-        val trimmed = name.trim()
-        if (trimmed.isEmpty()) {
-            _message.value = "Name cannot be empty"
-            return
-        }
-        val deviceId = currentDevice.value?.deviceId ?: return
+    fun leaveGroup(groupId: String) {
+        if (_leavingGroupId.value != null) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                _isSavingDevice.value = true
-                devicesPort.renameDevice(deviceId, trimmed)
-                _message.value = "Device name updated"
+                _leavingGroupId.value = groupId
+                groupConfig.unsubscribe(groupId)
+                if (workerCredentials.getMemberships().isEmpty()) {
+                    homeFacade.disconnectCentrifugo()
+                    _message.value = "Left the device group"
+                } else {
+                    _message.value = "Left one group"
+                }
             } catch (e: Exception) {
-                _message.value = e.message ?: "Failed to update name"
+                _message.value = e.message ?: "Could not leave group"
             } finally {
-                _isSavingDevice.value = false
-            }
-        }
-    }
-
-    fun logout() {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                _isLoggingOut.value = true
-                homeFacade.logout()
-                _loggedOut.value = true
-            } catch (e: Exception) {
-                _message.value = e.message ?: "Logout failed"
-            } finally {
-                _isLoggingOut.value = false
+                _leavingGroupId.value = null
             }
         }
     }

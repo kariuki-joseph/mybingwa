@@ -38,7 +38,7 @@ class SyncOfferWorker @AssistedInject constructor(
             dirtyOffers.forEach { offer ->
                 try {
                     offerRepository.remoteSync(offer)
-                    offerRepository.markOfferAsClean(offer.id)
+                    offerRepository.markOfferAsClean(offer.id, offer.namespace)
                 } catch (e: HttpException) {
                     Log.e(TAG, "Failed to sync offer ${offer.id}: ${e.message()}")
                 } catch (e: Exception) {

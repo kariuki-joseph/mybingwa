@@ -14,7 +14,13 @@ interface DevicesPort {
 
     fun observeCurrentDevice(): Flow<Device?>
 
-    suspend fun renameDevice(deviceId: String, name: String): Device
-
     suspend fun renewOnlineLease(): Device
+
+    /** Persist the device assigned by a group join. Does not claim a new id. */
+    suspend fun acceptJoinedDevice(device: Device)
+
+    /** Apply a display name assigned by OnePortal. No worker-side rename API. */
+    suspend fun applyAssignedName(name: String)
+
+    suspend fun clearCurrentDevice()
 }

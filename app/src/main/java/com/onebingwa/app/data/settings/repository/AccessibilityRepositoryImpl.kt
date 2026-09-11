@@ -52,8 +52,8 @@ class AccessibilityRepositoryImpl @Inject constructor(
         _accessibilityStatusFlow.emit(isActive)
         _isAccessibilityServiceEnabled.value = isActive
 
-        if (!isActive) {
-            settingsRepository.setProcessingMode(ProcessingMode.EXPRESS)
-        }
+        settingsRepository.setProcessingMode(
+            if (isActive) ProcessingMode.ADVANCED else ProcessingMode.EXPRESS,
+        )
     }
 }

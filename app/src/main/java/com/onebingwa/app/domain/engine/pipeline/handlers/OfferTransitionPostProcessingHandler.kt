@@ -66,7 +66,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
             }
 
             val rules = offerTransitionRuleRepository
-                .getNextRules(sourceOffer.id, snapshot.status)
+                .getNextRules(sourceOffer.id, snapshot.status, sourceOffer.namespace)
                 .sortedForTransitionExecution()
             if (rules.isEmpty()) {
                 Log.d(
@@ -78,7 +78,9 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
 
             val resolved = buildList {
                 for (rule in rules) {
-                    val next = offerRepository.getOfferById(rule.nextOfferId) ?: continue
+                    val next = offerRepository.getOffer(sourceOffer.namespace, rule.nextOfferId)
+                        ?: offerRepository.getOfferById(rule.nextOfferId, sourceOffer.namespace)
+                        ?: continue
                     add(rule to next)
                 }
             }

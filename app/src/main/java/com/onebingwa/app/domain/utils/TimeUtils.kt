@@ -1,9 +1,11 @@
 package com.onebingwa.app.domain.utils
 
 import java.text.SimpleDateFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Calendar
@@ -156,4 +158,16 @@ fun formatAmPm(clockTime: String): String {
     val formatter = DateTimeFormatter.ofPattern(CLOCK_TIME_PATTERN)
     return LocalTime.parse(clockTime, formatter)
         .format(DateTimeFormatter.ofPattern("h:mm a", Locale.getDefault()))
+}
+
+fun String?.toLocalTime(): Long? {
+    val raw = this?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return runCatching { Instant.parse(raw).toEpochMilli() }.getOrNull()
+        ?: runCatching { OffsetDateTime.parse(raw).toInstant().toEpochMilli() }.getOrNull()
+        ?: runCatching {
+            LocalDateTime.parse(raw)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        }.getOrNull()
 }

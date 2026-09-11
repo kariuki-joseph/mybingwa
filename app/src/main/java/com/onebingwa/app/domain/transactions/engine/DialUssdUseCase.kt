@@ -16,6 +16,7 @@ import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepos
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.transactions.usecases.UpdateTransactionUseCase
 import com.onebingwa.app.domain.workers.ScheduleTransactionWorker
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -25,12 +26,17 @@ class DialUssdUseCase @Inject constructor(
     private val validators: Set<@JvmSuppressWildcards TransactionValidator>,
     private val transactionRepository: TransactionRepository,
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
-    private val updateTransactionUseCase: UpdateTransactionUseCase
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
+    private val workerCredentials: WorkerCredentialPort,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
         time: Long = System.currentTimeMillis(),
     ) {
+        if (!workerCredentials.canRunUssd()) {
+            return
+        }
+
         if (!runValidators(transaction)) {
             return
         }

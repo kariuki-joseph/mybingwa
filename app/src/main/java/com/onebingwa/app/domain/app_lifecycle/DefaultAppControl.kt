@@ -1,17 +1,17 @@
 package com.onebingwa.app.domain.app_lifecycle
 
+import android.util.Log
 import com.onebingwa.app.domain.app_lifecycle.interfaces.AppControl
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
-import com.onebingwa.app.domain.security.exceptions.TokenExpiredException
 import com.onebingwa.app.domain.validation.usecase.ValidateStartupUseCase
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 
 class DefaultAppControl @Inject constructor(
@@ -21,55 +21,70 @@ class DefaultAppControl @Inject constructor(
     private val _appState = MutableStateFlow(AppState.STATE_STOPPED)
     override val appState: StateFlow<AppState> = _appState.asStateFlow()
 
-    init {
-        initializeAppState()
-    }
+    private val restored = CompletableDeferred<Unit>()
+    private val mutex = Mutex()
 
     override suspend fun startApp() {
-        try {
-            validateStartupUseCase()
-            settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
-            _appState.value = AppState.STATE_RUNNING
-        } catch (e: TokenExpiredException) {
-            throw e
-        } catch (e: Exception) {
-            throw e
-        }
+        awaitRestored()
+        validateStartupUseCase()
+        persist(AppState.STATE_RUNNING)
     }
 
     override suspend fun pauseApp() {
-        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_PAUSED.name)
-        _appState.value = AppState.STATE_PAUSED
+        awaitRestored()
+        persist(AppState.STATE_PAUSED)
     }
 
     override suspend fun resumeApp() {
-        try {
-            validateStartupUseCase()
-            settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_RUNNING.name)
-            _appState.value = AppState.STATE_RUNNING
-        } catch (e: TokenExpiredException) {
-            throw e
-        } catch (e: Exception) {
-            throw e
-        }
+        awaitRestored()
+        validateStartupUseCase()
+        persist(AppState.STATE_RUNNING)
     }
 
     override suspend fun stopApp() {
-        settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
-        _appState.value = AppState.STATE_STOPPED
+        awaitRestored()
+        persist(AppState.STATE_STOPPED)
     }
 
-    private fun initializeAppState() {
-        CoroutineScope(Dispatchers.IO).launch {
+    override suspend fun restorePersistedState() {
+        if (restored.isCompleted) return
+        mutex.withLock {
+            if (restored.isCompleted) return
             try {
-                var savedAppState = settingsRepository.getSetting(AppSetting.APP_STATE)
-                if (savedAppState.isBlank()) savedAppState = AppState.STATE_STOPPED.name
-                val appState = AppState.valueOf(savedAppState)
-                _appState.value = appState
-            } catch (_: Exception) {
-                settingsRepository.saveSetting(AppSetting.APP_STATE, AppState.STATE_STOPPED.name)
-                _appState.value = AppState.STATE_STOPPED
+                val saved = settingsRepository.getSetting(AppSetting.APP_STATE)
+                val parsed = parsePersistedState(saved)
+                if (parsed != null) {
+                    _appState.value = parsed
+                } else if (saved.isNotBlank()) {
+                    Log.w(TAG, "Ignoring invalid persisted APP_STATE: '$saved'")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to restore persisted APP_STATE", e)
+            } finally {
+                restored.complete(Unit)
             }
+        }
+    }
+
+    private suspend fun awaitRestored() {
+        restored.await()
+    }
+
+    private suspend fun persist(state: AppState) {
+        awaitRestored()
+        mutex.withLock {
+            settingsRepository.saveSetting(AppSetting.APP_STATE, state.name)
+            _appState.value = state
+        }
+    }
+
+    companion object {
+        private const val TAG = "DefaultAppControl"
+
+        internal fun parsePersistedState(raw: String): AppState? {
+            val trimmed = raw.trim()
+            if (trimmed.isEmpty()) return null
+            return AppState.entries.find { it.name.equals(trimmed, ignoreCase = true) }
         }
     }
 }

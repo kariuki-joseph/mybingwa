@@ -26,6 +26,8 @@ import com.onebingwa.app.data.local.dao.TransactionDao
 import com.onebingwa.app.data.local.dao.TransactionHistoryDao
 import com.onebingwa.app.data.local.database.AppDatabase
 import com.onebingwa.app.data.local.database.DatabaseInitializer
+import com.onebingwa.app.data.local.database.MIGRATION_1_2
+import com.onebingwa.app.data.local.database.MIGRATION_2_3
 import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.data.local.preferences.SharedPrefsManager
@@ -85,6 +87,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
@@ -95,6 +98,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(app: Application): AppDatabase {
         return Room.databaseBuilder(app, AppDatabase::class.java, Constants.DATABASE_NAME)
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
             .build()
     }
 
@@ -108,7 +112,7 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob())
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
     @Singleton
@@ -324,7 +328,6 @@ object AppModule {
     fun provideBalanceRepository(
         applicationScope: CoroutineScope,
         settingsRepository: SettingsRepository,
-        authRepository: AuthRepository,
         dialUssdUseCase: DialUssdUseCase,
         observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
         getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
@@ -332,7 +335,6 @@ object AppModule {
         return BalanceRepositoryImpl(
             applicationScope,
             settingsRepository,
-            authRepository,
             dialUssdUseCase,
             observeTransactionStatusUseCase,
             getOrCreateCustomerUseCase,

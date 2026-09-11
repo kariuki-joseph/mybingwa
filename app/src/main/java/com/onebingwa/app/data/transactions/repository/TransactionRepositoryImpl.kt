@@ -20,6 +20,7 @@ import com.onebingwa.app.domain.enums.isTerminal
 import com.onebingwa.app.domain.model.RescheduleInfo
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.model.TransactionHistoryEntry
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.utils.todayRange
@@ -90,7 +91,7 @@ class TransactionRepositoryImpl @Inject constructor(
                 val fetchedTransactions = transactionDao.getTransactions().mapNotNull { entity ->
                     val customer = customerRepository.getCustomerByIdOrNull(entity.customerId)
                         ?: return@mapNotNull null
-                    val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                    val offer = offerFor(entity)
                     entity.toDomain(customer, offer)
                 }
 
@@ -127,7 +128,7 @@ class TransactionRepositoryImpl @Inject constructor(
         ).flow.map { pagingData ->
             pagingData.map { entity ->
                 val customer = customerRepository.getCustomerById(entity.customerId)
-                val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                val offer = offerFor(entity)
                 entity.toDomain(customer, offer)
             }
         }
@@ -181,7 +182,7 @@ class TransactionRepositoryImpl @Inject constructor(
 
             return pendingTransactions.map {
                 val customer = customerRepository.getCustomerById(it.customerId)
-                val offer = it.offerId?.let { it1 -> offerRepository.getOfferById(it1) }
+                val offer = offerFor(it)
                 it.toDomain(customer, offer)
             }
         } catch (e: Exception) {
@@ -192,7 +193,7 @@ class TransactionRepositoryImpl @Inject constructor(
 
     override suspend fun getTransactionsForCustomer(customer: Customer): List<Transaction> {
         return transactionDao.getTransactionsByCustomerId(customer.id).map {
-            val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }
+            val offer = offerFor(it)
             it.toDomain(customer, offer)
         }
     }
@@ -210,7 +211,7 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction> {
         return transactionDao.getTransactionsBetween(startTime, endTime).map {
             val customer = customerRepository.getCustomerById(it.customerId)
-            val offer = it.offerId?.let { offerId -> offerRepository.getOfferById(offerId) }
+            val offer = offerFor(it)
             it.toDomain(customer, offer)
         }
     }
@@ -224,7 +225,7 @@ class TransactionRepositoryImpl @Inject constructor(
                         val customerDeferred =
                             async { customerRepository.getCustomerById(entity.customerId) }
                         val offerDeferred =
-                            async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                            async { offerFor(entity) }
 
                         entity.toDomain(customerDeferred.await(), offerDeferred.await())
                     }
@@ -245,7 +246,7 @@ class TransactionRepositoryImpl @Inject constructor(
                         val customerDeferred =
                             async { customerRepository.getCustomerById(entity.customerId) }
                         val offerDeferred =
-                            async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                            async { offerFor(entity) }
 
                         entity.toDomain(customerDeferred.await(), offerDeferred.await())
                     }
@@ -256,7 +257,7 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getTransactionByMpesaCode(mpesaCode: String): Transaction? {
         val transaction = transactionDao.getTransactionByMpesaCode(mpesaCode) ?: return null
         val customer = customerRepository.getCustomerById(transaction.customerId)
-        val offer = transaction.offerId?.let { offerRepository.getOfferById(it) }
+        val offer = offerFor(transaction)
         return transaction.toDomain(customer, offer)
     }
 
@@ -267,7 +268,7 @@ class TransactionRepositoryImpl @Inject constructor(
                 entities.mapNotNull { entity ->
                     val customer = customerRepository.getCustomerByIdOrNull(entity.customerId)
                         ?: return@mapNotNull null
-                    val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+                    val offer = offerFor(entity)
                     entity.toDomain(customer, offer)
                 }
             }
@@ -352,9 +353,12 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun swapOffer(transactionId: UUID, newOfferId: UUID?) {
         try {
             val entity = transactionDao.getTransactionById(transactionId) ?: return
-            val offer = newOfferId?.let { offerRepository.getOfferById(it) }
+            val offer = newOfferId?.let { id ->
+                entity.offerNamespace?.let { ns -> offerRepository.getOffer(ns, id) }
+                    ?: offerRepository.getOfferById(id)
+            }
             patchLiveTransaction(transactionId) { it.copy(offer = offer) }
-            transactionDao.update(entity.copy(offerId = newOfferId))
+            transactionDao.update(entity.copy(offerId = newOfferId, offerNamespace = offer?.namespace))
             syncTransactionsCache(transactionId)
         } catch (e: Exception) {
             Log.e(TAG, "updateTransactionOffer", e)
@@ -365,7 +369,7 @@ class TransactionRepositoryImpl @Inject constructor(
     private suspend fun loadTransactionDomain(transactionId: UUID): Transaction? {
         val entity = transactionDao.getTransactionById(transactionId) ?: return null
         val customer = customerRepository.getCustomerById(entity.customerId)
-        val offer = entity.offerId?.let { offerRepository.getOfferById(it) }
+        val offer = offerFor(entity)
         return entity.toDomain(customer, offer)
     }
 
@@ -447,7 +451,7 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getLastTransactionForCustomer(customer: Customer): Transaction? {
         try {
             val transaction = transactionDao.getLastTransactionForCustomer(customer.id)
-            val offer = transaction?.offerId?.let { offerRepository.getOfferById(it) }
+            val offer = transaction?.let { offerFor(it) }
             return transaction?.toDomain(customer, offer)
         } catch (e: Exception) {
             Log.e(TAG, "getLastTransactionForCustomer", e)
@@ -487,7 +491,7 @@ class TransactionRepositoryImpl @Inject constructor(
                     coroutineScope {
                         val customer = async { customerRepository.getCustomerById(it.customerId) }
                         val offer =
-                            async { it.offerId?.let { id -> offerRepository.getOfferById(id) } }
+                            async { offerFor(it) }
                         it.toDomain(customer.await(), offer.await())
                     }
                 }
@@ -516,7 +520,7 @@ class TransactionRepositoryImpl @Inject constructor(
                         val customerDeferred =
                             async { customerRepository.getCustomerById(entity.customerId) }
                         val offerDeferred =
-                            async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                            async { offerFor(entity) }
 
                         entity.toDomain(customerDeferred.await(), offerDeferred.await())
                     }
@@ -546,7 +550,7 @@ class TransactionRepositoryImpl @Inject constructor(
             return transactions.map { entity ->
                 coroutineScope {
                     val customer = async { customerRepository.getCustomerById(entity.customerId) }
-                    val offer = async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                    val offer = async { offerFor(entity) }
                     entity.toDomain(customer.await(), offer.await())
                 }
             }
@@ -569,7 +573,7 @@ class TransactionRepositoryImpl @Inject constructor(
                 val customerDeferred =
                     async { customerRepository.getCustomerById(entity.customerId) }
                 val offerDeferred =
-                    async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                    async { offerFor(entity) }
                 entity.toDomain(customerDeferred.await(), offerDeferred.await())
             }
         }
@@ -586,7 +590,7 @@ class TransactionRepositoryImpl @Inject constructor(
 
             return coroutineScope {
                 val offerDeferred =
-                    async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                    async { offerFor(entity) }
                 entity.toDomain(customer, offerDeferred.await())
             }
         } catch (e: Exception) {
@@ -610,12 +614,22 @@ class TransactionRepositoryImpl @Inject constructor(
                     val customerDeferred =
                         async { customerRepository.getCustomerById(entity.customerId) }
                     val offerDeferred =
-                        async { entity.offerId?.let { offerRepository.getOfferById(it) } }
+                        async { offerFor(entity) }
                     entity.toDomain(customerDeferred.await(), offerDeferred.await())
                 }
             }
         } catch (e: Exception) {
             throw e
+        }
+    }
+
+    private suspend fun offerFor(entity: TransactionEntity): Offer? {
+        val offerId = entity.offerId ?: return null
+        val namespace = entity.offerNamespace
+        return if (namespace != null) {
+            offerRepository.getOffer(namespace, offerId)
+        } else {
+            offerRepository.getOfferById(offerId)
         }
     }
 }

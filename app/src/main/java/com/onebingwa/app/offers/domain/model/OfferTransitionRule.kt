@@ -5,6 +5,7 @@ import java.util.UUID
 
 data class OfferTransitionRule(
     val id: UUID,
+    val namespace: String = "",
     val sourceOfferId: UUID,
     val sourceTransactionStatus: TransactionStatus,
     val requireTopUp: Boolean = false,

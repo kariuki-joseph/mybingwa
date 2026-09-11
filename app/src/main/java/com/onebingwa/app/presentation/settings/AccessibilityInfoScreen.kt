@@ -38,10 +38,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.onebingwa.app.presentation.components.GlyphBadge
-import com.onebingwa.app.presentation.components.GroupedSurface
-import com.onebingwa.app.presentation.components.PrimaryButton
-import com.onebingwa.app.presentation.components.ScreenTopBar
+import com.onebingwa.app.home.components.GlyphBadge
+import com.onebingwa.app.home.components.GroupedSurface
+import com.onebingwa.app.home.components.PrimaryButton
+import com.onebingwa.app.home.components.ScreenTopBar
 
 private data class GuideStep(
     val icon: ImageVector,
@@ -83,7 +83,7 @@ fun AccessibilityInfoScreen(
     ) {
         ScreenTopBar(title = "Accessibility", onBack = onBack)
         Text(
-            text = "Follow the steps below to activate Advanced Mode",
+            text = "Follow the steps below to turn on Accessibility",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 32.dp, end = 32.dp, top = 6.dp, bottom = 10.dp),

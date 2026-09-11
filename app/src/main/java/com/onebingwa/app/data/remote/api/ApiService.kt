@@ -13,12 +13,16 @@ import com.onebingwa.app.data.devices.requests.UpdateDeviceTokenRequest
 import com.onebingwa.app.data.devices.response.DeviceResponse
 import com.onebingwa.app.data.devices.response.UpdateDeviceTokenResponse
 import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
-import com.onebingwa.app.devices.infrastructure.dto.RenameDeviceRequest
+import com.onebingwa.app.kubelet.infrastructure.dto.KubeletHeartbeatRequest
 import com.onebingwa.app.data.features.response.FeaturePassResponse
 import com.onebingwa.app.data.features.response.FeatureResponse
 import com.onebingwa.app.data.messaging.requests.FcmMessageRequest
 import com.onebingwa.app.data.messaging.response.CentrifugoConnectionTokenResponse
 import com.onebingwa.app.data.messaging.requests.MessagingTokenRequest
+import com.onebingwa.app.worker.infrastructure.dto.EnrollGroupDeviceRequest
+import com.onebingwa.app.worker.infrastructure.dto.GroupEnrollmentDto
+import com.onebingwa.app.worker.infrastructure.dto.GroupEnrollmentPreviewDto
+import com.onebingwa.app.worker.infrastructure.dto.WorkerProfileDto
 import com.onebingwa.app.offers.infrastructure.request.OfferChannelDto
 import com.onebingwa.app.offers.infrastructure.request.SyncOfferRequest
 import com.onebingwa.app.offers.infrastructure.response.ApiOffer
@@ -55,6 +59,7 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Url
 
 interface ApiService {
     @POST("api/v1/auth/register")
@@ -239,12 +244,6 @@ interface ApiService {
     @POST("api/v1/devices/claim")
     suspend fun claimDevice(): retrofit2.Response<ApiResponse<DeviceDto>>
 
-    @PATCH("api/v1/devices/{deviceId}")
-    suspend fun renameDevice(
-        @Path("deviceId") deviceId: String,
-        @Body request: RenameDeviceRequest,
-    ): retrofit2.Response<ApiResponse<DeviceDto>>
-
     @POST("api/v1/devices/{deviceId}/heartbeat")
     suspend fun renewDeviceLease(
         @Path("deviceId") deviceId: String,
@@ -256,9 +255,9 @@ interface ApiService {
         @Body request: UpdateDeviceTokenRequest
     ): retrofit2.Response<ApiResponse<UpdateDeviceTokenResponse>>
 
-    // Verified Offers (Signature Offers)
-    @GET("api/v1/verified-offers")
-    suspend fun getVerifiedOffers(
+    // Offers (Signature Offers)
+    @GET("api/v1/offers")
+    suspend fun getOffers(
         @Query("offset") offset: Int = 0,
         @Query("limit") limit: Int = 100,
         @Query("type") type: String? = null,
@@ -293,4 +292,41 @@ interface ApiService {
     suspend fun sendMessageToDevice(
         @Body request: FcmMessageRequest
     ): retrofit2.Response<ApiResponse<Unit>>
+
+    @GET
+    suspend fun previewGroupEnrollment(
+        @Url url: String,
+    ): retrofit2.Response<ApiResponse<GroupEnrollmentPreviewDto>>
+
+    @POST
+    suspend fun enrollGroupDevice(
+        @Url url: String,
+        @Body body: EnrollGroupDeviceRequest,
+    ): retrofit2.Response<ApiResponse<GroupEnrollmentDto>>
+
+    @POST("api/v1/worker/heartbeat")
+    suspend fun renewWorkerLease(
+        @Body request: KubeletHeartbeatRequest,
+    ): retrofit2.Response<ApiResponse<DeviceDto>>
+
+    @GET("api/v1/worker/me")
+    suspend fun getWorkerProfile(
+        @retrofit2.http.Header("X-Group-Id") groupId: String? = null,
+    ): retrofit2.Response<ApiResponse<WorkerProfileDto>>
+
+    @GET("api/v1/worker/offers")
+    suspend fun getWorkerOffers(
+        @retrofit2.http.Header("X-Group-Id") groupId: String? = null,
+    ): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
+
+    @DELETE("api/v1/worker/groups/{groupId}")
+    suspend fun leaveWorkerGroup(
+        @Path("groupId") groupId: String,
+        @retrofit2.http.Header("X-Group-Id") headerGroupId: String = groupId,
+    ): retrofit2.Response<Unit>
+
+    @POST("api/v1/worker/messaging/token")
+    suspend fun getWorkerCentrifugoConnectionToken(
+        @Body request: MessagingTokenRequest,
+    ): retrofit2.Response<CentrifugoConnectionTokenResponse>
 }

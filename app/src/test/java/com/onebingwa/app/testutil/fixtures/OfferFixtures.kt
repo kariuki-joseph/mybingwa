@@ -17,6 +17,7 @@ object OfferFixtures {
         isVerified: Boolean = false,
         strictMode: Boolean = false,
         completionMessage: String? = null,
+        namespace: String = "",
     ): Offer = Offer(
         id = id,
         name = name,
@@ -28,6 +29,7 @@ object OfferFixtures {
         isVerified = isVerified,
         strictMode = strictMode,
         completionMessage = completionMessage,
+        namespace = namespace,
     )
 
     fun verifiedDataOffer(id: UUID = UUID.randomUUID()): Offer =

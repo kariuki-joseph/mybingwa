@@ -9,7 +9,9 @@ import com.onebingwa.app.offers.domain.model.Offer
 import java.util.UUID
 
 fun TransactionHistoryWithOffer.toDomain(): TransactionHistoryEntry =
-    history.toDomain(offer?.toDomain())
+    history.toDomain(
+        offers.firstOrNull { it.namespace == history.offerNamespace.orEmpty() }?.toDomain(),
+    )
 
 fun TransactionHistoryEntity.toDomain(offer: Offer? = null): TransactionHistoryEntry =
     TransactionHistoryEntry(
@@ -25,6 +27,7 @@ fun TransactionHistoryEntry.toEntity(): TransactionHistoryEntity =
     TransactionHistoryEntity(
         id = id,
         transactionId = transactionId,
+        offerNamespace = offer?.namespace,
         offerId = offer?.id,
         response = response,
         time = time,

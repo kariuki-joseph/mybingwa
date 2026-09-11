@@ -31,6 +31,7 @@ class DialUssdUseCaseDuplicateTest {
         transactionRepository = transactionRepository,
         ongoingTransactionsRepository = ongoingTransactionsRepository,
         updateTransactionUseCase = updateTransactionUseCase,
+        workerCredentials = com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore(),
     )
 
     @Test

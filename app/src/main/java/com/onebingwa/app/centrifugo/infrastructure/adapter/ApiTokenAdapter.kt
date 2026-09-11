@@ -1,11 +1,13 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
+import com.onebingwa.app.centrifugo.domain.model.CentrifugoChannel
 import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
 import com.onebingwa.app.data.mappers.toApiError
 import com.onebingwa.app.data.messaging.requests.MessagingTokenRequest
 import com.onebingwa.app.data.remote.api.ApiService
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -14,13 +16,23 @@ import javax.inject.Singleton
 class ApiTokenAdapter @Inject constructor(
     private val apiService: ApiService,
     private val prefsManager: EncryptedPreferencesManager,
+    private val workerCredentials: WorkerCredentialPort,
 ) : TokenPort {
 
     override suspend fun fetchConnectionToken(channels: List<String>): String {
         val token = withTimeout(TOKEN_FETCH_TIMEOUT_MS) {
-            val response = apiService.getCentrifugoConnectionToken(
-                MessagingTokenRequest(channels = channels.takeIf { it.isNotEmpty() }),
+            val normalizedChannels = channels
+                .map(CentrifugoChannel::normalize)
+                .filter { it.isNotEmpty() }
+                .distinct()
+            val request = MessagingTokenRequest(
+                channels = normalizedChannels.takeIf { it.isNotEmpty() },
             )
+            val response = if (workerCredentials.hasCredential()) {
+                apiService.getWorkerCentrifugoConnectionToken(request)
+            } else {
+                apiService.getCentrifugoConnectionToken(request)
+            }
             if (!response.isSuccessful) {
                 val apiMessage = response.errorBody()?.toApiError()?.message
                 throw Exception(

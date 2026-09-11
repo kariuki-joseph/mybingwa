@@ -7,7 +7,6 @@ import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.statistics.repository.BalanceRepository
 import com.onebingwa.app.domain.settings.repository.SettingsRepository
 import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
@@ -34,7 +33,6 @@ private const val TAG = "BalanceRepositoryImpl"
 class BalanceRepositoryImpl @Inject constructor(
     private val applicationScope: CoroutineScope,
     private val settingsRepository: SettingsRepository,
-    private val authRepository: AuthRepository,
     private val dialUssdUseCase: DialUssdUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
@@ -88,10 +86,11 @@ class BalanceRepositoryImpl @Inject constructor(
         val result = CompletableDeferred<String>()
         try {
             refreshAmountTransactedToday()
-            val agent = authRepository.getLoggedInAgent()
+            // *144# reads the local SIM. Worker device + group session is enough;
+            // a logged-in agent is leftover from the older agent product.
             val customer = getOrCreateCustomerUseCase(
-                agent.phoneNumber,
-                "${agent.firstName} ${agent.lastName}"
+                LOCAL_DEVICE_CUSTOMER_PHONE,
+                LOCAL_DEVICE_CUSTOMER_NAME,
             )
 
             val checkBalanceOffer = Offer(
@@ -110,13 +109,13 @@ class BalanceRepositoryImpl @Inject constructor(
                 type = TransactionType.AIRTIME_BALANCE_CHECK,
             )
 
-            _loadingState.emit(LoadingState.Loading)
+            _loadingState.tryEmit(LoadingState.Loading)
 
             val timeoutJob = applicationScope.launch {
                 delay(30000) // 30 seconds
                 airtimeBalanceCheckJob?.cancel()
                 if (!result.isCompleted) result.completeExceptionally(Exception("Timeout"))
-                _loadingState.emit(LoadingState.Idle)
+                _loadingState.tryEmit(LoadingState.Idle)
             }
 
             airtimeBalanceCheckJob = observeTransactionStatusUseCase(transaction.id)
@@ -131,10 +130,10 @@ class BalanceRepositoryImpl @Inject constructor(
                         } ?: run {
                             if (!result.isCompleted) result.completeExceptionally(Exception("No balance found"))
                         }
-                        _loadingState.emit(LoadingState.Success(balance ?: ""))
+                        _loadingState.tryEmit(LoadingState.Success(balance ?: ""))
                     } else {
                         Log.e(TAG, "Balance check failed: $message")
-                        _loadingState.emit(LoadingState.Failure(message))
+                        _loadingState.tryEmit(LoadingState.Failure(message))
                         if (!result.isCompleted) {
                             result.completeExceptionally(Exception("Failed to fetch balance: $message"))
                         }
@@ -149,7 +148,7 @@ class BalanceRepositoryImpl @Inject constructor(
             return balance
         } catch (e: Exception) {
             Log.e(TAG, "Balance refresh failed", e)
-            _loadingState.emit(LoadingState.Idle)
+            _loadingState.tryEmit(LoadingState.Idle)
             if (!result.isCompleted) result.completeExceptionally(e)
             throw e
         } finally {
@@ -186,5 +185,10 @@ class BalanceRepositoryImpl @Inject constructor(
                     ?: 0.00
             _totalTransactedToday.value = savedAmount.toString()
         }
+    }
+
+    private companion object {
+        const val LOCAL_DEVICE_CUSTOMER_PHONE = "0000000000"
+        const val LOCAL_DEVICE_CUSTOMER_NAME = "Device SIM"
     }
 }

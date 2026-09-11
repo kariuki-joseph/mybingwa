@@ -96,6 +96,7 @@ class TokenExpirationCheckWorker(
     }
 
     private suspend fun pauseIfRunning() {
+        appControl.restorePersistedState()
         if (appControl.appState.value == AppState.STATE_RUNNING) {
             appControl.pauseApp()
         }

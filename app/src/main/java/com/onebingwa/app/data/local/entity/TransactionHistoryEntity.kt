@@ -19,19 +19,20 @@ import java.util.UUID
         ),
         ForeignKey(
             entity = OfferEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["offerId"],
+            parentColumns = ["namespace", "id"],
+            childColumns = ["offerNamespace", "offerId"],
             onDelete = ForeignKey.SET_NULL,
         ),
     ],
     indices = [
-        Index(value = ["offerId"]),
+        Index(value = ["offerNamespace", "offerId"]),
         Index(value = ["transactionId", "offerId", "status"]),
     ],
 )
 data class TransactionHistoryEntity(
     @PrimaryKey val id: UUID,
     val transactionId: UUID,
+    val offerNamespace: String? = null,
     val offerId: UUID? = null,
     val response: String,
     val status: TransactionStatus,

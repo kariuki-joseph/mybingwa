@@ -22,12 +22,15 @@ interface OfferTransitionRuleDao {
     @Query("DELETE FROM offer_transition_rules WHERE id = :ruleId")
     suspend fun deleteRule(ruleId: UUID)
 
-    @Query("""
+    @Query(
+        """
         SELECT * FROM offer_transition_rules
-        WHERE sourceOfferId = :sourceOfferId AND transactionStatus = :status
+        WHERE namespace = :namespace AND sourceOfferId = :sourceOfferId AND transactionStatus = :status
         ORDER BY priority ASC, id ASC
-    """)
+        """
+    )
     suspend fun getNextRules(
+        namespace: String,
         sourceOfferId: UUID,
         status: TransactionStatus
     ): List<OfferTransitionRuleEntity>
@@ -35,9 +38,15 @@ interface OfferTransitionRuleDao {
     @Query(
         """
         SELECT * FROM offer_transition_rules
-        WHERE sourceOfferId = :offerId
+        WHERE namespace = :namespace AND sourceOfferId = :offerId
         ORDER BY transactionStatus ASC, priority ASC, id ASC
         """
     )
-    suspend fun getRulesForOffer(offerId: UUID): List<OfferTransitionRuleEntity>
+    suspend fun getRulesForOffer(namespace: String, offerId: UUID): List<OfferTransitionRuleEntity>
+
+    @Query("SELECT * FROM offer_transition_rules WHERE namespace = :namespace")
+    suspend fun getRulesByNamespace(namespace: String): List<OfferTransitionRuleEntity>
+
+    @Query("DELETE FROM offer_transition_rules WHERE namespace = :namespace")
+    suspend fun deleteByNamespace(namespace: String)
 }

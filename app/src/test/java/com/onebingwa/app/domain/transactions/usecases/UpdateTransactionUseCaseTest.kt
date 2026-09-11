@@ -7,6 +7,7 @@ import com.onebingwa.app.testutil.TestFakes
 import com.onebingwa.app.testutil.UseCaseHiltTest
 import com.onebingwa.app.testutil.fixtures.CommonFixtures
 import com.onebingwa.app.testutil.fixtures.OfferFixtures
+import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -21,6 +22,9 @@ class UpdateTransactionUseCaseTest : UseCaseHiltTest() {
 
     @Inject
     lateinit var useCase: UpdateTransactionUseCase
+
+    @Inject
+    lateinit var airtimeDiff: AirtimeBalanceDiff
 
     @Test
     fun `updates transaction fields and relays status change`() = runTest {
@@ -70,6 +74,7 @@ class UpdateTransactionUseCaseTest : UseCaseHiltTest() {
 
     @Test
     fun `skips airtime usage increment for balance check transactions`() = runTest {
+        airtimeDiff.markSynced()
         val transaction = CommonFixtures.transaction(
             status = TransactionStatus.SUCCESS,
             type = TransactionType.AIRTIME_BALANCE_CHECK,
@@ -78,6 +83,17 @@ class UpdateTransactionUseCaseTest : UseCaseHiltTest() {
         useCase(transaction)
 
         coVerify(exactly = 0) { TestFakes.statisticsRepository.addAirtimeUsedToday(any()) }
+        assertFalse(airtimeDiff.isInvalidated())
+    }
+
+    @Test
+    fun `invalidates airtime diff when a real transaction succeeds`() = runTest {
+        airtimeDiff.markSynced()
+        val transaction = CommonFixtures.transaction(status = TransactionStatus.SUCCESS)
+
+        useCase(transaction)
+
+        assertTrue(airtimeDiff.isInvalidated())
     }
 
     @Test

@@ -119,20 +119,6 @@ class MainActivity : ComponentActivity() {
 
     private fun observeAccessibilityFlows() {
         lifecycleScope.launch {
-            val processingMode = settingsRepository.getProcessingMode()
-
-            if (processingMode == ProcessingMode.ADVANCED) {
-                if (!isAccessibilityServiceEnabled(
-                        this@MainActivity,
-                        UssdAccessibilityService::class.java
-                    )
-                ) {
-                    openSettingsAccessibility(this@MainActivity)
-                }
-            }
-        }
-
-        lifecycleScope.launch {
             accessibilityRepository.openAccessibilitySettingsFlow.collectLatest {
                 if (!isAccessibilityServiceEnabled(
                         this@MainActivity,

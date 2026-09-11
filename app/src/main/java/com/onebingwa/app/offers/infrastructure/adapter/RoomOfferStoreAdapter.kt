@@ -6,6 +6,8 @@ import com.onebingwa.app.offers.infrastructure.mapper.toDomain
 import com.onebingwa.app.offers.infrastructure.mapper.toEntity
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.infrastructure.dao.OfferDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
+import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
 import com.onebingwa.app.offers.infrastructure.request.OfferChannelDto
 import com.onebingwa.app.offers.infrastructure.request.SyncOfferRequest
 import com.onebingwa.app.data.remote.api.ApiService
@@ -15,26 +17,41 @@ import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.domain.utils.Constants
 import com.onebingwa.app.offers.infrastructure.workers.managers.OfferWorkManager
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.worker.domain.currentNamespace
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "RoomOfferStoreAdapter"
-
 @Singleton
 class RoomOfferStoreAdapter @Inject constructor(
     @ApplicationContext private val context: Context,
     private val offerDao: OfferDao,
+    private val offerSettingDao: OfferSettingDao,
+    private val offerTransitionRuleDao: OfferTransitionRuleDao,
     private val apiService: ApiService,
+    private val workerCredentials: WorkerCredentialPort,
 ) : OfferStorePort {
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     override val offers: Flow<List<Offer>> =
-        offerDao.getOffersFlow().map { offerEntities ->
-            offerEntities.map { it.toDomain() }
-        }
+        workerCredentials.observeMemberships()
+            .map { workerCredentials.currentNamespace() }
+            .distinctUntilChanged()
+            .flatMapLatest { namespace ->
+                offerDao.getOffersFlow(namespace).map { entities ->
+                    entities.map { it.toDomain() }
+                }
+            }
+
+    private fun namespaceOf(explicit: String?): String =
+        explicit?.takeIf { it.isNotBlank() } ?: workerCredentials.currentNamespace()
 
     override suspend fun addOffer(offer: Offer) {
         offerDao.insert(offer.toEntity())
@@ -82,20 +99,24 @@ class RoomOfferStoreAdapter @Inject constructor(
         }
     }
 
-    override suspend fun getOfferByPrice(price: Int): Offer? {
-        return offerDao.getOfferByPrice(price)?.toDomain()
+    override suspend fun getOfferByPrice(price: Int, namespace: String?): Offer? {
+        return offerDao.getOfferByPrice(namespaceOf(namespace), price)?.toDomain()
     }
 
     override suspend fun getDirtyOffers(): List<Offer> {
         return offerDao.getDirtyOffers().map { it.toDomain() }
     }
 
-    override suspend fun getOfferById(id: UUID): Offer? {
-        return offerDao.getOfferById(id)?.toDomain()
+    override suspend fun getOfferById(id: UUID, namespace: String?): Offer? {
+        return offerDao.getOffer(namespaceOf(namespace), id)?.toDomain()
     }
 
-    override suspend fun getAllOffers(): List<Offer> {
-        return offerDao.getAllOffers().map { it.toDomain() }
+    override suspend fun getOffer(namespace: String, id: UUID): Offer? {
+        return offerDao.getOffer(namespace, id)?.toDomain()
+    }
+
+    override suspend fun getAllOffers(namespace: String?): List<Offer> {
+        return offerDao.getOffersByNamespace(namespaceOf(namespace)).map { it.toDomain() }
     }
 
     override suspend fun getRemoteOffers(channel: String?): List<Offer> {
@@ -112,11 +133,11 @@ class RoomOfferStoreAdapter @Inject constructor(
         val dirtyOffer = updatedOffer.copy(isDirty = true)
         offerDao.update(dirtyOffer.toEntity())
         OfferWorkManager.scheduleSync(context)
-        return getOfferById(updatedOffer.id) ?: dirtyOffer
+        return getOffer(updatedOffer.namespace, updatedOffer.id) ?: dirtyOffer
     }
 
-    override suspend fun markOfferAsClean(id: UUID) {
-        offerDao.markAsClean(id)
+    override suspend fun markOfferAsClean(id: UUID, namespace: String?) {
+        offerDao.markAsClean(namespaceOf(namespace), id)
     }
 
     override fun createSubscriptionOffer(amount: Int): Offer {
@@ -126,7 +147,8 @@ class RoomOfferStoreAdapter @Inject constructor(
             ussdCode = Constants.AIRTIME_SUBSCRIPTION_USSD_CODE,
             price = amount,
             type = OfferType.VOICE,
-            isActive = true
+            isActive = true,
+            namespace = workerCredentials.currentNamespace(),
         )
     }
 
@@ -151,24 +173,38 @@ class RoomOfferStoreAdapter @Inject constructor(
     }
 
     override suspend fun deleteOffer(offer: Offer) {
-        offerDao.deleteOfferById(offer.id)
+        offerDao.deleteOffer(offer.namespace, offer.id)
         OfferWorkManager.scheduleDelete(context, offer.id)
     }
 
-    override suspend fun deleteOfferById(offerId: UUID) {
-        offerDao.deleteOfferById(offerId)
+    override suspend fun deleteOfferById(offerId: UUID, namespace: String?) {
+        offerDao.deleteOffer(namespaceOf(namespace), offerId)
         OfferWorkManager.scheduleDelete(context, offerId)
+    }
+
+    override suspend fun deleteOffer(namespace: String, offerId: UUID) {
+        offerDao.deleteOffer(namespace, offerId)
+    }
+
+    override suspend fun deleteOffersByNamespace(namespace: String) {
+        offerTransitionRuleDao.deleteByNamespace(namespace)
+        offerSettingDao.deleteByNamespace(namespace)
+        offerDao.deleteByNamespace(namespace)
+    }
+
+    override suspend fun clearLocalOffers() {
+        deleteOffersByNamespace(workerCredentials.currentNamespace())
     }
 
     override suspend fun deleteOfferRemote(offerId: UUID) {
         apiService.deleteOffer(offerId.toString())
     }
 
-    override suspend fun getVerifiedOffers(): List<Pair<Offer, OfferVerificationInfo>> {
-        val response = apiService.getVerifiedOffers()
+    override suspend fun getSignatureOffers(): List<Pair<Offer, OfferVerificationInfo>> {
+        val response = apiService.getOffers()
         if (!response.isSuccessful) {
             val message =
-                response.errorBody()?.toApiError()?.message ?: "Error fetching verified offers"
+                response.errorBody()?.toApiError()?.message ?: "Error fetching offers"
             throw Exception(message)
         }
         return response.body()?.data?.map { it.toDomain() } ?: emptyList()

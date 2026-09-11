@@ -10,5 +10,5 @@ data class TransactionHistoryWithOffer(
         parentColumn = "offerId",
         entityColumn = "id",
     )
-    val offer: OfferEntity?,
+    val offers: List<OfferEntity>,
 )

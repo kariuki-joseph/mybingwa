@@ -53,7 +53,6 @@ class UssdDialingHandler @Inject constructor(
         }
 
         val expressModeTransactions = setOf(
-            TransactionType.AIRTIME_BALANCE_CHECK,
             TransactionType.SUBSCRIPTION_RENEWAL
         )
 
@@ -79,7 +78,9 @@ class UssdDialingHandler @Inject constructor(
             )
         )
 
-        val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId()
+        val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId(
+            context.transaction.recommendedSimForDialing,
+        )
         val tm = this.context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
 
@@ -133,7 +134,9 @@ class UssdDialingHandler @Inject constructor(
             )
         )
 
-        val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle()
+        val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle(
+            context.transaction.recommendedSimForDialing,
+        )
         val sessionState = multiStepUssd(ussdCode, phoneAccountHandle).await()
 
         val updatedTransaction = when (sessionState) {

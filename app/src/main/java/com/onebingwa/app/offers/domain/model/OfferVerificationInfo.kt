@@ -7,5 +7,6 @@ data class OfferVerificationInfo(
     val code: String,
     val version: Int,
     val maxPagination: Int = 5,
-    val steps: List<VerifiedOfferStep>
+    val steps: List<OfferStep>,
+    val namespace: String = "",
 )

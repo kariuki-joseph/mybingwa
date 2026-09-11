@@ -11,6 +11,7 @@ import com.onebingwa.app.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.domain.engagebot.repository.EngageBotRepository
 import com.onebingwa.app.domain.features.repository.FeaturePassRepository
 import com.onebingwa.app.domain.features.repository.FeatureRepository
+import com.onebingwa.app.offers.domain.port.inbound.OffersPort
 import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
 import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
@@ -37,6 +38,9 @@ import com.onebingwa.app.domain.ussd.repository.UssdStepsRepository
 import com.onebingwa.app.testutil.fakes.FakeAuthorizedSenderRepository
 import com.onebingwa.app.testutil.fakes.FakeDeviceSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeSettingsRepository
+import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
+import com.onebingwa.app.kubelet.domain.Kubelet
+import com.onebingwa.app.worker.domain.GroupJoinPort
 import io.mockk.clearMocks
 import io.mockk.mockk
 
@@ -49,6 +53,7 @@ object TestFakes {
     var ongoingTransactionsRepository: OngoingTransactionsRepository = OngoingTransactionsRepositoryImpl()
     val transactionRepository: TransactionRepository = mockk(relaxed = true)
     val offerRepository: OfferStorePort = mockk(relaxed = true)
+    val offersPort: OffersPort = mockk(relaxed = true)
     val offerVerificationRepository: OfferVerificationPort = mockk(relaxed = true)
     val offerTransitionRuleRepository: OfferTransitionRulePort = mockk(relaxed = true)
     val authRepository: AuthRepository = mockk(relaxed = true)
@@ -75,16 +80,21 @@ object TestFakes {
     val featureRepository: FeatureRepository = mockk(relaxed = true)
     val featurePassRepository: FeaturePassRepository = mockk(relaxed = true)
     val linkedDevicesRepository: LinkedDevicesRepository = mockk(relaxed = true)
+    val workerCredentials = FakeWorkerCredentialStore()
+    val groupJoinPort: GroupJoinPort = mockk(relaxed = true)
+    val kubelet: Kubelet = mockk(relaxed = true)
 
     fun reset() {
         settingsRepository.reset()
         authorizedSenderRepository.reset()
         deviceSettingsRepository.reset()
+        workerCredentials.reset()
         ongoingTransactionsRepository.clear()
         clearMocks(
             customerRepository,
             transactionRepository,
             offerRepository,
+            offersPort,
             offerVerificationRepository,
             offerTransitionRuleRepository,
             authRepository,
@@ -111,6 +121,8 @@ object TestFakes {
             featureRepository,
             featurePassRepository,
             linkedDevicesRepository,
+            groupJoinPort,
+            kubelet,
         )
     }
 }

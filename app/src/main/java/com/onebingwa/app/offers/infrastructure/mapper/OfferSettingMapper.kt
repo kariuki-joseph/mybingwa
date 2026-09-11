@@ -6,6 +6,7 @@ import com.onebingwa.app.offers.domain.model.OfferSetting
 fun OfferSettingEntity.toDomain(): OfferSetting {
     return OfferSetting(
         id = this.id,
+        namespace = this.namespace,
         offerId = this.offerId,
         key = this.key,
         value = this.value,
@@ -16,6 +17,7 @@ fun OfferSettingEntity.toDomain(): OfferSetting {
 fun OfferSetting.toEntity(): OfferSettingEntity {
     return OfferSettingEntity(
         id = this.id,
+        namespace = this.namespace,
         offerId = this.offerId,
         key = this.key,
         value = this.value,

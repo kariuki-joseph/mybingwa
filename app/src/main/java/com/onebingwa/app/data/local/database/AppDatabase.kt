@@ -72,7 +72,7 @@ import com.onebingwa.app.data.statistics.entity.StatisticsEntity
         EngageBotSessionEntity::class,
         OfferTransitionRuleEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = true
 )
 
@@ -110,6 +110,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance

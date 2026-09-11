@@ -18,7 +18,7 @@ class DialUssdAdapter @Inject constructor(
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
 ) : UssdDialPort {
-    override suspend fun dial(ussdCode: String) {
+    override suspend fun dial(ussdCode: String, simSlot: Int?) {
         val customer = getOrCreateCustomerUseCase("0000000000", "0000000000")
         val systemOffer = Offer(
             id = UUID.randomUUID(),
@@ -34,6 +34,7 @@ class DialUssdAdapter @Inject constructor(
             mpesaMessage = "Unavailable: Reason - CentrifugoUssd",
             type = TransactionType.QUICK_DIAL,
             offer = systemOffer,
+            recommendedSimForDialing = simSlot,
         )
 
         withContext(Dispatchers.Main) {

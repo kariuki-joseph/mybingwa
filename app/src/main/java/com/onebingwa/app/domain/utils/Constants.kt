@@ -8,10 +8,11 @@ object Constants {
     const val CLIENT_TYPE = "OneBingwa"
     const val APP_VERSION = "2.6.22"
     const val DATABASE_NAME = "app_database"
+    const val LOCAL_API = "https://7351-2c0f-fe38-22a0-69da-e9f3-c3b6-4412-50d7.ngrok-free.app/"
     val BASE_URL = when (APP_MODE) {
-        AppMode.PRODUCTION,
-        AppMode.TESTING -> "https://api.onebingwa.com/"
-        AppMode.DEVELOPMENT -> "http://192.168.100.227:3000/"
+        AppMode.PRODUCTION -> "https://api.onebingwa.com/"
+        AppMode.TESTING -> "https://dev.api.onebingwa.com/"
+        AppMode.DEVELOPMENT -> LOCAL_API
     }
     const val CENTRIFUGO_WS_URL = "wss://ws.refpesa.com/connection/websocket"
     const val SOCKET_URL = "http://192.168.100.227:8080"

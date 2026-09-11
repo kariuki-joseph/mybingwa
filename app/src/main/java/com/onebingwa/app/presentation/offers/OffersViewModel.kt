@@ -94,7 +94,7 @@ class OffersViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 _isLoadingSignature.value = true
-                val remote = offersPort.getVerifiedOffers()
+                val remote = offersPort.getSignatureOffers()
                 val localCodes = localVerificationCodes()
                 _signatureOffers.value = remote.map { (offer, verification) ->
                     SignatureOfferItem(
@@ -135,7 +135,7 @@ class OffersViewModel @Inject constructor(
         val prompt = _downloadPrompt.value ?: return
         val amount = prompt.amountText.trim().toIntOrNull()
         if (amount == null || amount < 0) {
-            _message.value = "Enter a valid sell amount"
+            _message.value = "Enter a valid selling price"
             return
         }
 
@@ -322,7 +322,7 @@ class OffersViewModel @Inject constructor(
         return myOffers.value
             .filter { it.isVerified }
             .mapNotNull { offer ->
-                offersPort.findVerificationByOfferId(offer.id)?.code?.lowercase()
+                offersPort.findVerificationByOfferId(offer.id, offer.namespace)?.code?.lowercase()
             }
             .toSet()
     }

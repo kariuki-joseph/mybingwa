@@ -5,6 +5,7 @@ import java.util.UUID
 
 data class OfferSetting(
     val id: Long = 0,
+    val namespace: String = "",
     val offerId: UUID,
     val key: OfferSettingKey,
     val value: String,

@@ -3,8 +3,10 @@ package com.onebingwa.app.domain.di
 import android.content.Context
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.data.subscriptions.repository.PaymentRepositoryImpl
-import com.onebingwa.app.domain.app_lifecycle.AppLifecycleManager
+import com.onebingwa.app.domain.app_lifecycle.AndroidAppRuntimeServices
+import com.onebingwa.app.domain.app_lifecycle.AppRuntimeServices
 import com.onebingwa.app.domain.app_lifecycle.DefaultAppControl
+import com.onebingwa.app.domain.app_lifecycle.UserUnlockChecker
 import com.onebingwa.app.domain.app_lifecycle.interfaces.AppControl
 import com.onebingwa.app.domain.auth.repository.AuthRepository
 import com.onebingwa.app.domain.auth.usecase.LoginUserUseCase
@@ -15,6 +17,7 @@ import com.onebingwa.app.domain.auth.usecase.UpdateAgentUseCase
 import com.onebingwa.app.domain.auth.usecase.VerifyOtpUseCase
 import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
 import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import com.onebingwa.app.domain.engine.FormatUssdUseCase
 import com.onebingwa.app.domain.engine.advanced.UssdAccessibilityService
 import com.onebingwa.app.domain.engine.validation.TransactionValidator
@@ -71,8 +74,10 @@ import com.onebingwa.app.domain.usecase.PermissionHandlerUseCase
 import com.onebingwa.app.domain.usecase.RefreshCommissionRatesUseCase
 import com.onebingwa.app.domain.transactions.usecases.RescheduleTransactionUseCase
 import com.onebingwa.app.domain.transactions.usecases.RetryTransactionUseCase
+import com.onebingwa.app.sim.domain.SimCardService
 import com.onebingwa.app.domain.usecase.SubscriptionIdFetcherUseCase
 import com.onebingwa.app.domain.transactions.usecases.UpdateTransactionUseCase
+import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.domain.usecase.customer.DeleteCustomerUseCase
 import com.onebingwa.app.domain.usecase.customer.UpdateCustomerInfoUseCase
 import com.onebingwa.app.domain.usecase.subscriptions.GetSubscriptionPackageUseCase
@@ -209,14 +214,16 @@ object DomainModule {
         validators: Set<@JvmSuppressWildcards TransactionValidator>,
         transactionRepository: TransactionRepository,
         ongoingTransactionsRepository: OngoingTransactionsRepository,
-        updateTransactionUseCase: UpdateTransactionUseCase
+        updateTransactionUseCase: UpdateTransactionUseCase,
+        workerCredentials: WorkerCredentialPort,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context = context,
             validators = validators,
             transactionRepository = transactionRepository,
             ongoingTransactionsRepository = ongoingTransactionsRepository,
-            updateTransactionUseCase = updateTransactionUseCase
+            updateTransactionUseCase = updateTransactionUseCase,
+            workerCredentials = workerCredentials,
         )
     }
 
@@ -237,8 +244,9 @@ object DomainModule {
     fun provideSubscriptionIdFetcherUseCase(
         @ApplicationContext context: Context,
         settingsRepository: SettingsRepository,
+        simCardService: SimCardService,
     ): SubscriptionIdFetcherUseCase {
-        return SubscriptionIdFetcherUseCase(context, settingsRepository)
+        return SubscriptionIdFetcherUseCase(context, settingsRepository, simCardService)
     }
 
     @Provides
@@ -361,6 +369,7 @@ object DomainModule {
         statisticsRepository: StatisticsRepository,
         transactionRelay: TransactionRelay,
         transitionPolicy: TransactionStatusTransitionPolicy,
+        airtimeDiff: AirtimeBalanceDiff,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(
             transactionRepository,
@@ -368,6 +377,7 @@ object DomainModule {
             statisticsRepository,
             transactionRelay,
             transitionPolicy,
+            airtimeDiff,
         )
     }
 
@@ -443,8 +453,13 @@ object DomainModule {
     fun provideSendAutoReplyMessageUseCase(
         autoReplyRepository: AutoReplyRepository,
         sendSmsUseCase: SendSmsUseCase,
+        workerCredentials: WorkerCredentialPort,
     ): SendAutoReplyMessageUseCase {
-        return SendAutoReplyMessageUseCase(autoReplyRepository, sendSmsUseCase)
+        return SendAutoReplyMessageUseCase(
+            autoReplyRepository,
+            sendSmsUseCase,
+            workerCredentials,
+        )
     }
 
     @Provides
@@ -543,6 +558,18 @@ object DomainModule {
 
     @Provides
     @Singleton
+    fun provideAppRuntimeServices(
+        impl: AndroidAppRuntimeServices,
+    ): AppRuntimeServices = impl
+
+    @Provides
+    @Singleton
+    fun provideUserUnlockChecker(
+        @ApplicationContext context: Context,
+    ): UserUnlockChecker = UserUnlockChecker.from(context)
+
+    @Provides
+    @Singleton
     fun provideObserveTransactionStatusUseCase(
         transactionRepository: TransactionRepository,
     ): ObserveTransactionStatusUseCase {
@@ -560,8 +587,7 @@ object DomainModule {
     @Provides
     fun provideValidateStartupUseCase(
         deviceSettingsRepository: DeviceSettingsRepository,
-        tokenRepository: TokenRepository
     ): ValidateStartupUseCase {
-        return ValidateStartupUseCase(deviceSettingsRepository, tokenRepository)
+        return ValidateStartupUseCase(deviceSettingsRepository)
     }
 }

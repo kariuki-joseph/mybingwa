@@ -4,6 +4,7 @@ import android.app.Application
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.onebingwa.app.domain.app_lifecycle.AppLifecycleManager
 import com.onebingwa.app.domain.hybridconnect.HybridConnectWebSocketClient
 import com.onebingwa.app.domain.security.PKIInitializer
 import com.onebingwa.app.domain.security.PublicKeyProvider
@@ -47,12 +48,16 @@ class MyApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var unleashUserContext: UnleashUserContext
 
+    @Inject
+    lateinit var appLifecycleManager: AppLifecycleManager
+
     override fun onCreate() {
         super.onCreate()
 
         unleashUserContext.start()
         initializePKI()
         registerFcmToken()
+        appLifecycleManager.start()
         reconnectHybridConnectServers()
         PhonebookDailySyncWorkManager.schedule(this)
         phonebookContactsSyncCoordinator.start()

@@ -26,6 +26,7 @@ data class Offer(
     val relayDevice: String? = null,
     val strictMode: Boolean = false,
     val completionMessage: String? = null,
+    val namespace: String = "",
 ) {
     fun canEnableStrictMode(): Boolean =
         !completionMessage.isNullOrBlank() &&
@@ -57,6 +58,7 @@ data class Offer(
             put("relayDevice", relayDevice ?: JSONObject.NULL)
             put("strictMode", strictMode)
             put("completionMessage", completionMessage ?: JSONObject.NULL)
+            put("namespace", namespace)
         }
     }
 
@@ -84,6 +86,7 @@ data class Offer(
                 } else {
                     json.getString("completionMessage").takeIf { it.isNotBlank() }
                 },
+                namespace = json.optString("namespace", json.optString("groupId", "")),
             )
         }
     }

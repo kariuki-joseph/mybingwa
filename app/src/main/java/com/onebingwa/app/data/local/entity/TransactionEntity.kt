@@ -19,15 +19,15 @@ import java.util.UUID
         ),
         ForeignKey(
             entity = OfferEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["offerId"],
+            parentColumns = ["namespace", "id"],
+            childColumns = ["offerNamespace", "offerId"],
             onDelete = ForeignKey.SET_NULL
         )
     ],
     indices = [
         androidx.room.Index(value = ["customerId"]),
         androidx.room.Index(value = ["customerId", "status", "time"]),
-        androidx.room.Index(value = ["offerId"]),
+        androidx.room.Index(value = ["offerNamespace", "offerId"]),
         androidx.room.Index(value = ["mpesaCode"], unique = true),
         androidx.room.Index(value = ["parentTransactionId"]),
     ]
@@ -37,6 +37,7 @@ data class TransactionEntity(
     val id: UUID,
     val mpesaCode: String? = null,
     val customerId: Int,
+    val offerNamespace: String? = null,
     val offerId: UUID? = null,
     val recommendedSimForDialing: Int? = null,
     val amount: Int,

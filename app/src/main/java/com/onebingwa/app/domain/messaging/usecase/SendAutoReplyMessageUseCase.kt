@@ -6,6 +6,7 @@ import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.model.AutoReplyPlaceHolder
 import com.onebingwa.app.domain.model.Transaction
 import com.onebingwa.app.domain.settings.repository.AutoReplyRepository
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import javax.inject.Inject
 
 private const val TAG = "SendAutoReplyMessageUseCase"
@@ -13,8 +14,13 @@ private const val TAG = "SendAutoReplyMessageUseCase"
 class SendAutoReplyMessageUseCase @Inject constructor(
     private val autoReplyRepository: AutoReplyRepository,
     private val sendSmsUseCase: SendSmsUseCase,
+    private val workerCredentials: WorkerCredentialPort,
 ) {
     suspend operator fun invoke(transaction: Transaction, autoReplyType: AutoReplyType) {
+        if (!workerCredentials.canSendMessages()) {
+            return
+        }
+
         val excludedTypes =
             setOf(TransactionType.SUBSCRIPTION_RENEWAL, TransactionType.AIRTIME_BALANCE_CHECK)
 

@@ -48,6 +48,7 @@ import com.onebingwa.app.domain.engagebot.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.domain.engagebot.repository.EngageBotRepository
 import com.onebingwa.app.domain.features.repository.FeaturePassRepository
 import com.onebingwa.app.domain.features.repository.FeatureRepository
+import com.onebingwa.app.offers.domain.port.inbound.OffersPort
 import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
 import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
@@ -76,6 +77,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.hilt.testing.TestInstallIn
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import javax.inject.Singleton
 
@@ -113,7 +115,7 @@ object TestAppModule {
 
     @Provides
     @Singleton
-    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob())
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
     @Singleton
@@ -185,6 +187,7 @@ object TestAppModule {
     @Provides @Singleton fun provideCustomerRepository(): CustomerRepository = TestFakes.customerRepository
     @Provides @Singleton fun provideCustomerNamePolicy(): CustomerNamePolicy = DatabaseCustomerNamePolicy()
     @Provides @Singleton fun provideOfferStorePort(): OfferStorePort = TestFakes.offerRepository
+    @Provides @Singleton fun provideOffersPort(): OffersPort = TestFakes.offersPort
     @Provides @Singleton fun provideOfferVerificationPort(): OfferVerificationPort = TestFakes.offerVerificationRepository
     @Provides @Singleton fun provideOfferTransitionRulePort(): OfferTransitionRulePort = TestFakes.offerTransitionRuleRepository
     @Provides @Singleton fun provideEngageBotRepository(): EngageBotRepository = TestFakes.engageBotRepository

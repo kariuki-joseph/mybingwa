@@ -21,6 +21,7 @@ import com.onebingwa.app.infrastructure.accountHealth.ConnectIdSchedulerImpl
 import com.onebingwa.app.domain.sms.usecases.ExtractMessageDetailsUseCase
 import com.onebingwa.app.domain.portal.SocketRelay
 import com.onebingwa.app.domain.utils.Constants
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -45,7 +46,8 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(
         tokenRepository: TokenRepository,
-        tokenRefreshService: TokenRefreshService
+        tokenRefreshService: TokenRefreshService,
+        workerCredentials: WorkerCredentialPort,
     ): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = HttpLoggingInterceptor.Level.BODY
@@ -53,13 +55,17 @@ object NetworkModule {
 
         val authInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
-            val token = runBlocking { tokenRepository.getAccessToken() }
+            val groupId = chain.request().header("X-Group-Id")
+            val token = workerCredentials.getCredential(groupId)
+                ?: workerCredentials.getCredential()
+                ?: runBlocking { tokenRepository.getAccessToken() }
             if (!token.isNullOrEmpty()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")
             }
             val appVersion = Constants.APP_VERSION
             requestBuilder.addHeader("X-Client-Type", Constants.CLIENT_TYPE)
             requestBuilder.addHeader("X-Client-Version", appVersion)
+            requestBuilder.addHeader("ngrok-skip-browser-warning", "1")
 
             chain.proceed(requestBuilder.build())
         }
@@ -67,8 +73,15 @@ object NetworkModule {
         val tokenRefreshInterceptor = Interceptor { chain ->
             val request = chain.request()
             val response = chain.proceed(request)
+            val authorization = request.header("Authorization").orEmpty()
+            val isDeviceKey = authorization.contains("dk_live_") ||
+                authorization.contains("dk_test_") ||
+                workerCredentials.hasCredential()
 
-            if (response.code == 401 && !request.url.encodedPath.contains("auth/token")) {
+            if (response.code == 401 &&
+                !isDeviceKey &&
+                !request.url.encodedPath.contains("auth/token")
+            ) {
                 response.body.let { body ->
                     try {
                         body.bytes()

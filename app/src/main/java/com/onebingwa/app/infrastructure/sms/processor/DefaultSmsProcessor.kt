@@ -15,7 +15,7 @@ import com.onebingwa.app.domain.exception.RecommendationExpiredException
 import com.onebingwa.app.domain.exception.RecommendationTimedOutException
 import com.onebingwa.app.domain.messaging.usecase.SendAutoReplyMessageUseCase
 import com.onebingwa.app.domain.messaging.usecase.SendSmsUseCase
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.offers.domain.usecase.ResolveOfferForReceivedAmountUseCase
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
 import com.onebingwa.app.domain.sms.usecases.CreateSmsTransactionUseCase
 import com.onebingwa.app.domain.sms.usecases.ExtractMessageDetailsUseCase
@@ -33,7 +33,7 @@ class DefaultSmsProcessor @Inject constructor(
     private val validateMessageUseCase: ValidateMessageUseCase,
     private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-    private val offerRepository: OfferStorePort,
+    private val resolveOfferForReceivedAmount: ResolveOfferForReceivedAmountUseCase,
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val sendAutoReplyMessageUseCase: SendAutoReplyMessageUseCase,
@@ -45,7 +45,13 @@ class DefaultSmsProcessor @Inject constructor(
     private val sendSmsUseCase: SendSmsUseCase,
 ) {
 
-    fun process(message: String, sender: String, simSlot: Int, subscriptionId: Int? = null) {
+    fun process(
+        message: String,
+        sender: String,
+        simSlot: Int,
+        subscriptionId: Int? = null,
+        namespace: String? = null,
+    ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 validateMessageUseCase(message, sender, simSlot)
@@ -61,7 +67,7 @@ class DefaultSmsProcessor @Inject constructor(
                     source = CustomerSource.MpesaTransaction,
                 )
 
-                val offer = offerRepository.getOfferByPrice(sms.amount)
+                val offer = resolveOfferForReceivedAmount(sms.amount, namespace)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
@@ -91,7 +97,7 @@ class DefaultSmsProcessor @Inject constructor(
                     }
                 }
             } catch (e: UnmaskNumberException) {
-                processFailedToUnmaskTransaction(message, simSlot, subscriptionId)
+                processFailedToUnmaskTransaction(message, simSlot, subscriptionId, namespace)
             } catch (e: RecommendationTimedOutException) {
                 processRecommendationTimeoutMessage(e.phoneNumber)
             } catch (e: RecommendationExpiredException) {
@@ -155,7 +161,8 @@ class DefaultSmsProcessor @Inject constructor(
     private fun processFailedToUnmaskTransaction(
         message: String,
         simSlot: Int,
-        subscriptionId: Int?
+        subscriptionId: Int?,
+        namespace: String?,
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -167,7 +174,7 @@ class DefaultSmsProcessor @Inject constructor(
                     customerRepository.insertCustomer(maskedCustomer)
                 }
 
-                val offer = offerRepository.getOfferByPrice(sms.amount)
+                val offer = resolveOfferForReceivedAmount(sms.amount, namespace)
                 val transaction = createSmsTransactionUseCase(maskedCustomer, offer, sms)
 
                 sendSmsUseCase("334", message, simSlot = simSlot, subscriptionId = subscriptionId)

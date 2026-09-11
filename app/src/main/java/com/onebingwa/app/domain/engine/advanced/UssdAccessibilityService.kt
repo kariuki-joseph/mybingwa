@@ -13,7 +13,7 @@ import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.ussd.enums.UssdSessionState
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.StepType
-import com.onebingwa.app.offers.domain.model.VerifiedOfferStep
+import com.onebingwa.app.offers.domain.model.OfferStep
 import com.onebingwa.app.offers.domain.model.alternatePhoneNumberKey
 import com.onebingwa.app.offers.domain.model.isPhoneNumberInput
 import com.onebingwa.app.offers.domain.model.processDynamicInput
@@ -219,7 +219,7 @@ class UssdAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
-    private fun resolveStepInput(step: VerifiedOfferStep): String? {
+    private fun resolveStepInput(step: OfferStep): String? {
         return when (step.inputMode) {
             InputMode.STATIC -> step.inputValue
             InputMode.DYNAMIC -> {

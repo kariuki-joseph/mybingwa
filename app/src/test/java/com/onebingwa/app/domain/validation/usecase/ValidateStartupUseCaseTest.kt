@@ -4,11 +4,9 @@ import com.onebingwa.app.domain.utils.Responses
 import com.onebingwa.app.testutil.TestFakes
 import com.onebingwa.app.testutil.UseCaseHiltTest
 import dagger.hilt.android.testing.HiltAndroidTest
-import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import javax.inject.Inject
 
@@ -28,12 +26,11 @@ class ValidateStartupUseCaseTest : UseCaseHiltTest() {
     }
 
     @Test
-    fun `validates access token when automatic time is enabled`() = runTest {
+    fun `does not require an agent access token`() = runTest {
         TestFakes.deviceSettingsRepository.autoTimeEnabled = true
-        coEvery { TestFakes.tokenRepository.validateAccessToken() } returns Unit
 
         useCase()
 
-        coVerify(exactly = 1) { TestFakes.tokenRepository.validateAccessToken() }
+        coVerify(exactly = 0) { TestFakes.tokenRepository.validateAccessToken() }
     }
 }

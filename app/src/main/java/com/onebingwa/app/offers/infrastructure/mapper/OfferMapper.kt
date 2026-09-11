@@ -4,20 +4,21 @@ import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
 import com.onebingwa.app.offers.infrastructure.entity.OfferTransitionRuleEntity
 import com.onebingwa.app.offers.infrastructure.response.ApiOffer
 import com.onebingwa.app.offers.infrastructure.response.ApiOfferVerificationInfo
-import com.onebingwa.app.offers.infrastructure.response.ApiVerifiedOfferStep
+import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
 import com.onebingwa.app.data.sitelink.response.OfferRemote
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.enums.StepType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
-import com.onebingwa.app.offers.domain.model.VerifiedOfferStep
+import com.onebingwa.app.offers.domain.model.OfferStep
 import com.onebingwa.app.offers.domain.model.OfferTransitionRule
 import java.util.UUID
 
 fun OfferEntity.toDomain(): Offer {
     return Offer(
         id = this.id,
+        namespace = this.namespace,
         name = this.name,
         ussdCode = this.ussdCode,
         price = this.price,
@@ -41,6 +42,7 @@ fun OfferEntity.toDomain(): Offer {
 fun Offer.toEntity(): OfferEntity {
     return OfferEntity(
         id = this.id,
+        namespace = this.namespace,
         name = this.name,
         ussdCode = this.ussdCode,
         price = this.price,
@@ -89,8 +91,8 @@ fun OfferRemote.toDomain(): Offer {
     )
 }
 
-fun ApiVerifiedOfferStep.toDomain(): VerifiedOfferStep {
-    return VerifiedOfferStep(
+fun ApiOfferStep.toDomain(): OfferStep {
+    return OfferStep(
         type = StepType.valueOf(this.type),
         pattern = this.pattern,
         inputMode = this.inputMode?.let { InputMode.valueOf(it) },
@@ -99,8 +101,10 @@ fun ApiVerifiedOfferStep.toDomain(): VerifiedOfferStep {
     )
 }
 
-fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
-    val offerId = UUID.fromString(this.id)
+fun ApiOfferVerificationInfo.toDomain(fallbackNamespace: String = ""): Pair<Offer, OfferVerificationInfo> {
+    val catalogId = this.offerId?.takeIf { it.isNotBlank() } ?: this.id
+    val offerId = UUID.fromString(catalogId)
+    val resolvedNamespace = this.namespace?.takeIf { it.isNotBlank() } ?: fallbackNamespace
     val offer = Offer(
         id = offerId,
         name = this.name,
@@ -108,13 +112,15 @@ fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
         price = this.price.toInt(),
         type = OfferType.valueOf(this.type),
         isVerified = true,
+        namespace = resolvedNamespace,
     )
     val verificationInfo = OfferVerificationInfo(
         offerId = offerId,
         code = this.code,
         version = this.version,
         maxPagination = this.maxPagination,
-        steps = this.steps.map { it.toDomain() }
+        steps = this.steps.map { it.toDomain() },
+        namespace = resolvedNamespace,
     )
     return Pair(offer, verificationInfo)
 }
@@ -122,6 +128,7 @@ fun ApiOfferVerificationInfo.toDomain(): Pair<Offer, OfferVerificationInfo> {
 fun OfferTransitionRule.toEntity(): OfferTransitionRuleEntity {
     return OfferTransitionRuleEntity(
         id = this.id,
+        namespace = this.namespace,
         sourceOfferId = this.sourceOfferId,
         transactionStatus = this.sourceTransactionStatus,
         nextOfferId = this.nextOfferId,
@@ -134,6 +141,7 @@ fun OfferTransitionRule.toEntity(): OfferTransitionRuleEntity {
 fun OfferTransitionRuleEntity.toDomain(): OfferTransitionRule {
     return OfferTransitionRule(
         id = this.id,
+        namespace = this.namespace,
         sourceOfferId = this.sourceOfferId,
         sourceTransactionStatus = this.transactionStatus,
         nextOfferId = this.nextOfferId,

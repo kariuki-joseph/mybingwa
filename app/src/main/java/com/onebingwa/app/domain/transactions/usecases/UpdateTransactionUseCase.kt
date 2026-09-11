@@ -11,6 +11,7 @@ import com.onebingwa.app.domain.transactions.guards.TransactionStatusTransitionP
 import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository
 import com.onebingwa.app.domain.statistics.repository.StatisticsRepository
 import com.onebingwa.app.domain.transactions.repository.TransactionRepository
+import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import javax.inject.Inject
 
 private const val TAG = "UpdateTransactionUC"
@@ -21,6 +22,7 @@ class UpdateTransactionUseCase @Inject constructor(
     private val statisticsRepository: StatisticsRepository,
     private val transactionRelay: TransactionRelay,
     private val transitionPolicy: TransactionStatusTransitionPolicy,
+    private val airtimeDiff: AirtimeBalanceDiff,
 ) {
     suspend operator fun invoke(
         updatedTransaction: Transaction,
@@ -62,6 +64,7 @@ class UpdateTransactionUseCase @Inject constructor(
                     updatedTransaction.offer?.let { offer ->
                         statisticsRepository.addAirtimeUsedToday(offer.price.toDouble())
                     }
+                    airtimeDiff.invalidate()
                 }
             }
 
