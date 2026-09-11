@@ -1,6 +1,6 @@
 package com.onebingwa.app.devices.infrastructure.adapter
 
-import com.onebingwa.app.data.mappers.toApiError
+import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.devices.domain.model.DeviceId
@@ -48,5 +48,20 @@ class ApiDeviceRemoteAdapter @Inject constructor(
         }
         return response.body()?.data?.toDomain()
             ?: throw Exception("Could not renew device online status")
+    }
+
+    override suspend fun markOffline(deviceId: DeviceId) {
+        val response = if (workerCredentials.hasCredential()) {
+            apiService.markWorkerOffline()
+        } else {
+            apiService.markDeviceOffline(deviceId.toString())
+        }
+        if (!response.isSuccessful) {
+            val message = UserFacingErrors.of(
+                response.errorBody()?.toApiError()?.message,
+                "Could not mark device offline",
+            )
+            throw Exception(message)
+        }
     }
 }

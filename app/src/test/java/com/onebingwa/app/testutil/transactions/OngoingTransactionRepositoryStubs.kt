@@ -1,7 +1,7 @@
 package com.onebingwa.app.testutil.transactions
 
-import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository
+import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import java.util.UUID
 import java.util.concurrent.PriorityBlockingQueue
 

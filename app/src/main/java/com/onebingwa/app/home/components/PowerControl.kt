@@ -33,7 +33,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.onebingwa.app.domain.enums.AppState
-import com.onebingwa.app.presentation.theme.StatusRunning
+import com.onebingwa.app.shell.theme.StatusRunning
 
 private val PausedAmber = Color(0xFFF9A825)
 
@@ -161,6 +161,7 @@ fun PowerControl(
             shape = CircleShape,
             color = containerColor,
             contentColor = contentColor,
+            // No elevation: translucent pause blink + Material shadow distort / crescent.
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
         ) {

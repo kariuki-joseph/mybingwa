@@ -79,7 +79,7 @@ fun UserAvatar(
 fun agentDisplayName(firstName: String?, lastName: String?): String {
     return listOfNotNull(firstName, lastName)
         .joinToString(" ")
-        .ifBlank { "Agent" }
+        .ifBlank { "Device" }
 }
 
 fun agentInitials(displayName: String): String {

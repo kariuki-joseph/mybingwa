@@ -1,12 +1,12 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import com.onebingwa.app.centrifugo.domain.port.outbound.UssdDialPort
-import com.onebingwa.app.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -15,11 +15,10 @@ import javax.inject.Singleton
 
 @Singleton
 class DialUssdAdapter @Inject constructor(
-    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
 ) : UssdDialPort {
     override suspend fun dial(ussdCode: String, simSlot: Int?) {
-        val customer = getOrCreateCustomerUseCase("0000000000", "0000000000")
+        val customer = TransactionParty.DEVICE
         val systemOffer = Offer(
             id = UUID.randomUUID(),
             name = "Centrifugo USSD",

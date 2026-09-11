@@ -33,6 +33,10 @@ interface WorkerCredentialPort {
         getMemberships().isEmpty() ||
             getMemberships().any { ClusterCapability.SEND_MESSAGES in it.capabilities }
 
+    /** True when a joined group explicitly requires SMS send (`send_messages`). */
+    fun requiresSendMessages(): Boolean =
+        getMemberships().any { ClusterCapability.SEND_MESSAGES in it.capabilities }
+
     /** Adds or updates one group. Other group partitions stay intact. */
     fun save(
         credential: String,

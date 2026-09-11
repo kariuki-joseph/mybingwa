@@ -2,7 +2,7 @@ package com.onebingwa.app.testutil.fakes
 
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.ProcessingMode
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,15 +10,12 @@ import kotlinx.coroutines.flow.asStateFlow
 class FakeSettingsRepository : SettingsRepository {
     private val values = mutableMapOf<AppSetting, String>()
     private val _processingMode = MutableStateFlow(ProcessingMode.HYBRID)
-    private val _hybridPortalActive = MutableStateFlow(false)
 
     override val processingMode: StateFlow<ProcessingMode> = _processingMode.asStateFlow()
-    override val hybridPortalActive: StateFlow<Boolean> = _hybridPortalActive.asStateFlow()
 
     fun reset() {
         values.clear()
         _processingMode.value = ProcessingMode.HYBRID
-        _hybridPortalActive.value = false
     }
 
     fun set(setting: AppSetting, value: String) {

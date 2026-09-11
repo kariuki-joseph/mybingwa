@@ -1,6 +1,6 @@
 package com.onebingwa.app.testutil.fakes
 
-import com.onebingwa.app.domain.settings.repository.DeviceSettingsRepository
+import com.onebingwa.app.settings.domain.repository.DeviceSettingsRepository
 
 class FakeDeviceSettingsRepository : DeviceSettingsRepository {
     var autoTimeEnabled: Boolean = true

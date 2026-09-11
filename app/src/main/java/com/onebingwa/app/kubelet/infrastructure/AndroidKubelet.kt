@@ -5,10 +5,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.util.Log
-import com.onebingwa.app.domain.app_lifecycle.interfaces.AppControl
+import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.domain.enums.AppState
-import com.onebingwa.app.domain.statistics.repository.BalanceRepository
-import com.onebingwa.app.domain.transactions.repository.OngoingTransactionsRepository
+import com.onebingwa.app.airtime.domain.repository.BalanceRepository
+import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.kubelet.domain.KubeletReport

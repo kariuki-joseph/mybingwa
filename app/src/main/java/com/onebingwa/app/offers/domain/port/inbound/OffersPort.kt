@@ -19,9 +19,6 @@ data class DryRunResult(
 interface OffersPort {
     val myOffers: Flow<List<Offer>>
 
-    /** Remote Signature Offers catalog (not namespace-scoped). */
-    suspend fun getSignatureOffers(): List<Pair<Offer, OfferVerificationInfo>>
-
     /**
      * Local offers in [namespace], or the current namespace when omitted.
      * Includes verification when present.
@@ -56,9 +53,9 @@ interface OffersPort {
     suspend fun findExistingByCodeAndAmount(code: String, amount: Int): Offer?
 
     /**
-     * Re-fetch remote offers and refresh locally saved ones matched by code.
-     * Preserves each local offer's name and price; replaces verification steps and
-     * other remote fields (ussd, type, version, etc.).
+     * Re-fetch worker offers (`GET api/v1/worker/offers`) and refresh locally saved
+     * ones matched by code. Preserves each local offer's name and price; replaces
+     * verification steps and other remote fields (ussd, type, version, etc.).
      *
      * Defaults to the current namespace. Sync never deletes another namespace.
      */

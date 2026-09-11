@@ -16,6 +16,9 @@ interface DevicesPort {
 
     suspend fun renewOnlineLease(): Device
 
+    /** Best-effort: notify the server this device is offline (WS drop). */
+    suspend fun markOffline()
+
     /** Persist the device assigned by a group join. Does not claim a new id. */
     suspend fun acceptJoinedDevice(device: Device)
 

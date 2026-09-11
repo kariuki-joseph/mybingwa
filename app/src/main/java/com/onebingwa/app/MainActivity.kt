@@ -6,39 +6,32 @@ import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
+import android.graphics.Color
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.util.Log
-import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
-import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
-import androidx.navigation.compose.rememberNavController
-import com.onebingwa.app.domain.app_lifecycle.AppLifecycleManager
-import com.onebingwa.app.domain.engine.advanced.UssdAccessibilityService
+import com.onebingwa.app.applifecycle.domain.AppLifecycleManager
+import com.onebingwa.app.transactions.engine.advanced.UssdAccessibilityService
 import com.onebingwa.app.domain.enums.ProcessingMode
-import com.onebingwa.app.domain.settings.repository.AccessibilityRepository
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
-import com.onebingwa.app.domain.services.ConnectIdScheduler
-import com.onebingwa.app.domain.workers.AppUpdateWorkerManager
-import com.onebingwa.app.infrastructure.accountHealth.workers.managers.AccountHealthCheckWorkManager
-import com.onebingwa.app.infrastructure.security.workers.managers.TokenExpirationCheckWorkManager
-import com.onebingwa.app.infrastructure.security.workers.managers.TokenRefreshWorkManager
-import com.onebingwa.app.infrastructure.socket.services.SocketForegroundService
-import com.onebingwa.app.presentation.navigation.AppNavGraph
-import com.onebingwa.app.presentation.theme.OneBingwaTheme
+import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
+import com.onebingwa.app.home.application.HomeFacade
+import com.onebingwa.app.updates.infrastructure.workers.AppUpdateWorkerManager
+import com.onebingwa.app.shell.presentation.AppNavGraph
+import com.onebingwa.app.shell.presentation.rememberAppNavigator
+import com.onebingwa.app.shell.theme.OneBingwaTheme
+import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -55,66 +48,55 @@ class MainActivity : ComponentActivity() {
     lateinit var appLifecycleManager: AppLifecycleManager
 
     @Inject
-    lateinit var connectIdScheduler: ConnectIdScheduler
+    lateinit var homeFacade: HomeFacade
 
-    private val requestPermissionsLauncher =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
-            val allGranted = permissions.all { it.value }
-
-            if (!allGranted) {
-                Toast.makeText(
-                    this,
-                    "Some permissions denied. App may not work as intended",
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
+    @Inject
+    lateinit var workerCredentials: WorkerCredentialPort
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Edge-to-edge: draw behind system bars; keep bars visible (not immersive-sticky).
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(
+                scrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
+            ),
+            navigationBarStyle = SystemBarStyle.light(
+                scrim = Color.TRANSPARENT,
+                darkScrim = Color.TRANSPARENT,
+            ),
+        )
         super.onCreate(savedInstanceState)
 
         requestBatterOptimizationExemption()
 
         appLifecycleManager.start()
-        connectToSocketService()
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
-        AccountHealthCheckWorkManager.scheduleAccountHealthCheckWorker(this)
-        TokenExpirationCheckWorkManager.scheduleImmediateTokenCheck(this)
-        TokenExpirationCheckWorkManager.scheduleTokenExpirationCheck(this)
-        TokenRefreshWorkManager.scheduleTokenRefresh(this)
-        connectIdScheduler.scheduleConnectIdGeneration()
+        connectCentrifugoIfJoined()
 
-        requestAppPermissions()
+        // Runtime permissions are requested contextually (home attention rows,
+        // scan-join camera, transaction phone checks) — not blanket on launch.
         observeAccessibilityFlows()
-        enableEdgeToEdge()
         setContent {
             OneBingwaTheme {
+                // Full-bleed surface so canvas draws under status/nav bars.
+                // Screens apply statusBars / navigationBars insets to interactive chrome.
                 Surface(
-                    modifier = Modifier.fillMaxSize()
-                        .safeDrawingPadding(),
+                    modifier = Modifier.fillMaxSize(),
                     color = androidx.compose.material3.MaterialTheme.colorScheme.background,
                 ) {
-                    val navController = rememberNavController()
-                    AppNavGraph(navController = navController)
+                    val navigator = rememberAppNavigator()
+                    AppNavGraph(navigator = navigator)
                 }
             }
         }
     }
 
-    private fun requestAppPermissions() {
-        val permissions = arrayListOf(
-            android.Manifest.permission.CALL_PHONE,
-            android.Manifest.permission.READ_PHONE_STATE,
-            android.Manifest.permission.READ_SMS,
-            android.Manifest.permission.RECEIVE_SMS,
-            android.Manifest.permission.SEND_SMS,
-        )
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(android.Manifest.permission.POST_NOTIFICATIONS)
+    private fun connectCentrifugoIfJoined() {
+        lifecycleScope.launch(Dispatchers.IO) {
+            if (workerCredentials.hasCredential()) {
+                runCatching { homeFacade.connectCentrifugo() }
+            }
         }
-
-        requestPermissionsLauncher.launch(permissions.toTypedArray())
     }
 
     private fun observeAccessibilityFlows() {
@@ -181,17 +163,5 @@ class MainActivity : ComponentActivity() {
             }
         }
         return false
-    }
-
-    private fun connectToSocketService() {
-        try {
-            val intent = Intent(this, SocketForegroundService::class.java).apply {
-                action = SocketForegroundService.ACTION_CONNECT
-            }
-
-            ContextCompat.startForegroundService(this, intent)
-        } catch (e: Exception) {
-            Log.e("MainActivity", "Failed to start foreground service: ${e.message}", e)
-        }
     }
 }

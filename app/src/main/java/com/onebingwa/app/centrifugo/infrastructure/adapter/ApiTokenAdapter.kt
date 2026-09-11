@@ -4,8 +4,8 @@ import com.onebingwa.app.centrifugo.domain.model.CentrifugoChannel
 import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
-import com.onebingwa.app.data.mappers.toApiError
-import com.onebingwa.app.data.messaging.requests.MessagingTokenRequest
+import com.onebingwa.app.data.remote.api.mapper.toApiError
+import com.onebingwa.app.messaging.infrastructure.requests.MessagingTokenRequest
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import kotlinx.coroutines.withTimeout
@@ -20,6 +20,9 @@ class ApiTokenAdapter @Inject constructor(
 ) : TokenPort {
 
     override suspend fun fetchConnectionToken(channels: List<String>): String {
+        if (!workerCredentials.hasCredential()) {
+            throw Exception("Scan a group QR to join this device")
+        }
         val token = withTimeout(TOKEN_FETCH_TIMEOUT_MS) {
             val normalizedChannels = channels
                 .map(CentrifugoChannel::normalize)
@@ -28,11 +31,7 @@ class ApiTokenAdapter @Inject constructor(
             val request = MessagingTokenRequest(
                 channels = normalizedChannels.takeIf { it.isNotEmpty() },
             )
-            val response = if (workerCredentials.hasCredential()) {
-                apiService.getWorkerCentrifugoConnectionToken(request)
-            } else {
-                apiService.getCentrifugoConnectionToken(request)
-            }
+            val response = apiService.getWorkerCentrifugoConnectionToken(request)
             if (!response.isSuccessful) {
                 val apiMessage = response.errorBody()?.toApiError()?.message
                 throw Exception(

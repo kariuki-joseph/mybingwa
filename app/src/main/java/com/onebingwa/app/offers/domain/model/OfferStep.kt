@@ -1,6 +1,6 @@
 package com.onebingwa.app.offers.domain.model
 
-import com.onebingwa.app.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.offers.domain.enums.InputKey
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.StepType

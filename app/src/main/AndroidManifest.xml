@@ -57,14 +57,14 @@
         </activity>
 
         <service
-            android:name=".infrastructure.sms.services.SmsProcessingService"
+            android:name=".sms.infrastructure.services.SmsProcessingService"
             android:exported="false"
             android:foregroundServiceType="remoteMessaging"
             android:stopWithTask="false" />
 
 
         <service
-            android:name=".infrastructure.messaging.MyFirebaseMessagingService"
+            android:name=".messaging.infrastructure.MyFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
@@ -72,13 +72,13 @@
         </service>
 
         <service
-            android:name=".domain.engine.UssdDialerService"
+            android:name=".transactions.engine.UssdDialerService"
             android:exported="false"
             android:foregroundServiceType="phoneCall"
             android:stopWithTask="false" />
 
         <service
-            android:name=".domain.engine.advanced.UssdAccessibilityService"
+            android:name=".transactions.engine.advanced.UssdAccessibilityService"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
@@ -89,14 +89,8 @@
                 android:resource="@xml/ussd_accessibility_service" />
         </service>
 
-        <service
-            android:name=".infrastructure.socket.services.SocketForegroundService"
-            android:enabled="true"
-            android:exported="false"
-            android:foregroundServiceType="remoteMessaging" />
-
         <receiver
-            android:name=".domain.app_lifecycle.BootUnlockReceiver"
+            android:name=".applifecycle.domain.BootUnlockReceiver"
             android:exported="false"
             android:directBootAware="false">
             <intent-filter>
@@ -106,7 +100,7 @@
         </receiver>
 
         <receiver
-            android:name=".infrastructure.sms.services.SmsBroadcastReceiver"
+            android:name=".sms.infrastructure.services.SmsBroadcastReceiver"
             android:exported="true"
             android:permission="android.permission.BROADCAST_SMS">
             <intent-filter>

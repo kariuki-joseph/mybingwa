@@ -1,7 +1,7 @@
 package com.onebingwa.app.successpatterns.infrastructure.adapter
 
 import android.util.Log
-import com.onebingwa.app.data.mappers.toApiError
+import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
 import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternRemotePort

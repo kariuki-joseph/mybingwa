@@ -24,8 +24,6 @@ class DevicesAdapterTest {
         id = "1",
         deviceId = DeviceId.parse("otter-7k"),
         name = "Cedar",
-        isOnline = false,
-        lastSeen = null,
     )
 
     @Test
@@ -66,7 +64,7 @@ class DevicesAdapterTest {
     fun `renewOnlineLease updates the cached device`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>()
-        val renewed = claimedDevice.copy(isOnline = true, lastSeen = 1_755_691_200_000L)
+        val renewed = claimedDevice.copy(name = "Cedar Till")
         coEvery { remote.renewLease(DeviceId.parse("otter-7k")) } returns renewed
         val adapter = DevicesAdapter(remote, localStore)
 
@@ -75,6 +73,27 @@ class DevicesAdapterTest {
         assertEquals(renewed, result)
         assertEquals(renewed, adapter.getCachedCurrentDevice())
         coVerify(exactly = 1) { remote.renewLease(DeviceId.parse("otter-7k")) }
+    }
+
+    @Test
+    fun `markOffline notifies the remote when a device is cached`() = runTest {
+        val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
+        val remote = mockk<DeviceRemotePort>(relaxed = true)
+        val adapter = DevicesAdapter(remote, localStore)
+
+        adapter.markOffline()
+
+        coVerify(exactly = 1) { remote.markOffline(DeviceId.parse("otter-7k")) }
+    }
+
+    @Test
+    fun `markOffline is a no-op without a cached device`() = runTest {
+        val remote = mockk<DeviceRemotePort>(relaxed = true)
+        val adapter = DevicesAdapter(remote, InMemoryDeviceLocalStore())
+
+        adapter.markOffline()
+
+        coVerify(exactly = 0) { remote.markOffline(DeviceId.parse("otter-7k")) }
     }
 
     @Test

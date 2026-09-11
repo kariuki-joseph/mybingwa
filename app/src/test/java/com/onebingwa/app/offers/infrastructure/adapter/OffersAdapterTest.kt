@@ -1,10 +1,9 @@
 package com.onebingwa.app.offers.infrastructure.adapter
 
-import com.onebingwa.app.domain.customers.usecases.GetOrCreateCustomerUseCase
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
-import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
-import com.onebingwa.app.domain.transactions.usecases.ObserveTransactionStatusUseCase
-import com.onebingwa.app.domain.ussd.repository.OfferSession
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUseCase
+import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.enums.StepType
@@ -34,7 +33,6 @@ class OffersAdapterTest {
         offerStore = offerStore,
         offerVerification = offerVerification,
         settingsRepository = mockk<SettingsRepository>(relaxed = true),
-        getOrCreateCustomerUseCase = mockk<GetOrCreateCustomerUseCase>(relaxed = true),
         dialUssdUseCase = mockk<DialUssdUseCase>(relaxed = true),
         observeTransactionStatusUseCase = mockk<ObserveTransactionStatusUseCase>(relaxed = true),
         offerSession = mockk<OfferSession>(relaxed = true),
@@ -176,7 +174,7 @@ class OffersAdapterTest {
             ),
         )
 
-        coEvery { offerStore.getSignatureOffers() } returns listOf(remoteOffer to remoteVerification)
+        coEvery { offerStore.getWorkerOfferCatalog("ns-a") } returns listOf(remoteOffer to remoteVerification)
         coEvery { offerStore.getAllOffers("ns-a") } returns listOf(local)
         coEvery { offerVerification.findByOfferId(localId, "ns-a") } returns localVerification
 
@@ -250,7 +248,7 @@ class OffersAdapterTest {
             version = 2,
             steps = emptyList(),
         )
-        coEvery { offerStore.getSignatureOffers() } returns listOf(remoteA to remoteVerification)
+        coEvery { offerStore.getWorkerOfferCatalog("ns-a") } returns listOf(remoteA to remoteVerification)
         coEvery { offerStore.getAllOffers("ns-a") } returns listOf(offerA)
         coEvery { offerStore.getAllOffers("ns-b") } returns listOf(offerB)
         coEvery { offerVerification.findByOfferId(offerA.id, "ns-a") } returns OfferVerificationInfo(

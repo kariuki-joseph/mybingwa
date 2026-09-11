@@ -10,12 +10,11 @@ import com.onebingwa.app.centrifugo.domain.model.Commands
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.centrifugo.domain.model.Message
 import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.ChannelIdentityPort
 import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
 import com.onebingwa.app.kubelet.domain.Kubelet
-import com.onebingwa.app.domain.security.JwtExpiry
+import com.onebingwa.app.security.domain.JwtExpiry
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import com.onebingwa.app.domain.utils.Constants
@@ -76,7 +75,6 @@ private const val ONLINE_LEASE_HEARTBEAT_MS = 20_000L
 @Singleton
 class ClientAdapter @Inject constructor(
     private val tokenPort: TokenPort,
-    private val channelIdentityPort: ChannelIdentityPort,
     private val devicesPort: DevicesPort,
     private val kubelet: Kubelet,
     private val workerCredentials: WorkerCredentialPort,
@@ -132,14 +130,14 @@ class ClientAdapter @Inject constructor(
 
         override fun onDisconnected(client: Client, event: DisconnectedEvent) {
             Log.i(TAG, "Disconnected code=${event.code} reason=${event.reason}")
+            stopOnlineLeaseRenewal()
+            notifyServerOffline()
             if (!wantConnected.get()) {
-                stopOnlineLeaseRenewal()
                 _connectionState.value = ConnectionState.DISCONNECTED
                 _statusMessage.value = "Not connected"
                 return
             }
             // Terminal disconnect from SDK — schedule our own reconnect.
-            stopOnlineLeaseRenewal()
             _connectionState.value = ConnectionState.CONNECTING
             _statusMessage.value = "Connecting…"
             scheduleReconnect("disconnected:${event.code}")
@@ -215,6 +213,7 @@ class ClientAdapter @Inject constructor(
         wantConnected.set(false)
         cancelReconnect()
         stopOnlineLeaseRenewal()
+        notifyServerOffline()
         reconnectAttempts.set(0)
         networkReconnectMonitor.stop()
         disconnectInternal()
@@ -419,7 +418,11 @@ class ClientAdapter @Inject constructor(
                 _connectionState.value == ConnectionState.CONNECTED
             ) {
                 runCatching { devicesPort.renewOnlineLease() }
-                    .onFailure { Log.w(TAG, "Online lease renewal failed", it) }
+                    .onFailure {
+                        Log.w(TAG, "Online lease renewal failed", it)
+                        // Cannot keep the online claim — flip server presence off immediately.
+                        notifyServerOffline()
+                    }
                 runCatching { groupConfig.refreshProfiles() }
                     .onFailure { Log.w(TAG, "Group profile refresh failed", it) }
                 if (wantConnected.get() && _connectionState.value == ConnectionState.CONNECTED) {
@@ -443,18 +446,23 @@ class ClientAdapter @Inject constructor(
         onlineLeaseJob = null
     }
 
+    private fun notifyServerOffline() {
+        scope.launch {
+            runCatching { devicesPort.markOffline() }
+                .onFailure { Log.w(TAG, "Mark device offline failed", it) }
+        }
+    }
+
     private suspend fun resolveChannels(): List<String> {
+        if (!workerCredentials.hasCredential()) {
+            throw Exception("Scan a group QR to join this device")
+        }
         val device = devicesPort.getCachedCurrentDevice()
             ?: throw Exception("Scan a group QR to join this device")
-        val channels = mutableListOf(
+        val channels = listOf(
             CentrifugoChannel.PUBLIC,
             CentrifugoChannel.device(device.deviceId),
         )
-        if (!workerCredentials.hasCredential()) {
-            runCatching { channelIdentityPort.currentUserId() }.getOrNull()?.let { userId ->
-                channels += CentrifugoChannel.notifications(userId)
-            }
-        }
         subscribedChannels = channels
         Log.i(TAG, "Realtime channels prepared: $channels")
         return channels

@@ -2,12 +2,12 @@ package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import android.util.Log
 import com.onebingwa.app.centrifugo.domain.port.outbound.SendMoneyPort
-import com.onebingwa.app.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
-import com.onebingwa.app.domain.transactions.repository.TransactionRepository
-import com.onebingwa.app.domain.transactions.usecases.CreateTransactionUseCase
+import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.transactions.domain.repository.TransactionRepository
+import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +23,6 @@ private const val TAG = "Centrifugo.SendMoneyAdapter"
 class SendMoneyAdapter @Inject constructor(
     private val offerVerificationRepository: OfferVerificationPort,
     private val offerRepository: OfferStorePort,
-    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val transactionRepository: TransactionRepository,
     private val dialUssdUseCase: DialUssdUseCase,
@@ -60,7 +59,7 @@ class SendMoneyAdapter @Inject constructor(
                 throw Exception("Offer \"$offerCode\" is not marked as verified")
             }
 
-            val customer = getOrCreateCustomerUseCase(phone, phone)
+            val customer = TransactionParty.of(phone)
             val transaction = Transaction(
                 id = UUID.randomUUID(),
                 mpesaCode = id,

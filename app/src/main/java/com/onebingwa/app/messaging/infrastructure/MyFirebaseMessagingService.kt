@@ -1,0 +1,76 @@
+package com.onebingwa.app.messaging.infrastructure
+
+import android.util.Log
+import com.onebingwa.app.devices.domain.port.inbound.DeviceRegistryPort
+import com.onebingwa.app.domain.enums.AppSetting
+import com.onebingwa.app.messaging.domain.model.DeviceMessage
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
+import com.onebingwa.app.messaging.infrastructure.handlers.contract.FcmMessageHandler
+import com.google.firebase.messaging.FirebaseMessagingService
+import com.google.firebase.messaging.RemoteMessage
+import com.google.gson.Gson
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+private const val TAG = "MyFirebaseMessagingService"
+
+@AndroidEntryPoint
+class MyFirebaseMessagingService : FirebaseMessagingService() {
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var deviceRegistryPort: DeviceRegistryPort
+
+    @Inject
+    lateinit var messageHandlers: Set<@JvmSuppressWildcards FcmMessageHandler>
+
+    val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    override fun onMessageReceived(message: RemoteMessage) {
+        val messageJson = message.data["message"] ?: return
+
+        try {
+            val domainMessage = Gson().fromJson(
+                messageJson,
+                DeviceMessage::class.java
+            )
+
+            val event = domainMessage.event
+            if (event.isBlank()) return
+
+            messageHandlers.forEach { handler ->
+                try {
+                    val supportedEvents = handler.getSupportedEvents()
+                    if (supportedEvents.isEmpty() || event in supportedEvents) {
+                        handler.handleMessage(domainMessage)
+                    }
+                } catch (e: Exception) {
+                    Log.e(TAG, "Error in message handler for event: $event", e)
+                }
+            }
+
+        } catch (e: Exception) {
+            Log.e(TAG, "Invalid FCM message format", e)
+        }
+    }
+
+    override fun onNewToken(token: String) {
+        super.onNewToken(token)
+        scope.launch {
+            try {
+                val connectId = settingsRepository.getSetting(AppSetting.APP_CONNECT_ID)
+                if (connectId.isNotBlank()) {
+                    deviceRegistryPort.updateDeviceToken(connectId, token)
+                }
+                
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to update device token", e)
+            }
+        }
+    }
+}

@@ -15,7 +15,6 @@ object Constants {
         AppMode.DEVELOPMENT -> LOCAL_API
     }
     const val CENTRIFUGO_WS_URL = "wss://ws.refpesa.com/connection/websocket"
-    const val SOCKET_URL = "http://192.168.100.227:8080"
     const val KEY_PREFS_NAME = "onebingwa_prefs"
     const val AIRTIME_SUBSCRIPTION_USSD_CODE = "*140*AMT*BH#"
     const val HYBRID_PUBLIC_KEY =

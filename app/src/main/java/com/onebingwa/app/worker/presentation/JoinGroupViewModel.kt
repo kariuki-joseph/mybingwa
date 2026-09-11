@@ -3,7 +3,7 @@ package com.onebingwa.app.worker.presentation
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.onebingwa.app.application.home.HomeFacade
+import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.devices.domain.model.DeviceId
 import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
@@ -59,8 +59,6 @@ class JoinGroupViewModel @Inject constructor(
                         id = enrollment.deviceId,
                         deviceId = DeviceId.parse(enrollment.deviceId),
                         name = enrollment.deviceName.ifBlank { enrollment.deviceId },
-                        isOnline = false,
-                        lastSeen = null,
                     ),
                 )
                 groupConfig.applyEnrollment(enrollment)

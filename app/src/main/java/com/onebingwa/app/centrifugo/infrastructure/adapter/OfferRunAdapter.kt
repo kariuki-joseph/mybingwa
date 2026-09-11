@@ -2,13 +2,13 @@ package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import android.util.Log
 import com.onebingwa.app.centrifugo.domain.port.outbound.OfferRunPort
-import com.onebingwa.app.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
 import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
-import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
-import com.onebingwa.app.domain.transactions.usecases.CreateTransactionUseCase
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -21,7 +21,6 @@ private const val TAG = "Centrifugo.OfferRunAdapter"
 class OfferRunAdapter @Inject constructor(
     private val offerVerificationRepository: OfferVerificationPort,
     private val offerRepository: OfferStorePort,
-    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
 ) : OfferRunPort {
@@ -54,7 +53,7 @@ class OfferRunAdapter @Inject constructor(
         )
 
         for (phone in phones) {
-            val customer = getOrCreateCustomerUseCase(phone, phone)
+            val customer = TransactionParty.of(phone)
             val transaction = Transaction(
                 id = UUID.randomUUID(),
                 amount = dialAmount,

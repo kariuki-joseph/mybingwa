@@ -2,10 +2,10 @@ package com.onebingwa.app.centrifugo.infrastructure.adapter.command
 
 import com.google.gson.JsonObject
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
-import com.onebingwa.app.domain.sms.dispatcher.SmsDispatcher
-import com.onebingwa.app.domain.sms.fingerprinting.SmsFingerprintGenerator
-import com.onebingwa.app.domain.sms.model.SmsContext
-import com.onebingwa.app.domain.sms.model.SmsSender
+import com.onebingwa.app.sms.domain.dispatcher.SmsDispatcher
+import com.onebingwa.app.sms.domain.fingerprinting.SmsFingerprintGenerator
+import com.onebingwa.app.sms.domain.model.SmsContext
+import com.onebingwa.app.sms.domain.model.SmsSender
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk

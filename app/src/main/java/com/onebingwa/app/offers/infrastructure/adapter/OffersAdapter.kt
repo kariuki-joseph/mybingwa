@@ -1,14 +1,14 @@
 package com.onebingwa.app.offers.infrastructure.adapter
 
 import android.util.Log
-import com.onebingwa.app.domain.customers.usecases.GetOrCreateCustomerUseCase
+import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.model.Transaction
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
-import com.onebingwa.app.domain.transactions.engine.DialUssdUseCase
-import com.onebingwa.app.domain.transactions.usecases.ObserveTransactionStatusUseCase
-import com.onebingwa.app.domain.ussd.repository.OfferSession
+import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUseCase
+import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.domain.port.inbound.DryRunResult
@@ -34,7 +34,6 @@ class OffersAdapter @Inject constructor(
     private val offerStore: OfferStorePort,
     private val offerVerification: OfferVerificationPort,
     private val settingsRepository: SettingsRepository,
-    private val getOrCreateCustomerUseCase: GetOrCreateCustomerUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     private val offerSession: OfferSession,
@@ -42,9 +41,6 @@ class OffersAdapter @Inject constructor(
 ) : OffersPort {
 
     override val myOffers: Flow<List<Offer>> = offerStore.offers
-
-    override suspend fun getSignatureOffers(): List<Pair<Offer, OfferVerificationInfo>> =
-        offerStore.getSignatureOffers()
 
     override suspend fun getOffers(namespace: String?): List<Pair<Offer, OfferVerificationInfo>> {
         val scoped = namespaceOf(namespace)
@@ -148,7 +144,7 @@ class OffersAdapter @Inject constructor(
             return
         }
         try {
-            val remoteByCode = offerStore.getSignatureOffers()
+            val remoteByCode = offerStore.getWorkerOfferCatalog(scoped)
                 .associateBy { (_, verification) -> verification.code.trim().lowercase() }
             if (remoteByCode.isEmpty()) return
 
@@ -229,7 +225,7 @@ class OffersAdapter @Inject constructor(
 
         offerSession.armDryRun(verification.steps)
 
-        val customer = getOrCreateCustomerUseCase(phone, phone)
+        val customer = TransactionParty.of(phone)
         val transaction = Transaction(
             id = UUID.randomUUID(),
             amount = ephemeralOffer.price,

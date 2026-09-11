@@ -2,12 +2,13 @@ package com.onebingwa.app.home.viewmodels
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.onebingwa.app.application.home.HomeFacade
+import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppState
-import com.onebingwa.app.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.worker.domain.ClusterCapability
 import com.onebingwa.app.worker.domain.WorkerCredentialPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -38,6 +39,10 @@ class HomeViewModel @Inject constructor(
             SharingStarted.Eagerly,
             workerCredentials.getCapabilities(),
         )
+
+    val requiresSmsSend: StateFlow<Boolean> = capabilities
+        .map { ClusterCapability.SEND_MESSAGES in it }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, workerCredentials.requiresSendMessages())
 
     val appState: StateFlow<AppState> = homeFacade.appState
 

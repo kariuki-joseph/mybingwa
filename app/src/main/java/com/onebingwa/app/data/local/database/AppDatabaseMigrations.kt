@@ -636,3 +636,118 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         )
     }
 }
+
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `subscription_packages`")
+        database.execSQL("DROP TABLE IF EXISTS `subscription_plans`")
+    }
+}
+
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `site_link`")
+    }
+}
+
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `statistics`")
+        database.execSQL("DROP TABLE IF EXISTS `commission_rates`")
+        database.execSQL("DROP TABLE IF EXISTS `agent_commissions`")
+    }
+}
+
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `account_health`")
+    }
+}
+
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `transactions_new` (
+                `id` BLOB NOT NULL,
+                `mpesaCode` TEXT,
+                `customerPhone` TEXT NOT NULL,
+                `customerName` TEXT NOT NULL,
+                `offerNamespace` TEXT,
+                `offerId` BLOB,
+                `recommendedSimForDialing` INTEGER,
+                `amount` INTEGER NOT NULL,
+                `mpesaMessage` TEXT NOT NULL,
+                `time` INTEGER NOT NULL,
+                `responseMessage` TEXT NOT NULL,
+                `status` TEXT NOT NULL,
+                `type` TEXT NOT NULL,
+                `internalRetries` INTEGER,
+                `externalRetries` INTEGER,
+                `createdAt` INTEGER NOT NULL,
+                `deletedAt` INTEGER,
+                `lastSynced` INTEGER,
+                `parentTransactionId` BLOB,
+                `reschedule_parentTransactionId` BLOB,
+                `reschedule_rescheduleMode` TEXT,
+                `reschedule_time` INTEGER,
+                PRIMARY KEY(`id`),
+                FOREIGN KEY(`offerNamespace`, `offerId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        database.execSQL(
+            """
+            INSERT INTO `transactions_new` (
+                `id`, `mpesaCode`, `customerPhone`, `customerName`, `offerNamespace`, `offerId`,
+                `recommendedSimForDialing`, `amount`, `mpesaMessage`, `time`, `responseMessage`,
+                `status`, `type`, `internalRetries`, `externalRetries`, `createdAt`, `deletedAt`,
+                `lastSynced`, `parentTransactionId`,
+                `reschedule_parentTransactionId`, `reschedule_rescheduleMode`, `reschedule_time`
+            )
+            SELECT
+                t.`id`, t.`mpesaCode`,
+                COALESCE(c.`phone`, '0000000000'),
+                COALESCE(c.`name`, COALESCE(c.`phone`, 'Unknown')),
+                t.`offerNamespace`, t.`offerId`,
+                t.`recommendedSimForDialing`, t.`amount`, t.`mpesaMessage`, t.`time`, t.`responseMessage`,
+                t.`status`, t.`type`, t.`internalRetries`, t.`externalRetries`, t.`createdAt`, t.`deletedAt`,
+                t.`lastSynced`, t.`parentTransactionId`,
+                t.`reschedule_parentTransactionId`, t.`reschedule_rescheduleMode`, t.`reschedule_time`
+            FROM `transactions` t
+            LEFT JOIN `customers` c ON t.`customerId` = c.`id`
+            """.trimIndent(),
+        )
+        database.execSQL("DROP TABLE `transactions`")
+        database.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_customerPhone` ON `transactions` (`customerPhone`)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_customerPhone_status_time` ON `transactions` (`customerPhone`, `status`, `time`)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_offerNamespace_offerId` ON `transactions` (`offerNamespace`, `offerId`)",
+        )
+        database.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_mpesaCode` ON `transactions` (`mpesaCode`)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_parentTransactionId` ON `transactions` (`parentTransactionId`)",
+        )
+        database.execSQL("DROP TABLE IF EXISTS `customers`")
+    }
+}
+
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `enhanced_auto_replies`")
+        database.execSQL("DROP TABLE IF EXISTS `auto_replies`")
+    }
+}
+
+val MIGRATION_9_10 = object : Migration(9, 10) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("DROP TABLE IF EXISTS `authorized_senders`")
+    }
+}

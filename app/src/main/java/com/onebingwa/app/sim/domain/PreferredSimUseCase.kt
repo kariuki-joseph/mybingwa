@@ -1,7 +1,7 @@
 package com.onebingwa.app.sim.domain
 
 import com.onebingwa.app.domain.enums.AppSetting
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import javax.inject.Inject
 
 class PreferredSimUseCase @Inject constructor(

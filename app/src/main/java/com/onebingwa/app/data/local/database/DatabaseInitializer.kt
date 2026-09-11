@@ -1,7 +1,7 @@
 package com.onebingwa.app.data.local.database
 
 import com.onebingwa.app.domain.enums.AppSetting
-import com.onebingwa.app.domain.settings.repository.SettingsRepository
+import com.onebingwa.app.settings.domain.repository.SettingsRepository
 
 class DatabaseInitializer(
     private val settingsRepository: SettingsRepository,

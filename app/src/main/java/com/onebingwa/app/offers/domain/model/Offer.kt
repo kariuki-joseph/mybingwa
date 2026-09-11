@@ -2,7 +2,7 @@ package com.onebingwa.app.offers.domain.model
 
 import com.onebingwa.app.offers.domain.enums.OfferTag
 import com.onebingwa.app.offers.domain.enums.OfferType
-import com.onebingwa.app.domain.sms.utils.CompletionMessageMatcher
+import com.onebingwa.app.sms.domain.utils.CompletionMessageMatcher
 import org.json.JSONObject
 import java.util.UUID
 

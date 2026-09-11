@@ -4,10 +4,10 @@ import android.util.Log
 import com.onebingwa.app.centrifugo.domain.handler.PrioritizedCommandHandler
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
 import com.onebingwa.app.centrifugo.domain.model.Commands
-import com.onebingwa.app.domain.sms.dispatcher.SmsDispatcher
-import com.onebingwa.app.domain.sms.fingerprinting.SmsFingerprintGenerator
-import com.onebingwa.app.domain.sms.model.SmsContext
-import com.onebingwa.app.domain.sms.model.SmsSender
+import com.onebingwa.app.sms.domain.dispatcher.SmsDispatcher
+import com.onebingwa.app.sms.domain.fingerprinting.SmsFingerprintGenerator
+import com.onebingwa.app.sms.domain.model.SmsContext
+import com.onebingwa.app.sms.domain.model.SmsSender
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.ProcessTransactionCommandHandler"

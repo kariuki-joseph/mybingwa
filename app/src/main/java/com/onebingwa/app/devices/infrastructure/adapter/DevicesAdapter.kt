@@ -48,6 +48,14 @@ class DevicesAdapter @Inject constructor(
         return renewed
     }
 
+    override suspend fun markOffline() {
+        val deviceId = currentDeviceMutex.withLock {
+            cachedOrStore()?.deviceId
+        } ?: return
+
+        remote.markOffline(deviceId)
+    }
+
     override suspend fun acceptJoinedDevice(device: Device) {
         currentDeviceMutex.withLock {
             persist(device)

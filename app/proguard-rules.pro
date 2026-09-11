@@ -37,12 +37,11 @@
 -keep class com.onebingwa.app.**.response.** { *; }
 
 # Domain / cache models Gson instantiates (no @SerializedName / not under dto packages)
--keep class com.onebingwa.app.domain.auth.models.** { *; }
--keep class com.onebingwa.app.domain.messaging.model.DeviceMessage { *; }
--keep class com.onebingwa.app.domain.messaging.model.DeviceMessage$* { *; }
--keep class com.onebingwa.app.domain.features.model.** { *; }
--keep class com.onebingwa.app.domain.subscriptions.model.** { *; }
--keep class com.onebingwa.app.domain.devices.model.LinkedDevice { *; }
+-keep class com.onebingwa.app.auth.domain.models.** { *; }
+-keep class com.onebingwa.app.messaging.domain.model.DeviceMessage { *; }
+-keep class com.onebingwa.app.messaging.domain.model.DeviceMessage$* { *; }
+-keep class com.onebingwa.app.features.domain.model.** { *; }
+-keep class com.onebingwa.app.subscriptions.domain.model.** { *; }
 -keep class com.onebingwa.app.offers.domain.model.OfferVerificationInfo { *; }
 -keep class com.onebingwa.app.offers.domain.model.OfferStep { *; }
 
@@ -69,10 +68,8 @@
 -keep class com.onebingwa.app.data.local.converter.** { *; }
 -keep class com.onebingwa.app.offers.infrastructure.entity.** { *; }
 -keep class com.onebingwa.app.offers.infrastructure.dao.** { *; }
--keep class com.onebingwa.app.data.engagebot.entities.** { *; }
--keep class com.onebingwa.app.data.engagebot.dao.** { *; }
--keep class com.onebingwa.app.data.statistics.entity.** { *; }
--keep class com.onebingwa.app.data.statistics.dao.** { *; }
+-keep class com.onebingwa.app.engagebot.infrastructure.entities.** { *; }
+-keep class com.onebingwa.app.engagebot.infrastructure.dao.** { *; }
 
 # Enums used in JSON and Room (name() / valueOf)
 -keepclassmembers enum com.onebingwa.app.** {

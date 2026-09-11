@@ -1,7 +1,7 @@
 package com.onebingwa.app.successpatterns.infrastructure.adapter
 
 import android.util.Log
-import com.onebingwa.app.domain.engine.utils.UssdUtils
+import com.onebingwa.app.transactions.engine.utils.UssdUtils
 import com.onebingwa.app.successpatterns.domain.model.SuccessPattern
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
 import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort

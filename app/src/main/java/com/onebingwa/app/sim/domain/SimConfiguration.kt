@@ -30,7 +30,7 @@ object SimConfiguration {
     fun hasChanged(previous: String?, current: List<AvailableSim>): Boolean {
         val prior = parse(previous) ?: return false
         if (prior.size != current.size) return true
-        if (prior.isEmpty()) return current.isNotEmpty()
+        if (prior.isEmpty()) return false
 
         val currentBySlot = current.associateBy { it.slot }
         if (prior.map { it.slot }.toSet() != currentBySlot.keys) return true

@@ -2,10 +2,8 @@ package com.onebingwa.app.offers.infrastructure.mapper
 
 import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
 import com.onebingwa.app.offers.infrastructure.entity.OfferTransitionRuleEntity
-import com.onebingwa.app.offers.infrastructure.response.ApiOffer
 import com.onebingwa.app.offers.infrastructure.response.ApiOfferVerificationInfo
 import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
-import com.onebingwa.app.data.sitelink.response.OfferRemote
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.enums.StepType
@@ -60,34 +58,6 @@ fun Offer.toEntity(): OfferEntity {
         isDirty = this.isDirty,
         strictMode = this.strictMode,
         completionMessage = this.completionMessage,
-    )
-}
-
-fun ApiOffer.toDomain(): Offer {
-    return Offer(
-        id = UUID.fromString(this.id),
-        name = this.name,
-        ussdCode = this.ussdCode,
-        price = this.price,
-        type = this.type,
-        tag = this.tag,
-        autoReschedule = this.autoReschedule,
-        isActive = this.isActive,
-        relayDevice = this.relayDevice
-    )
-}
-
-fun OfferRemote.toDomain(): Offer {
-    return Offer(
-        id = UUID.fromString(this.id),
-        name = this.name,
-        ussdCode = this.ussdCode,
-        price = this.price,
-        type = this.type,
-        tag = this.tag,
-        autoReschedule = this.autoReschedule,
-        isActive = this.isActive,
-        relayDevice = this.relayDevice
     )
 }
 

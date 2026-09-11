@@ -10,4 +10,5 @@ object Commands {
     const val OFFERS_SYNC = "offers.sync"
     const val UPDATE_DEVICE_NAME = "update_device_name"
     const val AIRTIME_BALANCE = "airtime.balance"
+    const val SMS_SEND = "sms.send"
 }

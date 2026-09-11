@@ -1,11 +1,11 @@
 package com.onebingwa.app.kubelet.infrastructure
 
 import android.content.Context
-import com.onebingwa.app.data.transactions.repository.OngoingTransactionsRepositoryImpl
-import com.onebingwa.app.domain.app_lifecycle.interfaces.AppControl
+import com.onebingwa.app.transactions.infrastructure.repository.OngoingTransactionsRepositoryImpl
+import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.domain.statistics.repository.BalanceRepository
+import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.kubelet.domain.KubeletReport
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore

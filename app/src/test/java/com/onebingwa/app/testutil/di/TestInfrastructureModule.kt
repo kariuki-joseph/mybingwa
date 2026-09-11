@@ -1,6 +1,6 @@
 package com.onebingwa.app.testutil.di
 
-import com.onebingwa.app.infrastructure.featureflags.di.UnleashModule
+import com.onebingwa.app.featureflags.infrastructure.di.UnleashModule
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.components.SingletonComponent

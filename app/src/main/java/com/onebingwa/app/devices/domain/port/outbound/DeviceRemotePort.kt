@@ -7,4 +7,7 @@ interface DeviceRemotePort {
     suspend fun claim(): Device
 
     suspend fun renewLease(deviceId: DeviceId): Device
+
+    /** Best-effort: clear the server online lease (Centrifugo disconnect). */
+    suspend fun markOffline(deviceId: DeviceId)
 }

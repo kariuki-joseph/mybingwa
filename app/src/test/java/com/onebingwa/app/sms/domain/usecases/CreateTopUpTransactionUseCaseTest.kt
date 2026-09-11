@@ -1,0 +1,51 @@
+package com.onebingwa.app.sms.domain.usecases
+
+import com.onebingwa.app.domain.enums.TransactionStatus
+import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.testutil.TestFakes
+import com.onebingwa.app.testutil.UseCaseHiltTest
+import com.onebingwa.app.testutil.fixtures.CommonFixtures
+import com.onebingwa.app.testutil.fixtures.OfferFixtures
+import dagger.hilt.android.testing.HiltAndroidTest
+import io.mockk.coEvery
+import io.mockk.coVerify
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import javax.inject.Inject
+
+@HiltAndroidTest
+class CreateTopUpTransactionUseCaseTest : UseCaseHiltTest() {
+
+    @Inject
+    lateinit var useCase: CreateTopUpTransactionUseCase
+
+    @Test
+    fun `creates successful top up linked to parent transaction`() = runTest {
+        val parent = CommonFixtures.transaction()
+        val sms = CommonFixtures.mpesaSms(mpesaCode = "TOP123", amount = 50)
+        coEvery { TestFakes.transactionRepository.getTransactionByMpesaCode(sms.mpesaCode) } returns null
+        coEvery { TestFakes.transactionRepository.createTransaction(any()) } returns Unit
+
+        val topUp = useCase(parent, sms, matchedOffer = null)
+
+        assertEquals(TransactionStatus.SUCCESS, topUp.status)
+        assertEquals(TransactionType.TOP_UP, topUp.type)
+        assertEquals(parent.id, topUp.parentTransactionId)
+        assertEquals(parent.offer, topUp.offer)
+        coVerify(exactly = 1) { TestFakes.transactionRepository.createTransaction(any()) }
+    }
+
+    @Test
+    fun `rejects duplicate top up mpesa code`() = runTest {
+        val parent = CommonFixtures.transaction()
+        val sms = CommonFixtures.mpesaSms(mpesaCode = "DUP123")
+        coEvery { TestFakes.transactionRepository.getTransactionByMpesaCode(sms.mpesaCode) } returns
+            CommonFixtures.transaction()
+
+        val result = runCatching { useCase(parent, sms, OfferFixtures.dataOffer()) }
+
+        assertTrue(result.isFailure)
+    }
+}

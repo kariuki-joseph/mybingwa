@@ -1,6 +1,6 @@
 package com.onebingwa.app.worker.infrastructure
 
-import com.onebingwa.app.data.mappers.toApiError
+import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
