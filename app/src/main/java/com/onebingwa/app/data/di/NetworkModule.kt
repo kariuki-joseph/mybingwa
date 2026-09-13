@@ -6,7 +6,7 @@ import com.onebingwa.app.updates.infrastructure.repository.AppUpdateRepositoryIm
 import com.onebingwa.app.updates.domain.repository.AppUpdateRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -36,8 +36,8 @@ object NetworkModule {
 
         val authInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
-            val groupId = chain.request().header("X-Group-Id")
-            val token = workerCredentials.getCredential(groupId)
+            val namespace = chain.request().header("X-Group-Id")
+            val token = workerCredentials.getCredential(namespace)
                 ?: workerCredentials.getCredential()
             if (!token.isNullOrEmpty()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")

@@ -39,8 +39,6 @@ interface TransactionRepository {
 
     suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction>
 
-    suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): Flow<List<Transaction>>
-
     suspend fun getTransactionById(transactionId: UUID): Transaction?
 
     suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?>
@@ -72,6 +70,11 @@ interface TransactionRepository {
 
     suspend fun getLastTransactionForCustomerPhone(customerPhone: String): Transaction?
 
+    suspend fun getOldestTransactionByTypeAndCustomer(
+        type: TransactionType,
+        customerPhone: String,
+    ): Transaction?
+
     suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean = true)
 
     suspend fun resetInternalRetriesForTransactionId(transactionId: UUID)
@@ -79,8 +82,6 @@ interface TransactionRepository {
     suspend fun resetExternalRetriesForTransactionId(transactionId: UUID)
 
     fun searchTransaction(searchQuery: String): Flow<List<Transaction>>
-
-    fun getAutoRenewalParentTransactions(): Flow<List<Transaction>>
 
     suspend fun getTransactionsByStatusWithinDays(
         status: TransactionStatus,

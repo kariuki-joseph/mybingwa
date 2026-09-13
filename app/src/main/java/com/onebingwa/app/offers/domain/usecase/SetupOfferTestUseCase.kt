@@ -4,8 +4,8 @@ import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.StepType
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.domain.model.OfferStep
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import javax.inject.Inject
 
 /**
@@ -34,10 +34,6 @@ class SetupOfferTestUseCase @Inject constructor(
                 offers.firstOrNull()
                     ?: return Result.failure(Exception("No offers found in repository"))
             }
-
-            // Mark offer as verified
-            val verifiedOffer = offer.copy(isVerified = true)
-            offerRepository.updateOffer(verifiedOffer)
 
             // Create verification steps based on the USSD flow screens
             val steps = listOf(
@@ -74,7 +70,7 @@ class SetupOfferTestUseCase @Inject constructor(
             )
 
             // Create verification info
-            val verificationInfo = OfferVerificationInfo(
+            val verificationInfo = OfferVerificationInfo.create(
                 offerId = offer.id,
                 code = offer.ussdCode,
                 version = 1,

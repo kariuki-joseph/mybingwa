@@ -17,8 +17,6 @@ import com.onebingwa.app.transactions.infrastructure.dao.TransactionDao
 import com.onebingwa.app.transactions.infrastructure.dao.TransactionHistoryDao
 import com.onebingwa.app.data.local.database.AppDatabase
 import com.onebingwa.app.data.local.database.DatabaseInitializer
-import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
-import com.onebingwa.app.data.local.preferences.SharedPrefsManager
 import com.onebingwa.app.offers.infrastructure.dao.OfferDao
 import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
 import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
@@ -28,12 +26,12 @@ import com.onebingwa.app.contacts.domain.repository.PhonebookSyncLedgerRepositor
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
-import com.onebingwa.app.engagebot.domain.port.inbound.EngageBotSessionPort
+import com.onebingwa.app.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
-import com.onebingwa.app.offers.domain.port.inbound.OffersPort
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
-import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
+import com.onebingwa.app.ports.inbound.OffersPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.settings.domain.repository.DeviceSettingsRepository
@@ -97,17 +95,7 @@ object TestAppModule {
 
     @Provides
     @Singleton
-    fun provideSharedPrefsManager(@ApplicationContext context: Context): SharedPrefsManager =
-        SharedPrefsManager(context)
-
-    @Provides
-    @Singleton
     fun provideGson(): Gson = Gson()
-
-    @Provides
-    @Singleton
-    fun provideEncryptedPreferencesManager(@ApplicationContext context: Context): EncryptedPreferencesManager =
-        EncryptedPreferencesManager(context)
 
     @Provides fun provideOfferDao(db: AppDatabase): OfferDao = db.offerDao()
     @Provides fun provideOfferTransitionRuleDao(db: AppDatabase): OfferTransitionRuleDao = db.offerTransitionRuleDao()

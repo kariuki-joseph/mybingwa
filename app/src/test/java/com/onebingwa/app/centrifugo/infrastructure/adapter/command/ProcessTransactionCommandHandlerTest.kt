@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,11 +31,11 @@ class ProcessTransactionCommandHandlerTest {
     }
 
     @Test
-    fun `dispatches relayed SMS with group_id so selling price matching is group-scoped`() = runTest {
+    fun `dispatches relayed SMS with namespace so selling price matching is namespace-scoped`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-1"
         val context = context(
             message = "UI3FF5AWDO Confirmed. Ksh6.00 received from 254712345678 JANE DOE.",
-            groupId = "group-till",
+            namespace = "group-till",
         )
 
         handler.handle(context)
@@ -51,10 +52,11 @@ class ProcessTransactionCommandHandlerTest {
     }
 
     @Test
-    fun `dispatches relayed SMS with cluster_id when group_id is absent`() = runTest {
+    fun `ignores legacy group_id and cluster_id fields`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-2"
         val data = JsonObject().apply {
             addProperty("message", "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.")
+            addProperty("group_id", "group-till")
             addProperty("cluster_id", "group-till")
         }
         val context = CommandContext(
@@ -68,17 +70,17 @@ class ProcessTransactionCommandHandlerTest {
 
         val captured = slot<SmsContext>()
         coVerify(exactly = 1) { smsDispatcher.dispatch(capture(captured)) }
-        assertEquals("group-till", captured.captured.namespace)
+        assertNull(captured.captured.namespace)
     }
 
     private fun context(
         command: String = "process_transaction",
         message: String? = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
-        groupId: String? = "group-till",
+        namespace: String? = "group-till",
     ): CommandContext {
         val data = JsonObject().apply {
             if (message != null) addProperty("message", message)
-            if (groupId != null) addProperty("group_id", groupId)
+            if (namespace != null) addProperty("namespace", namespace)
         }
         return CommandContext(
             channel = "device:bison-j3",

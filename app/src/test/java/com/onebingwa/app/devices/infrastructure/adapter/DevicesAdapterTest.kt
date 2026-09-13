@@ -1,9 +1,8 @@
 package com.onebingwa.app.devices.infrastructure.adapter
 
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.model.DeviceId
-import com.onebingwa.app.devices.domain.port.outbound.DeviceLocalStorePort
-import com.onebingwa.app.devices.domain.port.outbound.DeviceRemotePort
+import com.onebingwa.app.ports.outbound.DeviceLocalStorePort
+import com.onebingwa.app.ports.outbound.DeviceRemotePort
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -20,9 +19,9 @@ import java.util.concurrent.atomic.AtomicReference
 
 class DevicesAdapterTest {
 
-    private val claimedDevice = Device(
+    private val claimedDevice = Device.create(
         id = "1",
-        deviceId = DeviceId.parse("otter-7k"),
+        deviceId = "otter-7k",
         name = "Cedar",
     )
 
@@ -65,14 +64,14 @@ class DevicesAdapterTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>()
         val renewed = claimedDevice.copy(name = "Cedar Till")
-        coEvery { remote.renewLease(DeviceId.parse("otter-7k")) } returns renewed
+        coEvery { remote.renewLease("otter-7k") } returns renewed
         val adapter = DevicesAdapter(remote, localStore)
 
         val result = adapter.renewOnlineLease()
 
         assertEquals(renewed, result)
         assertEquals(renewed, adapter.getCachedCurrentDevice())
-        coVerify(exactly = 1) { remote.renewLease(DeviceId.parse("otter-7k")) }
+        coVerify(exactly = 1) { remote.renewLease("otter-7k") }
     }
 
     @Test
@@ -83,7 +82,7 @@ class DevicesAdapterTest {
 
         adapter.markOffline()
 
-        coVerify(exactly = 1) { remote.markOffline(DeviceId.parse("otter-7k")) }
+        coVerify(exactly = 1) { remote.markOffline("otter-7k") }
     }
 
     @Test
@@ -93,7 +92,7 @@ class DevicesAdapterTest {
 
         adapter.markOffline()
 
-        coVerify(exactly = 0) { remote.markOffline(DeviceId.parse("otter-7k")) }
+        coVerify(exactly = 0) { remote.markOffline("otter-7k") }
     }
 
     @Test
@@ -101,7 +100,7 @@ class DevicesAdapterTest {
         val localStore = InMemoryDeviceLocalStore()
         val remote = mockk<DeviceRemotePort>(relaxed = true)
         val adapter = DevicesAdapter(remote, localStore)
-        val joined = claimedDevice.copy(name = "falcon-wf", deviceId = DeviceId.parse("falcon-wf"))
+        val joined = claimedDevice.copy(name = "falcon-wf", deviceId = "falcon-wf")
 
         adapter.acceptJoinedDevice(joined)
 

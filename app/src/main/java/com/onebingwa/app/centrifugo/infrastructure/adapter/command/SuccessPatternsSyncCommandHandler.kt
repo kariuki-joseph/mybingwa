@@ -4,7 +4,7 @@ import android.util.Log
 import com.onebingwa.app.centrifugo.domain.handler.PrioritizedCommandHandler
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
 import com.onebingwa.app.centrifugo.domain.model.Commands
-import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
+import com.onebingwa.app.ports.inbound.SuccessPatternsPort
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.SuccessPatternsSync"

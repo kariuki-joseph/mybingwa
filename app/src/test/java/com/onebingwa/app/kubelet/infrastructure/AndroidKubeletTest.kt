@@ -5,6 +5,7 @@ import com.onebingwa.app.transactions.infrastructure.repository.OngoingTransacti
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.airtime.domain.AirtimeWallet
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.kubelet.domain.KubeletReport
@@ -33,6 +34,42 @@ class AndroidKubeletTest {
 
         assertEquals(12.5, report.metrics[KubeletReport.METRIC_AIRTIME_BALANCE])
         coVerify(exactly = 0) { balance.refreshAirtimeBalance() }
+    }
+
+    @Test
+    fun `snapshot reports zero airtime when no joined group has run_ussd`() {
+        val balance = mockk<BalanceRepository>()
+        every { balance.getAirtimeBalance() } returns MutableStateFlow("12.50")
+        val kubelet = kubelet(balance = balance, capabilities = listOf("send_messages"))
+
+        val report = kubelet.snapshot()
+
+        assertEquals(0.0, report.metrics[KubeletReport.METRIC_AIRTIME_BALANCE])
+        coVerify(exactly = 0) { balance.refreshAirtimeBalance() }
+        coVerify(exactly = 0) { balance.getAirtimeBalance() }
+    }
+
+    @Test
+    fun `does not refresh airtime when no joined group has run_ussd`() = runTest {
+        val balance = mockk<BalanceRepository>(relaxed = true)
+        every { balance.getAirtimeBalance() } returns MutableStateFlow("8.00")
+        val kubelet = kubelet(balance = balance, capabilities = listOf("send_messages"))
+
+        assertFalse(kubelet.reconcileAirtime(force = true))
+
+        coVerify(exactly = 0) { balance.refreshAirtimeBalance() }
+    }
+
+    @Test
+    fun `does not refresh airtime when the device has not joined a group`() = runTest {
+        val balance = mockk<BalanceRepository>(relaxed = true)
+        every { balance.getAirtimeBalance() } returns MutableStateFlow("12.50")
+        val kubelet = kubelet(balance = balance, capabilities = null)
+
+        assertFalse(kubelet.reconcileAirtime(force = true))
+        assertEquals(0.0, kubelet.snapshot().metrics[KubeletReport.METRIC_AIRTIME_BALANCE])
+        coVerify(exactly = 0) { balance.refreshAirtimeBalance() }
+        coVerify(exactly = 0) { balance.getAirtimeBalance() }
     }
 
     @Test
@@ -107,17 +144,20 @@ class AndroidKubeletTest {
             every { this@mockk.appState } returns MutableStateFlow(AppState.STATE_STOPPED)
         },
         queue: OngoingTransactionsRepositoryImpl = OngoingTransactionsRepositoryImpl(),
+        capabilities: List<String>? = listOf("run_ussd"),
     ): AndroidKubelet {
         val context = mockk<Context>(relaxed = true)
         every { context.registerReceiver(null, any()) } returns null
         val credentials = FakeWorkerCredentialStore()
-        credentials.save("cred", "cluster", "Crew", listOf("run_ussd"))
+        if (capabilities != null) {
+            credentials.save("cred", "cluster", "Crew", capabilities)
+        }
         return AndroidKubelet(
             context = context,
             appControl = appControl,
-            balanceRepository = balance,
             ongoingTransactions = queue,
             workerCredentials = credentials,
+            airtimeWallet = AirtimeWallet(credentials, balance),
             airtimeDiff = diff,
         )
     }

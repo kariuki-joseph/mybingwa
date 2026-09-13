@@ -14,7 +14,7 @@ import com.onebingwa.app.offers.domain.model.OfferTransitionRule
 import java.util.UUID
 
 fun OfferEntity.toDomain(): Offer {
-    return Offer(
+    return Offer.reconstitute(
         id = this.id,
         namespace = this.namespace,
         name = this.name,
@@ -29,9 +29,6 @@ fun OfferEntity.toDomain(): Offer {
         numberOfRetries = this.numberOfRetries,
         retryIntervalMins = this.retryIntervalMins,
         ussdTimeoutMillis = this.ussdTimeoutMillis,
-        isActive = this.isActive,
-        isVerified = this.isVerified,
-        isDirty = this.isDirty,
         strictMode = this.strictMode,
         completionMessage = this.completionMessage,
     )
@@ -53,9 +50,6 @@ fun Offer.toEntity(): OfferEntity {
         numberOfRetries = this.numberOfRetries,
         retryIntervalMins = this.retryIntervalMins,
         ussdTimeoutMillis = this.ussdTimeoutMillis,
-        isActive = this.isActive,
-        isVerified = this.isVerified,
-        isDirty = this.isDirty,
         strictMode = this.strictMode,
         completionMessage = this.completionMessage,
     )
@@ -75,16 +69,15 @@ fun ApiOfferVerificationInfo.toDomain(fallbackNamespace: String = ""): Pair<Offe
     val catalogId = this.offerId?.takeIf { it.isNotBlank() } ?: this.id
     val offerId = UUID.fromString(catalogId)
     val resolvedNamespace = this.namespace?.takeIf { it.isNotBlank() } ?: fallbackNamespace
-    val offer = Offer(
+    val offer = Offer.reconstitute(
         id = offerId,
         name = this.name,
         ussdCode = this.ussdCode,
         price = this.price.toInt(),
         type = OfferType.valueOf(this.type),
-        isVerified = true,
         namespace = resolvedNamespace,
     )
-    val verificationInfo = OfferVerificationInfo(
+    val verificationInfo = OfferVerificationInfo.reconstitute(
         offerId = offerId,
         code = this.code,
         version = this.version,

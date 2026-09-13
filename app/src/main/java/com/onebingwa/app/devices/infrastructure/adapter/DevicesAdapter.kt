@@ -1,9 +1,9 @@
 package com.onebingwa.app.devices.infrastructure.adapter
 
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
-import com.onebingwa.app.devices.domain.port.outbound.DeviceLocalStorePort
-import com.onebingwa.app.devices.domain.port.outbound.DeviceRemotePort
+import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.ports.outbound.DeviceLocalStorePort
+import com.onebingwa.app.ports.outbound.DeviceRemotePort
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -67,7 +67,7 @@ class DevicesAdapter @Inject constructor(
         if (trimmed.isEmpty()) return
         currentDeviceMutex.withLock {
             val cached = cachedOrStore() ?: return
-            persist(cached.copy(name = trimmed))
+            persist(cached.rename(trimmed))
         }
     }
 

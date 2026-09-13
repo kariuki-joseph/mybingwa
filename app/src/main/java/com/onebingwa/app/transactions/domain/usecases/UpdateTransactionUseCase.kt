@@ -1,8 +1,6 @@
 package com.onebingwa.app.transactions.domain.usecases
 
 import android.util.Log
-import com.onebingwa.app.domain.enums.TransactionStatus
-import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.enums.isTerminal
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
@@ -25,8 +23,7 @@ class UpdateTransactionUseCase @Inject constructor(
     ) {
         try {
             if (!transitionPolicy.isTransitionAllowed(
-                    transactionId = updatedTransaction.id,
-                    offerId = updatedTransaction.offer?.id,
+                    transaction = updatedTransaction,
                     targetStatus = updatedTransaction.status,
                 )
             ) {
@@ -49,15 +46,8 @@ class UpdateTransactionUseCase @Inject constructor(
                 ongoingTransactionsRepository.remove(updatedTransaction.id)
             }
 
-            if (updatedTransaction.status == TransactionStatus.SUCCESS) {
-                val shouldNotInvalidateAirtime = listOf(
-                    TransactionType.AIRTIME_BALANCE_CHECK,
-                    TransactionType.DRY_RUN,
-                )
-
-                if (updatedTransaction.type !in shouldNotInvalidateAirtime) {
-                    airtimeDiff.invalidate()
-                }
+            if (updatedTransaction.shouldInvalidateAirtimeOnSuccess()) {
+                airtimeDiff.invalidate()
             }
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)

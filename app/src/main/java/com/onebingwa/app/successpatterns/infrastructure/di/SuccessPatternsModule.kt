@@ -1,8 +1,8 @@
 package com.onebingwa.app.successpatterns.infrastructure.di
 
-import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
-import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternRemotePort
-import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternStorePort
+import com.onebingwa.app.ports.inbound.SuccessPatternsPort
+import com.onebingwa.app.ports.outbound.SuccessPatternRemotePort
+import com.onebingwa.app.ports.outbound.SuccessPatternStorePort
 import com.onebingwa.app.successpatterns.infrastructure.adapter.ApiSuccessPatternRemoteAdapter
 import com.onebingwa.app.successpatterns.infrastructure.adapter.SecureSuccessPatternStoreAdapter
 import com.onebingwa.app.successpatterns.infrastructure.adapter.SuccessPatternsAdapter

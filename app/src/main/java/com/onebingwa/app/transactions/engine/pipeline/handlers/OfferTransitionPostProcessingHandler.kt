@@ -11,9 +11,9 @@ import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferStorePort
 import com.onebingwa.app.offers.domain.model.OfferTransitionRule
-import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
+import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
 import com.onebingwa.app.offers.domain.workflows.requiredTopUpAmount
 import com.onebingwa.app.offers.domain.workflows.selectTopUpCandidate
 import com.onebingwa.app.offers.domain.workflows.sortedForTransitionExecution
@@ -224,7 +224,7 @@ class OfferTransitionPostProcessingHandler @Inject constructor(
         )
         for (i in 1 until resolved.size) {
             val nextOffer = resolved[i].second
-            val child = Transaction(
+            val child = Transaction.create(
                 id = UUID.randomUUID(),
                 mpesaCode = null,
                 amount = template.amount,

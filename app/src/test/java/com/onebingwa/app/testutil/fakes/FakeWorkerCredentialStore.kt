@@ -1,27 +1,29 @@
 package com.onebingwa.app.testutil.fakes
 
+import com.onebingwa.app.worker.domain.GroupMemberships
 import com.onebingwa.app.worker.domain.GroupSubscription
 import com.onebingwa.app.worker.domain.GroupSyncState
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
 class FakeWorkerCredentialStore : WorkerCredentialPort {
     private val _memberships = MutableStateFlow<List<GroupSubscription>>(emptyList())
     private val syncing = mutableMapOf<String, GroupSyncState>()
 
-    override fun getMemberships(): List<GroupSubscription> = _memberships.value
+    override fun memberships(): GroupMemberships =
+        GroupMemberships.reconstitute(_memberships.value)
 
-    override fun observeMemberships(): Flow<List<GroupSubscription>> = _memberships.asStateFlow()
+    override fun observeMemberships(): Flow<GroupMemberships> =
+        _memberships.map { GroupMemberships.reconstitute(it) }
 
-    override fun getMembership(groupId: String): GroupSubscription? =
-        _memberships.value.firstOrNull { it.groupId == groupId }
+    override fun getMembership(namespace: String): GroupSubscription? =
+        _memberships.value.firstOrNull { it.namespace == namespace }
 
-    override fun getSyncState(groupId: String): GroupSyncState {
-        val membership = getMembership(groupId)
-        val live = syncing[groupId]
+    override fun getSyncState(namespace: String): GroupSyncState {
+        val membership = getMembership(namespace)
+        val live = syncing[namespace]
         return GroupSyncState(
             inFlight = live?.inFlight == true,
             lastSyncCursor = live?.lastSyncCursor ?: membership?.lastSyncCursor,
@@ -30,16 +32,16 @@ class FakeWorkerCredentialStore : WorkerCredentialPort {
         )
     }
 
-    override fun getCredential(groupId: String?): String? {
-        if (!groupId.isNullOrBlank()) {
-            return getMembership(groupId)?.credential?.takeIf { it.isNotBlank() }
+    override fun getCredential(namespace: String?): String? {
+        if (!namespace.isNullOrBlank()) {
+            return getMembership(namespace)?.credential?.takeIf { it.isNotBlank() }
         }
         return _memberships.value.firstOrNull()?.credential
     }
 
     override fun hasCredential(): Boolean = _memberships.value.any { it.credential.isNotBlank() }
 
-    override fun getClusterId(): String? = _memberships.value.firstOrNull()?.groupId
+    override fun getNamespace(): String? = _memberships.value.firstOrNull()?.namespace
 
     override fun getClusterName(): String? =
         _memberships.value.map { it.groupName }.filter { it.isNotBlank() }
@@ -53,77 +55,74 @@ class FakeWorkerCredentialStore : WorkerCredentialPort {
                 ?.joinToString(" · ")
         }
 
-    override fun getCapabilities(): List<String> =
-        _memberships.value.flatMap { it.capabilities }.distinct()
-
-    override fun observeCapabilities(): Flow<List<String>> =
-        _memberships.map { memberships -> memberships.flatMap { it.capabilities }.distinct() }
-
     fun save(
         credential: String,
-        clusterId: String,
+        namespace: String,
         clusterName: String,
         capabilities: List<String>,
-    ) = save(credential, clusterId, clusterName, capabilities, "")
+    ) = save(credential, namespace, clusterName, capabilities, "")
 
     override fun save(
         credential: String,
-        clusterId: String,
+        namespace: String,
         clusterName: String,
         capabilities: List<String>,
         description: String,
     ) {
-        val current = getMembership(clusterId)
+        val current = getMembership(namespace)
         val resolvedDescription = description.trim().ifBlank { current?.description.orEmpty() }
-        upsertMembership(
-            (current ?: GroupSubscription(
-                groupId = clusterId,
+        val membership = if (current == null) {
+            GroupSubscription.create(
+                namespace = namespace,
                 groupName = clusterName,
                 credential = credential,
                 description = resolvedDescription,
                 capabilities = capabilities,
-            )).copy(
+            )
+        } else {
+            current.copy(
                 credential = credential,
                 groupName = clusterName,
                 description = resolvedDescription,
-                capabilities = capabilities,
-            ),
-        )
+            ).withCapabilities(capabilities, created = true)
+        }
+        upsertMembership(membership)
     }
 
     override fun upsertMembership(membership: GroupSubscription) {
-        _memberships.value = _memberships.value.filterNot { it.groupId == membership.groupId } + membership
+        _memberships.value =
+            _memberships.value.filterNot { it.namespace == membership.namespace } + membership
     }
 
     override fun updateMembership(
-        groupId: String,
+        namespace: String,
         transform: (GroupSubscription) -> GroupSubscription,
     ) {
-        val current = getMembership(groupId) ?: return
+        val current = getMembership(namespace) ?: return
         upsertMembership(transform(current))
     }
 
-    override fun removeMembership(groupId: String) {
-        syncing.remove(groupId)
-        _memberships.value = _memberships.value.filterNot { it.groupId == groupId }
+    override fun removeMembership(namespace: String) {
+        syncing.remove(namespace)
+        _memberships.value = _memberships.value.filterNot { it.namespace == namespace }
     }
 
-    override fun beginSync(groupId: String): Boolean {
-        if (getSyncState(groupId).inFlight) return false
-        syncing[groupId] = getSyncState(groupId).copy(inFlight = true, lastError = null)
+    override fun beginSync(namespace: String): Boolean {
+        if (getSyncState(namespace).inFlight) return false
+        syncing[namespace] = getSyncState(namespace).copy(inFlight = true, lastError = null)
         return true
     }
 
-    override fun endSync(groupId: String, cursor: String?, error: String?) {
+    override fun endSync(namespace: String, cursor: String?, error: String?) {
         val now = System.currentTimeMillis()
-        val previous = getSyncState(groupId)
-        syncing[groupId] = previous.copy(
+        val previous = getSyncState(namespace)
+        syncing[namespace] = previous.copy(
             inFlight = false,
             lastSyncCursor = cursor ?: previous.lastSyncCursor,
             lastSyncedAt = if (error == null) now else previous.lastSyncedAt,
             lastError = error,
         )
-        updateMembership(groupId) { membership ->
+        updateMembership(namespace) { membership ->
             membership.copy(
                 lastSyncCursor = cursor ?: membership.lastSyncCursor,
                 lastSyncedAt = if (error == null) now else membership.lastSyncedAt,

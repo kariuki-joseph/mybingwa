@@ -3,13 +3,12 @@ package com.onebingwa.app.devices.infrastructure.adapter
 import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.model.DeviceId
-import com.onebingwa.app.devices.domain.port.outbound.DeviceRemotePort
+import com.onebingwa.app.ports.outbound.DeviceRemotePort
 import com.onebingwa.app.devices.infrastructure.UserFacingErrors
 import com.onebingwa.app.devices.infrastructure.mapper.toDomain
 import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.kubelet.infrastructure.mappers.toHeartbeatRequest
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -33,11 +32,11 @@ class ApiDeviceRemoteAdapter @Inject constructor(
             ?: throw Exception("Could not claim a device name. Please try again.")
     }
 
-    override suspend fun renewLease(deviceId: DeviceId): Device {
+    override suspend fun renewLease(deviceId: String): Device {
         val response = if (workerCredentials.hasCredential()) {
             apiService.renewWorkerLease(kubelet.snapshot().toHeartbeatRequest())
         } else {
-            apiService.renewDeviceLease(deviceId.toString())
+            apiService.renewDeviceLease(deviceId)
         }
         if (!response.isSuccessful) {
             val message = UserFacingErrors.of(
@@ -50,11 +49,11 @@ class ApiDeviceRemoteAdapter @Inject constructor(
             ?: throw Exception("Could not renew device online status")
     }
 
-    override suspend fun markOffline(deviceId: DeviceId) {
+    override suspend fun markOffline(deviceId: String) {
         val response = if (workerCredentials.hasCredential()) {
             apiService.markWorkerOffline()
         } else {
-            apiService.markDeviceOffline(deviceId.toString())
+            apiService.markDeviceOffline(deviceId)
         }
         if (!response.isSuccessful) {
             val message = UserFacingErrors.of(

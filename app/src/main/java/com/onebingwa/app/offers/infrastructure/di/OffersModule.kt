@@ -1,9 +1,9 @@
 package com.onebingwa.app.offers.infrastructure.di
 
-import com.onebingwa.app.offers.domain.port.inbound.OffersPort
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.inbound.OffersPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.offers.infrastructure.adapter.OfferTransitionRuleAdapter
 import com.onebingwa.app.offers.infrastructure.adapter.OfferVerificationAdapter
 import com.onebingwa.app.offers.infrastructure.adapter.OffersAdapter

@@ -2,7 +2,7 @@ package com.onebingwa.app.sms.infrastructure.handlers
 
 import android.util.Log
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.transactions.domain.port.inbound.TransactionsPort
+import com.onebingwa.app.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.handler.PrioritizedSmsHandler
 import com.onebingwa.app.sms.domain.model.BingwaSokoniCommissionMessage
 import com.onebingwa.app.sms.domain.model.SmsContext

@@ -72,7 +72,7 @@ class SmsBroadcastReceiver : BroadcastReceiver() {
                                 putExtra("subscriptionId", subscriptionId)
                                 putExtra("timestamp", timestamp)
                             }
-                        context.startForegroundService(serviceIntent)
+                        context.startService(serviceIntent)
                     } else {
                         Log.e(TAG, "SmsMessage is null for the first PDU")
                     }

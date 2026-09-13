@@ -6,10 +6,10 @@ import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceReposit
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
-import com.onebingwa.app.offers.domain.port.inbound.OffersPort
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
-import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
+import com.onebingwa.app.ports.inbound.OffersPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.settings.domain.repository.DeviceSettingsRepository
@@ -23,7 +23,7 @@ import com.onebingwa.app.testutil.fakes.FakeDeviceSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.kubelet.domain.Kubelet
-import com.onebingwa.app.worker.domain.GroupJoinPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
 import io.mockk.clearMocks
 import io.mockk.mockk
 

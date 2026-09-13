@@ -1,6 +1,6 @@
 package com.onebingwa.app.transactions.engine.utils
 
-import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
+import com.onebingwa.app.ports.inbound.SuccessPatternsPort
 import java.util.concurrent.atomic.AtomicReference
 
 class UssdUtils {

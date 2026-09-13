@@ -1,12 +1,12 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import android.util.Log
-import com.onebingwa.app.centrifugo.domain.port.outbound.OfferRunPort
+import com.onebingwa.app.ports.outbound.OfferRunPort
 import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import kotlinx.coroutines.Dispatchers
@@ -36,11 +36,7 @@ class OfferRunAdapter @Inject constructor(
         val offer = offerRepository.getOffer(verification.namespace, verification.offerId)
             ?: offerRepository.getOfferById(verification.offerId, verification.namespace)
             ?: throw Exception("Offer for code \"$offerCode\" is not installed on this device")
-
-        if (!offer.isVerified) {
-            throw Exception("Offer \"$offerCode\" is not marked as verified")
-        }
-
+        
         val dialAmount = amount?.takeIf { it >= 0 } ?: offer.price
         val phones = phoneNumbers.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (phones.isEmpty()) {
@@ -54,7 +50,7 @@ class OfferRunAdapter @Inject constructor(
 
         for (phone in phones) {
             val customer = TransactionParty.of(phone)
-            val transaction = Transaction(
+            val transaction = Transaction.create(
                 id = UUID.randomUUID(),
                 amount = dialAmount,
                 customer = customer,

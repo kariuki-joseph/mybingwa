@@ -1,7 +1,7 @@
 package com.onebingwa.app.sms.infrastructure.handlers
 
 import com.onebingwa.app.transactions.domain.model.TransactionParty
-import com.onebingwa.app.transactions.domain.port.inbound.TransactionsPort
+import com.onebingwa.app.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.handler.PrioritizedSmsHandler
 import com.onebingwa.app.sms.domain.messageextractor.MessageExtractor
 import com.onebingwa.app.sms.domain.model.SmsContext

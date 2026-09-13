@@ -22,7 +22,7 @@ fun EngageBotSessionEntity.toDomain(
     customer: TransactionParty,
     transaction: Transaction,
 ): EngageBotSession {
-    return EngageBotSession(
+    return EngageBotSession.reconstitute(
         customer = customer,
         transaction = transaction,
         isActive = isActive,

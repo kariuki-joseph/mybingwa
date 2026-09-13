@@ -4,9 +4,9 @@ import android.util.Log
 import com.onebingwa.app.transactions.engine.utils.UssdUtils
 import com.onebingwa.app.successpatterns.domain.model.SuccessPattern
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
-import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
-import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternRemotePort
-import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternStorePort
+import com.onebingwa.app.ports.inbound.SuccessPatternsPort
+import com.onebingwa.app.ports.outbound.SuccessPatternRemotePort
+import com.onebingwa.app.ports.outbound.SuccessPatternStorePort
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import javax.inject.Singleton

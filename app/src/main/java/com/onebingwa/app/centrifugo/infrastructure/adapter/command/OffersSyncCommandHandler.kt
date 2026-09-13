@@ -11,7 +11,7 @@ private const val TAG = "Centrifugo.OffersSync"
 
 /**
  * Payload: { "command": "offers.sync", "data": { "offer_code": "250mbs.544", "namespace": "..." } }
- * namespace (or legacy group_id) is optional. When set, only that partition is refreshed.
+ * namespace is optional. When set, only that partition is refreshed.
  */
 class OffersSyncCommandHandler @Inject constructor(
     private val groupConfig: GroupConfigSynchronizer,
@@ -25,7 +25,6 @@ class OffersSyncCommandHandler @Inject constructor(
     override suspend fun handle(context: CommandContext) {
         val offerCode = context.data.stringOrNull(CommandDataKeys.OFFER_CODE)
         val namespace = context.data.stringOrNull(CommandDataKeys.NAMESPACE)
-            ?: context.data.stringOrNull(CommandDataKeys.GROUP_ID)
         Log.i(TAG, "Syncing saved offers (offerCode=$offerCode namespace=$namespace)")
         try {
             if (namespace != null) {

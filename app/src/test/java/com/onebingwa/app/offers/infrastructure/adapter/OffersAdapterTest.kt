@@ -10,8 +10,8 @@ import com.onebingwa.app.offers.domain.enums.StepType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.domain.model.OfferStep
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.testutil.fixtures.OfferFixtures
 import com.onebingwa.app.worker.domain.GroupSubscription
@@ -42,10 +42,10 @@ class OffersAdapterTest {
     @Test
     fun `createVerified stamps current namespace when blank`() = runTest {
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-a", groupName = "Till A", credential = "dk_a"),
+            GroupSubscription.reconstitute(namespace = "ns-a", groupName = "Till A", credential = "dk_a"),
         )
         val offer = OfferFixtures.dataOffer()
-        val verificationInfo = OfferVerificationInfo(
+        val verificationInfo = OfferVerificationInfo.reconstitute(
             offerId = offer.id,
             code = offer.ussdCode,
             version = 1,
@@ -57,7 +57,7 @@ class OffersAdapterTest {
         adapter.createVerified(offer, verificationInfo)
 
         coVerify {
-            offerStore.addOffer(offer.copy(isVerified = true, namespace = "ns-a"))
+            offerStore.addOffer(offer.copy(namespace = "ns-a"))
             offerVerification.save(verificationInfo.copy(namespace = "ns-a"))
         }
     }
@@ -68,10 +68,10 @@ class OffersAdapterTest {
         val offerA = OfferFixtures.create(id = catalogId, name = "A", namespace = "ns-a")
         val offerB = OfferFixtures.create(id = catalogId, name = "B", namespace = "ns-b")
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-a", groupName = "Till A", credential = "dk_a"),
+            GroupSubscription.reconstitute(namespace = "ns-a", groupName = "Till A", credential = "dk_a"),
         )
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-b", groupName = "Till B", credential = "dk_b"),
+            GroupSubscription.reconstitute(namespace = "ns-b", groupName = "Till B", credential = "dk_b"),
         )
         coEvery { offerStore.getOffer("ns-a", catalogId) } returns offerA
         coEvery { offerStore.getOffer("ns-b", catalogId) } returns offerB
@@ -81,7 +81,7 @@ class OffersAdapterTest {
     }
 
     @Test
-    fun `deleteOffer removes verification before offer when verified`() = runTest {
+    fun `deleteOffer removes verification before offer`() = runTest {
         val offer = OfferFixtures.verifiedDataOffer()
 
         adapter.deleteOffer(offer)
@@ -90,16 +90,6 @@ class OffersAdapterTest {
             offerVerification.deleteByOfferId(offer.id, offer.namespace)
             offerStore.deleteOffer(offer)
         }
-    }
-
-    @Test
-    fun `deleteOffer skips verification when not verified`() = runTest {
-        val offer = OfferFixtures.dataOffer()
-
-        adapter.deleteOffer(offer)
-
-        coVerify(exactly = 0) { offerVerification.deleteByOfferId(any(), any()) }
-        coVerify(exactly = 1) { offerStore.deleteOffer(offer) }
     }
 
     @Test
@@ -115,10 +105,10 @@ class OffersAdapterTest {
     @Test
     fun `clearLocalClusterOffers wipes only the current namespace`() = runTest {
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-a", groupName = "Till A", credential = "dk_a"),
+            GroupSubscription.reconstitute(namespace = "ns-a", groupName = "Till A", credential = "dk_a"),
         )
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-b", groupName = "Till B", credential = "dk_b"),
+            GroupSubscription.reconstitute(namespace = "ns-b", groupName = "Till B", credential = "dk_b"),
         )
 
         adapter.clearLocalClusterOffers()
@@ -139,13 +129,12 @@ class OffersAdapterTest {
             ussdCode = "*180*5*1#",
             price = 55,
             type = OfferType.DATA,
-            isVerified = true,
             namespace = "ns-a",
         )
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-a", groupName = "Till A", credential = "dk_a"),
+            GroupSubscription.reconstitute(namespace = "ns-a", groupName = "Till A", credential = "dk_a"),
         )
-        val localVerification = OfferVerificationInfo(
+        val localVerification = OfferVerificationInfo.reconstitute(
             offerId = localId,
             code = "250mbs.544",
             version = 1,
@@ -155,15 +144,14 @@ class OffersAdapterTest {
             ),
             namespace = "ns-a",
         )
-        val remoteOffer = Offer(
+        val remoteOffer = Offer.reconstitute(
             id = UUID.randomUUID(),
             name = "Remote catalog name",
             ussdCode = "*544*250#",
             price = 250,
             type = OfferType.VOICE,
-            isVerified = true,
         )
-        val remoteVerification = OfferVerificationInfo(
+        val remoteVerification = OfferVerificationInfo.reconstitute(
             offerId = remoteOffer.id,
             code = "250mbs.544",
             version = 4,
@@ -187,7 +175,6 @@ class OffersAdapterTest {
                     price = 55,
                     ussdCode = "*544*250#",
                     type = OfferType.VOICE,
-                    isVerified = true,
                 ),
             )
             offerVerification.save(
@@ -204,7 +191,6 @@ class OffersAdapterTest {
             ussdCode = "*544*250#",
             price = 55,
             type = OfferType.DATA,
-            isVerified = true,
             namespace = "ns-a",
         )
         val offerB = OfferFixtures.create(
@@ -213,20 +199,19 @@ class OffersAdapterTest {
             ussdCode = "*180*5*1#",
             price = 20,
             type = OfferType.DATA,
-            isVerified = true,
             namespace = "ns-b",
         )
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-a",
+            GroupSubscription.reconstitute(
+                namespace = "ns-a",
                 groupName = "Till A",
                 credential = "dk_a",
                 offerIds = setOf(offerA.id.toString()),
             ),
         )
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-b",
+            GroupSubscription.reconstitute(
+                namespace = "ns-b",
                 groupName = "Till B",
                 credential = "dk_b",
                 offerIds = setOf(offerB.id.toString()),
@@ -234,15 +219,14 @@ class OffersAdapterTest {
                 lastSyncedAt = 99L,
             ),
         )
-        val remoteA = Offer(
+        val remoteA = Offer.reconstitute(
             id = UUID.randomUUID(),
             name = "Remote A",
             ussdCode = "*544*999#",
             price = 250,
             type = OfferType.VOICE,
-            isVerified = true,
         )
-        val remoteVerification = OfferVerificationInfo(
+        val remoteVerification = OfferVerificationInfo.reconstitute(
             offerId = remoteA.id,
             code = "250mbs.544",
             version = 2,
@@ -251,7 +235,7 @@ class OffersAdapterTest {
         coEvery { offerStore.getWorkerOfferCatalog("ns-a") } returns listOf(remoteA to remoteVerification)
         coEvery { offerStore.getAllOffers("ns-a") } returns listOf(offerA)
         coEvery { offerStore.getAllOffers("ns-b") } returns listOf(offerB)
-        coEvery { offerVerification.findByOfferId(offerA.id, "ns-a") } returns OfferVerificationInfo(
+        coEvery { offerVerification.findByOfferId(offerA.id, "ns-a") } returns OfferVerificationInfo.reconstitute(
             offerId = offerA.id,
             code = "250mbs.544",
             version = 1,
@@ -268,7 +252,6 @@ class OffersAdapterTest {
                     price = 55,
                     ussdCode = "*544*999#",
                     type = OfferType.VOICE,
-                    isVerified = true,
                 ),
             )
         }

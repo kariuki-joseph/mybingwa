@@ -1,7 +1,7 @@
 package com.onebingwa.app.worker.presentation
 
 import com.onebingwa.app.home.application.HomeFacade
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
@@ -9,7 +9,7 @@ import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.domain.model.OfferStep
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.StepType
-import com.onebingwa.app.offers.domain.port.inbound.OffersPort
+import com.onebingwa.app.ports.inbound.OffersPort
 import com.onebingwa.app.sim.domain.AvailableSim
 import com.onebingwa.app.sim.domain.PreferredSimUseCase
 import com.onebingwa.app.testutil.fakes.FakeSettingsRepository
@@ -18,7 +18,7 @@ import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.worker.domain.ClusterCapability
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.worker.domain.GroupEnrollment
-import com.onebingwa.app.worker.domain.GroupJoinPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -54,15 +54,14 @@ class JoinGroupViewModelTest {
 
     @Test
     fun `joining a second group keeps the first group partition`() = runBlocking {
-        val offer = Offer(
+        val offer = Offer.reconstitute(
             id = UUID.randomUUID(),
             name = "Cluster Data",
             ussdCode = "*544*250#",
             price = 55,
             type = OfferType.DATA,
-            isVerified = true,
         )
-        val verification = OfferVerificationInfo(
+        val verification = OfferVerificationInfo.reconstitute(
             offerId = offer.id,
             code = "250mbs.544",
             version = 1,
@@ -74,8 +73,8 @@ class JoinGroupViewModelTest {
                 ),
             ),
         )
-        val enrollment = GroupEnrollment(
-            clusterId = "cluster-new",
+        val enrollment = GroupEnrollment.create(
+            namespace = "cluster-new",
             clusterName = "New Cluster",
             capabilities = listOf(ClusterCapability.RUN_USSD),
             deviceId = "otter-7k",
@@ -98,7 +97,7 @@ class JoinGroupViewModelTest {
         viewModel.onQrScanned(qr)
         awaitJoined(viewModel)
 
-        assertEquals(listOf("cluster-old", "cluster-new"), credentials.getMemberships().map { it.groupId })
+        assertEquals(listOf("cluster-old", "cluster-new"), credentials.getMemberships().map { it.namespace })
         assertEquals(setOf("offer-old"), credentials.getMembership("cluster-old")?.offerIds)
         assertEquals(
             setOf("cluster-new/${offer.id}"),
@@ -115,8 +114,8 @@ class JoinGroupViewModelTest {
 
     @Test
     fun `messages-only join does not download or wipe other group offers`() = runBlocking {
-        val enrollment = GroupEnrollment(
-            clusterId = "cluster-messages",
+        val enrollment = GroupEnrollment.create(
+            namespace = "cluster-messages",
             clusterName = "Messages Only",
             capabilities = listOf(ClusterCapability.SEND_MESSAGES),
             deviceId = "otter-7k",
@@ -195,8 +194,8 @@ class JoinGroupViewModelTest {
     }
 
     private fun joinWithSims(vararg sims: AvailableSim): Pair<JoinGroupViewModel, FakeSettingsRepository> {
-        val enrollment = GroupEnrollment(
-            clusterId = "cluster-new",
+        val enrollment = GroupEnrollment.create(
+            namespace = "cluster-new",
             clusterName = "New Cluster",
             capabilities = listOf(ClusterCapability.RUN_USSD),
             deviceId = "otter-7k",

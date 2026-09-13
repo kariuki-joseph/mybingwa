@@ -2,21 +2,20 @@ package com.onebingwa.app.transactions.engine
 
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.onebingwa.app.transactions.engine.UssdDialerService
 import com.onebingwa.app.transactions.engine.validation.TransactionValidator
 import com.onebingwa.app.transactions.engine.validation.enums.ValidationResult
 import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
 import com.onebingwa.app.transactions.infrastructure.workers.ScheduleTransactionWorker
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -33,7 +32,11 @@ class DialUssdUseCase @Inject constructor(
         transaction: Transaction,
         time: Long = System.currentTimeMillis(),
     ) {
-        if (!workerCredentials.canRunUssd()) {
+        if (!workerCredentials.memberships().canRunUssd()) {
+            return
+        }
+
+        if (transaction.isAlreadySucceeded()) {
             return
         }
 
@@ -75,8 +78,7 @@ class DialUssdUseCase @Inject constructor(
         transactionRepository.addLiveTransaction(transaction)
 
         if (!UssdDialerService.isRunning) {
-            val intent = Intent(context, UssdDialerService::class.java)
-            ContextCompat.startForegroundService(context, intent)
+            context.startService(Intent(context, UssdDialerService::class.java))
         }
     }
 
@@ -84,8 +86,11 @@ class DialUssdUseCase @Inject constructor(
         for (validator in validators) {
             when (val result = validator.validate(transaction)) {
                 is ValidationResult.Failure -> {
-                    // Ensure live map has the tx so observers (e.g. dry-run) can see the failure.
-                    transactionRepository.addLiveTransaction(transaction)
+                    // Prior-success abort only needs a status update; dry-run / other failures
+                    // still publish onto the live map for observers.
+                    if (result.message != TransactionStatusTransitionPolicy.ABORT_MESSAGE) {
+                        transactionRepository.addLiveTransaction(transaction)
+                    }
                     updateTransactionUseCase(
                         transaction.copy(
                             status = result.status,

@@ -12,8 +12,6 @@ object CommandDataKeys {
     const val SIM_SLOT = "sim_slot"
     const val OFFER_CODE = "offer_code"
     const val NAMESPACE = "namespace"
-    const val GROUP_ID = "group_id"
-    const val CLUSTER_ID = "cluster_id"
     const val PHONE_NUMBERS = "phone_numbers"
     const val PHONE = "phone"
     const val AMOUNT = "amount"

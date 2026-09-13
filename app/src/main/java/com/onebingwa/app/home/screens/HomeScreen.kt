@@ -44,6 +44,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ import com.onebingwa.app.home.components.ChoosePreferredSim
 import com.onebingwa.app.home.components.GlyphBadge
 import com.onebingwa.app.home.components.GroupedDivider
 import com.onebingwa.app.home.components.GroupedSurface
+import com.onebingwa.app.home.components.PhonePermissionAttentionRow
 import com.onebingwa.app.home.components.SmsPermissionAttentionRow
 import com.onebingwa.app.home.components.UserAvatar
 import com.onebingwa.app.home.components.agentInitials
@@ -96,6 +98,7 @@ fun HomeScreen(
     val isRetrying by viewModel.isRetrying.collectAsState()
     val isAccessibilityEnabled by viewModel.isAccessibilityEnabled.collectAsState()
     val requiresSmsSend by viewModel.requiresSmsSend.collectAsState()
+    val requiresRunUssd by viewModel.requiresRunUssd.collectAsState()
     val preferredSimPrompt by preferredSimViewModel.prompt.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
@@ -104,9 +107,17 @@ fun HomeScreen(
     var hasSmsSendPermission by remember {
         mutableStateOf(PermissionHelper.hasSmsSendPermission(context))
     }
+    var hasUssdPermissions by remember {
+        mutableStateOf(PermissionHelper.hasUssdDialPermissions(context))
+    }
+    var didAutoRequestUssdPermissions by rememberSaveable { mutableStateOf(false) }
 
     fun refreshSmsPermission() {
         hasSmsSendPermission = PermissionHelper.hasSmsSendPermission(context)
+    }
+
+    fun refreshUssdPermissions() {
+        hasUssdPermissions = PermissionHelper.hasUssdDialPermissions(context)
     }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
@@ -120,6 +131,37 @@ fun HomeScreen(
                 onOpenSmsPermissionGuide()
             }
         }
+    }
+
+    val ussdPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        refreshUssdPermissions()
+        if (hasUssdPermissions) return@rememberLauncherForActivityResult
+        val activity = PermissionHelper.findActivity(context) ?: return@rememberLauncherForActivityResult
+        if (PermissionHelper.cannotShowUssdPermissionDialog(activity)) {
+            PermissionHelper.openApplicationDetailsSettings(activity)
+        }
+    }
+
+    fun requestUssdPermissions() {
+        if (!requiresRunUssd) return
+        refreshUssdPermissions()
+        if (hasUssdPermissions) return
+
+        val activity = PermissionHelper.findActivity(context)
+        if (activity != null && PermissionHelper.cannotShowUssdPermissionDialog(activity)) {
+            PermissionHelper.openApplicationDetailsSettings(activity)
+            return
+        }
+
+        PermissionHelper.markUssdPermissionsRequested(context)
+        ussdPermissionLauncher.launch(
+            arrayOf(
+                Manifest.permission.CALL_PHONE,
+                Manifest.permission.READ_PHONE_STATE,
+            ),
+        )
     }
 
     fun onSmsAttentionClick() {
@@ -160,12 +202,19 @@ fun HomeScreen(
         preferredSimViewModel.refresh(hasJoinedGroup)
     }
 
+    LaunchedEffect(requiresRunUssd, hasUssdPermissions) {
+        if (!requiresRunUssd || hasUssdPermissions || didAutoRequestUssdPermissions) return@LaunchedEffect
+        didAutoRequestUssdPermissions = true
+        requestUssdPermissions()
+    }
+
     DisposableEffect(lifecycleOwner, hasJoinedGroup) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshAccessibilityStatus()
                 preferredSimViewModel.refresh(hasJoinedGroup)
                 refreshSmsPermission()
+                refreshUssdPermissions()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -173,7 +222,7 @@ fun HomeScreen(
     }
 
     val deviceName = currentDevice?.name?.trim().orEmpty()
-    val deviceId = currentDevice?.deviceId?.toString().orEmpty()
+    val deviceId = currentDevice?.deviceId.orEmpty()
     val initials = agentInitials(
         deviceName.replace('-', ' ').ifBlank { deviceId.replace('-', ' ') }.ifBlank { "OB" },
     )
@@ -246,10 +295,19 @@ fun HomeScreen(
                 }
             }
 
-            if (!isAccessibilityEnabled) {
+            if (requiresRunUssd && !isAccessibilityEnabled) {
                 item {
                     GroupedSurface {
                         AccessibilityAttentionRow(onClick = onOpenAccessibilityGuide)
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
+            }
+
+            if (requiresRunUssd && !hasUssdPermissions) {
+                item {
+                    GroupedSurface {
+                        PhonePermissionAttentionRow(onClick = { requestUssdPermissions() })
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                 }

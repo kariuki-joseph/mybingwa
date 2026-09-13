@@ -1,10 +1,10 @@
 package com.onebingwa.app.offers.infrastructure.adapter
 
-import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
+import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.worker.domain.GroupResourceId
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
@@ -17,7 +17,7 @@ import javax.inject.Singleton
 
 @Singleton
 class OfferVerificationAdapter @Inject constructor(
-    private val encryptedPrefs: EncryptedPreferencesManager,
+    private val securePrefs: SecurePreferencesManager,
     private val gson: Gson,
     private val workerCredentials: WorkerCredentialPort,
 ) : OfferVerificationPort {
@@ -34,21 +34,10 @@ class OfferVerificationAdapter @Inject constructor(
     }
 
     private fun loadFromPrefs() {
-        val json = encryptedPrefs.getString(KEY_VERIFICATIONS) ?: return
+        val json = securePrefs.getString(KEY_VERIFICATIONS) ?: return
         try {
-            val parsed = com.google.gson.JsonParser.parseString(json)
-            if (parsed.isJsonArray) {
-                parsed.asJsonArray.forEach { element ->
-                    if (!element.isJsonObject) return@forEach
-                    val obj = element.asJsonObject
-                    if (!obj.has("namespace")) {
-                        val legacy = obj.get("groupId") ?: obj.get("group_id")
-                        if (legacy != null) obj.add("namespace", legacy)
-                    }
-                }
-            }
             val type = object : TypeToken<List<OfferVerificationInfo>>() {}.type
-            val list: List<OfferVerificationInfo> = gson.fromJson(parsed, type) ?: emptyList()
+            val list: List<OfferVerificationInfo> = gson.fromJson(json, type) ?: emptyList()
             _verifications.value = list
         } catch (_: Exception) {
             _verifications.value = emptyList()
@@ -91,7 +80,10 @@ class OfferVerificationAdapter @Inject constructor(
             it.code.equals(normalized, ignoreCase = true) && it.namespace == scoped
         } ?: if (scoped != GroupResourceId.LOCAL) {
             _verifications.value.firstOrNull {
-                it.code.equals(normalized, ignoreCase = true) && it.namespace == GroupResourceId.LOCAL
+                it.code.equals(
+                    normalized,
+                    ignoreCase = true
+                ) && it.namespace == GroupResourceId.LOCAL
             }
         } else {
             null
@@ -116,7 +108,7 @@ class OfferVerificationAdapter @Inject constructor(
 
     private fun persist(list: List<OfferVerificationInfo>) {
         val json = gson.toJson(list)
-        encryptedPrefs.putString(KEY_VERIFICATIONS, json)
+        securePrefs.putString(KEY_VERIFICATIONS, json)
         _verifications.value = list
     }
 }

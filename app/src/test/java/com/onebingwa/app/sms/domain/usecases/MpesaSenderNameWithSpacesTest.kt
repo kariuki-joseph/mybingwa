@@ -26,7 +26,7 @@ class MpesaSenderNameWithSpacesTest : UseCaseHiltTest() {
 
         assertNotEquals("Unknown", result.senderName)
         assertEquals("JOHN Mwaniki DOE", result.senderName)
-        assertEquals("john doe", normalizeNameSearchKey(result.senderName))
+        assertEquals("john mwaniki doe", normalizeNameSearchKey(result.senderName))
         assertEquals("0712345678", result.senderPhone)
     }
 

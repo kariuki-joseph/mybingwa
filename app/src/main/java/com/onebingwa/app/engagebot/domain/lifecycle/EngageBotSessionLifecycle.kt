@@ -4,10 +4,10 @@ import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.engagebot.domain.enums.SessionTerminationReason
 import com.onebingwa.app.engagebot.domain.model.EngageBotSession
 import com.onebingwa.app.engagebot.domain.model.isTopUpSession
-import com.onebingwa.app.engagebot.domain.port.inbound.EngageBotSessionPort
+import com.onebingwa.app.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.sms.domain.model.SmsMessage
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferStorePort
 
 abstract class EngageBotSessionLifecycle(
     protected val offerRepository: OfferStorePort,
@@ -24,7 +24,7 @@ abstract class EngageBotSessionLifecycle(
             endSession(customer, SessionTerminationReason.MULTIPLE_SESSIONS)
         }
 
-        val session = EngageBotSession(
+        val session = EngageBotSession.create(
             customer = customer,
             transaction = transaction,
             isActive = true,

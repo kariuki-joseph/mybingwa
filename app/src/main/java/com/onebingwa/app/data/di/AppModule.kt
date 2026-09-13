@@ -18,9 +18,7 @@ import com.onebingwa.app.data.local.database.MIGRATION_6_7
 import com.onebingwa.app.data.local.database.MIGRATION_7_8
 import com.onebingwa.app.data.local.database.MIGRATION_8_9
 import com.onebingwa.app.data.local.database.MIGRATION_9_10
-import com.onebingwa.app.data.local.preferences.EncryptedPreferencesManager
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
-import com.onebingwa.app.data.local.preferences.SharedPrefsManager
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.devices.infrastructure.registry.repository.CurrentDeviceRepositoryImpl
@@ -35,7 +33,11 @@ import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.settings.infrastructure.repository.AccessibilityRepositoryImpl
 import com.onebingwa.app.settings.infrastructure.repository.DeviceSettingsRepositoryImpl
 import com.onebingwa.app.settings.infrastructure.repository.SettingsRepositoryImpl
+import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
+import com.onebingwa.app.transactions.domain.repository.TransactionRepository
+import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUseCase
+import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.transactions.infrastructure.dao.TransactionDao
 import com.onebingwa.app.transactions.infrastructure.dao.TransactionHistoryDao
@@ -92,22 +94,8 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideSharedPrefsManager(@ApplicationContext context: Context): SharedPrefsManager {
-        return SharedPrefsManager(context)
-    }
-
-    @Provides
-    @Singleton
     fun provideGson(): Gson {
         return Gson()
-    }
-
-    @Provides
-    @Singleton
-    fun provideEncryptedPreferencesManager(
-        @ApplicationContext context: Context
-    ): EncryptedPreferencesManager {
-        return EncryptedPreferencesManager(context)
     }
 
     // DAOs
@@ -144,10 +132,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideSettingsRepository(
-        sharedPrefsManager: SharedPrefsManager,
         prefsDao: PrefsDao,
     ): SettingsRepository {
-        return SettingsRepositoryImpl(sharedPrefsManager, prefsDao)
+        return SettingsRepositoryImpl(prefsDao)
     }
 
     @Provides
@@ -155,12 +142,20 @@ object AppModule {
     fun provideBalanceRepository(
         applicationScope: CoroutineScope,
         settingsRepository: SettingsRepository,
+        transactionRepository: TransactionRepository,
+        ongoingTransactionsRepository: OngoingTransactionsRepository,
+        createTransactionUseCase: CreateTransactionUseCase,
+        updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     ): BalanceRepository {
         return BalanceRepositoryImpl(
             applicationScope,
             settingsRepository,
+            transactionRepository,
+            ongoingTransactionsRepository,
+            createTransactionUseCase,
+            updateTransactionUseCase,
             dialUssdUseCase,
             observeTransactionStatusUseCase,
         )

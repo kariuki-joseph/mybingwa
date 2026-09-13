@@ -3,7 +3,8 @@ package com.onebingwa.app.worker.domain
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
-import com.onebingwa.app.offers.domain.port.inbound.OffersPort
+import com.onebingwa.app.ports.inbound.OffersPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -30,7 +31,7 @@ class GroupConfigSynchronizerTest {
 
         assertEquals(
             listOf(ClusterCapability.RUN_USSD),
-            credentials.getMembership("group-a")?.capabilities,
+            credentials.getMembership("group-a")?.serializedCapabilities(),
         )
     }
 
@@ -62,7 +63,7 @@ class GroupConfigSynchronizerTest {
         sync.applyEnrollment(enrollment("group-a", "Till A", "dk_a"))
         sync.applyEnrollment(enrollment("group-b", "Till B", "dk_b"))
 
-        assertEquals(listOf("group-a", "group-b"), credentials.getMemberships().map { it.groupId })
+        assertEquals(listOf("group-a", "group-b"), credentials.getMemberships().map { it.namespace })
         assertEquals("dk_a", credentials.getCredential("group-a"))
         assertEquals("dk_b", credentials.getCredential("group-b"))
     }
@@ -73,8 +74,8 @@ class GroupConfigSynchronizerTest {
         val offerA = offer("A")
         val offerB = offer("B")
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "group-a",
+            GroupSubscription.reconstitute(
+                namespace = "group-a",
                 groupName = "Till A",
                 credential = "dk_a",
                 capabilities = listOf(ClusterCapability.RUN_USSD),
@@ -82,8 +83,8 @@ class GroupConfigSynchronizerTest {
             ),
         )
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "group-b",
+            GroupSubscription.reconstitute(
+                namespace = "group-b",
                 groupName = "Till B",
                 credential = "dk_b",
                 capabilities = listOf(ClusterCapability.SEND_MESSAGES),
@@ -94,14 +95,14 @@ class GroupConfigSynchronizerTest {
         )
         val offers = mockk<OffersPort>(relaxed = true)
         val remoteA = offer("A-remote")
-        val remoteVerification = OfferVerificationInfo(
+        val remoteVerification = OfferVerificationInfo.reconstitute(
             offerId = remoteA.id,
             code = "code-a",
             version = 2,
             steps = emptyList(),
         )
         coEvery { offers.findLocalById(offerA.id.toString()) } returns offerA
-        coEvery { offers.findVerificationByOfferId(offerA.id) } returns OfferVerificationInfo(
+        coEvery { offers.findVerificationByOfferId(offerA.id) } returns OfferVerificationInfo.reconstitute(
             offerId = offerA.id,
             code = "code-a",
             version = 1,
@@ -110,7 +111,7 @@ class GroupConfigSynchronizerTest {
         val groupJoin = mockk<GroupJoinPort>()
         coEvery { groupJoin.downloadGroupOffers("group-a") } returns listOf(remoteA to remoteVerification)
         coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
-            groupId = "group-a",
+            namespace = "group-a",
             groupName = "Till A",
             description = "Front till",
             capabilities = listOf(ClusterCapability.RUN_USSD),
@@ -123,7 +124,7 @@ class GroupConfigSynchronizerTest {
         assertEquals(setOf(offerB.id.toString()), groupB.offerIds)
         assertEquals("cursor-b", groupB.lastSyncCursor)
         assertEquals(42L, groupB.lastSyncedAt)
-        assertEquals(listOf(ClusterCapability.SEND_MESSAGES), groupB.capabilities)
+        assertEquals(listOf(ClusterCapability.SEND_MESSAGES), groupB.serializedCapabilities())
         coVerify(exactly = 0) { groupJoin.downloadGroupOffers("group-b") }
         assertEquals("Front till", credentials.getMembership("group-a")?.description)
         assertTrue(!credentials.getSyncState("group-b").inFlight)
@@ -138,7 +139,7 @@ class GroupConfigSynchronizerTest {
         val groupJoin = mockk<GroupJoinPort>()
         coEvery { groupJoin.downloadGroupOffers("group-a") } returns emptyList()
         coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
-            groupId = "group-a",
+            namespace = "group-a",
             groupName = "Till A",
             description = "Front till",
             capabilities = emptyList(),
@@ -160,8 +161,8 @@ class GroupConfigSynchronizerTest {
     fun `refreshProfiles updates identity without rescanning offers`() = runTest {
         val credentials = FakeWorkerCredentialStore()
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "group-a",
+            GroupSubscription.reconstitute(
+                namespace = "group-a",
                 groupName = "Till A",
                 credential = "dk_a",
                 description = "Old desk",
@@ -170,7 +171,7 @@ class GroupConfigSynchronizerTest {
         val offers = mockk<OffersPort>(relaxed = true)
         val groupJoin = mockk<GroupJoinPort>()
         coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
-            groupId = "group-a",
+            namespace = "group-a",
             groupName = "Till A renamed",
             description = "Front till",
             capabilities = listOf(ClusterCapability.RUN_USSD),
@@ -183,7 +184,7 @@ class GroupConfigSynchronizerTest {
         assertEquals("Front till", credentials.getMembership("group-a")?.description)
         assertEquals(
             listOf(ClusterCapability.RUN_USSD),
-            credentials.getMembership("group-a")?.capabilities,
+            credentials.getMembership("group-a")?.serializedCapabilities(),
         )
         coVerify(exactly = 0) { groupJoin.downloadGroupOffers(any()) }
         coVerify(exactly = 0) { offers.createVerified(any(), any()) }
@@ -213,7 +214,7 @@ class GroupConfigSynchronizerTest {
         coVerify(exactly = 0) { groupJoin.leaveGroup("group-b") }
         assertEquals(listOf("group-b"), stored.map { it.namespace })
         assertNull(credentials.getMembership("group-a"))
-        assertEquals("group-b", credentials.getMemberships().single().groupId)
+        assertEquals("group-b", credentials.getMemberships().single().namespace)
         assertEquals("dk_b", credentials.getCredential("group-b"))
     }
 
@@ -241,7 +242,7 @@ class GroupConfigSynchronizerTest {
 
         assertEquals(listOf(offerB), stored)
         assertNull(credentials.getMembership("group-a"))
-        assertEquals("group-b", credentials.getMemberships().single().groupId)
+        assertEquals("group-b", credentials.getMemberships().single().namespace)
     }
 
     @Test
@@ -267,15 +268,15 @@ class GroupConfigSynchronizerTest {
 
         coVerify(exactly = 0) { offers.clearOffersByNamespace(any()) }
         assertEquals(listOf(offerA), stored)
-        assertEquals("group-a", credentials.getMembership("group-a")?.groupId)
+        assertEquals("group-a", credentials.getMembership("group-a")?.namespace)
     }
 
     private fun enrollment(
-        groupId: String,
+        namespace: String,
         name: String,
         credential: String,
-    ) = GroupEnrollment(
-        clusterId = groupId,
+    ) = GroupEnrollment.create(
+        namespace = namespace,
         clusterName = name,
         capabilities = listOf(ClusterCapability.RUN_USSD),
         deviceId = "otter-7k",
@@ -283,12 +284,11 @@ class GroupConfigSynchronizerTest {
         credential = credential,
     )
 
-    private fun offer(label: String) = Offer(
+    private fun offer(label: String) = Offer.reconstitute(
         id = UUID.randomUUID(),
         name = label,
         ussdCode = "*544*1#",
         price = 10,
         type = OfferType.DATA,
-        isVerified = true,
     )
 }

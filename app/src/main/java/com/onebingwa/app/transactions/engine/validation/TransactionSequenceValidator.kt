@@ -14,8 +14,7 @@ class TransactionSequenceValidator @Inject constructor(
 
     override suspend fun validate(transaction: Transaction): ValidationResult {
         if (!transitionPolicy.isTransitionAllowed(
-                transactionId = transaction.id,
-                offerId = transaction.offer?.id,
+                transaction = transaction,
                 targetStatus = TransactionStatus.PROCESSING,
             )
         ) {

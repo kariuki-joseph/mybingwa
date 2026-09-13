@@ -9,8 +9,8 @@ import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
 import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -91,8 +91,8 @@ class RoomOfferStoreAdapter @Inject constructor(
         deleteOffersByNamespace(workerCredentials.currentNamespace())
     }
 
-    override suspend fun getWorkerOfferCatalog(groupId: String?): List<Pair<Offer, OfferVerificationInfo>> {
-        val scoped = groupId?.takeIf { it.isNotBlank() } ?: workerCredentials.currentNamespace()
+    override suspend fun getWorkerOfferCatalog(namespace: String?): List<Pair<Offer, OfferVerificationInfo>> {
+        val scoped = namespace?.takeIf { it.isNotBlank() } ?: workerCredentials.currentNamespace()
         val response = apiService.getWorkerOffers(scoped.takeIf { it.isNotBlank() })
         if (!response.isSuccessful) {
             val message =

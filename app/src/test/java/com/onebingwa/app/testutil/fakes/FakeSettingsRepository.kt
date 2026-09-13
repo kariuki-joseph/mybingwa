@@ -28,13 +28,6 @@ class FakeSettingsRepository : SettingsRepository {
 
     override suspend fun getSetting(setting: AppSetting): String = values[setting] ?: "false"
 
-    override suspend fun setOnBoardingCompleted() {
-        set(AppSetting.DB_INITIALIZED, "true")
-    }
-
-    override suspend fun isOnBoardingCompleted(): Boolean =
-        getSetting(AppSetting.DB_INITIALIZED).toBoolean()
-
     override suspend fun getProcessingMode(): ProcessingMode = _processingMode.value
 
     override suspend fun setProcessingMode(processingMode: ProcessingMode) {

@@ -7,8 +7,8 @@ import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.offers.domain.workflows.DuplicateOfferTransitionRuleException
 import com.onebingwa.app.offers.domain.model.OfferTransitionRule
-import com.onebingwa.app.offers.domain.port.outbound.OfferTransitionRulePort
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
 import java.util.UUID
 import javax.inject.Inject

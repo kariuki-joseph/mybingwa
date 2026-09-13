@@ -5,11 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.worker.domain.ClusterCapability
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,15 +33,13 @@ class HomeViewModel @Inject constructor(
             devicesPort.getCachedCurrentDevice(),
         )
 
-    val capabilities: StateFlow<List<String>> = workerCredentials.observeCapabilities().stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            workerCredentials.getCapabilities(),
-        )
+    val requiresSmsSend: StateFlow<Boolean> = workerCredentials.observeMemberships()
+        .map { it.requiresSmsSend() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, workerCredentials.memberships().requiresSmsSend())
 
-    val requiresSmsSend: StateFlow<Boolean> = capabilities
-        .map { ClusterCapability.SEND_MESSAGES in it }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, workerCredentials.requiresSendMessages())
+    val requiresRunUssd: StateFlow<Boolean> = workerCredentials.observeMemberships()
+        .map { it.requiresUssdDial() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, workerCredentials.memberships().requiresUssdDial())
 
     val appState: StateFlow<AppState> = homeFacade.appState
 
@@ -75,7 +72,7 @@ class HomeViewModel @Inject constructor(
     init {
         refreshAccessibilityStatus()
         viewModelScope.launch(Dispatchers.IO) {
-            devicesPort.observeCurrentDevice().map { it?.deviceId?.toString() }
+            devicesPort.observeCurrentDevice().map { it?.deviceId }
                 .distinctUntilChanged().collect { deviceId ->
                     if (deviceId == null) return@collect
                     try {

@@ -1,10 +1,8 @@
 package com.onebingwa.app.settings.infrastructure.repository
 
 import android.util.Log
-import com.onebingwa.app.data.enums.PrefKey
 import com.onebingwa.app.data.local.dao.PrefsDao
 import com.onebingwa.app.data.local.entity.PrefEntity
-import com.onebingwa.app.data.local.preferences.SharedPrefsManager
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
@@ -18,7 +16,6 @@ private const val TAG = "SettingsRepositoryImpl"
 
 @Singleton
 class SettingsRepositoryImpl @Inject constructor(
-    private val sharedPrefsManager: SharedPrefsManager,
     private val prefsDao: PrefsDao,
 ) : SettingsRepository {
     private val _processingMode = MutableStateFlow(ProcessingMode.EXPRESS)
@@ -32,14 +29,6 @@ class SettingsRepositoryImpl @Inject constructor(
     override suspend fun getSetting(setting: AppSetting): String {
         val pref = prefsDao.getSetting(setting.name)
         return pref?.value ?: ""
-    }
-
-    override suspend fun setOnBoardingCompleted() {
-        sharedPrefsManager.set<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, true)
-    }
-
-    override suspend fun isOnBoardingCompleted(): Boolean {
-        return sharedPrefsManager.get<Boolean>(PrefKey.ONBOARDING_COMPLETE.name, false)
     }
 
     override suspend fun setProcessingMode(processingMode: ProcessingMode) {

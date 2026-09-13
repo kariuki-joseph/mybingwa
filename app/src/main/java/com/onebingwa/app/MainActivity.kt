@@ -29,7 +29,7 @@ import com.onebingwa.app.updates.infrastructure.workers.AppUpdateWorkerManager
 import com.onebingwa.app.shell.presentation.AppNavGraph
 import com.onebingwa.app.shell.presentation.rememberAppNavigator
 import com.onebingwa.app.shell.theme.OneBingwaTheme
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest

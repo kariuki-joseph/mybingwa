@@ -64,6 +64,14 @@ class SecurePreferencesManager @Inject constructor(
         }
     }
 
+    fun putBoolean(key: String, value: Boolean) {
+        putString(key, value.toString())
+    }
+
+    fun getBoolean(key: String, defaultValue: Boolean = false): Boolean {
+        return getString(key)?.toBooleanStrictOrNull() ?: defaultValue
+    }
+
     fun remove(key: String) {
         sharedPreferences.edit { remove(key) }
     }

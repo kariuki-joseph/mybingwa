@@ -1,13 +1,13 @@
 package com.onebingwa.app.transactions.domain.model
 
-import com.onebingwa.app.domain.enums.RescheduleMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.domain.enums.isSuccessful
 import com.onebingwa.app.offers.domain.model.Offer
 import org.json.JSONObject
 import java.util.UUID
 
-data class Transaction(
+class Transaction private constructor(
     val id: UUID = UUID.randomUUID(),
     val mpesaCode: String? = null,
     val amount: Int,
@@ -19,8 +19,8 @@ data class Transaction(
     val offer: Offer?,
     val recommendedSimForDialing: Int? = null,
     val type: TransactionType = TransactionType.TILL,
-    var internalRetries: Int = 0,
-    var externalRetries: Int = 0,
+    val internalRetries: Int = 0,
+    val externalRetries: Int = 0,
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Long? = null,
     val rescheduleInfo: RescheduleInfo? = null,
@@ -32,7 +32,7 @@ data class Transaction(
             TransactionType.SUBSCRIPTION_RENEWAL,
             TransactionType.DRY_RUN,
             TransactionType.QUICK_DIAL,
-            TransactionType.AIRTIME_BALANCE_CHECK
+            TransactionType.AIRTIME_BALANCE_CHECK,
         )
 
         val thisPriority = priorityOrder.indexOf(type).takeIf { it >= 0 } ?: Int.MAX_VALUE
@@ -44,23 +44,77 @@ data class Transaction(
         }
     }
 
-    companion object {
-        fun Transaction.isSubscriptionRenewal() = type == TransactionType.SUBSCRIPTION_RENEWAL
+    fun isSubscriptionRenewal(): Boolean = type == TransactionType.SUBSCRIPTION_RENEWAL
 
-        fun Transaction.isDryRun() = type == TransactionType.DRY_RUN
+    fun isDryRun(): Boolean = type == TransactionType.DRY_RUN
 
-        fun Transaction.isScheduled() = status == TransactionStatus.SCHEDULED
+    fun isScheduled(): Boolean = status == TransactionStatus.SCHEDULED
 
-        fun Transaction.isProcessing() = status == TransactionStatus.PROCESSING
+    fun isProcessing(): Boolean = status == TransactionStatus.PROCESSING
 
-        fun Transaction.isAutoRenewalTransaction() =
-            status == TransactionStatus.SCHEDULED && rescheduleInfo?.rescheduleMode == RescheduleMode.AUTO_RENEW
+    fun isBalanceCheck(): Boolean = type == TransactionType.AIRTIME_BALANCE_CHECK
 
-        fun Transaction.isAutoRenewalParentTransaction() =
-            status == TransactionStatus.RESCHEDULED && rescheduleInfo == null
+    fun isAlreadySucceeded(): Boolean = status == TransactionStatus.SUCCESS
 
-        fun Transaction.isBalanceCheck() = type == TransactionType.AIRTIME_BALANCE_CHECK
-    }
+    fun shouldInvalidateAirtimeOnSuccess(): Boolean =
+        status == TransactionStatus.SUCCESS &&
+            type !in setOf(
+                TransactionType.AIRTIME_BALANCE_CHECK,
+                TransactionType.DRY_RUN,
+            )
+
+    /**
+     * Pure status-target rule used with offer success history (loaded via repository/port).
+     * Successful targets are always allowed so history can record a completed run.
+     */
+    fun canTransitionTo(
+        targetStatus: TransactionStatus,
+        hadSuccessfulHistoryForOffer: Boolean,
+    ): Boolean = allowsTransition(
+        offerPresent = offer != null,
+        targetStatus = targetStatus,
+        hadSuccessfulHistoryForOffer = hadSuccessfulHistoryForOffer,
+    )
+
+    fun copy(
+        id: UUID = this.id,
+        mpesaCode: String? = this.mpesaCode,
+        amount: Int = this.amount,
+        time: Long = this.time,
+        mpesaMessage: String = this.mpesaMessage,
+        responseMessage: String = this.responseMessage,
+        status: TransactionStatus = this.status,
+        customer: TransactionParty = this.customer,
+        offer: Offer? = this.offer,
+        recommendedSimForDialing: Int? = this.recommendedSimForDialing,
+        type: TransactionType = this.type,
+        internalRetries: Int = this.internalRetries,
+        externalRetries: Int = this.externalRetries,
+        createdAt: Long = this.createdAt,
+        deletedAt: Long? = this.deletedAt,
+        rescheduleInfo: RescheduleInfo? = this.rescheduleInfo,
+        lastSynced: Long? = this.lastSynced,
+        parentTransactionId: UUID? = this.parentTransactionId,
+    ): Transaction = Transaction(
+        id = id,
+        mpesaCode = mpesaCode,
+        amount = amount,
+        time = time,
+        mpesaMessage = mpesaMessage,
+        responseMessage = responseMessage,
+        status = status,
+        customer = customer,
+        offer = offer,
+        recommendedSimForDialing = recommendedSimForDialing,
+        type = type,
+        internalRetries = internalRetries,
+        externalRetries = externalRetries,
+        createdAt = createdAt,
+        deletedAt = deletedAt,
+        rescheduleInfo = rescheduleInfo,
+        lastSynced = lastSynced,
+        parentTransactionId = parentTransactionId,
+    )
 
     fun toJson(): JSONObject {
         return JSONObject().apply {
@@ -85,7 +139,149 @@ data class Transaction(
         buildList {
             if (mpesaMessage.isNotBlank()) add(mpesaMessage)
             topUpTransactions.sortedBy { it.time }.forEach { topUp ->
-                    if (topUp.mpesaMessage.isNotBlank()) add(topUp.mpesaMessage)
-                }
+                if (topUp.mpesaMessage.isNotBlank()) add(topUp.mpesaMessage)
+            }
         }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is Transaction) return false
+        return id == other.id &&
+            mpesaCode == other.mpesaCode &&
+            amount == other.amount &&
+            time == other.time &&
+            mpesaMessage == other.mpesaMessage &&
+            responseMessage == other.responseMessage &&
+            status == other.status &&
+            customer == other.customer &&
+            offer == other.offer &&
+            recommendedSimForDialing == other.recommendedSimForDialing &&
+            type == other.type &&
+            internalRetries == other.internalRetries &&
+            externalRetries == other.externalRetries &&
+            createdAt == other.createdAt &&
+            deletedAt == other.deletedAt &&
+            rescheduleInfo == other.rescheduleInfo &&
+            lastSynced == other.lastSynced &&
+            parentTransactionId == other.parentTransactionId
+    }
+
+    override fun hashCode(): Int {
+        var result = id.hashCode()
+        result = 31 * result + (mpesaCode?.hashCode() ?: 0)
+        result = 31 * result + amount
+        result = 31 * result + time.hashCode()
+        result = 31 * result + mpesaMessage.hashCode()
+        result = 31 * result + responseMessage.hashCode()
+        result = 31 * result + status.hashCode()
+        result = 31 * result + customer.hashCode()
+        result = 31 * result + (offer?.hashCode() ?: 0)
+        result = 31 * result + (recommendedSimForDialing ?: 0)
+        result = 31 * result + type.hashCode()
+        result = 31 * result + internalRetries
+        result = 31 * result + externalRetries
+        result = 31 * result + createdAt.hashCode()
+        result = 31 * result + (deletedAt?.hashCode() ?: 0)
+        result = 31 * result + (rescheduleInfo?.hashCode() ?: 0)
+        result = 31 * result + (lastSynced?.hashCode() ?: 0)
+        result = 31 * result + (parentTransactionId?.hashCode() ?: 0)
+        return result
+    }
+
+    companion object {
+        fun allowsTransition(
+            offerPresent: Boolean,
+            targetStatus: TransactionStatus,
+            hadSuccessfulHistoryForOffer: Boolean,
+        ): Boolean {
+            if (!offerPresent || targetStatus.isSuccessful()) return true
+            return !hadSuccessfulHistoryForOffer
+        }
+
+        fun create(
+            id: UUID = UUID.randomUUID(),
+            mpesaCode: String? = null,
+            amount: Int,
+            time: Long = System.currentTimeMillis(),
+            mpesaMessage: String = "",
+            responseMessage: String = "",
+            status: TransactionStatus = TransactionStatus.SCHEDULED,
+            customer: TransactionParty,
+            offer: Offer?,
+            recommendedSimForDialing: Int? = null,
+            type: TransactionType = TransactionType.TILL,
+            internalRetries: Int = 0,
+            externalRetries: Int = 0,
+            createdAt: Long = System.currentTimeMillis(),
+            deletedAt: Long? = null,
+            rescheduleInfo: RescheduleInfo? = null,
+            lastSynced: Long? = null,
+            parentTransactionId: UUID? = null,
+        ): Transaction {
+            require(amount >= 0) { "Transaction amount must be non-negative" }
+            require(customer.phone.isNotBlank()) { "Transaction requires a customer phone" }
+            require(internalRetries >= 0) { "Transaction internalRetries must be non-negative" }
+            require(externalRetries >= 0) { "Transaction externalRetries must be non-negative" }
+            return Transaction(
+                id = id,
+                mpesaCode = mpesaCode?.trim()?.takeIf { it.isNotEmpty() },
+                amount = amount,
+                time = time,
+                mpesaMessage = mpesaMessage,
+                responseMessage = responseMessage,
+                status = status,
+                customer = customer,
+                offer = offer,
+                recommendedSimForDialing = recommendedSimForDialing,
+                type = type,
+                internalRetries = internalRetries,
+                externalRetries = externalRetries,
+                createdAt = createdAt,
+                deletedAt = deletedAt,
+                rescheduleInfo = rescheduleInfo,
+                lastSynced = lastSynced,
+                parentTransactionId = parentTransactionId,
+            )
+        }
+
+        fun reconstitute(
+            id: UUID = UUID.randomUUID(),
+            mpesaCode: String? = null,
+            amount: Int,
+            time: Long = System.currentTimeMillis(),
+            mpesaMessage: String = "",
+            responseMessage: String = "",
+            status: TransactionStatus = TransactionStatus.SCHEDULED,
+            customer: TransactionParty,
+            offer: Offer?,
+            recommendedSimForDialing: Int? = null,
+            type: TransactionType = TransactionType.TILL,
+            internalRetries: Int = 0,
+            externalRetries: Int = 0,
+            createdAt: Long = System.currentTimeMillis(),
+            deletedAt: Long? = null,
+            rescheduleInfo: RescheduleInfo? = null,
+            lastSynced: Long? = null,
+            parentTransactionId: UUID? = null,
+        ): Transaction = Transaction(
+            id = id,
+            mpesaCode = mpesaCode,
+            amount = amount,
+            time = time,
+            mpesaMessage = mpesaMessage,
+            responseMessage = responseMessage,
+            status = status,
+            customer = customer,
+            offer = offer,
+            recommendedSimForDialing = recommendedSimForDialing,
+            type = type,
+            internalRetries = internalRetries,
+            externalRetries = externalRetries,
+            createdAt = createdAt,
+            deletedAt = deletedAt,
+            rescheduleInfo = rescheduleInfo,
+            lastSynced = lastSynced,
+            parentTransactionId = parentTransactionId,
+        )
+    }
 }

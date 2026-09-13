@@ -3,7 +3,6 @@ package com.onebingwa.app.transactions.engine.validation.di
 import com.onebingwa.app.transactions.engine.validation.AdvancedModeValidator
 import com.onebingwa.app.transactions.engine.validation.AutoTimeValidator
 import com.onebingwa.app.transactions.engine.validation.TransactionSequenceValidator
-import com.onebingwa.app.transactions.engine.validation.OfferValidator
 import com.onebingwa.app.transactions.engine.validation.PermissionValidator
 import com.onebingwa.app.transactions.engine.validation.StatusValidator
 import com.onebingwa.app.transactions.engine.validation.SubscriptionValidator
@@ -34,10 +33,6 @@ abstract class ValidatorModule {
     @Binds
     @IntoSet
     abstract fun bindTokenValidator(impl: TokenValidator): TransactionValidator
-
-    @Binds
-    @IntoSet
-    abstract fun bindOfferValidator(impl: OfferValidator): TransactionValidator
 
     @Binds
     @IntoSet

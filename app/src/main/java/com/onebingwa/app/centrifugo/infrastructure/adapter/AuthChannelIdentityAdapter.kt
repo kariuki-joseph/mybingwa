@@ -1,8 +1,8 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
-import com.onebingwa.app.centrifugo.domain.port.outbound.ChannelIdentityPort
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.ChannelIdentityPort
+import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,7 +15,7 @@ class AuthChannelIdentityAdapter @Inject constructor(
         if (!workerCredentials.hasCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
-        return devicesPort.getCachedCurrentDevice()?.deviceId?.toString()
+        return devicesPort.getCachedCurrentDevice()?.deviceId
             ?: throw Exception("Scan a group QR to join this device")
     }
 }

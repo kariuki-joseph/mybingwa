@@ -1,7 +1,7 @@
 package com.onebingwa.app.worker.infrastructure.di
 
-import com.onebingwa.app.worker.domain.GroupJoinPort
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.infrastructure.ApiGroupJoinAdapter
 import com.onebingwa.app.worker.infrastructure.SecureWorkerStoreAdapter
 import dagger.Binds

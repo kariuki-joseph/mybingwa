@@ -36,7 +36,7 @@ import com.onebingwa.app.transactions.engine.FormatUssdUseCase
 import com.onebingwa.app.transactions.engine.advanced.UssdAccessibilityService
 import com.onebingwa.app.transactions.engine.validation.PermissionHandlerUseCase
 import com.onebingwa.app.transactions.engine.validation.TransactionValidator
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

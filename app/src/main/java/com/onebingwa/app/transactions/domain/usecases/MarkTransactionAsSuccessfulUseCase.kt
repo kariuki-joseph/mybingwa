@@ -22,7 +22,7 @@ class MarkTransactionAsSuccessfulUseCase @Inject constructor(
     private val engageBotSessionLifecycle: EngageBotSessionLifecycle,
 ) {
     suspend operator fun invoke(transaction: Transaction, responseMessage: String? = null) {
-        if (transaction.status == TransactionStatus.SUCCESS) return
+        if (transaction.isAlreadySucceeded()) return
 
         clearInFlightProcessing(transaction.id)
 

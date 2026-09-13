@@ -4,7 +4,7 @@ import android.util.Log
 import com.onebingwa.app.centrifugo.domain.handler.PrioritizedCommandHandler
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
 import com.onebingwa.app.centrifugo.domain.model.Commands
-import com.onebingwa.app.centrifugo.domain.port.outbound.UssdDialPort
+import com.onebingwa.app.ports.outbound.UssdDialPort
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.UssdCommandHandler"

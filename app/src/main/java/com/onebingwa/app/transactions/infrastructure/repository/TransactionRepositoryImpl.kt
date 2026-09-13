@@ -20,7 +20,7 @@ import com.onebingwa.app.transactions.domain.model.RescheduleInfo
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionHistoryEntry
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferStorePort
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.domain.utils.todayRange
 import kotlinx.coroutines.CoroutineScope
@@ -209,19 +209,6 @@ class TransactionRepositoryImpl @Inject constructor(
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override suspend fun getScheduledTransactionsForTransactionId(transactionId: UUID): Flow<List<Transaction>> {
-        return transactionDao.getScheduledTransactionsForTransactionId(transactionId)
-            .mapLatest { transactionEntities ->
-                coroutineScope {
-                    transactionEntities.map { entity ->
-                        val offerDeferred = async { offerFor(entity) }
-                        entity.toDomain(offerDeferred.await())
-                    }
-                }
-            }
-    }
-
     override suspend fun getTransactionById(transactionId: UUID): Transaction? {
         return loadTransactionDomain(transactionId)
     }
@@ -309,7 +296,15 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun updateRescheduleInfo(transactionId: UUID, rescheduleInfo: RescheduleInfo) {
         try {
             val entity = transactionDao.getTransactionById(transactionId)
-                ?: throw IllegalStateException("Transaction $transactionId not found")
+            if (entity == null) {
+                // Domain invariant: dial/retry paths must create+persist first.
+                // Missing rows are a bug in the create path — log and skip instead of crashing.
+                Log.e(
+                    TAG,
+                    "updateRescheduleInfo: transaction $transactionId not found; skipping",
+                )
+                return
+            }
 
             val updatedEntity = entity.copy(rescheduleInfo = rescheduleInfo.toEntity())
             transactionDao.update(updatedEntity)
@@ -444,6 +439,15 @@ class TransactionRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun getOldestTransactionByTypeAndCustomer(
+        type: TransactionType,
+        customerPhone: String,
+    ): Transaction? {
+        val entity = transactionDao.getOldestTransactionByTypeAndCustomer(type, customerPhone)
+            ?: return null
+        return entity.toDomain(offerFor(entity))
+    }
+
     override suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean) {
         if (external) {
             transactionDao.incrementExternalRetries(transactionId)
@@ -492,22 +496,6 @@ class TransactionRepositoryImpl @Inject constructor(
     private fun removeLiveTransaction(transactionId: UUID) {
         _liveTransactions.update { oldState ->
             LinkedHashMap<UUID, Transaction>(oldState).apply { remove(transactionId) }
-        }
-    }
-
-    override fun getAutoRenewalParentTransactions(): Flow<List<Transaction>> {
-        try {
-            return transactionDao.getAutoRenewalParentTransactions().map { entities ->
-                entities.map { entity ->
-                    coroutineScope {
-                        val offerDeferred = async { offerFor(entity) }
-                        entity.toDomain(offerDeferred.await())
-                    }
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, e.message, e)
-            throw e
         }
     }
 

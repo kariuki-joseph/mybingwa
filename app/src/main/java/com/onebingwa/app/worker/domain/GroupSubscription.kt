@@ -1,15 +1,144 @@
 package com.onebingwa.app.worker.domain
 
-data class GroupSubscription(
-    val groupId: String,
+class GroupSubscription private constructor(
+    val namespace: String,
     val groupName: String,
     val credential: String,
-    val description: String = "",
-    val capabilities: List<String> = emptyList(),
-    val offerIds: Set<String> = emptySet(),
-    val lastSyncCursor: String? = null,
-    val lastSyncedAt: Long? = null,
-)
+    val description: String,
+    private val capabilities: Capabilities,
+    val offerIds: Set<String>,
+    val lastSyncCursor: String?,
+    val lastSyncedAt: Long?,
+) {
+    fun copy(
+        namespace: String = this.namespace,
+        groupName: String = this.groupName,
+        credential: String = this.credential,
+        description: String = this.description,
+        offerIds: Set<String> = this.offerIds,
+        lastSyncCursor: String? = this.lastSyncCursor,
+        lastSyncedAt: Long? = this.lastSyncedAt,
+    ): GroupSubscription = GroupSubscription(
+        namespace = namespace,
+        groupName = groupName,
+        credential = credential,
+        description = description,
+        capabilities = capabilities,
+        offerIds = offerIds,
+        lastSyncCursor = lastSyncCursor,
+        lastSyncedAt = lastSyncedAt,
+    )
+
+    fun reviseFromProfile(
+        groupName: String,
+        description: String,
+        capabilityTokens: List<String>,
+    ): GroupSubscription = GroupSubscription(
+        namespace = namespace,
+        groupName = groupName,
+        credential = credential,
+        description = description,
+        capabilities = if (capabilityTokens.isEmpty()) {
+            capabilities
+        } else {
+            Capabilities.reconstitute(capabilityTokens)
+        },
+        offerIds = offerIds,
+        lastSyncCursor = lastSyncCursor,
+        lastSyncedAt = lastSyncedAt,
+    )
+
+    internal fun withCapabilities(tokens: List<String>, created: Boolean): GroupSubscription =
+        GroupSubscription(
+            namespace = namespace,
+            groupName = groupName,
+            credential = credential,
+            description = description,
+            capabilities = if (created) Capabilities.create(tokens) else Capabilities.reconstitute(tokens),
+            offerIds = offerIds,
+            lastSyncCursor = lastSyncCursor,
+            lastSyncedAt = lastSyncedAt,
+        )
+
+    internal fun allowsUssdDial(): Boolean = capabilities.includesRunUssd()
+
+    internal fun allowsSmsSend(): Boolean = capabilities.includesSendMessages()
+
+    internal fun serializedCapabilities(): List<String> = capabilities.serializedTokens()
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is GroupSubscription) return false
+        return namespace == other.namespace &&
+            groupName == other.groupName &&
+            credential == other.credential &&
+            description == other.description &&
+            capabilities.serializedTokens() == other.capabilities.serializedTokens() &&
+            offerIds == other.offerIds &&
+            lastSyncCursor == other.lastSyncCursor &&
+            lastSyncedAt == other.lastSyncedAt
+    }
+
+    override fun hashCode(): Int {
+        var result = namespace.hashCode()
+        result = 31 * result + groupName.hashCode()
+        result = 31 * result + credential.hashCode()
+        result = 31 * result + description.hashCode()
+        result = 31 * result + capabilities.serializedTokens().hashCode()
+        result = 31 * result + offerIds.hashCode()
+        result = 31 * result + (lastSyncCursor?.hashCode() ?: 0)
+        result = 31 * result + (lastSyncedAt?.hashCode() ?: 0)
+        return result
+    }
+
+    companion object {
+        fun create(
+            namespace: String,
+            groupName: String,
+            credential: String,
+            description: String = "",
+            capabilities: List<String> = emptyList(),
+            offerIds: Set<String> = emptySet(),
+            lastSyncCursor: String? = null,
+            lastSyncedAt: Long? = null,
+        ): GroupSubscription {
+            val ns = namespace.trim()
+            val cred = credential.trim()
+            require(ns.isNotEmpty()) { "Group membership requires a namespace" }
+            require(cred.isNotEmpty()) { "Group membership requires a credential" }
+            return GroupSubscription(
+                namespace = ns,
+                groupName = groupName.trim(),
+                credential = cred,
+                description = description.trim(),
+                capabilities = Capabilities.create(capabilities),
+                offerIds = offerIds,
+                lastSyncCursor = lastSyncCursor,
+                lastSyncedAt = lastSyncedAt,
+            )
+        }
+
+        fun reconstitute(
+            namespace: String,
+            groupName: String = "",
+            credential: String = "",
+            description: String = "",
+            capabilities: List<String> = emptyList(),
+            offerIds: Set<String> = emptySet(),
+            lastSyncCursor: String? = null,
+            lastSyncedAt: Long? = null,
+        ): GroupSubscription = GroupSubscription(
+            namespace = namespace,
+            groupName = groupName,
+            credential = credential,
+            description = description,
+            capabilities = Capabilities.reconstitute(capabilities),
+            offerIds = offerIds,
+            lastSyncCursor = lastSyncCursor,
+            lastSyncedAt = lastSyncedAt,
+        )
+    }
+}
 
 data class GroupSyncState(
     val inFlight: Boolean = false,

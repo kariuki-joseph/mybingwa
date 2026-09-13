@@ -38,8 +38,7 @@ interface TransactionDao {
     AND (:statusesSize = 0 OR status IN (:statuses))
     AND type != 'SUBSCRIPTION_RENEWAL'
     AND type != 'TOP_UP'
-    AND NOT (status = 'SCHEDULED' AND reschedule_rescheduleMode = 'AUTO_RENEW' AND reschedule_rescheduleMode IS NOT NULL)
-    AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
+    AND NOT (status = 'RESCHEDULED' AND reschedule_time IS NULL)
     AND deletedAt IS NULL
     ORDER BY createdAt DESC
     """
@@ -57,9 +56,6 @@ interface TransactionDao {
 
     @Query("SELECT * FROM transactions WHERE createdAt BETWEEN :startTime AND :endTime AND deletedAt IS NULL")
     suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<TransactionEntity>
-
-    @Query("SELECT * FROM transactions WHERE reschedule_parentTransactionId = :transactionId AND deletedAt IS NULL ORDER BY reschedule_time ASC")
-    fun getScheduledTransactionsForTransactionId(transactionId: UUID): Flow<List<TransactionEntity>>
 
     @Update
     suspend fun update(transaction: TransactionEntity)
@@ -105,6 +101,21 @@ interface TransactionDao {
     )
     suspend fun getLastTransactionForCustomerPhone(customerPhone: String): TransactionEntity?
 
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE type = :type
+          AND customerPhone = :customerPhone
+          AND deletedAt IS NULL
+        ORDER BY createdAt ASC
+        LIMIT 1
+        """,
+    )
+    suspend fun getOldestTransactionByTypeAndCustomer(
+        type: TransactionType,
+        customerPhone: String,
+    ): TransactionEntity?
+
     @Query("UPDATE transactions SET internalRetries = internalRetries + 1 WHERE id = :transactionId")
     suspend fun incrementInternalRetries(transactionId: UUID)
 
@@ -126,7 +137,7 @@ interface TransactionDao {
         WHERE (customerPhone LIKE '%' || :searchQuery || '%' 
             OR customerName LIKE '%' || :searchQuery || '%' 
             OR mpesaCode LIKE '%' || :searchQuery || '%')
-          AND NOT (status = 'RESCHEDULED' AND reschedule_rescheduleMode IS NULL)
+          AND NOT (status = 'RESCHEDULED' AND reschedule_time IS NULL)
           AND type != 'SUBSCRIPTION_RENEWAL'
           AND deletedAt IS NULL
         ORDER BY createdAt DESC
@@ -165,20 +176,6 @@ interface TransactionDao {
         endOfDay: Long,
     ): Flow<Int>
 
-
-    @Query(
-        """
-        SELECT * FROM transactions
-        WHERE status = :status
-        AND reschedule_rescheduleMode IS NULL
-        AND reschedule_parentTransactionId IS NULL
-        AND deletedAt IS NULL
-        ORDER BY createdAt DESC
-    """
-    )
-    fun getAutoRenewalParentTransactions(
-        status: TransactionStatus = TransactionStatus.RESCHEDULED,
-    ): Flow<List<TransactionEntity>>
 
     @Query(
         """

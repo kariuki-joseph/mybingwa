@@ -1,11 +1,11 @@
 package com.onebingwa.app.centrifugo.infrastructure.di
 
-import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.ChannelIdentityPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.OfferRunPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.SendMoneyPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.UssdDialPort
+import com.onebingwa.app.ports.inbound.CentrifugoPort
+import com.onebingwa.app.ports.outbound.ChannelIdentityPort
+import com.onebingwa.app.ports.outbound.OfferRunPort
+import com.onebingwa.app.ports.outbound.SendMoneyPort
+import com.onebingwa.app.ports.outbound.TokenPort
+import com.onebingwa.app.ports.outbound.UssdDialPort
 import com.onebingwa.app.centrifugo.infrastructure.adapter.ApiTokenAdapter
 import com.onebingwa.app.centrifugo.infrastructure.adapter.AuthChannelIdentityAdapter
 import com.onebingwa.app.centrifugo.infrastructure.adapter.ClientAdapter

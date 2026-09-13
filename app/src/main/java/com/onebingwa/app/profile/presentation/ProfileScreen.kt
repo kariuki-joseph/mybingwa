@@ -55,7 +55,7 @@ fun ProfileScreen(
     val isOnline by viewModel.isOnline.collectAsState()
     val currentDevice by viewModel.currentDevice.collectAsState()
     val memberships by viewModel.memberships.collectAsState()
-    val leavingGroupId by viewModel.leavingGroupId.collectAsState()
+    val leavingNamespace by viewModel.leavingNamespace.collectAsState()
     val message by viewModel.message.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var pendingLeave by remember { mutableStateOf<GroupSubscription?>(null) }
@@ -70,11 +70,11 @@ fun ProfileScreen(
 
     val device = currentDevice
     val deviceName = device?.name?.trim().orEmpty()
-    val deviceId = device?.deviceId?.toString().orEmpty()
+    val deviceId = device?.deviceId.orEmpty()
     val initials = agentInitials(
         deviceName.replace('-', ' ').ifBlank { deviceId.replace('-', ' ') }.ifBlank { "OB" },
     )
-    val isLeaving = leavingGroupId != null
+    val isLeaving = leavingNamespace != null
     val pendingName = pendingLeave?.displayName().orEmpty()
 
     Column(
@@ -138,7 +138,7 @@ fun ProfileScreen(
                     }
                     DeviceGroupRow(
                         membership = membership,
-                        leaving = leavingGroupId == membership.groupId,
+                        leaving = leavingNamespace == membership.namespace,
                         enabled = !isLeaving,
                         onLeave = { pendingLeave = membership },
                     )
@@ -151,7 +151,7 @@ fun ProfileScreen(
     }
 
     pendingLeave?.let { membership ->
-        val leavingThis = leavingGroupId == membership.groupId
+        val leavingThis = leavingNamespace == membership.namespace
         AlertDialog(
             onDismissRequest = { if (!isLeaving) pendingLeave = null },
             title = { Text("Leave this group?") },
@@ -166,7 +166,7 @@ fun ProfileScreen(
             },
             confirmButton = {
                 TextButton(
-                    onClick = { viewModel.leaveGroup(membership.groupId) },
+                    onClick = { viewModel.leaveGroup(membership.namespace) },
                     enabled = !isLeaving,
                 ) {
                     if (leavingThis) {
@@ -191,9 +191,9 @@ fun ProfileScreen(
         )
     }
 
-    LaunchedEffect(leavingGroupId, memberships) {
+    LaunchedEffect(leavingNamespace, memberships) {
         val pending = pendingLeave ?: return@LaunchedEffect
-        if (leavingGroupId == null && memberships.none { it.groupId == pending.groupId }) {
+        if (leavingNamespace == null && memberships.none { it.namespace == pending.namespace }) {
             pendingLeave = null
         }
     }

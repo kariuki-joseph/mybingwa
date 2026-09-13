@@ -4,7 +4,7 @@ import android.util.Log
 import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
-import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternRemotePort
+import com.onebingwa.app.ports.outbound.SuccessPatternRemotePort
 import com.onebingwa.app.successpatterns.infrastructure.mapper.toDomain
 import javax.inject.Inject
 import javax.inject.Singleton

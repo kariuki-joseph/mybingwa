@@ -12,7 +12,7 @@ import com.onebingwa.app.domain.exception.RecommendationTimedOutException
 import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
 import com.onebingwa.app.offers.domain.usecase.ResolveOfferForReceivedAmountUseCase
 import com.onebingwa.app.transactions.domain.model.TransactionParty
-import com.onebingwa.app.transactions.domain.port.inbound.TransactionsPort
+import com.onebingwa.app.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.usecases.CreateSmsTransactionUseCase
 import com.onebingwa.app.sms.domain.usecases.ExtractMessageDetailsUseCase
 import com.onebingwa.app.sms.domain.usecases.ValidateMessageUseCase

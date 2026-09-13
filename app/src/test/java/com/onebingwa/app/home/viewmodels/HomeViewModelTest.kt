@@ -3,8 +3,7 @@ package com.onebingwa.app.home.viewmodels
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.model.DeviceId
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.home.viewmodels.HomeViewModel
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
@@ -40,9 +39,9 @@ class HomeViewModelTest {
     fun `keeps the signed-in device after group membership is cleared`() {
         val credentials = FakeWorkerCredentialStore()
         credentials.save("cred", "cluster-1", "Cedar Crew", emptyList())
-        val device = Device(
+        val device = Device.create(
             id = "1",
-            deviceId = DeviceId.parse("otter-7k"),
+            deviceId = "otter-7k",
             name = "Cedar",
         )
         val devicesPort = mockk<DevicesPort> {
@@ -59,7 +58,27 @@ class HomeViewModelTest {
 
         assertNotNull(viewModel.currentDevice.value)
         assertEquals("Cedar", viewModel.currentDevice.value?.name)
-        assertEquals("otter-7k", viewModel.currentDevice.value?.deviceId.toString())
+        assertEquals("otter-7k", viewModel.currentDevice.value?.deviceId)
+    }
+
+    @Test
+    fun `requiresRunUssd is true only when a joined group has run_ussd`() {
+        val credentials = FakeWorkerCredentialStore()
+        val devicesPort = mockk<DevicesPort> {
+            every { observeCurrentDevice() } returns MutableStateFlow(null)
+            every { getCachedCurrentDevice() } returns null
+        }
+        val viewModel = HomeViewModel(
+            homeFacade = homeFacade(),
+            devicesPort = devicesPort,
+            workerCredentials = credentials,
+        )
+
+        assertEquals(false, viewModel.requiresRunUssd.value)
+        credentials.save("cred", "cluster-sms", "SMS Crew", listOf("send_messages"))
+        assertEquals(false, viewModel.requiresRunUssd.value)
+        credentials.save("cred", "cluster-ussd", "USSD Crew", listOf("run_ussd"))
+        assertEquals(true, viewModel.requiresRunUssd.value)
     }
 
     @Test

@@ -6,7 +6,7 @@ import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.TransactionContext
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
@@ -31,8 +31,7 @@ class PreDialHandler @Inject constructor(
     ): TransactionContext? {
 
         if (!transitionPolicy.isTransitionAllowed(
-                transactionId = context.transaction.id,
-                offerId = context.transaction.offer?.id,
+                transaction = context.transaction,
                 targetStatus = TransactionStatus.PROCESSING,
             )
         ) {
@@ -89,7 +88,7 @@ class PreDialHandler @Inject constructor(
                 }
             }
 
-            offer != null && offer.isVerified && isAdvancedMode -> {
+            offer != null && isAdvancedMode -> {
                 val verificationInfo = offerVerificationRepository.findByOfferId(offer.id)
                 verificationInfo?.let { offerSession.start(it.steps) }
                     ?: offerSession.clear()

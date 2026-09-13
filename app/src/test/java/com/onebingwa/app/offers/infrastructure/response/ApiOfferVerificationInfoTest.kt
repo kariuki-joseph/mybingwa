@@ -3,6 +3,7 @@ package com.onebingwa.app.offers.infrastructure.response
 import com.google.gson.Gson
 import com.onebingwa.app.offers.infrastructure.mapper.toDomain
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ApiOfferVerificationInfoTest {
@@ -12,7 +13,7 @@ class ApiOfferVerificationInfoTest {
     private val stepsJson = """[{"type":"SELECT","pattern":"OK"}]"""
 
     @Test
-    fun `deserializes namespace from group_id`() {
+    fun `does not map legacy group_id onto namespace`() {
         val dto = gson.fromJson(
             """
             {
@@ -31,9 +32,7 @@ class ApiOfferVerificationInfoTest {
             ApiOfferVerificationInfo::class.java,
         )
 
-        assertEquals("ns-from-wire", dto.namespace)
-        assertEquals("ns-from-wire", dto.toDomain().first.namespace)
-        assertEquals("ns-from-wire", dto.toDomain().second.namespace)
+        assertNull(dto.namespace)
     }
 
     @Test
@@ -57,5 +56,7 @@ class ApiOfferVerificationInfoTest {
         )
 
         assertEquals("ns-preferred", dto.namespace)
+        assertEquals("ns-preferred", dto.toDomain().first.namespace)
+        assertEquals("ns-preferred", dto.toDomain().second.namespace)
     }
 }

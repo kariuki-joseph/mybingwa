@@ -1,15 +1,15 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import android.util.Log
-import com.onebingwa.app.centrifugo.domain.port.outbound.SendMoneyPort
+import com.onebingwa.app.ports.outbound.SendMoneyPort
 import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID
@@ -55,12 +55,8 @@ class SendMoneyAdapter @Inject constructor(
                 ?: offerRepository.getOfferById(verification.offerId, verification.namespace)
                 ?: throw Exception("Offer for code \"$offerCode\" is not installed on this device")
 
-            if (!offer.isVerified) {
-                throw Exception("Offer \"$offerCode\" is not marked as verified")
-            }
-
             val customer = TransactionParty.of(phone)
-            val transaction = Transaction(
+            val transaction = Transaction.create(
                 id = UUID.randomUUID(),
                 mpesaCode = id,
                 amount = amount,

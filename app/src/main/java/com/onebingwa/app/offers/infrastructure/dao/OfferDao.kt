@@ -31,12 +31,6 @@ interface OfferDao {
     @Query("SELECT * FROM offers WHERE namespace = :namespace AND id = :id")
     suspend fun getOffer(namespace: String, id: UUID): OfferEntity?
 
-    @Query("SELECT * FROM offers WHERE namespace = :namespace AND isDirty = 1")
-    suspend fun getDirtyOffers(namespace: String): List<OfferEntity>
-
-    @Query("SELECT * FROM offers WHERE isDirty = 1")
-    suspend fun getDirtyOffers(): List<OfferEntity>
-
     @Query("DELETE FROM offers WHERE namespace = :namespace AND id = :id")
     suspend fun deleteOffer(namespace: String, id: UUID)
 
@@ -51,7 +45,4 @@ interface OfferDao {
 
     @Update
     suspend fun update(offer: OfferEntity): Int
-
-    @Query("UPDATE offers SET isDirty = 0 WHERE namespace = :namespace AND id = :id")
-    suspend fun markAsClean(namespace: String, id: UUID)
 }

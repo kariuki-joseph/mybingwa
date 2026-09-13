@@ -65,18 +65,19 @@ interface ApiService {
 
     @GET("api/v1/worker/me")
     suspend fun getWorkerProfile(
-        @retrofit2.http.Header("X-Group-Id") groupId: String? = null,
+        /** Value is the group namespace (k8s-style partition). Header name is still X-Group-Id on the wire. */
+        @retrofit2.http.Header("X-Group-Id") namespace: String? = null,
     ): retrofit2.Response<ApiResponse<WorkerProfileDto>>
 
     @GET("api/v1/worker/offers")
     suspend fun getWorkerOffers(
-        @retrofit2.http.Header("X-Group-Id") groupId: String? = null,
+        @retrofit2.http.Header("X-Group-Id") namespace: String? = null,
     ): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
 
-    @DELETE("api/v1/worker/groups/{groupId}")
+    @DELETE("api/v1/worker/groups/{namespace}")
     suspend fun leaveWorkerGroup(
-        @Path("groupId") groupId: String,
-        @retrofit2.http.Header("X-Group-Id") headerGroupId: String = groupId,
+        @Path("namespace") namespace: String,
+        @retrofit2.http.Header("X-Group-Id") headerNamespace: String = namespace,
     ): retrofit2.Response<Unit>
 
     @POST("api/v1/worker/messaging/token")

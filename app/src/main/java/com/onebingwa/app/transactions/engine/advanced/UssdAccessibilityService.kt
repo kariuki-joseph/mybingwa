@@ -25,7 +25,7 @@ import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
 import com.onebingwa.app.transactions.ussd.domain.utils.OfferScanner
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

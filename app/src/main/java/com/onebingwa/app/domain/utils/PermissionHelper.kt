@@ -10,22 +10,25 @@ import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.core.content.edit
 
 object PermissionHelper {
     private const val PREFS = "permission_helper"
     private const val KEY_SMS_SEND_REQUESTED = "sms_send_requested"
-
-    fun hasPermissions(activity: Activity, permissions: List<String>): Boolean {
-        return permissions.all {
-            ContextCompat.checkSelfPermission(activity, it) == PackageManager.PERMISSION_GRANTED
-        }
-    }
+    private const val KEY_USSD_PERMISSIONS_REQUESTED = "ussd_permissions_requested"
 
     fun hasSmsSendPermission(context: Context): Boolean {
-        return ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.SEND_SMS,
-        ) == PackageManager.PERMISSION_GRANTED
+        return hasPermission(context, Manifest.permission.SEND_SMS)
+    }
+
+    fun hasUssdDialPermissions(context: Context): Boolean {
+        return hasPermission(context, Manifest.permission.CALL_PHONE) &&
+            hasPermission(context, Manifest.permission.READ_PHONE_STATE)
+    }
+
+    fun hasPermission(context: Context, permission: String): Boolean {
+        return ContextCompat.checkSelfPermission(context, permission) ==
+            PackageManager.PERMISSION_GRANTED
     }
 
     fun findActivity(context: Context): Activity? {
@@ -40,20 +43,35 @@ object PermissionHelper {
     fun openApplicationDetailsSettings(context: Context) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = "package:${context.packageName}".toUri()
+            if (context !is Activity) {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
         }
         context.startActivity(intent)
     }
 
     fun markSmsSendPermissionRequested(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
-            .putBoolean(KEY_SMS_SEND_REQUESTED, true)
-            .apply()
+            .edit {
+                putBoolean(KEY_SMS_SEND_REQUESTED, true)
+            }
     }
 
     fun hasRequestedSmsSendPermission(context: Context): Boolean {
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getBoolean(KEY_SMS_SEND_REQUESTED, false)
+    }
+
+    fun markUssdPermissionsRequested(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit {
+                putBoolean(KEY_USSD_PERMISSIONS_REQUESTED, true)
+            }
+    }
+
+    fun hasRequestedUssdPermissions(context: Context): Boolean {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_USSD_PERMISSIONS_REQUESTED, false)
     }
 
     /**
@@ -85,6 +103,19 @@ object PermissionHelper {
         return isPermissionPermanentlyDenied(
             activity,
             Manifest.permission.SEND_SMS,
+            hasRequestedBefore = requested,
+        )
+    }
+
+    fun cannotShowUssdPermissionDialog(activity: Activity): Boolean {
+        val requested = hasRequestedUssdPermissions(activity)
+        return isPermissionPermanentlyDenied(
+            activity,
+            Manifest.permission.CALL_PHONE,
+            hasRequestedBefore = requested,
+        ) || isPermissionPermanentlyDenied(
+            activity,
+            Manifest.permission.READ_PHONE_STATE,
             hasRequestedBefore = requested,
         )
     }

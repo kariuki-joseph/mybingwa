@@ -9,16 +9,16 @@ import com.onebingwa.app.centrifugo.domain.model.CommandContext
 import com.onebingwa.app.centrifugo.domain.model.Commands
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.centrifugo.domain.model.Message
-import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
-import com.onebingwa.app.centrifugo.domain.port.outbound.TokenPort
+import com.onebingwa.app.ports.inbound.CentrifugoPort
+import com.onebingwa.app.ports.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.security.domain.JwtExpiry
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
+import com.onebingwa.app.ports.inbound.SuccessPatternsPort
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.CommandDataKeys
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.stringOrNull
 import io.github.centrifugal.centrifuge.Client
@@ -518,7 +518,10 @@ class ClientAdapter @Inject constructor(
         afterApply: Boolean,
     ) {
         val command = parsed.stringOrNull("command")
-        val ackAfterApply = command.equals(Commands.UPDATE_DEVICE_NAME, ignoreCase = true)
+        if (!Commands.requiresDeliveryAck(command)) {
+            return
+        }
+        val ackAfterApply = Commands.ackAfterApply(command)
         if (ackAfterApply != afterApply) {
             return
         }

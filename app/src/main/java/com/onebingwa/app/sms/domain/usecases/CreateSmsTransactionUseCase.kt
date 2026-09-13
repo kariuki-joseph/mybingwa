@@ -7,7 +7,7 @@ import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.sms.domain.model.SmsMessage
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionParty
-import com.onebingwa.app.transactions.domain.port.inbound.TransactionsPort
+import com.onebingwa.app.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.utils.getSmsType
 import java.util.UUID
 import javax.inject.Inject
@@ -36,7 +36,7 @@ class CreateSmsTransactionUseCase @Inject constructor(
                 else -> throw Exception("Cannot create transaction from sms type: ${smsType?.name}")
             }
 
-            val transaction = Transaction(
+            val transaction = Transaction.create(
                 id = UUID.randomUUID(),
                 mpesaCode = sms.mpesaCode,
                 amount = offer?.price ?: sms.amount,

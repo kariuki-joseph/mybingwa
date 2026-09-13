@@ -1,7 +1,7 @@
 package com.onebingwa.app.sms.domain.usecases
 
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.transactions.domain.port.inbound.TransactionsPort
+import com.onebingwa.app.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.utils.CompletionMessageMatcher
 import com.onebingwa.app.domain.utils.formatPhoneToTenDigits
 import javax.inject.Inject

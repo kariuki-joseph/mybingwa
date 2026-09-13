@@ -2,7 +2,6 @@ package com.onebingwa.app.devices.infrastructure.mapper
 
 import com.google.gson.Gson
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.model.DeviceId
 import com.onebingwa.app.devices.infrastructure.dto.CachedDeviceDto
 import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
 import org.junit.Assert.assertEquals
@@ -19,15 +18,15 @@ class DeviceMappersTest {
         ).toDomain()
 
         assertEquals("1", device.id)
-        assertEquals(DeviceId.parse("otter-7k"), device.deviceId)
+        assertEquals("otter-7k", device.deviceId)
         assertEquals("Cedar", device.name)
     }
 
     @Test
     fun `round-trips identity through the local cache dto`() {
-        val device = Device(
+        val device = Device.create(
             id = "1",
-            deviceId = DeviceId.parse("otter-7k"),
+            deviceId = "otter-7k",
             name = "Cedar",
         )
 
@@ -42,9 +41,9 @@ class DeviceMappersTest {
     fun `gson cache json stores identity only`() {
         val gson = Gson()
         val json = gson.toJson(
-            Device(
+            Device.create(
                 id = "1",
-                deviceId = DeviceId.parse("otter-7k"),
+                deviceId = "otter-7k",
                 name = "Cedar",
             ).toCachedDto(),
         )
@@ -66,7 +65,7 @@ class DeviceMappersTest {
         val device = Gson().fromJson(json, DeviceDto::class.java).toDomain()
 
         assertEquals("1", device.id)
-        assertEquals(DeviceId.parse("otter-7k"), device.deviceId)
+        assertEquals("otter-7k", device.deviceId)
         assertEquals("Cedar", device.name)
     }
 }

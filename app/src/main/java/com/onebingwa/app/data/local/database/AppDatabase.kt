@@ -38,7 +38,7 @@ import com.onebingwa.app.transactions.infrastructure.entity.TransactionHistoryEn
         EngageBotSessionEntity::class,
         OfferTransitionRuleEntity::class
     ],
-    version = 10,
+    version = 12,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -74,6 +74,8 @@ abstract class AppDatabase : RoomDatabase() {
                         MIGRATION_7_8,
                         MIGRATION_8_9,
                         MIGRATION_9_10,
+                        MIGRATION_10_11,
+                        MIGRATION_11_12,
                     )
                     .build()
                 INSTANCE = instance

@@ -6,10 +6,10 @@ import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.infrastructure.mapper.toDomain
 import com.onebingwa.app.worker.domain.GroupEnrollment
-import com.onebingwa.app.worker.domain.GroupJoinPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.worker.domain.GroupWorkerProfile
 import com.onebingwa.app.worker.domain.QrPayload
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.infrastructure.dto.EnrollGroupDeviceRequest
 import com.onebingwa.app.worker.infrastructure.dto.toDomain
 import com.onebingwa.app.worker.infrastructure.dto.toWorkerProfile
@@ -49,33 +49,33 @@ class ApiGroupJoinAdapter @Inject constructor(
         }
         val data = response.body()?.data
             ?: throw Exception("Could not join this group. Scan a fresh QR.")
-        if (data.credential.isBlank()) {
+        if (data.device?.credential.isNullOrBlank()) {
             throw Exception("Server did not return a device key")
         }
         return data.toDomain()
     }
 
     override suspend fun downloadGroupOffers(
-        groupId: String,
+        namespace: String,
     ): List<Pair<Offer, OfferVerificationInfo>> {
-        val response = apiService.getWorkerOffers(groupId)
+        val response = apiService.getWorkerOffers(namespace)
         if (!response.isSuccessful) {
             val message = response.errorBody()?.toApiError()?.message
                 ?: "Could not download group offers"
             throw Exception(message)
         }
-        return response.body()?.data.orEmpty().map { it.toDomain(groupId) }
+        return response.body()?.data.orEmpty().map { it.toDomain(namespace) }
     }
 
-    override suspend fun downloadGroupProfile(groupId: String): GroupWorkerProfile? {
-        val response = apiService.getWorkerProfile(groupId)
+    override suspend fun downloadGroupProfile(namespace: String): GroupWorkerProfile? {
+        val response = apiService.getWorkerProfile(namespace)
         if (!response.isSuccessful) return null
         val data = response.body()?.data ?: return null
-        return data.toWorkerProfile(groupId)
+        return data.toWorkerProfile(namespace)
     }
 
-    override suspend fun leaveGroup(groupId: String) {
-        val response = apiService.leaveWorkerGroup(groupId, headerGroupId = groupId)
+    override suspend fun leaveGroup(namespace: String) {
+        val response = apiService.leaveWorkerGroup(namespace, headerNamespace = namespace)
         if (!response.isSuccessful) {
             val message = response.errorBody()?.toApiError()?.message
                 ?: "Could not leave this group"

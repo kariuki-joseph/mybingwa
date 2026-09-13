@@ -21,7 +21,7 @@ object CommonFixtures {
         amount: Int = offer?.price ?: 100,
         id: UUID = UUID.randomUUID(),
         type: TransactionType = TransactionType.MPESA,
-    ): Transaction = Transaction(
+    ): Transaction = Transaction.reconstitute(
         id = id,
         amount = amount,
         status = status,

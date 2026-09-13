@@ -1,19 +1,21 @@
 package com.onebingwa.app.home.application
 
+import android.content.Context
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
-import com.onebingwa.app.centrifugo.domain.port.inbound.CentrifugoPort
+import com.onebingwa.app.ports.inbound.CentrifugoPort
+import com.onebingwa.app.kubelet.infrastructure.KubeletService
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
-import com.onebingwa.app.airtime.domain.repository.BalanceRepository
+import com.onebingwa.app.airtime.domain.AirtimeWallet
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.DeleteTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.RetryTransactionUseCase
-import com.onebingwa.app.successpatterns.domain.port.inbound.SuccessPatternsPort
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
 import javax.inject.Inject
@@ -25,15 +27,15 @@ import javax.inject.Singleton
  */
 @Singleton
 class HomeFacade @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val appControl: AppControl,
     private val settingsRepository: SettingsRepository,
     private val accessibilityRepository: AccessibilityRepository,
     private val transactionRepository: TransactionRepository,
-    private val balanceRepository: BalanceRepository,
+    private val airtimeWallet: AirtimeWallet,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val centrifugoPort: CentrifugoPort,
-    private val successPatternsPort: SuccessPatternsPort,
     private val workerCredentials: WorkerCredentialPort,
 ) {
     val appState: StateFlow<AppState> = appControl.appState
@@ -60,20 +62,17 @@ class HomeFacade @Inject constructor(
         appControl.stopApp()
     }
 
-    suspend fun refreshAirtimeBalance(): String {
-        return balanceRepository.refreshAirtimeBalance()
-    }
+    suspend fun refreshAirtimeBalance(): String = airtimeWallet.query().formatted()
 
     suspend fun connectCentrifugo() {
         if (!workerCredentials.hasCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
-        centrifugoPort.connect()
-        runCatching { successPatternsPort.sync() }
+        KubeletService.start(context)
     }
 
     fun disconnectCentrifugo() {
-        centrifugoPort.disconnect()
+        KubeletService.stop(context)
     }
 
     suspend fun retryTransaction(transaction: Transaction) {

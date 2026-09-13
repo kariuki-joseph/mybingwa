@@ -13,20 +13,16 @@ object OfferFixtures {
         price: Int = 100,
         type: OfferType = OfferType.DATA,
         tag: OfferTag? = null,
-        isActive: Boolean = true,
-        isVerified: Boolean = false,
         strictMode: Boolean = false,
         completionMessage: String? = null,
         namespace: String = "",
-    ): Offer = Offer(
+    ): Offer = Offer.reconstitute(
         id = id,
         name = name,
         ussdCode = ussdCode,
         price = price,
         type = type,
         tag = tag,
-        isActive = isActive,
-        isVerified = isVerified,
         strictMode = strictMode,
         completionMessage = completionMessage,
         namespace = namespace,
@@ -37,7 +33,6 @@ object OfferFixtures {
             id = id,
             name = "Verified Data",
             type = OfferType.DATA,
-            isVerified = true,
         )
 
     fun voiceOffer(price: Int = 50): Offer =

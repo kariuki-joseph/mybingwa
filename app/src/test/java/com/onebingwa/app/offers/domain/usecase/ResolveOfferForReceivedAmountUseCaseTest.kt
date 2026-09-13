@@ -1,6 +1,6 @@
 package com.onebingwa.app.offers.domain.usecase
 
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferStorePort
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.testutil.fixtures.OfferFixtures
 import com.onebingwa.app.worker.domain.GroupSubscription
@@ -29,8 +29,8 @@ class ResolveOfferForReceivedAmountUseCaseTest {
                 namespace = "ns-a",
             )
             credentials.upsertMembership(
-                GroupSubscription(
-                    groupId = "ns-a",
+                GroupSubscription.reconstitute(
+                    namespace = "ns-a",
                     groupName = "Till 5-10",
                     credential = "dk_test",
                 ),
@@ -49,8 +49,8 @@ class ResolveOfferForReceivedAmountUseCaseTest {
         val first = OfferFixtures.create(id = firstId, name = "First", price = 6, namespace = "ns-a")
         val second = OfferFixtures.create(id = secondId, name = "Second", price = 6, namespace = "ns-a")
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-a",
+            GroupSubscription.reconstitute(
+                namespace = "ns-a",
                 groupName = "Till",
                 credential = "dk_a",
             ),
@@ -66,8 +66,8 @@ class ResolveOfferForReceivedAmountUseCaseTest {
     fun `amount not in that namespace local offers does not run USSD`() = runTest {
         val catalog = OfferFixtures.create(price = 20, name = "Catalog 20", namespace = "ns-a")
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-a",
+            GroupSubscription.reconstitute(
+                namespace = "ns-a",
                 groupName = "Till",
                 credential = "dk_a",
             ),
@@ -83,15 +83,15 @@ class ResolveOfferForReceivedAmountUseCaseTest {
         val current = OfferFixtures.create(id = offerId, price = 6, namespace = "ns-a", name = "Current")
         val other = OfferFixtures.create(price = 6, namespace = "ns-b", name = "Other")
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-a",
+            GroupSubscription.reconstitute(
+                namespace = "ns-a",
                 groupName = "Till A",
                 credential = "dk_a",
             ),
         )
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-b",
+            GroupSubscription.reconstitute(
+                namespace = "ns-b",
                 groupName = "Till B",
                 credential = "dk_b",
             ),
@@ -108,10 +108,10 @@ class ResolveOfferForReceivedAmountUseCaseTest {
         val offerA = OfferFixtures.create(id = catalogId, price = 6, namespace = "ns-a", name = "A")
         val offerB = OfferFixtures.create(id = catalogId, price = 6, namespace = "ns-b", name = "B")
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-a", groupName = "Till A", credential = "dk_a"),
+            GroupSubscription.reconstitute(namespace = "ns-a", groupName = "Till A", credential = "dk_a"),
         )
         credentials.upsertMembership(
-            GroupSubscription(groupId = "ns-b", groupName = "Till B", credential = "dk_b"),
+            GroupSubscription.reconstitute(namespace = "ns-b", groupName = "Till B", credential = "dk_b"),
         )
         coEvery { offers.getAllOffers("ns-a") } returns listOf(offerA)
         coEvery { offers.getAllOffers("ns-b") } returns listOf(offerB)
@@ -124,8 +124,8 @@ class ResolveOfferForReceivedAmountUseCaseTest {
     fun `does not match another namespace offer at the same price`() = runTest {
         val other = OfferFixtures.create(price = 6, name = "Other till", namespace = "ns-b")
         credentials.upsertMembership(
-            GroupSubscription(
-                groupId = "ns-a",
+            GroupSubscription.reconstitute(
+                namespace = "ns-a",
                 groupName = "Till A",
                 credential = "dk_a",
             ),

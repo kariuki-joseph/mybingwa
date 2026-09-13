@@ -22,8 +22,11 @@ class TillMessageExtractor @Inject constructor() : MessageExtractor {
     }
 
     private fun extractSenderName(message: String): String {
-        val sender = extractWithRegex(message, "from [0-9*]{9,12} (.+?)\\. New", 1) ?: "Unknown"
-        return sender
+        val regex = """from\s+[0-9*]{9,12}\s+(.+?)\.\s*New""".toRegex(
+            setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL)
+        )
+        val raw = regex.find(message)?.groups?.get(1)?.value ?: return "Unknown"
+        return raw.trim().replace(Regex("""\s+"""), " ")
     }
 
     private fun extractPhoneNumber(message: String): String {

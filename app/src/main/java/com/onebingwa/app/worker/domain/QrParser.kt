@@ -15,7 +15,7 @@ object QrParser {
     private val forbiddenKeys = setOf(
         "credential", "apiKey", "api_key", "key", "secret", "scopes",
         "businessId", "business_id", "deviceId", "device_id", "webhookUrl",
-        "webhook_url", "k", "groupId", "group_id", "clusterId", "cluster_id",
+        "webhook_url", "k", "groupId", "group_id", "clusterId", "cluster_id", "namespace",
     )
     private val nakedToken = Regex("^[0-9a-f]{8}\\.[A-Za-z0-9_-]+$", RegexOption.IGNORE_CASE)
     private val base64ish = Regex("^[A-Za-z0-9_\\-+/=\\s]+$")

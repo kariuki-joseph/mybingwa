@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.worker.domain.GroupSubscription
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,21 +39,15 @@ class ProfileViewModel @Inject constructor(
         )
 
     val memberships: StateFlow<List<GroupSubscription>> = workerCredentials.observeMemberships()
+        .map { it.toList() }
         .stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
-            workerCredentials.getMemberships(),
+            workerCredentials.memberships().toList(),
         )
 
-    val capabilities: StateFlow<List<String>> = workerCredentials.observeCapabilities()
-        .stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            workerCredentials.getCapabilities(),
-        )
-
-    private val _leavingGroupId = MutableStateFlow<String?>(null)
-    val leavingGroupId: StateFlow<String?> = _leavingGroupId.asStateFlow()
+    private val _leavingNamespace = MutableStateFlow<String?>(null)
+    val leavingNamespace: StateFlow<String?> = _leavingNamespace.asStateFlow()
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
@@ -64,12 +58,12 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
-    fun leaveGroup(groupId: String) {
-        if (_leavingGroupId.value != null) return
+    fun leaveGroup(namespace: String) {
+        if (_leavingNamespace.value != null) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                _leavingGroupId.value = groupId
-                groupConfig.unsubscribe(groupId)
+                _leavingNamespace.value = namespace
+                groupConfig.unsubscribe(namespace)
                 if (workerCredentials.getMemberships().isEmpty()) {
                     homeFacade.disconnectCentrifugo()
                     _message.value = "Left the device group"
@@ -79,7 +73,7 @@ class ProfileViewModel @Inject constructor(
             } catch (e: Exception) {
                 _message.value = e.message ?: "Could not leave group"
             } finally {
-                _leavingGroupId.value = null
+                _leavingNamespace.value = null
             }
         }
     }

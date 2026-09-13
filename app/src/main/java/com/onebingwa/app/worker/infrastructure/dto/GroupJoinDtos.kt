@@ -22,7 +22,6 @@ data class EnrollGroupDeviceRequest(
 
 @KeepApiModel
 data class WorkerGroupSummaryDto(
-    @SerializedName(value = "namespace", alternate = ["group_id", "groupId"])
     val namespace: String = "",
     val name: String? = null,
     val description: String? = null,
@@ -30,9 +29,6 @@ data class WorkerGroupSummaryDto(
 
 @KeepApiModel
 data class WorkerProfileDto(
-    @SerializedName("cluster_id")
-    val clusterId: String = "",
-    @SerializedName(value = "namespace", alternate = ["group_id", "groupId"])
     val namespace: String = "",
     @SerializedName("cluster_name")
     val clusterName: String = "",
@@ -42,47 +38,51 @@ data class WorkerProfileDto(
 )
 
 @KeepApiModel
+data class GroupEnrollmentDeviceDto(
+    val id: String = "",
+    val name: String = "",
+    val model: String? = null,
+    val credential: String = "",
+)
+
+@KeepApiModel
 data class GroupEnrollmentDto(
-    @SerializedName("cluster_id")
-    val clusterId: String = "",
-    @SerializedName(value = "namespace", alternate = ["group_id", "groupId"])
     val namespace: String = "",
     @SerializedName("cluster_name")
     val clusterName: String = "",
     val description: String? = null,
     val capabilities: List<String> = emptyList(),
-    @SerializedName("device_id")
-    val deviceId: String = "",
-    @SerializedName("device_name")
-    val deviceName: String = "",
-    val credential: String = "",
+    @SerializedName("offer_ids")
+    val offerIds: List<String> = emptyList(),
+    val device: GroupEnrollmentDeviceDto? = null,
 )
 
-fun GroupEnrollmentDto.toDomain() = GroupEnrollment(
-    clusterId = namespace.takeIf { it.isNotBlank() } ?: clusterId,
-    clusterName = clusterName,
-    description = description.orEmpty(),
-    capabilities = capabilities,
-    deviceId = deviceId,
-    deviceName = deviceName,
-    credential = credential,
-)
+fun GroupEnrollmentDto.toDomain(): GroupEnrollment {
+    val enrolled = device ?: GroupEnrollmentDeviceDto()
+    return GroupEnrollment.create(
+        namespace = namespace,
+        clusterName = clusterName,
+        description = description.orEmpty(),
+        capabilities = capabilities,
+        deviceId = enrolled.id,
+        deviceName = enrolled.name,
+        credential = enrolled.credential,
+    )
+}
 
-fun WorkerProfileDto.toWorkerProfile(requestedGroupId: String): GroupWorkerProfile {
-    val resolvedId = namespace.takeIf { it.isNotBlank() }
-        ?: clusterId.takeIf { it.isNotBlank() }
-        ?: requestedGroupId
+fun WorkerProfileDto.toWorkerProfile(requestedNamespace: String): GroupWorkerProfile {
+    val resolved = namespace.takeIf { it.isNotBlank() } ?: requestedNamespace
     val summaries = groups.map { summary ->
         GroupSummary(
-            groupId = summary.namespace,
+            namespace = summary.namespace,
             name = summary.name.orEmpty(),
             description = summary.description.orEmpty(),
         )
     }
-    val matched = summaries.firstOrNull { it.groupId == resolvedId }
-        ?: summaries.firstOrNull { it.groupId == requestedGroupId }
+    val matched = summaries.firstOrNull { it.namespace == resolved }
+        ?: summaries.firstOrNull { it.namespace == requestedNamespace }
     return GroupWorkerProfile(
-        groupId = resolvedId,
+        namespace = resolved,
         groupName = matched?.name?.takeIf { it.isNotBlank() } ?: clusterName,
         description = matched?.description?.takeIf { it.isNotBlank() }
             ?: description.orEmpty(),

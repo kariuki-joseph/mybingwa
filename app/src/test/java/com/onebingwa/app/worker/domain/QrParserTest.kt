@@ -35,10 +35,11 @@ class QrParserTest {
     }
 
     @Test
-    fun `rejects clusterId groupId deviceId and webhookUrl in the QR`() {
+    fun `rejects clusterId groupId namespace deviceId and webhookUrl in the QR`() {
         listOf(
             """{"v":1,"u":"https://api.example/device-cluster-enrollments","t":"7f2a9c1b.abc","clusterId":"uuid"}""",
             """{"v":1,"u":"https://api.example/device-cluster-enrollments","t":"7f2a9c1b.abc","groupId":"uuid"}""",
+            """{"v":1,"u":"https://api.example/device-cluster-enrollments","t":"7f2a9c1b.abc","namespace":"uuid"}""",
             """{"v":1,"u":"https://api.example/device-cluster-enrollments","t":"7f2a9c1b.abc","deviceId":"uuid"}""",
             """{"v":1,"u":"https://api.example/device-cluster-enrollments","t":"7f2a9c1b.abc","webhookUrl":"https://x"}""",
         ).forEach { raw ->

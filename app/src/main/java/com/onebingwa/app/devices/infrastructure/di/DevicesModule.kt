@@ -1,9 +1,9 @@
 package com.onebingwa.app.devices.infrastructure.di
 
-import com.onebingwa.app.devices.domain.port.inbound.DeviceRegistryPort
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
-import com.onebingwa.app.devices.domain.port.outbound.DeviceLocalStorePort
-import com.onebingwa.app.devices.domain.port.outbound.DeviceRemotePort
+import com.onebingwa.app.ports.inbound.DeviceRegistryPort
+import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.ports.outbound.DeviceLocalStorePort
+import com.onebingwa.app.ports.outbound.DeviceRemotePort
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.devices.infrastructure.adapter.ApiDeviceRemoteAdapter
 import com.onebingwa.app.devices.infrastructure.adapter.DevicesAdapter

@@ -11,12 +11,12 @@ import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUs
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
-import com.onebingwa.app.offers.domain.port.inbound.DryRunResult
-import com.onebingwa.app.offers.domain.port.inbound.OffersPort
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.inbound.DryRunResult
+import com.onebingwa.app.ports.inbound.OffersPort
+import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.worker.domain.GroupResourceId
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -46,7 +46,7 @@ class OffersAdapter @Inject constructor(
         val scoped = namespaceOf(namespace)
         return offerStore.getAllOffers(scoped).map { offer ->
             val verification = offerVerification.findByOfferId(offer.id, offer.namespace)
-                ?: OfferVerificationInfo(
+                ?: OfferVerificationInfo.reconstitute(
                     offerId = offer.id,
                     code = "",
                     version = 0,
@@ -62,22 +62,20 @@ class OffersAdapter @Inject constructor(
 
     override suspend fun createVerified(offer: Offer, verification: OfferVerificationInfo) {
         val namespaced = bindNamespace(offer)
-        offerStore.addOffer(namespaced.copy(isVerified = true))
+        offerStore.addOffer(namespaced)
         offerVerification.save(verification.copy(offerId = namespaced.id, namespace = namespaced.namespace))
     }
 
     override suspend fun replaceVerified(offer: Offer, verification: OfferVerificationInfo) {
         val namespaced = bindNamespace(offer)
-        offerStore.updateOffer(namespaced.copy(isVerified = true))
+        offerStore.updateOffer(namespaced)
         offerVerification.save(verification.copy(offerId = namespaced.id, namespace = namespaced.namespace))
     }
 
     override suspend fun updateOffer(offer: Offer): Offer = offerStore.updateOffer(bindNamespace(offer))
 
     override suspend fun deleteOffer(offer: Offer) {
-        if (offer.isVerified) {
-            offerVerification.deleteByOfferId(offer.id, offer.namespace)
-        }
+        offerVerification.deleteByOfferId(offer.id, offer.namespace)
         offerStore.deleteOffer(offer)
     }
 
@@ -125,7 +123,7 @@ class OffersAdapter @Inject constructor(
         val needle = code.trim()
         if (needle.isEmpty()) return null
         for (offer in offerStore.getAllOffers()) {
-            if (!offer.isVerified || offer.price != amount) continue
+            if (offer.price != amount) continue
             val stored = offerVerification.findByOfferId(offer.id, offer.namespace)?.code
             if (stored.equals(needle, ignoreCase = true)) return offer
         }
@@ -156,7 +154,6 @@ class OffersAdapter @Inject constructor(
                 ) {
                     continue
                 }
-                if (!local.isVerified) continue
                 val localVerification = offerVerification.findByOfferId(local.id, local.namespace)
                     ?: continue
                 val localCode = localVerification.code.trim().lowercase()
@@ -176,7 +173,6 @@ class OffersAdapter @Inject constructor(
                     local.copy(
                         ussdCode = remoteOffer.ussdCode,
                         type = remoteOffer.type,
-                        isVerified = true,
                     ),
                     remoteVerification.copy(offerId = local.id, namespace = local.namespace),
                 )
@@ -218,15 +214,13 @@ class OffersAdapter @Inject constructor(
 
         val ephemeralOffer = templateOffer.copy(
             id = UUID.randomUUID(),
-            isVerified = true,
-            isDirty = false,
             strictMode = false,
         )
 
         offerSession.armDryRun(verification.steps)
 
         val customer = TransactionParty.of(phone)
-        val transaction = Transaction(
+        val transaction = Transaction.create(
             id = UUID.randomUUID(),
             amount = ephemeralOffer.price,
             customer = customer,

@@ -8,8 +8,6 @@ interface SettingsRepository {
     val processingMode: StateFlow<ProcessingMode>
     suspend fun saveSetting(setting: AppSetting, value: String)
     suspend fun getSetting(setting: AppSetting): String
-    suspend fun setOnBoardingCompleted()
-    suspend fun isOnBoardingCompleted(): Boolean
     suspend fun getProcessingMode(): ProcessingMode
     suspend fun setProcessingMode(processingMode: ProcessingMode)
 }

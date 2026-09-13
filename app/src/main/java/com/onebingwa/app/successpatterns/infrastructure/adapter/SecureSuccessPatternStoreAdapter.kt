@@ -4,7 +4,7 @@ import android.util.Log
 import com.google.gson.Gson
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
-import com.onebingwa.app.successpatterns.domain.port.outbound.SuccessPatternStorePort
+import com.onebingwa.app.ports.outbound.SuccessPatternStorePort
 import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternConfigDto
 import com.onebingwa.app.successpatterns.infrastructure.mapper.toDomain
 import com.onebingwa.app.successpatterns.infrastructure.mapper.toDto

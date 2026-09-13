@@ -1,11 +1,11 @@
 package com.onebingwa.app.sms.infrastructure.handlers
 
 import com.onebingwa.app.sms.domain.exceptions.UnmaskNumberException
-import com.onebingwa.app.engagebot.domain.port.inbound.EngageBotSessionPort
+import com.onebingwa.app.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.engagebot.domain.model.EngageBotSession
 import com.onebingwa.app.engagebot.domain.model.isTopUpSession
 import com.onebingwa.app.domain.exception.InvalidMessageFormatException
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferStorePort
 import com.onebingwa.app.sms.domain.handler.PrioritizedSmsHandler
 import com.onebingwa.app.sms.domain.model.SmsContext
 import com.onebingwa.app.sms.domain.usecases.ExtractMessageDetailsUseCase

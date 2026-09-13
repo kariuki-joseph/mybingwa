@@ -32,7 +32,4 @@ object MobileNumber {
         return local.takeIf { LOCAL_TEN.matches(it) }
     }
 
-    fun requireValid(raw: String): String =
-        normalizeOrNull(raw)
-            ?: throw IllegalArgumentException("Invalid mobile number: $raw")
 }

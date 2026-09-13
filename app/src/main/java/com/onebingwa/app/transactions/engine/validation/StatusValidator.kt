@@ -9,7 +9,7 @@ import javax.inject.Singleton
 @Singleton
 class StatusValidator @Inject constructor() : TransactionValidator {
     override suspend fun validate(transaction: Transaction): ValidationResult {
-        return if (transaction.status == TransactionStatus.SUCCESS) {
+        return if (transaction.isAlreadySucceeded()) {
             ValidationResult.Failure(TransactionStatus.SUCCESS, "Transaction already completed")
         } else ValidationResult.Success
     }

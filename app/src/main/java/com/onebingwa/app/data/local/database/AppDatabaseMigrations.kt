@@ -751,3 +751,124 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         database.execSQL("DROP TABLE IF EXISTS `authorized_senders`")
     }
 }
+
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        // Drop client-owned AUTO_RENEW / ONCE mode; server owns renewal policy.
+        database.execSQL(
+            "DELETE FROM `transactions` WHERE `reschedule_rescheduleMode` = 'AUTO_RENEW'",
+        )
+        database.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `transactions_new` (
+                `id` BLOB NOT NULL,
+                `mpesaCode` TEXT,
+                `customerPhone` TEXT NOT NULL,
+                `customerName` TEXT NOT NULL,
+                `offerNamespace` TEXT,
+                `offerId` BLOB,
+                `recommendedSimForDialing` INTEGER,
+                `amount` INTEGER NOT NULL,
+                `mpesaMessage` TEXT NOT NULL,
+                `time` INTEGER NOT NULL,
+                `responseMessage` TEXT NOT NULL,
+                `status` TEXT NOT NULL,
+                `type` TEXT NOT NULL,
+                `internalRetries` INTEGER,
+                `externalRetries` INTEGER,
+                `createdAt` INTEGER NOT NULL,
+                `deletedAt` INTEGER,
+                `lastSynced` INTEGER,
+                `parentTransactionId` BLOB,
+                `reschedule_parentTransactionId` BLOB,
+                `reschedule_time` INTEGER,
+                PRIMARY KEY(`id`),
+                FOREIGN KEY(`offerNamespace`, `offerId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE SET NULL
+            )
+            """.trimIndent(),
+        )
+        database.execSQL(
+            """
+            INSERT INTO `transactions_new` (
+                `id`, `mpesaCode`, `customerPhone`, `customerName`, `offerNamespace`, `offerId`,
+                `recommendedSimForDialing`, `amount`, `mpesaMessage`, `time`, `responseMessage`,
+                `status`, `type`, `internalRetries`, `externalRetries`, `createdAt`, `deletedAt`,
+                `lastSynced`, `parentTransactionId`,
+                `reschedule_parentTransactionId`, `reschedule_time`
+            )
+            SELECT
+                `id`, `mpesaCode`, `customerPhone`, `customerName`, `offerNamespace`, `offerId`,
+                `recommendedSimForDialing`, `amount`, `mpesaMessage`, `time`, `responseMessage`,
+                `status`, `type`, `internalRetries`, `externalRetries`, `createdAt`, `deletedAt`,
+                `lastSynced`, `parentTransactionId`,
+                `reschedule_parentTransactionId`, `reschedule_time`
+            FROM `transactions`
+            """.trimIndent(),
+        )
+        database.execSQL("DROP TABLE `transactions`")
+        database.execSQL("ALTER TABLE `transactions_new` RENAME TO `transactions`")
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_customerPhone` ON `transactions` (`customerPhone`)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_customerPhone_status_time` ON `transactions` (`customerPhone`, `status`, `time`)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_offerNamespace_offerId` ON `transactions` (`offerNamespace`, `offerId`)",
+        )
+        database.execSQL(
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_transactions_mpesaCode` ON `transactions` (`mpesaCode`)",
+        )
+        database.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_transactions_parentTransactionId` ON `transactions` (`parentTransactionId`)",
+        )
+    }
+}
+
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `offers_new` (
+                `id` BLOB NOT NULL,
+                `namespace` TEXT NOT NULL DEFAULT '',
+                `name` TEXT NOT NULL,
+                `ussdCode` TEXT NOT NULL,
+                `price` INTEGER NOT NULL,
+                `type` TEXT NOT NULL DEFAULT 'VOICE',
+                `tag` TEXT,
+                `autoReschedule` INTEGER DEFAULT 0,
+                `autoRescheduleRunTime` TEXT DEFAULT '00:01',
+                `autoRetryConnectionProblems` INTEGER NOT NULL DEFAULT 1,
+                `autoRetry` INTEGER NOT NULL DEFAULT 1,
+                `numberOfRetries` INTEGER NOT NULL DEFAULT 1,
+                `retryIntervalMins` INTEGER NOT NULL DEFAULT 2,
+                `ussdTimeoutMillis` INTEGER NOT NULL DEFAULT 60000,
+                `strictMode` INTEGER NOT NULL DEFAULT 0,
+                `completionMessage` TEXT,
+                PRIMARY KEY(`namespace`, `id`)
+            )
+            """.trimIndent(),
+        )
+        database.execSQL(
+            """
+            INSERT INTO `offers_new` (
+                `id`, `namespace`, `name`, `ussdCode`, `price`, `type`, `tag`,
+                `autoReschedule`, `autoRescheduleRunTime`,
+                `autoRetryConnectionProblems`, `autoRetry`, `numberOfRetries`,
+                `retryIntervalMins`, `ussdTimeoutMillis`, `strictMode`,
+                `completionMessage`
+            )
+            SELECT
+                `id`, `namespace`, `name`, `ussdCode`, `price`, `type`, `tag`,
+                `autoReschedule`, `autoRescheduleRunTime`,
+                `autoRetryConnectionProblems`, `autoRetry`, `numberOfRetries`,
+                `retryIntervalMins`, `ussdTimeoutMillis`, `strictMode`,
+                `completionMessage`
+            FROM `offers`
+            """.trimIndent(),
+        )
+        database.execSQL("DROP TABLE `offers`")
+        database.execSQL("ALTER TABLE `offers_new` RENAME TO `offers`")
+    }
+}

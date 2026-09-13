@@ -6,7 +6,6 @@ import com.google.gson.annotations.SerializedName
 @KeepApiModel
 data class ApiOfferVerificationInfo(
     val id: String,
-    @SerializedName(value = "namespace", alternate = ["group_id", "groupId"])
     val namespace: String? = null,
     @SerializedName("offer_id")
     val offerId: String? = null,

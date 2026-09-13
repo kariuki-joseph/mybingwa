@@ -1,6 +1,5 @@
 package com.onebingwa.app.transactions.domain.usecases
 
-import com.onebingwa.app.transactions.domain.usecases.RescheduleTransactionUseCase
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.RescheduleInfo
 import com.onebingwa.app.testutil.TestFakes
@@ -11,6 +10,7 @@ import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.coEvery
 import io.mockk.coVerify
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import javax.inject.Inject
 
@@ -31,6 +31,10 @@ class RescheduleTransactionUseCaseTest : UseCaseHiltTest() {
             internalRetries = 0,
             responseMessage = "Retry later",
         )
+        coEvery { TestFakes.transactionRepository.getTransactionById(original.id) } returnsMany listOf(
+            original,
+            rescheduled,
+        )
         coEvery {
             TestFakes.transactionRepository.updateTransactionFields(
                 transactionId = original.id,
@@ -46,10 +50,10 @@ class RescheduleTransactionUseCaseTest : UseCaseHiltTest() {
                 RescheduleInfo(time = newTime),
             )
         } returns Unit
-        coEvery { TestFakes.transactionRepository.getTransactionById(original.id) } returns rescheduled
 
-        runCatching { useCase(original, newTime, reason = "Retry later") }
+        val result = useCase(original, newTime, reason = "Retry later")
 
+        assertEquals(rescheduled, result)
         coVerify(exactly = 1) {
             TestFakes.transactionRepository.updateTransactionFields(
                 transactionId = original.id,
@@ -79,6 +83,10 @@ class RescheduleTransactionUseCaseTest : UseCaseHiltTest() {
             externalRetries = 1,
             internalRetries = 0,
         )
+        coEvery { TestFakes.transactionRepository.getTransactionById(original.id) } returnsMany listOf(
+            original,
+            rescheduled,
+        )
         coEvery { TestFakes.transactionRepository.swapOffer(original.id, newOffer.id) } returns Unit
         coEvery {
             TestFakes.transactionRepository.updateTransactionFields(any(), any(), any(), any(), any())
@@ -86,10 +94,26 @@ class RescheduleTransactionUseCaseTest : UseCaseHiltTest() {
         coEvery {
             TestFakes.transactionRepository.updateRescheduleInfo(any(), any())
         } returns Unit
-        coEvery { TestFakes.transactionRepository.getTransactionById(original.id) } returns rescheduled
 
-        runCatching { useCase(original, newTime, newOffer = newOffer) }
+        useCase(original, newTime, newOffer = newOffer)
 
         coVerify(exactly = 1) { TestFakes.transactionRepository.swapOffer(original.id, newOffer.id) }
+    }
+
+    @Test
+    fun `skips reschedule when transaction is not persisted`() = runTest {
+        val original = CommonFixtures.transaction(status = TransactionStatus.FAILED)
+        val newTime = System.currentTimeMillis() + 60_000
+        coEvery { TestFakes.transactionRepository.getTransactionById(original.id) } returns null
+
+        val result = useCase(original, newTime, reason = "Retry later")
+
+        assertEquals(original, result)
+        coVerify(exactly = 0) {
+            TestFakes.transactionRepository.updateRescheduleInfo(any(), any())
+        }
+        coVerify(exactly = 0) {
+            TestFakes.transactionRepository.updateTransactionFields(any(), any(), any(), any(), any())
+        }
     }
 }

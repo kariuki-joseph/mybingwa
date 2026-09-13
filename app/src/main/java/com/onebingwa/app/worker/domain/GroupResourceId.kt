@@ -1,10 +1,11 @@
 package com.onebingwa.app.worker.domain
 
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import java.util.UUID
 
 /**
- * Isolation key for per-cluster cached rows: `namespace/catalogOfferId`.
- * [namespace] is the joined group's UUID. Local (no current group) rows use [LOCAL].
+ * Isolation key for per-namespace cached rows: `namespace/catalogOfferId`.
+ * [namespace] is the joined group's external namespace. Local (no current group) rows use [LOCAL].
  */
 object GroupResourceId {
     const val LOCAL = ""
@@ -33,6 +34,6 @@ object GroupResourceId {
     )
 }
 
-/** Current isolation key: joined group UUID, or [GroupResourceId.LOCAL] when none. */
+/** Current isolation key: joined namespace, or [GroupResourceId.LOCAL] when none. */
 fun WorkerCredentialPort.currentNamespace(): String =
-    getClusterId()?.takeIf { it.isNotBlank() } ?: GroupResourceId.LOCAL
+    getNamespace()?.takeIf { it.isNotBlank() } ?: GroupResourceId.LOCAL

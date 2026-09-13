@@ -5,14 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.model.DeviceId
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.sim.domain.PreferredSimDecision
 import com.onebingwa.app.sim.domain.PreferredSimPrompt
 import com.onebingwa.app.sim.domain.PreferredSimTrigger
 import com.onebingwa.app.sim.domain.PreferredSimUseCase
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
-import com.onebingwa.app.worker.domain.GroupJoinPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.worker.domain.QrParseException
 import com.onebingwa.app.worker.domain.QrParser
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,9 +54,9 @@ class JoinGroupViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(status = "Joining $clusterName…")
                 val enrollment = groupJoinPort.enroll(payload, Build.MODEL.orEmpty())
                 devicesPort.acceptJoinedDevice(
-                    Device(
+                    Device.create(
                         id = enrollment.deviceId,
-                        deviceId = DeviceId.parse(enrollment.deviceId),
+                        deviceId = enrollment.deviceId,
                         name = enrollment.deviceName.ifBlank { enrollment.deviceId },
                     ),
                 )

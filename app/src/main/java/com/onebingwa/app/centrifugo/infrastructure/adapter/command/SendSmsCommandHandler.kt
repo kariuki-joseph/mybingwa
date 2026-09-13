@@ -6,7 +6,7 @@ import com.onebingwa.app.centrifugo.domain.model.CommandContext
 import com.onebingwa.app.centrifugo.domain.model.Commands
 import com.onebingwa.app.domain.utils.MobileNumber
 import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.SendSmsCommandHandler"
@@ -26,7 +26,7 @@ class SendSmsCommandHandler @Inject constructor(
     }
 
     override suspend fun handle(context: CommandContext) {
-        if (!workerCredentials.canSendMessages()) {
+        if (!workerCredentials.memberships().canSendMessages()) {
             Log.w(TAG, "Ignoring sms.send: group lacks send_messages capability")
             return
         }

@@ -1,7 +1,7 @@
 package com.onebingwa.app.featureflags.infrastructure
 
 import com.onebingwa.app.featureflags.domain.FeatureFlags
-import com.onebingwa.app.worker.domain.WorkerCredentialPort
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import io.getunleash.android.Unleash
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
@@ -18,7 +18,7 @@ class UnleashFeatureFlags @Inject constructor(
 
     override val isSubscriptionFreePassEnabled: Flow<Boolean> =
         workerCredentials.observeMemberships().map { memberships ->
-            memberships.any { it.groupId.contains("devs", ignoreCase = true) }
+            memberships.toList().any { it.namespace.contains("devs", ignoreCase = true) }
         }
 
     override val isAutoTopUpEnabled: Flow<Boolean> = unleash.observeFeatureFlag(AUTO_TOP_UP)

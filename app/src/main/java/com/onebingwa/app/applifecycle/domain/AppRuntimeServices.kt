@@ -3,7 +3,7 @@ package com.onebingwa.app.applifecycle.domain
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import androidx.core.content.ContextCompat
+import com.onebingwa.app.kubelet.infrastructure.KubeletService
 import com.onebingwa.app.transactions.engine.UssdDialerService
 import com.onebingwa.app.sms.domain.repository.ReceivedSmsCache
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
@@ -12,6 +12,7 @@ import com.onebingwa.app.transactions.domain.usecases.DialPausedTransactionsUseC
 import com.onebingwa.app.transactions.domain.usecases.DialSkippedTransactionsUseCase
 import com.onebingwa.app.messaging.infrastructure.FcmTokenRegistrationHelper
 import com.onebingwa.app.sms.infrastructure.services.SmsProcessingService
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,17 +32,18 @@ class AndroidAppRuntimeServices @Inject constructor(
     private val dialPausedTransactionsUseCase: DialPausedTransactionsUseCase,
     private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper,
     private val receivedSmsCache: ReceivedSmsCache,
+    private val workerCredentials: WorkerCredentialPort,
 ) : AppRuntimeServices {
 
     override suspend fun startRuntime() {
-        startSmsProcessingService()
-        startUssdDialerService()
+        ensureKubelet()
         dialSkippedTransactionsUseCase()
         dialPausedTransactionsUseCase()
         fcmTokenRegistrationHelper.registerFcmToken()
     }
 
     override suspend fun pauseRuntime() {
+        ensureKubelet()
         stopUssdDialerService()
         receivedSmsCache.clear()
     }
@@ -53,33 +55,24 @@ class AndroidAppRuntimeServices @Inject constructor(
         }
         stopSmsProcessingService()
         stopUssdDialerService()
+        KubeletService.stop(context)
         receivedSmsCache.clear()
     }
 
-    private fun startUssdDialerService() {
-        if (UssdDialerService.isRunning) return
-        startForegroundService(UssdDialerService::class.java, "USSD dialer")
+    private fun ensureKubelet() {
+        if (!workerCredentials.hasCredential()) {
+            Log.i(TAG, "Skip Kubelet — no group credential yet")
+            return
+        }
+        KubeletService.start(context)
     }
 
     private fun stopUssdDialerService() {
         context.stopService(Intent(context, UssdDialerService::class.java))
     }
 
-    private fun startSmsProcessingService() {
-        if (SmsProcessingService.isRunning) return
-        startForegroundService(SmsProcessingService::class.java, "SMS processing")
-    }
-
     private fun stopSmsProcessingService() {
         context.stopService(Intent(context, SmsProcessingService::class.java))
-    }
-
-    private fun startForegroundService(service: Class<*>, label: String) {
-        try {
-            ContextCompat.startForegroundService(context, Intent(context, service))
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to start $label service", e)
-        }
     }
 
     private companion object {

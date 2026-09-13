@@ -4,7 +4,7 @@ import com.onebingwa.app.transactions.engine.FormatUssdUseCase
 import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.TransactionContext
-import com.onebingwa.app.offers.domain.port.outbound.OfferVerificationPort
+import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository

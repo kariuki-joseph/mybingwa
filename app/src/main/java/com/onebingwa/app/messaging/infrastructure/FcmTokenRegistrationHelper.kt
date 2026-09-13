@@ -1,7 +1,7 @@
 package com.onebingwa.app.messaging.infrastructure
 
 import android.util.Log
-import com.onebingwa.app.devices.domain.port.inbound.DeviceRegistryPort
+import com.onebingwa.app.ports.inbound.DeviceRegistryPort
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.google.android.gms.tasks.Tasks

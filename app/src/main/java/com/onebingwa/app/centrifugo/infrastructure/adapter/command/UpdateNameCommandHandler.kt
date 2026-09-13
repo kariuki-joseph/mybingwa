@@ -4,7 +4,7 @@ import android.util.Log
 import com.onebingwa.app.centrifugo.domain.handler.PrioritizedCommandHandler
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
 import com.onebingwa.app.centrifugo.domain.model.Commands
-import com.onebingwa.app.devices.domain.port.inbound.DevicesPort
+import com.onebingwa.app.ports.inbound.DevicesPort
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.UpdateName"

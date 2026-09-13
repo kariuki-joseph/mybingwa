@@ -19,14 +19,14 @@ class SetupOfferTestUseCaseTest : UseCaseHiltTest() {
     lateinit var useCase: SetupOfferTestUseCase
 
     @Test
-    fun `marks offer verified and saves verification steps`() = runTest {
+    fun `saves verification steps for offer`() = runTest {
         val offer = OfferFixtures.dataOffer()
         coEvery { TestFakes.offerRepository.getOfferById(offer.id) } returns offer
 
         val result = useCase.execute(offerId = offer.id)
 
         assertTrue(result.isSuccess)
-        coVerify(exactly = 1) { TestFakes.offerRepository.updateOffer(offer.copy(isVerified = true)) }
+        coVerify(exactly = 0) { TestFakes.offerRepository.updateOffer(any()) }
         coVerify(exactly = 1) { TestFakes.offerVerificationRepository.save(any()) }
     }
 

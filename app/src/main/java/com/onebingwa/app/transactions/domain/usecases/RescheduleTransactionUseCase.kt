@@ -31,6 +31,16 @@ class RescheduleTransactionUseCase @Inject constructor(
         incrementExternalRetries: Boolean = true,
     ): Transaction {
         try {
+            // Reschedule mutates persisted reschedule metadata; refuse missing aggregates.
+            val persisted = transactionRepository.getTransactionById(originalTransaction.id)
+            if (persisted == null) {
+                Log.e(
+                    TAG,
+                    "Cannot reschedule transaction ${originalTransaction.id}: not found in store",
+                )
+                return originalTransaction
+            }
+
             clearInFlightProcessing(originalTransaction.id)
 
             val externalRetries = if (incrementExternalRetries) {

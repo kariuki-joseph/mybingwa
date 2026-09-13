@@ -3,7 +3,7 @@ package com.onebingwa.app.devices.infrastructure.adapter
 import com.google.gson.Gson
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.devices.domain.port.outbound.DeviceLocalStorePort
+import com.onebingwa.app.ports.outbound.DeviceLocalStorePort
 import com.onebingwa.app.devices.infrastructure.dto.CachedDeviceDto
 import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
 import com.onebingwa.app.devices.infrastructure.mapper.toCachedDto

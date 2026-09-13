@@ -2,15 +2,20 @@ package com.onebingwa.app.airtime.infrastructure.repository
 
 import android.util.Log
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
-import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.LoadingState
+import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.TransactionParty
+import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
+import com.onebingwa.app.transactions.domain.repository.TransactionRepository
+import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUseCase
+import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +38,10 @@ private const val TAG = "BalanceRepositoryImpl"
 class BalanceRepositoryImpl @Inject constructor(
     private val applicationScope: CoroutineScope,
     private val settingsRepository: SettingsRepository,
+    private val transactionRepository: TransactionRepository,
+    private val ongoingTransactionsRepository: OngoingTransactionsRepository,
+    private val createTransactionUseCase: CreateTransactionUseCase,
+    private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
 ) : BalanceRepository {
@@ -81,23 +90,21 @@ class BalanceRepositoryImpl @Inject constructor(
         try {
             // *144# reads the local SIM. Worker device + group session is enough;
             // a logged-in agent is leftover from the older agent product.
-            val customer = TransactionParty.DEVICE.copy(name = LOCAL_DEVICE_CUSTOMER_NAME)
+            val customer = TransactionParty.DEVICE
 
-            val checkBalanceOffer = Offer(
+            val checkBalanceOffer = Offer.create(
                 id = UUID.randomUUID(),
                 name = "Balance Check",
                 ussdCode = "*144#",
                 price = 0,
                 type = OfferType.VOICE,
+                autoRetry = false,
+                numberOfRetries = 0,
+                autoRetryConnectionProblems = false,
+                autoReschedule = false,
             )
 
-            val transaction = Transaction(
-                id = UUID.randomUUID(),
-                amount = 0,
-                offer = checkBalanceOffer,
-                customer = customer,
-                type = TransactionType.AIRTIME_BALANCE_CHECK,
-            )
+            val transaction = obtainBalanceCheckTransaction(customer, checkBalanceOffer)
 
             _loadingState.tryEmit(LoadingState.Loading)
 
@@ -149,14 +156,49 @@ class BalanceRepositoryImpl @Inject constructor(
         }
     }
 
+    /**
+     * One reusable AIRTIME_BALANCE_CHECK row per device customer:
+     * create once via [Transaction.create], then reconstitute + reset for later refreshes.
+     * Ephemeral offer stays in-memory (blank namespace → no Room FK); autoRetry stays off
+     * so reschedule never depends on a missing installed offer.
+     */
+    private suspend fun obtainBalanceCheckTransaction(
+        customer: TransactionParty,
+        offer: Offer,
+    ): Transaction {
+        val existing = transactionRepository.getOldestTransactionByTypeAndCustomer(
+            type = TransactionType.AIRTIME_BALANCE_CHECK,
+            customerPhone = customer.phone,
+        )
+
+        if (existing == null) {
+            val created = Transaction.create(
+                id = UUID.randomUUID(),
+                amount = 0,
+                offer = offer,
+                customer = customer,
+                type = TransactionType.AIRTIME_BALANCE_CHECK,
+            )
+            createTransactionUseCase(created)
+            return created
+        }
+
+        ongoingTransactionsRepository.remove(existing.id)
+        val refreshed = existing.copy(
+            status = TransactionStatus.SCHEDULED,
+            offer = offer,
+            responseMessage = "",
+            internalRetries = 0,
+            externalRetries = 0,
+            time = System.currentTimeMillis(),
+        )
+        updateTransactionUseCase(refreshed, persistResponse = false)
+        return refreshed
+    }
+
     private fun extractAirtimeBalance(message: String): String? {
         val regex = Regex("""Airtime Bal:\s*([0-9]+\.?[0-9]*)KSH""")
         val matchResult = regex.find(message)
         return matchResult?.groups?.get(1)?.value
-    }
-
-    private companion object {
-        const val LOCAL_DEVICE_CUSTOMER_PHONE = "0000000000"
-        const val LOCAL_DEVICE_CUSTOMER_NAME = "Device SIM"
     }
 }

@@ -1,6 +1,5 @@
 package com.onebingwa.app.centrifugo.domain.model
 
-import com.onebingwa.app.devices.domain.model.DeviceId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -15,7 +14,8 @@ class CentrifugoChannelTest {
 
     @Test
     fun `builds device and notification channels in lowercase`() {
-        assertEquals("device:otter-7k", CentrifugoChannel.device(DeviceId.parse("OTTER-7K")))
+        assertEquals("device:otter-7k", CentrifugoChannel.device("otter-7k"))
+        assertEquals("device:otter-7k", CentrifugoChannel.device("OTTER-7K"))
         assertEquals(
             "notifications:user-abc",
             CentrifugoChannel.notifications("User-ABC"),

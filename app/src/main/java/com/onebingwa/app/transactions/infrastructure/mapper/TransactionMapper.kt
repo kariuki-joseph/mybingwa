@@ -11,7 +11,7 @@ import com.onebingwa.app.offers.domain.model.Offer
 import java.util.UUID
 
 fun TransactionEntity.toDomain(offer: Offer?): Transaction {
-    return Transaction(
+    return Transaction.reconstitute(
         id = this.id,
         mpesaCode = this.mpesaCode,
         amount = this.amount,
@@ -34,6 +34,10 @@ fun TransactionEntity.toDomain(offer: Offer?): Transaction {
 }
 
 fun Transaction.toEntity(): TransactionEntity {
+    // Omit offer FK when the offer is not an installed (namespaced) store row —
+    // ephemeral dials (Centrifugo USSD, balance check) use blank namespace.
+    val persistOfferFk = type != TransactionType.SUBSCRIPTION_RENEWAL &&
+        !offer?.namespace.isNullOrBlank()
     return TransactionEntity(
         id = this.id,
         mpesaCode = this.mpesaCode,
@@ -43,8 +47,8 @@ fun Transaction.toEntity(): TransactionEntity {
         responseMessage = this.responseMessage,
         customerPhone = this.customer.phone,
         customerName = this.customer.name,
-        offerNamespace = if (this.type == TransactionType.SUBSCRIPTION_RENEWAL) null else this.offer?.namespace,
-        offerId = if (this.type == TransactionType.SUBSCRIPTION_RENEWAL) null else this.offer?.id,
+        offerNamespace = if (persistOfferFk) offer?.namespace else null,
+        offerId = if (persistOfferFk) offer?.id else null,
         recommendedSimForDialing = this.recommendedSimForDialing,
         status = this.status,
         type = this.type,

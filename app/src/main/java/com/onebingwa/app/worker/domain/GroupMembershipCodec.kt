@@ -6,8 +6,7 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 
 /**
- * Encodes and decodes a set of group memberships.
- * A legacy single-group object (`group_id` / `cluster_id`) loads as a one-element list.
+ * Encodes and decodes a set of group memberships keyed by [GroupSubscription.namespace].
  */
 object GroupMembershipCodec {
     fun encode(memberships: List<GroupSubscription>): String {
@@ -24,23 +23,22 @@ object GroupMembershipCodec {
         }.getOrDefault(emptyList())
     }
 
-    fun fromLegacy(
+    /**
+     * One-time bootstrap from pre-memberships secure prefs keys.
+     * Prefer [KEY_MEMBERSHIPS] JSON going forward.
+     */
+    fun fromLegacyPrefs(
         credential: String?,
-        clusterId: String?,
-        groupId: String?,
+        namespace: String?,
         clusterName: String?,
-        groupName: String?,
         capabilitiesCsv: String?,
     ): List<GroupSubscription> {
-        val id = clusterId?.takeIf { it.isNotBlank() }
-            ?: groupId?.takeIf { it.isNotBlank() }
-            ?: return emptyList()
+        val id = namespace?.takeIf { it.isNotBlank() } ?: return emptyList()
         val key = credential?.takeIf { it.isNotBlank() } ?: return emptyList()
         return listOf(
-            GroupSubscription(
-                groupId = id,
-                groupName = clusterName?.takeIf { it.isNotBlank() }
-                    ?: groupName.orEmpty(),
+            GroupSubscription.reconstitute(
+                namespace = id,
+                groupName = clusterName.orEmpty(),
                 credential = key,
                 capabilities = parseCapabilities(capabilitiesCsv),
             ),
@@ -63,12 +61,13 @@ object GroupMembershipCodec {
     private fun parseObject(element: JsonElement): GroupSubscription? {
         if (!element.isJsonObject) return null
         val obj = element.asJsonObject
-        val groupId = stringOrNull(obj, "groupId", "group_id", "clusterId", "cluster_id")
+        // Local memberships JSON may still use pre-rename keys; map once at this boundary.
+        val namespace = stringOrNull(obj, "namespace", "groupId", "group_id", "clusterId", "cluster_id")
             ?: return null
         val credential = stringOrNull(obj, "credential", "device_key", "deviceKey")
             ?: return null
-        return GroupSubscription(
-            groupId = groupId,
+        return GroupSubscription.reconstitute(
+            namespace = namespace,
             groupName = stringOrNull(obj, "groupName", "group_name", "clusterName", "cluster_name")
                 .orEmpty(),
             description = stringOrNull(obj, "description").orEmpty(),
@@ -83,14 +82,14 @@ object GroupMembershipCodec {
 
     private fun toJson(membership: GroupSubscription): JsonObject {
         val obj = JsonObject()
-        obj.addProperty("groupId", membership.groupId)
+        obj.addProperty("namespace", membership.namespace)
         obj.addProperty("groupName", membership.groupName)
         if (membership.description.isNotBlank()) {
             obj.addProperty("description", membership.description)
         }
         obj.addProperty("credential", membership.credential)
         obj.add("capabilities", JsonArray().also { array ->
-            membership.capabilities.forEach { array.add(it) }
+            membership.serializedCapabilities().forEach { array.add(it) }
         })
         obj.add("offerIds", JsonArray().also { array ->
             membership.offerIds.forEach { array.add(it) }

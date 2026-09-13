@@ -6,7 +6,6 @@ import com.onebingwa.app.transactions.domain.model.RescheduleInfo
 fun RescheduleInfoEntity.toDomain(): RescheduleInfo {
     return RescheduleInfo(
         parentTransactionId = parentTransactionId,
-        rescheduleMode = rescheduleMode,
         time = this.time,
     )
 }

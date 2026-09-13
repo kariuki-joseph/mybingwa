@@ -2,7 +2,7 @@ package com.onebingwa.app.centrifugo.infrastructure.adapter.command
 
 import com.google.gson.JsonObject
 import com.onebingwa.app.centrifugo.domain.model.CommandContext
-import com.onebingwa.app.centrifugo.domain.port.outbound.UssdDialPort
+import com.onebingwa.app.ports.outbound.UssdDialPort
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest

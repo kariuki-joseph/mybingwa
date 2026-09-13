@@ -5,7 +5,7 @@ import com.onebingwa.app.engagebot.infrastructure.mappers.toEntity
 import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.engagebot.domain.model.EngageBotSession
-import com.onebingwa.app.offers.domain.port.outbound.OfferStorePort
+import com.onebingwa.app.ports.outbound.OfferStorePort
 import javax.inject.Inject
 
 open class RoomEngageBotSessionLifecycle @Inject constructor(
