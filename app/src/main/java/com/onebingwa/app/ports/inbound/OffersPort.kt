@@ -53,9 +53,8 @@ interface OffersPort {
     suspend fun findExistingByCodeAndAmount(code: String, amount: Int): Offer?
 
     /**
-     * Re-fetch worker offers (`GET api/v1/worker/offers`) and refresh locally saved
-     * ones matched by code. Preserves each local offer's name and price; replaces
-     * verification steps and other remote fields (ussd, type, version, etc.).
+     * Re-fetch this group’s offers using the backend HATEOAS offers href and
+     * refresh locally saved ones matched by catalog UUID. Replaces USSD and steps.
      *
      * Defaults to the current namespace. Sync never deletes another namespace.
      */

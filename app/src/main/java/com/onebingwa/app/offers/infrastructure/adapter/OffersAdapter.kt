@@ -142,9 +142,9 @@ class OffersAdapter @Inject constructor(
             return
         }
         try {
-            val remoteByCode = offerStore.getWorkerOfferCatalog(scoped)
-                .associateBy { (_, verification) -> verification.code.trim().lowercase() }
-            if (remoteByCode.isEmpty()) return
+            val remoteById = offerStore.getWorkerOfferCatalog(scoped)
+                .associateBy { (offer, _) -> offer.id }
+            if (remoteById.isEmpty()) return
 
             for (local in offerStore.getAllOffers(scoped)) {
                 val encoded = GroupResourceId.encode(local.namespace, local.id)
@@ -154,26 +154,16 @@ class OffersAdapter @Inject constructor(
                 ) {
                     continue
                 }
-                val localVerification = offerVerification.findByOfferId(local.id, local.namespace)
-                    ?: continue
-                val localCode = localVerification.code.trim().lowercase()
-                if (localCode.isEmpty()) continue
-
-                val remote = remoteByCode[localCode] ?: continue
+                val remote = remoteById[local.id] ?: continue
                 val (remoteOffer, remoteVerification) = remote
 
                 Log.i(
                     "OffersAdapter",
-                    "Re-syncing offer code=$localCode localId=${local.id} " +
-                        "version ${localVerification.version}→${remoteVerification.version} " +
-                        "ussd ${local.ussdCode}→${remoteOffer.ussdCode} " +
-                        "(keeping name=${local.name} price=${local.price})",
+                    "Re-syncing offer id=${local.id} " +
+                        "ussd ${local.ussdCode}→${remoteOffer.ussdCode}",
                 )
                 replaceVerified(
-                    local.copy(
-                        ussdCode = remoteOffer.ussdCode,
-                        type = remoteOffer.type,
-                    ),
+                    local.copy(ussdCode = remoteOffer.ussdCode),
                     remoteVerification.copy(offerId = local.id, namespace = local.namespace),
                 )
             }

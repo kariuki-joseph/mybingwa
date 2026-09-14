@@ -101,7 +101,6 @@ class BalanceRepositoryImpl @Inject constructor(
                 autoRetry = false,
                 numberOfRetries = 0,
                 autoRetryConnectionProblems = false,
-                autoReschedule = false,
             )
 
             val transaction = obtainBalanceCheckTransaction(customer, checkBalanceOffer)

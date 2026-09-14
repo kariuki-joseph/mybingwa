@@ -25,7 +25,8 @@ interface OfferStorePort {
     suspend fun updateOffer(updatedOffer: Offer): Offer
 
     /**
-     * Worker offer catalog for the current (or given) namespace via `GET api/v1/worker/offers`.
+     * Worker offer catalog for a group via the absolute HATEOAS `offers` href
+     * from `GET /api/v1/worker/me`.
      */
     suspend fun getWorkerOfferCatalog(namespace: String? = null): List<Pair<Offer, OfferVerificationInfo>>
 }

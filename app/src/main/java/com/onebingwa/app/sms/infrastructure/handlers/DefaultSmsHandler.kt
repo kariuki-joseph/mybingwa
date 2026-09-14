@@ -20,6 +20,7 @@ class DefaultSmsHandler @Inject constructor(
             simSlot = context.simSlot,
             subscriptionId = context.subscriptionId,
             namespace = context.namespace,
+            offerId = context.offerId,
         )
     }
 }

@@ -1,8 +1,8 @@
 package com.onebingwa.app.worker.domain
 
 import com.onebingwa.app.offers.domain.enums.OfferType
+import com.onebingwa.app.offers.domain.model.LocalOffer
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.ports.inbound.OffersPort
 import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
@@ -23,7 +23,7 @@ class GroupConfigSynchronizerTest {
         val credentials = FakeWorkerCredentialStore()
         val offers = mockk<OffersPort>(relaxed = true)
         val groupJoin = mockk<GroupJoinPort>()
-        coEvery { groupJoin.downloadGroupOffers(any()) } returns emptyList()
+        coEvery { groupJoin.downloadGroupOffers(any(), any()) } returns emptyList()
         coEvery { groupJoin.downloadGroupProfile(any()) } returns null
         val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
 
@@ -33,6 +33,7 @@ class GroupConfigSynchronizerTest {
             listOf(ClusterCapability.RUN_USSD),
             credentials.getMembership("group-a")?.serializedCapabilities(),
         )
+        coVerify(exactly = 0) { groupJoin.downloadGroupOffers(any(), any()) }
     }
 
     @Test
@@ -40,7 +41,7 @@ class GroupConfigSynchronizerTest {
         val credentials = FakeWorkerCredentialStore()
         val offers = mockk<OffersPort>(relaxed = true)
         val groupJoin = mockk<GroupJoinPort>()
-        coEvery { groupJoin.downloadGroupOffers(any()) } returns emptyList()
+        coEvery { groupJoin.downloadGroupOffers(any(), any()) } returns emptyList()
         coEvery { groupJoin.downloadGroupProfile(any()) } returns null
         val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
 
@@ -56,7 +57,7 @@ class GroupConfigSynchronizerTest {
         val credentials = FakeWorkerCredentialStore()
         val offers = mockk<OffersPort>(relaxed = true)
         val groupJoin = mockk<GroupJoinPort>()
-        coEvery { groupJoin.downloadGroupOffers(any()) } returns emptyList()
+        coEvery { groupJoin.downloadGroupOffers(any(), any()) } returns emptyList()
         coEvery { groupJoin.downloadGroupProfile(any()) } returns null
         val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
 
@@ -94,27 +95,25 @@ class GroupConfigSynchronizerTest {
             ),
         )
         val offers = mockk<OffersPort>(relaxed = true)
-        val remoteA = offer("A-remote")
-        val remoteVerification = OfferVerificationInfo.reconstitute(
-            offerId = remoteA.id,
-            code = "code-a",
-            version = 2,
+        val href = "https://api.onebingwa.com/api/v1/worker/groups/group-a/offers"
+        val remoteA = LocalOffer(
+            id = offerA.id,
+            ussdCode = "*544*999#",
             steps = emptyList(),
         )
         coEvery { offers.findLocalById(offerA.id.toString()) } returns offerA
-        coEvery { offers.findVerificationByOfferId(offerA.id) } returns OfferVerificationInfo.reconstitute(
-            offerId = offerA.id,
-            code = "code-a",
-            version = 1,
-            steps = emptyList(),
-        )
         val groupJoin = mockk<GroupJoinPort>()
-        coEvery { groupJoin.downloadGroupOffers("group-a") } returns listOf(remoteA to remoteVerification)
+        coEvery { groupJoin.downloadGroupOffers(href, "group-a") } returns listOf(remoteA)
         coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
-            namespace = "group-a",
-            groupName = "Till A",
-            description = "Front till",
-            capabilities = listOf(ClusterCapability.RUN_USSD),
+            groups = listOf(
+                GroupSummary(
+                    namespace = "group-a",
+                    name = "Till A",
+                    description = "Front till",
+                    capabilities = listOf(ClusterCapability.RUN_USSD),
+                    offersHref = href,
+                ),
+            ),
         )
         val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
 
@@ -125,7 +124,8 @@ class GroupConfigSynchronizerTest {
         assertEquals("cursor-b", groupB.lastSyncCursor)
         assertEquals(42L, groupB.lastSyncedAt)
         assertEquals(listOf(ClusterCapability.SEND_MESSAGES), groupB.serializedCapabilities())
-        coVerify(exactly = 0) { groupJoin.downloadGroupOffers("group-b") }
+        coVerify { groupJoin.downloadGroupOffers(href, "group-a") }
+        coVerify(exactly = 0) { groupJoin.downloadGroupOffers(any(), "group-b") }
         assertEquals("Front till", credentials.getMembership("group-a")?.description)
         assertTrue(!credentials.getSyncState("group-b").inFlight)
     }
@@ -137,15 +137,22 @@ class GroupConfigSynchronizerTest {
         credentials.save("dk_b", "group-b", "Till B", emptyList())
         val offers = mockk<OffersPort>(relaxed = true)
         val groupJoin = mockk<GroupJoinPort>()
-        coEvery { groupJoin.downloadGroupOffers("group-a") } returns emptyList()
+        coEvery { groupJoin.downloadGroupOffers(any(), any()) } returns emptyList()
         coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
-            namespace = "group-a",
-            groupName = "Till A",
-            description = "Front till",
-            capabilities = emptyList(),
             groups = listOf(
-                GroupSummary("group-a", "Till A", "Front till"),
-                GroupSummary("group-b", "Inbox", "SMS replies"),
+                GroupSummary(
+                    "group-a",
+                    "Till A",
+                    "Front till",
+                    offersHref = "https://api.onebingwa.com/api/v1/worker/groups/group-a/offers",
+                ),
+                GroupSummary(
+                    namespace = "group-b",
+                    name = "Inbox",
+                    description = "SMS replies",
+                    capabilities = listOf(ClusterCapability.SEND_MESSAGES),
+                    offersHref = "https://api.onebingwa.com/api/v1/worker/groups/group-b/offers",
+                ),
             ),
         )
         val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
@@ -155,6 +162,43 @@ class GroupConfigSynchronizerTest {
         assertEquals("Front till", credentials.getMembership("group-a")?.description)
         assertEquals("Inbox", credentials.getMembership("group-b")?.groupName)
         assertEquals("SMS replies", credentials.getMembership("group-b")?.description)
+        assertEquals(
+            listOf(ClusterCapability.SEND_MESSAGES),
+            credentials.getMembership("group-b")?.serializedCapabilities(),
+        )
+        assertEquals(emptyList<Int>(), credentials.getMembership("group-b")?.routingAmounts)
+        assertEquals(emptyList<com.onebingwa.app.worker.domain.OfferSellPrice>(), credentials.getMembership("group-b")?.offerSellPrices)
+    }
+
+    @Test
+    fun `sync skips offers when group has no offers link`() = runTest {
+        val credentials = FakeWorkerCredentialStore()
+        credentials.save("dk_a", "group-a", "Till A", listOf(ClusterCapability.RUN_USSD))
+        val offers = mockk<OffersPort>(relaxed = true)
+        val groupJoin = mockk<GroupJoinPort>()
+        coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
+            groups = listOf(
+                GroupSummary(
+                    namespace = "group-a",
+                    name = "Till A",
+                    description = "No catalog",
+                    capabilities = listOf(ClusterCapability.SEND_MESSAGES),
+                ),
+            ),
+        )
+        val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
+
+        sync.syncGroup("group-a")
+
+        assertEquals("No catalog", credentials.getMembership("group-a")?.description)
+        assertEquals(
+            listOf(ClusterCapability.SEND_MESSAGES),
+            credentials.getMembership("group-a")?.serializedCapabilities(),
+        )
+        coVerify(exactly = 0) { groupJoin.downloadGroupOffers(any(), any()) }
+        coVerify(exactly = 0) { offers.createVerified(any(), any()) }
+        coVerify(exactly = 0) { offers.replaceVerified(any(), any()) }
+        assertTrue(!credentials.getSyncState("group-a").inFlight)
     }
 
     @Test
@@ -171,10 +215,14 @@ class GroupConfigSynchronizerTest {
         val offers = mockk<OffersPort>(relaxed = true)
         val groupJoin = mockk<GroupJoinPort>()
         coEvery { groupJoin.downloadGroupProfile("group-a") } returns GroupWorkerProfile(
-            namespace = "group-a",
-            groupName = "Till A renamed",
-            description = "Front till",
-            capabilities = listOf(ClusterCapability.RUN_USSD),
+            groups = listOf(
+                GroupSummary(
+                    namespace = "group-a",
+                    name = "Till A renamed",
+                    description = "Front till",
+                    capabilities = listOf(ClusterCapability.RUN_USSD),
+                ),
+            ),
         )
         val sync = GroupConfigSynchronizer(groupJoin, offers, credentials)
 
@@ -186,7 +234,7 @@ class GroupConfigSynchronizerTest {
             listOf(ClusterCapability.RUN_USSD),
             credentials.getMembership("group-a")?.serializedCapabilities(),
         )
-        coVerify(exactly = 0) { groupJoin.downloadGroupOffers(any()) }
+        coVerify(exactly = 0) { groupJoin.downloadGroupOffers(any(), any()) }
         coVerify(exactly = 0) { offers.createVerified(any(), any()) }
         coVerify(exactly = 0) { offers.replaceVerified(any(), any()) }
     }

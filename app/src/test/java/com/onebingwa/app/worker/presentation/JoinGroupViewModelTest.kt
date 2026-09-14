@@ -18,6 +18,8 @@ import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.worker.domain.ClusterCapability
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.worker.domain.GroupEnrollment
+import com.onebingwa.app.worker.domain.GroupSummary
+import com.onebingwa.app.worker.domain.GroupWorkerProfile
 import com.onebingwa.app.ports.outbound.GroupJoinPort
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -40,7 +42,7 @@ import java.util.UUID
 class JoinGroupViewModelTest {
 
     private val qr =
-        """{"v":1,"u":"https://api.onebingwa.com/api/v1/device-cluster-enrollments","t":"7f2a9c1b.0Kq8vR1nYw3hT5uE2pL9sA7cD4fG6jM"}"""
+        """{"v":1,"u":"https://api.onebingwa.com/api/v1/cluster-enrollments","t":"7f2a9c1b.0Kq8vR1nYw3hT5uE2pL9sA7cD4fG6jM"}"""
 
     @Before
     fun setUp() {
@@ -85,8 +87,16 @@ class JoinGroupViewModelTest {
         val offersPort = mockk<OffersPort>(relaxed = true)
         coEvery { groupJoinPort.preview(any()) } returns enrollment.clusterName
         coEvery { groupJoinPort.enroll(any(), any()) } returns enrollment
-        coEvery { groupJoinPort.downloadGroupOffers("cluster-new") } returns listOf(offer to verification)
-        coEvery { groupJoinPort.downloadGroupProfile(any()) } returns null
+        coEvery {
+            groupJoinPort.downloadGroupOffers(any(), "cluster-new")
+        } returns listOf(
+            com.onebingwa.app.offers.domain.model.LocalOffer(
+                id = offer.id,
+                ussdCode = offer.ussdCode,
+                steps = verification.steps,
+            ),
+        )
+        coEvery { groupJoinPort.downloadGroupProfile(any()) } returns profileWithOffers("cluster-new")
 
         val credentials = FakeWorkerCredentialStore()
         credentials.save("dk_test_old", "cluster-old", "Old Cluster", listOf(ClusterCapability.RUN_USSD))
@@ -105,9 +115,15 @@ class JoinGroupViewModelTest {
         )
         coVerify(exactly = 0) { offersPort.clearLocalClusterOffers() }
         coVerify {
+            groupJoinPort.downloadGroupOffers(
+                "https://api.onebingwa.com/api/v1/worker/groups/cluster-new/offers",
+                "cluster-new",
+            )
+        }
+        coVerify {
             offersPort.createVerified(
-                offer.copy(namespace = "cluster-new"),
-                verification.copy(namespace = "cluster-new"),
+                match { it.id == offer.id && it.namespace == "cluster-new" && it.ussdCode == offer.ussdCode },
+                match { it.offerId == offer.id && it.namespace == "cluster-new" },
             )
         }
     }
@@ -126,7 +142,15 @@ class JoinGroupViewModelTest {
         val offersPort = mockk<OffersPort>(relaxed = true)
         coEvery { groupJoinPort.preview(any()) } returns enrollment.clusterName
         coEvery { groupJoinPort.enroll(any(), any()) } returns enrollment
-        coEvery { groupJoinPort.downloadGroupProfile(any()) } returns null
+        coEvery { groupJoinPort.downloadGroupProfile(any()) } returns GroupWorkerProfile(
+            groups = listOf(
+                GroupSummary(
+                    namespace = "cluster-messages",
+                    name = "Messages Only",
+                    capabilities = listOf(ClusterCapability.SEND_MESSAGES),
+                ),
+            ),
+        )
         val credentials = FakeWorkerCredentialStore()
         credentials.save("dk_old", "cluster-old", "Old Cluster", listOf(ClusterCapability.RUN_USSD))
 
@@ -136,7 +160,7 @@ class JoinGroupViewModelTest {
         awaitJoined(viewModel)
 
         coVerify(exactly = 0) { offersPort.clearLocalClusterOffers() }
-        coVerify(exactly = 0) { groupJoinPort.downloadGroupOffers(any()) }
+        coVerify(exactly = 0) { groupJoinPort.downloadGroupOffers(any(), any()) }
         coVerify(exactly = 0) { offersPort.createVerified(any(), any()) }
         assertEquals(2, credentials.getMemberships().size)
     }
@@ -206,8 +230,8 @@ class JoinGroupViewModelTest {
         val offersPort = mockk<OffersPort>(relaxed = true)
         coEvery { groupJoinPort.preview(any()) } returns enrollment.clusterName
         coEvery { groupJoinPort.enroll(any(), any()) } returns enrollment
-        coEvery { groupJoinPort.downloadGroupOffers(any()) } returns emptyList()
-        coEvery { groupJoinPort.downloadGroupProfile(any()) } returns null
+        coEvery { groupJoinPort.downloadGroupOffers(any(), any()) } returns emptyList()
+        coEvery { groupJoinPort.downloadGroupProfile(any()) } returns profileWithOffers("cluster-new")
         val settings = FakeSettingsRepository()
         val viewModel = joinViewModel(
             groupJoinPort = groupJoinPort,
@@ -217,6 +241,16 @@ class JoinGroupViewModelTest {
         )
         return viewModel to settings
     }
+
+    private fun profileWithOffers(namespace: String) = GroupWorkerProfile(
+        groups = listOf(
+            GroupSummary(
+                namespace = namespace,
+                name = namespace,
+                offersHref = "https://api.onebingwa.com/api/v1/worker/groups/$namespace/offers",
+            ),
+        ),
+    )
 
     private fun awaitPreferredSim(viewModel: JoinGroupViewModel) =
         awaitState(viewModel, "preferred SIM") { it.preferredSimPrompt != null }.preferredSimPrompt

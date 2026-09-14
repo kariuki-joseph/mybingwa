@@ -3,6 +3,7 @@ package com.onebingwa.app.ports.outbound
 import com.onebingwa.app.worker.domain.GroupMemberships
 import com.onebingwa.app.worker.domain.GroupSubscription
 import com.onebingwa.app.worker.domain.GroupSyncState
+import com.onebingwa.app.worker.domain.MembershipKind
 import kotlinx.coroutines.flow.Flow
 
 interface WorkerCredentialPort {
@@ -34,6 +35,8 @@ interface WorkerCredentialPort {
         clusterName: String,
         capabilities: List<String>,
         description: String = "",
+        kind: MembershipKind = MembershipKind.WORKER,
+        webhookUrl: String = "",
     )
 
     fun upsertMembership(membership: GroupSubscription)

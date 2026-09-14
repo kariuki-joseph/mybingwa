@@ -2,122 +2,8 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "d3d2b1aa0923151a1a525151c29c49ba",
+    "identityHash": "c362e3523c672c04e65ab39674b7fe67",
     "entities": [
-      {
-        "tableName": "customers",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `stableId` TEXT, `name` TEXT NOT NULL, `phone` TEXT NOT NULL, `accountBalance` INTEGER NOT NULL, `lastPurchaseTime` INTEGER NOT NULL, `isSavedInContacts` INTEGER NOT NULL DEFAULT 0, `isBlackListed` INTEGER NOT NULL DEFAULT 0, `e164` TEXT, `contactLookupKey` TEXT, `nameSearchKey` TEXT, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "stableId",
-            "columnName": "stableId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "phone",
-            "columnName": "phone",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accountBalance",
-            "columnName": "accountBalance",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastPurchaseTime",
-            "columnName": "lastPurchaseTime",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isSavedInContacts",
-            "columnName": "isSavedInContacts",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "isBlackListed",
-            "columnName": "isBlackListed",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "e164",
-            "columnName": "e164",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "contactLookupKey",
-            "columnName": "contactLookupKey",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "nameSearchKey",
-            "columnName": "nameSearchKey",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_customers_phone",
-            "unique": false,
-            "columnNames": [
-              "phone"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_customers_phone` ON `${TABLE_NAME}` (`phone`)"
-          },
-          {
-            "name": "index_customers_e164",
-            "unique": true,
-            "columnNames": [
-              "e164"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_customers_e164` ON `${TABLE_NAME}` (`e164`)"
-          },
-          {
-            "name": "index_customers_contactLookupKey",
-            "unique": false,
-            "columnNames": [
-              "contactLookupKey"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_customers_contactLookupKey` ON `${TABLE_NAME}` (`contactLookupKey`)"
-          },
-          {
-            "name": "index_customers_nameSearchKey",
-            "unique": false,
-            "columnNames": [
-              "nameSearchKey"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_customers_nameSearchKey` ON `${TABLE_NAME}` (`nameSearchKey`)"
-          }
-        ]
-      },
       {
         "tableName": "phonebook_sync_ledger",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`syncKey` TEXT NOT NULL, `contentHash` TEXT NOT NULL, `lastSyncedAt` INTEGER NOT NULL, PRIMARY KEY(`syncKey`))",
@@ -150,13 +36,20 @@
       },
       {
         "tableName": "offers",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `name` TEXT NOT NULL, `ussdCode` TEXT NOT NULL, `price` INTEGER NOT NULL, `type` TEXT NOT NULL DEFAULT 'VOICE', `tag` TEXT, `isActive` INTEGER NOT NULL DEFAULT 1, `isVerified` INTEGER NOT NULL DEFAULT 0, `autoReschedule` INTEGER DEFAULT 0, `autoRescheduleRunTime` TEXT DEFAULT '00:01', `autoRetryConnectionProblems` INTEGER NOT NULL DEFAULT 1, `autoRetry` INTEGER NOT NULL DEFAULT 1, `numberOfRetries` INTEGER NOT NULL DEFAULT 1, `retryIntervalMins` INTEGER NOT NULL DEFAULT 2, `ussdTimeoutMillis` INTEGER NOT NULL DEFAULT 60000, `isDirty` INTEGER NOT NULL DEFAULT 0, `strictMode` INTEGER NOT NULL DEFAULT 0, `completionMessage` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `namespace` TEXT NOT NULL DEFAULT '', `name` TEXT NOT NULL, `ussdCode` TEXT NOT NULL, `price` INTEGER NOT NULL, `type` TEXT NOT NULL DEFAULT 'VOICE', `tag` TEXT, `autoRetryConnectionProblems` INTEGER NOT NULL DEFAULT 1, `autoRetry` INTEGER NOT NULL DEFAULT 1, `numberOfRetries` INTEGER NOT NULL DEFAULT 1, `retryIntervalMins` INTEGER NOT NULL DEFAULT 2, `ussdTimeoutMillis` INTEGER NOT NULL DEFAULT 60000, `strictMode` INTEGER NOT NULL DEFAULT 0, `completionMessage` TEXT, PRIMARY KEY(`namespace`, `id`))",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
             "affinity": "BLOB",
             "notNull": true
+          },
+          {
+            "fieldPath": "namespace",
+            "columnName": "namespace",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           },
           {
             "fieldPath": "name",
@@ -187,32 +80,6 @@
             "fieldPath": "tag",
             "columnName": "tag",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "isActive",
-            "columnName": "isActive",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "1"
-          },
-          {
-            "fieldPath": "isVerified",
-            "columnName": "isVerified",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "autoReschedule",
-            "columnName": "autoReschedule",
-            "affinity": "INTEGER",
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "autoRescheduleRunTime",
-            "columnName": "autoRescheduleRunTime",
-            "affinity": "TEXT",
-            "defaultValue": "'00:01'"
           },
           {
             "fieldPath": "autoRetryConnectionProblems",
@@ -250,13 +117,6 @@
             "defaultValue": "60000"
           },
           {
-            "fieldPath": "isDirty",
-            "columnName": "isDirty",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
             "fieldPath": "strictMode",
             "columnName": "strictMode",
             "affinity": "INTEGER",
@@ -272,13 +132,14 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
+            "namespace",
             "id"
           ]
         }
       },
       {
         "tableName": "transactions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `mpesaCode` TEXT, `customerId` INTEGER NOT NULL, `offerId` BLOB, `recommendedSimForDialing` INTEGER, `amount` INTEGER NOT NULL, `mpesaMessage` TEXT NOT NULL, `time` INTEGER NOT NULL, `responseMessage` TEXT NOT NULL, `status` TEXT NOT NULL, `type` TEXT NOT NULL, `internalRetries` INTEGER, `externalRetries` INTEGER, `createdAt` INTEGER NOT NULL, `deletedAt` INTEGER, `lastSynced` INTEGER, `parentTransactionId` BLOB, `reschedule_parentTransactionId` BLOB, `reschedule_rescheduleMode` TEXT, `reschedule_time` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`customerId`) REFERENCES `customers`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`offerId`) REFERENCES `offers`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `mpesaCode` TEXT, `customerPhone` TEXT NOT NULL, `customerName` TEXT NOT NULL, `offerNamespace` TEXT, `offerId` BLOB, `recommendedSimForDialing` INTEGER, `amount` INTEGER NOT NULL, `mpesaMessage` TEXT NOT NULL, `time` INTEGER NOT NULL, `responseMessage` TEXT NOT NULL, `status` TEXT NOT NULL, `type` TEXT NOT NULL, `internalRetries` INTEGER, `externalRetries` INTEGER, `createdAt` INTEGER NOT NULL, `deletedAt` INTEGER, `lastSynced` INTEGER, `parentTransactionId` BLOB, `reschedule_parentTransactionId` BLOB, `reschedule_time` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`offerNamespace`, `offerId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -292,10 +153,21 @@
             "affinity": "TEXT"
           },
           {
-            "fieldPath": "customerId",
-            "columnName": "customerId",
-            "affinity": "INTEGER",
+            "fieldPath": "customerPhone",
+            "columnName": "customerPhone",
+            "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "customerName",
+            "columnName": "customerName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "offerNamespace",
+            "columnName": "offerNamespace",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "offerId",
@@ -380,11 +252,6 @@
             "affinity": "BLOB"
           },
           {
-            "fieldPath": "rescheduleInfo.rescheduleMode",
-            "columnName": "reschedule_rescheduleMode",
-            "affinity": "TEXT"
-          },
-          {
             "fieldPath": "rescheduleInfo.time",
             "columnName": "reschedule_time",
             "affinity": "INTEGER"
@@ -398,33 +265,34 @@
         },
         "indices": [
           {
-            "name": "index_transactions_customerId",
+            "name": "index_transactions_customerPhone",
             "unique": false,
             "columnNames": [
-              "customerId"
+              "customerPhone"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_customerId` ON `${TABLE_NAME}` (`customerId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_customerPhone` ON `${TABLE_NAME}` (`customerPhone`)"
           },
           {
-            "name": "index_transactions_customerId_status_time",
+            "name": "index_transactions_customerPhone_status_time",
             "unique": false,
             "columnNames": [
-              "customerId",
+              "customerPhone",
               "status",
               "time"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_customerId_status_time` ON `${TABLE_NAME}` (`customerId`, `status`, `time`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_customerPhone_status_time` ON `${TABLE_NAME}` (`customerPhone`, `status`, `time`)"
           },
           {
-            "name": "index_transactions_offerId",
+            "name": "index_transactions_offerNamespace_offerId",
             "unique": false,
             "columnNames": [
+              "offerNamespace",
               "offerId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_offerId` ON `${TABLE_NAME}` (`offerId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transactions_offerNamespace_offerId` ON `${TABLE_NAME}` (`offerNamespace`, `offerId`)"
           },
           {
             "name": "index_transactions_mpesaCode",
@@ -447,24 +315,15 @@
         ],
         "foreignKeys": [
           {
-            "table": "customers",
-            "onDelete": "NO ACTION",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "customerId"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
             "table": "offers",
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
             "columns": [
+              "offerNamespace",
               "offerId"
             ],
             "referencedColumns": [
+              "namespace",
               "id"
             ]
           }
@@ -472,7 +331,7 @@
       },
       {
         "tableName": "transaction_history",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `transactionId` BLOB NOT NULL, `offerId` BLOB, `response` TEXT NOT NULL, `status` TEXT NOT NULL, `time` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`offerId`) REFERENCES `offers`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `transactionId` BLOB NOT NULL, `offerNamespace` TEXT, `offerId` BLOB, `response` TEXT NOT NULL, `status` TEXT NOT NULL, `time` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`transactionId`) REFERENCES `transactions`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`offerNamespace`, `offerId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -485,6 +344,11 @@
             "columnName": "transactionId",
             "affinity": "BLOB",
             "notNull": true
+          },
+          {
+            "fieldPath": "offerNamespace",
+            "columnName": "offerNamespace",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "offerId",
@@ -518,13 +382,14 @@
         },
         "indices": [
           {
-            "name": "index_transaction_history_offerId",
+            "name": "index_transaction_history_offerNamespace_offerId",
             "unique": false,
             "columnNames": [
+              "offerNamespace",
               "offerId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_transaction_history_offerId` ON `${TABLE_NAME}` (`offerId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transaction_history_offerNamespace_offerId` ON `${TABLE_NAME}` (`offerNamespace`, `offerId`)"
           },
           {
             "name": "index_transaction_history_transactionId_offerId_status",
@@ -555,9 +420,11 @@
             "onDelete": "SET NULL",
             "onUpdate": "NO ACTION",
             "columns": [
+              "offerNamespace",
               "offerId"
             ],
             "referencedColumns": [
+              "namespace",
               "id"
             ]
           }
@@ -597,59 +464,6 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_preferences_key` ON `${TABLE_NAME}` (`key`)"
           }
         ]
-      },
-      {
-        "tableName": "subscription_packages",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `name` TEXT NOT NULL, `price` INTEGER NOT NULL, `description` TEXT NOT NULL, `limit` REAL NOT NULL, `type` TEXT NOT NULL, `updatedAt` INTEGER, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "BLOB",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "price",
-            "columnName": "price",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "description",
-            "columnName": "description",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "limit",
-            "columnName": "limit",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
       },
       {
         "tableName": "agents",
@@ -700,353 +514,21 @@
         }
       },
       {
-        "tableName": "commission_rates",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `amount` INTEGER NOT NULL, `rate` REAL NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "BLOB",
-            "notNull": true
-          },
-          {
-            "fieldPath": "amount",
-            "columnName": "amount",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "rate",
-            "columnName": "rate",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "updatedAt",
-            "columnName": "updatedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "agent_commissions",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`date` TEXT NOT NULL, `amount` REAL NOT NULL, PRIMARY KEY(`date`))",
-        "fields": [
-          {
-            "fieldPath": "date",
-            "columnName": "date",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "amount",
-            "columnName": "amount",
-            "affinity": "REAL",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "date"
-          ]
-        }
-      },
-      {
-        "tableName": "site_link",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `siteName` TEXT NOT NULL, `accountType` TEXT NOT NULL, `accountNumber` TEXT NOT NULL, `siteLinkURL` TEXT NOT NULL, `isActive` INTEGER NOT NULL DEFAULT 0, `username` TEXT, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "siteName",
-            "columnName": "siteName",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accountType",
-            "columnName": "accountType",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accountNumber",
-            "columnName": "accountNumber",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "siteLinkURL",
-            "columnName": "siteLinkURL",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isActive",
-            "columnName": "isActive",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
-          },
-          {
-            "fieldPath": "username",
-            "columnName": "username",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "auto_replies",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`type` TEXT NOT NULL, `title` TEXT NOT NULL, `message` TEXT NOT NULL, `isActive` INTEGER NOT NULL, PRIMARY KEY(`type`))",
-        "fields": [
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "title",
-            "columnName": "title",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "message",
-            "columnName": "message",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isActive",
-            "columnName": "isActive",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "type"
-          ]
-        }
-      },
-      {
-        "tableName": "subscription_plans",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`type` TEXT NOT NULL, `subscriptionPackageId` BLOB NOT NULL, `limit` INTEGER NOT NULL, PRIMARY KEY(`type`))",
-        "fields": [
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "subscriptionPackageId",
-            "columnName": "subscriptionPackageId",
-            "affinity": "BLOB",
-            "notNull": true
-          },
-          {
-            "fieldPath": "limit",
-            "columnName": "limit",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "type"
-          ]
-        }
-      },
-      {
-        "tableName": "statistics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `referenceId` TEXT, `value` REAL NOT NULL, `timestamp` INTEGER NOT NULL, `metadata` TEXT)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "referenceId",
-            "columnName": "referenceId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "value",
-            "columnName": "value",
-            "affinity": "REAL",
-            "notNull": true
-          },
-          {
-            "fieldPath": "timestamp",
-            "columnName": "timestamp",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "metadata",
-            "columnName": "metadata",
-            "affinity": "TEXT"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "account_health",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `healthStatus` TEXT NOT NULL, `serverTime` INTEGER NOT NULL, `localTime` INTEGER NOT NULL, `lastCheckedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "healthStatus",
-            "columnName": "healthStatus",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "serverTime",
-            "columnName": "serverTime",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "localTime",
-            "columnName": "localTime",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastCheckedAt",
-            "columnName": "lastCheckedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "enhanced_auto_replies",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `message` TEXT NOT NULL, `isActive` INTEGER NOT NULL, `type` TEXT NOT NULL, `amount` INTEGER)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "title",
-            "columnName": "title",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "message",
-            "columnName": "message",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "isActive",
-            "columnName": "isActive",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "type",
-            "columnName": "type",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "amount",
-            "columnName": "amount",
-            "affinity": "INTEGER"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "authorized_senders",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `sender` TEXT NOT NULL)",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "sender",
-            "columnName": "sender",
-            "affinity": "TEXT",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
         "tableName": "offer_settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `offerId` BLOB NOT NULL, `key` TEXT NOT NULL, `value` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`offerId`) REFERENCES `offers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `namespace` TEXT NOT NULL DEFAULT '', `offerId` BLOB NOT NULL, `key` TEXT NOT NULL, `value` TEXT NOT NULL, `updated_at` INTEGER NOT NULL, FOREIGN KEY(`namespace`, `offerId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "namespace",
+            "columnName": "namespace",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           },
           {
             "fieldPath": "offerId",
@@ -1081,14 +563,15 @@
         },
         "indices": [
           {
-            "name": "index_offer_settings_offerId_key",
+            "name": "index_offer_settings_namespace_offerId_key",
             "unique": true,
             "columnNames": [
+              "namespace",
               "offerId",
               "key"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_offer_settings_offerId_key` ON `${TABLE_NAME}` (`offerId`, `key`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_offer_settings_namespace_offerId_key` ON `${TABLE_NAME}` (`namespace`, `offerId`, `key`)"
           }
         ],
         "foreignKeys": [
@@ -1097,9 +580,11 @@
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
+              "namespace",
               "offerId"
             ],
             "referencedColumns": [
+              "namespace",
               "id"
             ]
           }
@@ -1227,13 +712,20 @@
       },
       {
         "tableName": "offer_transition_rules",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `sourceOfferId` BLOB NOT NULL, `transactionStatus` TEXT NOT NULL, `nextOfferId` BLOB NOT NULL, `priority` INTEGER NOT NULL, `requireTopUp` INTEGER NOT NULL DEFAULT 0, `topUpMessage` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`sourceOfferId`) REFERENCES `offers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`nextOfferId`) REFERENCES `offers`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `namespace` TEXT NOT NULL DEFAULT '', `sourceOfferId` BLOB NOT NULL, `transactionStatus` TEXT NOT NULL, `nextOfferId` BLOB NOT NULL, `priority` INTEGER NOT NULL, `requireTopUp` INTEGER NOT NULL DEFAULT 0, `topUpMessage` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`namespace`, `sourceOfferId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`namespace`, `nextOfferId`) REFERENCES `offers`(`namespace`, `id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
             "columnName": "id",
             "affinity": "BLOB",
             "notNull": true
+          },
+          {
+            "fieldPath": "namespace",
+            "columnName": "namespace",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "''"
           },
           {
             "fieldPath": "sourceOfferId",
@@ -1280,24 +772,26 @@
         },
         "indices": [
           {
-            "name": "index_offer_transition_rules_sourceOfferId_transactionStatus_nextOfferId",
+            "name": "index_offer_transition_rules_namespace_sourceOfferId_transactionStatus_nextOfferId",
             "unique": true,
             "columnNames": [
+              "namespace",
               "sourceOfferId",
               "transactionStatus",
               "nextOfferId"
             ],
             "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_offer_transition_rules_sourceOfferId_transactionStatus_nextOfferId` ON `${TABLE_NAME}` (`sourceOfferId`, `transactionStatus`, `nextOfferId`)"
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_offer_transition_rules_namespace_sourceOfferId_transactionStatus_nextOfferId` ON `${TABLE_NAME}` (`namespace`, `sourceOfferId`, `transactionStatus`, `nextOfferId`)"
           },
           {
-            "name": "index_offer_transition_rules_nextOfferId",
+            "name": "index_offer_transition_rules_namespace_nextOfferId",
             "unique": false,
             "columnNames": [
+              "namespace",
               "nextOfferId"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_offer_transition_rules_nextOfferId` ON `${TABLE_NAME}` (`nextOfferId`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_offer_transition_rules_namespace_nextOfferId` ON `${TABLE_NAME}` (`namespace`, `nextOfferId`)"
           }
         ],
         "foreignKeys": [
@@ -1306,9 +800,11 @@
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
+              "namespace",
               "sourceOfferId"
             ],
             "referencedColumns": [
+              "namespace",
               "id"
             ]
           },
@@ -1317,9 +813,11 @@
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
+              "namespace",
               "nextOfferId"
             ],
             "referencedColumns": [
+              "namespace",
               "id"
             ]
           }
@@ -1328,7 +826,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd3d2b1aa0923151a1a525151c29c49ba')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c362e3523c672c04e65ab39674b7fe67')"
     ]
   }
 }

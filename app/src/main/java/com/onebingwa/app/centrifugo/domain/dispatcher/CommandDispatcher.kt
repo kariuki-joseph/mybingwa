@@ -17,11 +17,9 @@ class CommandDispatcher @Inject constructor(
     suspend fun dispatch(context: CommandContext) {
         for (handler in orderedHandlers) {
             if (handler.canHandle(context)) {
-                Log.i(TAG, "Dispatching command=${context.command} to ${handler::class.java.simpleName}")
                 handler.handle(context)
                 return
             }
         }
-        Log.w(TAG, "No handler for command=${context.command}")
     }
 }

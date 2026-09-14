@@ -53,16 +53,21 @@ class JoinGroupViewModel @Inject constructor(
                 val clusterName = groupJoinPort.preview(payload)
                 _uiState.value = _uiState.value.copy(status = "Joining $clusterName…")
                 val enrollment = groupJoinPort.enroll(payload, Build.MODEL.orEmpty())
+                val deviceId = enrollment.deviceId.ifBlank { enrollment.namespace }
+                val deviceName = enrollment.deviceName.ifBlank { enrollment.clusterName }
+                    .ifBlank { deviceId }
                 devicesPort.acceptJoinedDevice(
                     Device.create(
-                        id = enrollment.deviceId,
-                        deviceId = enrollment.deviceId,
-                        name = enrollment.deviceName.ifBlank { enrollment.deviceId },
+                        id = deviceId,
+                        deviceId = deviceId,
+                        name = deviceName,
                     ),
                 )
                 groupConfig.applyEnrollment(enrollment)
-                runCatching { homeFacade.connectCentrifugo() }
-                finishJoin(enrollment.deviceName)
+                if (!enrollment.isConnect()) {
+                    runCatching { homeFacade.connectCentrifugo() }
+                }
+                finishJoin(deviceName)
             } catch (e: QrParseException) {
                 _uiState.value = JoinGroupUiState(error = e.message ?: "That QR is not a join code")
             } catch (e: Exception) {

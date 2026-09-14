@@ -12,8 +12,6 @@ class Offer private constructor(
     val price: Int,
     val type: OfferType,
     val tag: OfferTag? = null,
-    val autoReschedule: Boolean = false,
-    val autoRescheduleRunTime: String = "00:01",
     val autoRetryConnectionProblems: Boolean = true,
     val autoRetry: Boolean = true,
     val numberOfRetries: Int = 2,
@@ -49,8 +47,6 @@ class Offer private constructor(
         price: Int = this.price,
         type: OfferType = this.type,
         tag: OfferTag? = this.tag,
-        autoReschedule: Boolean = this.autoReschedule,
-        autoRescheduleRunTime: String = this.autoRescheduleRunTime,
         autoRetryConnectionProblems: Boolean = this.autoRetryConnectionProblems,
         autoRetry: Boolean = this.autoRetry,
         numberOfRetries: Int = this.numberOfRetries,
@@ -66,8 +62,6 @@ class Offer private constructor(
         price = price,
         type = type,
         tag = tag,
-        autoReschedule = autoReschedule,
-        autoRescheduleRunTime = autoRescheduleRunTime,
         autoRetryConnectionProblems = autoRetryConnectionProblems,
         autoRetry = autoRetry,
         numberOfRetries = numberOfRetries,
@@ -87,8 +81,6 @@ class Offer private constructor(
             price == other.price &&
             type == other.type &&
             tag == other.tag &&
-            autoReschedule == other.autoReschedule &&
-            autoRescheduleRunTime == other.autoRescheduleRunTime &&
             autoRetryConnectionProblems == other.autoRetryConnectionProblems &&
             autoRetry == other.autoRetry &&
             numberOfRetries == other.numberOfRetries &&
@@ -106,8 +98,6 @@ class Offer private constructor(
         result = 31 * result + price
         result = 31 * result + type.hashCode()
         result = 31 * result + (tag?.hashCode() ?: 0)
-        result = 31 * result + autoReschedule.hashCode()
-        result = 31 * result + autoRescheduleRunTime.hashCode()
         result = 31 * result + autoRetryConnectionProblems.hashCode()
         result = 31 * result + autoRetry.hashCode()
         result = 31 * result + numberOfRetries
@@ -129,8 +119,6 @@ class Offer private constructor(
             price: Int,
             type: OfferType,
             tag: OfferTag? = null,
-            autoReschedule: Boolean = false,
-            autoRescheduleRunTime: String = "00:01",
             autoRetryConnectionProblems: Boolean = true,
             autoRetry: Boolean = true,
             numberOfRetries: Int = 2,
@@ -164,8 +152,6 @@ class Offer private constructor(
                 price = price,
                 type = type,
                 tag = tag,
-                autoReschedule = autoReschedule,
-                autoRescheduleRunTime = autoRescheduleRunTime.trim().ifBlank { "00:01" },
                 autoRetryConnectionProblems = autoRetryConnectionProblems,
                 autoRetry = autoRetry,
                 numberOfRetries = numberOfRetries,
@@ -184,8 +170,6 @@ class Offer private constructor(
             price: Int,
             type: OfferType,
             tag: OfferTag? = null,
-            autoReschedule: Boolean = false,
-            autoRescheduleRunTime: String = "00:01",
             autoRetryConnectionProblems: Boolean = true,
             autoRetry: Boolean = true,
             numberOfRetries: Int = 2,
@@ -201,8 +185,6 @@ class Offer private constructor(
             price = price,
             type = type,
             tag = tag,
-            autoReschedule = autoReschedule,
-            autoRescheduleRunTime = autoRescheduleRunTime,
             autoRetryConnectionProblems = autoRetryConnectionProblems,
             autoRetry = autoRetry,
             numberOfRetries = numberOfRetries,
@@ -220,9 +202,6 @@ class Offer private constructor(
                 ussdCode = json.getString("ussdCode"),
                 price = json.getInt("price"),
                 type = OfferType.valueOf(json.getString("type")),
-                tag = if (json.isNull("tag")) null else OfferTag.valueOf(json.getString("tag")),
-                autoReschedule = json.optBoolean("autoReschedule", false),
-                autoRescheduleRunTime = json.optString("autoSchedulesRunTime", "00:01"),
                 autoRetryConnectionProblems = json.optBoolean("autoRetryConnectionProblems", false),
                 autoRetry = json.optBoolean("autoRetry", false),
                 numberOfRetries = json.optInt("numberOfRetries", 0),

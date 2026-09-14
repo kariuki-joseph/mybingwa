@@ -9,15 +9,6 @@ import com.onebingwa.app.airtime.infrastructure.repository.BalanceRepositoryImpl
 import com.onebingwa.app.data.local.dao.PrefsDao
 import com.onebingwa.app.data.local.database.AppDatabase
 import com.onebingwa.app.data.local.database.DatabaseInitializer
-import com.onebingwa.app.data.local.database.MIGRATION_1_2
-import com.onebingwa.app.data.local.database.MIGRATION_2_3
-import com.onebingwa.app.data.local.database.MIGRATION_3_4
-import com.onebingwa.app.data.local.database.MIGRATION_4_5
-import com.onebingwa.app.data.local.database.MIGRATION_5_6
-import com.onebingwa.app.data.local.database.MIGRATION_6_7
-import com.onebingwa.app.data.local.database.MIGRATION_7_8
-import com.onebingwa.app.data.local.database.MIGRATION_8_9
-import com.onebingwa.app.data.local.database.MIGRATION_9_10
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
@@ -60,17 +51,7 @@ object AppModule {
     @Singleton
     fun provideDatabase(app: Application): AppDatabase {
         return Room.databaseBuilder(app, AppDatabase::class.java, Constants.DATABASE_NAME)
-            .addMigrations(
-                MIGRATION_1_2,
-                MIGRATION_2_3,
-                MIGRATION_3_4,
-                MIGRATION_4_5,
-                MIGRATION_5_6,
-                MIGRATION_6_7,
-                MIGRATION_7_8,
-                MIGRATION_8_9,
-                MIGRATION_9_10,
-            )
+            .fallbackToDestructiveMigration()
             .build()
     }
 

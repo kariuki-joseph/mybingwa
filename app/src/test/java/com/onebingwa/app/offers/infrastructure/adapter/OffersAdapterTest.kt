@@ -121,7 +121,7 @@ class OffersAdapterTest {
     }
 
     @Test
-    fun `syncSavedOffers updates remote fields but keeps local name and price`() = runTest {
+    fun `syncSavedOffers replaces ussd and steps without catalog metadata`() = runTest {
         val localId = UUID.randomUUID()
         val local = OfferFixtures.create(
             id = localId,
@@ -145,7 +145,7 @@ class OffersAdapterTest {
             namespace = "ns-a",
         )
         val remoteOffer = Offer.reconstitute(
-            id = UUID.randomUUID(),
+            id = localId,
             name = "Remote catalog name",
             ussdCode = "*544*250#",
             price = 250,
@@ -170,12 +170,7 @@ class OffersAdapterTest {
 
         coVerify {
             offerStore.updateOffer(
-                local.copy(
-                    name = "My sell name",
-                    price = 55,
-                    ussdCode = "*544*250#",
-                    type = OfferType.VOICE,
-                ),
+                local.copy(ussdCode = "*544*250#"),
             )
             offerVerification.save(
                 remoteVerification.copy(offerId = localId, namespace = "ns-a"),
@@ -220,7 +215,7 @@ class OffersAdapterTest {
             ),
         )
         val remoteA = Offer.reconstitute(
-            id = UUID.randomUUID(),
+            id = offerA.id,
             name = "Remote A",
             ussdCode = "*544*999#",
             price = 250,
@@ -247,12 +242,7 @@ class OffersAdapterTest {
 
         coVerify {
             offerStore.updateOffer(
-                offerA.copy(
-                    name = "Group A sell",
-                    price = 55,
-                    ussdCode = "*544*999#",
-                    type = OfferType.VOICE,
-                ),
+                offerA.copy(ussdCode = "*544*999#"),
             )
         }
         coVerify(exactly = 0) { offerStore.updateOffer(match { it.id == offerB.id }) }

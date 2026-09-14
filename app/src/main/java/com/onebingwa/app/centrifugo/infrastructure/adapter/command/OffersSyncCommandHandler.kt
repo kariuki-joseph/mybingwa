@@ -25,6 +25,7 @@ class OffersSyncCommandHandler @Inject constructor(
     override suspend fun handle(context: CommandContext) {
         val offerCode = context.data.stringOrNull(CommandDataKeys.OFFER_CODE)
         val namespace = context.data.stringOrNull(CommandDataKeys.NAMESPACE)
+            ?: context.data.stringOrNull(CommandDataKeys.CLUSTER_ID)
         Log.i(TAG, "Syncing saved offers (offerCode=$offerCode namespace=$namespace)")
         try {
             if (namespace != null) {

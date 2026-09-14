@@ -36,8 +36,9 @@ object NetworkModule {
 
         val authInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
-            val namespace = chain.request().header("X-Group-Id")
-            val token = workerCredentials.getCredential(namespace)
+            val clusterId = chain.request().header("X-Cluster-Id")
+                ?: chain.request().header("X-Group-Id")
+            val token = workerCredentials.getCredential(clusterId)
                 ?: workerCredentials.getCredential()
             if (!token.isNullOrEmpty()) {
                 requestBuilder.addHeader("Authorization", "Bearer $token")

@@ -7,6 +7,8 @@ import com.google.gson.annotations.SerializedName
 data class ApiOfferVerificationInfo(
     val id: String,
     val namespace: String? = null,
+    @SerializedName("cluster_id")
+    val clusterId: String? = null,
     @SerializedName("offer_id")
     val offerId: String? = null,
     val name: String,

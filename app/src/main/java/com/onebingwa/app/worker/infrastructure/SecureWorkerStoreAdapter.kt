@@ -45,12 +45,15 @@ class SecureWorkerStoreAdapter @Inject constructor(
         if (!namespace.isNullOrBlank()) {
             return getMembership(namespace)?.credential?.takeIf { it.isNotBlank() }
         }
-        return _memberships.value.firstOrNull()?.credential?.takeIf { it.isNotBlank() }
+        return _memberships.value.firstOrNull { !it.isConnect() }?.credential?.takeIf { it.isNotBlank() }
+            ?: _memberships.value.firstOrNull()?.credential?.takeIf { it.isNotBlank() }
     }
 
     override fun hasCredential(): Boolean = _memberships.value.any { it.credential.isNotBlank() }
 
-    override fun getNamespace(): String? = _memberships.value.firstOrNull()?.namespace
+    override fun getNamespace(): String? =
+        _memberships.value.firstOrNull { !it.isConnect() }?.namespace
+            ?: _memberships.value.firstOrNull()?.namespace
 
     override fun getClusterName(): String? = joinedNames(_memberships.value)
 
@@ -63,6 +66,8 @@ class SecureWorkerStoreAdapter @Inject constructor(
         clusterName: String,
         capabilities: List<String>,
         description: String,
+        kind: com.onebingwa.app.worker.domain.MembershipKind,
+        webhookUrl: String,
     ) {
         val current = getMembership(namespace)
         val resolvedDescription = description.trim().ifBlank { current?.description.orEmpty() }
@@ -73,12 +78,16 @@ class SecureWorkerStoreAdapter @Inject constructor(
                 credential = credential,
                 description = resolvedDescription,
                 capabilities = capabilities,
+                kind = kind,
+                webhookUrl = webhookUrl,
             )
         } else {
             current.copy(
                 credential = credential,
                 groupName = clusterName,
                 description = resolvedDescription,
+                kind = kind,
+                webhookUrl = webhookUrl.ifBlank { current.webhookUrl },
             ).withCapabilities(capabilities, created = true)
         }
         upsertMembership(membership)

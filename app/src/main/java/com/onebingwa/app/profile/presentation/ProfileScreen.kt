@@ -154,7 +154,9 @@ fun ProfileScreen(
         val leavingThis = leavingNamespace == membership.namespace
         AlertDialog(
             onDismissRequest = { if (!isLeaving) pendingLeave = null },
-            title = { Text("Leave this group?") },
+            title = {
+                Text(if (membership.isConnect()) "Disconnect this phone?" else "Leave this cluster?")
+            },
             text = {
                 Text(
                     if (memberships.size > 1) {
@@ -253,7 +255,7 @@ private fun DeviceGroupRow(
                     color = Danger,
                 )
             } else {
-                Text("Leave group", color = Danger)
+                Text(if (membership.isConnect()) "Disconnect" else "Leave cluster", color = Danger)
             }
         }
     }

@@ -3,6 +3,8 @@ package com.onebingwa.app.offers.infrastructure.adapter
 import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.offers.infrastructure.mapper.toDomain
 import com.onebingwa.app.offers.infrastructure.mapper.toEntity
+import com.onebingwa.app.offers.infrastructure.mapper.toLocalOffer
+import com.onebingwa.app.offers.infrastructure.mapper.toVerifiedPair
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.infrastructure.dao.OfferDao
 import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
@@ -12,6 +14,7 @@ import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.ports.outbound.OfferStorePort
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
+import com.onebingwa.app.worker.infrastructure.dto.toWorkerProfile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -93,12 +96,27 @@ class RoomOfferStoreAdapter @Inject constructor(
 
     override suspend fun getWorkerOfferCatalog(namespace: String?): List<Pair<Offer, OfferVerificationInfo>> {
         val scoped = namespace?.takeIf { it.isNotBlank() } ?: workerCredentials.currentNamespace()
-        val response = apiService.getWorkerOffers(scoped.takeIf { it.isNotBlank() })
+        val profileResponse = apiService.getWorkerProfile(scoped)
+        if (!profileResponse.isSuccessful) {
+            val message =
+                profileResponse.errorBody()?.toApiError()?.message ?: "Error fetching worker profile"
+            throw Exception(message)
+        }
+        val offersHref = profileResponse.body()?.data
+            ?.toWorkerProfile()
+            ?.groups
+            ?.firstOrNull { it.namespace == scoped }
+            ?.offersHref
+            ?.takeIf { it.isNotBlank() }
+            ?: return emptyList()
+        val response = apiService.getWorkerGroupOffers(offersHref, scoped)
         if (!response.isSuccessful) {
             val message =
                 response.errorBody()?.toApiError()?.message ?: "Error fetching worker offers"
             throw Exception(message)
         }
-        return response.body()?.data?.map { it.toDomain(scoped) } ?: emptyList()
+        return response.body()?.data?.offers.orEmpty().map {
+            it.toLocalOffer(scoped).toVerifiedPair()
+        }
     }
 }

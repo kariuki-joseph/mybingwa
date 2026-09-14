@@ -7,4 +7,5 @@ data class SmsContext(
     val fingerprint: String,
     val subscriptionId: Int? = null,
     val namespace: String? = null,
+    val offerId: String? = null,
 )

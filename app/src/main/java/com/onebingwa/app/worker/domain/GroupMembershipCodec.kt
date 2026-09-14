@@ -66,6 +66,10 @@ object GroupMembershipCodec {
             ?: return null
         val credential = stringOrNull(obj, "credential", "device_key", "deviceKey")
             ?: return null
+        val kind = when (stringOrNull(obj, "kind")?.lowercase()) {
+            "connect" -> MembershipKind.CONNECT
+            else -> if (namespace == CONNECT_NAMESPACE) MembershipKind.CONNECT else MembershipKind.WORKER
+        }
         return GroupSubscription.reconstitute(
             namespace = namespace,
             groupName = stringOrNull(obj, "groupName", "group_name", "clusterName", "cluster_name")
@@ -77,6 +81,10 @@ object GroupMembershipCodec {
             lastSyncCursor = stringOrNull(obj, "lastSyncCursor", "last_sync_cursor"),
             lastSyncedAt = obj.get("lastSyncedAt")?.takeIf { it.isJsonPrimitive }?.asLong
                 ?: obj.get("last_synced_at")?.takeIf { it.isJsonPrimitive }?.asLong,
+            kind = kind,
+            webhookUrl = stringOrNull(obj, "webhookUrl", "webhook_url").orEmpty(),
+            routingAmounts = intList(obj, "routingAmounts", "routing_amounts"),
+            offerSellPrices = sellPrices(obj),
         )
     }
 
@@ -84,8 +92,12 @@ object GroupMembershipCodec {
         val obj = JsonObject()
         obj.addProperty("namespace", membership.namespace)
         obj.addProperty("groupName", membership.groupName)
+        obj.addProperty("kind", membership.kind.name.lowercase())
         if (membership.description.isNotBlank()) {
             obj.addProperty("description", membership.description)
+        }
+        if (membership.webhookUrl.isNotBlank()) {
+            obj.addProperty("webhookUrl", membership.webhookUrl)
         }
         obj.addProperty("credential", membership.credential)
         obj.add("capabilities", JsonArray().also { array ->
@@ -130,4 +142,31 @@ object GroupMembershipCodec {
             ?.map { it.trim() }
             ?.filter { it.isNotBlank() }
             .orEmpty()
+
+    private fun intList(obj: JsonObject, vararg keys: String): List<Int> {
+        for (key in keys) {
+            val element = obj.get(key) ?: continue
+            if (element.isJsonArray) {
+                return element.asJsonArray.mapNotNull {
+                    it.takeIf { item -> item.isJsonPrimitive }?.asInt
+                }
+            }
+        }
+        return emptyList()
+    }
+
+    private fun sellPrices(obj: JsonObject): List<OfferSellPrice> {
+        val element = obj.get("offerSellPrices") ?: obj.get("offer_sell_prices") ?: return emptyList()
+        if (!element.isJsonArray) return emptyList()
+        return element.asJsonArray.mapNotNull { item ->
+            if (!item.isJsonObject) return@mapNotNull null
+            val row = item.asJsonObject
+            val offerId = stringOrNull(row, "offerId", "offer_id") ?: return@mapNotNull null
+            OfferSellPrice(
+                clusterId = stringOrNull(row, "clusterId", "cluster_id", "namespace").orEmpty(),
+                offerId = offerId,
+                sellAmounts = intList(row, "sellAmounts", "sell_amounts"),
+            )
+        }
+    }
 }

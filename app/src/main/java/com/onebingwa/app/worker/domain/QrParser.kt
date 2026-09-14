@@ -24,7 +24,7 @@ object QrParser {
         val text = unwrapPayload(raw.trim())
         if (text.isEmpty()) throw QrParseException("Paste the QR JSON from the portal.")
         if (nakedToken.matches(text)) {
-            return QrPayload(v = 1, u = normalizeBase(apiBase) + "/device-cluster-enrollments", t = text)
+            return QrPayload(v = 1, u = normalizeBase(apiBase) + "/cluster-enrollments", t = text)
         }
         val value = decodeObject(text)
         val keys = value.entrySet().map { it.key }.toSet()

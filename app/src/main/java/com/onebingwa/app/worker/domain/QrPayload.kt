@@ -18,4 +18,6 @@ data class QrPayload(
     fun previewUrl(): String = u.trimEnd('/') + "/" + t
 
     fun enrollUrl(): String = u.trimEnd('/')
+
+    fun isConnect(): Boolean = u.contains("connect-enrollments", ignoreCase = true)
 }

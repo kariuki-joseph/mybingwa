@@ -66,9 +66,9 @@ class ProfileViewModel @Inject constructor(
                 groupConfig.unsubscribe(namespace)
                 if (workerCredentials.getMemberships().isEmpty()) {
                     homeFacade.disconnectCentrifugo()
-                    _message.value = "Left the device group"
+                    _message.value = "Left the cluster"
                 } else {
-                    _message.value = "Left one group"
+                    _message.value = "Left one cluster"
                 }
             } catch (e: Exception) {
                 _message.value = e.message ?: "Could not leave group"

@@ -32,7 +32,6 @@ class DialUssdAdapter @Inject constructor(
             autoRetry = false,
             numberOfRetries = 0,
             autoRetryConnectionProblems = false,
-            autoReschedule = false,
         )
         val transaction = Transaction.create(
             id = UUID.randomUUID(),

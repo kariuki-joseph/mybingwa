@@ -10,6 +10,8 @@ data class DeviceDto(
     val deviceId: String,
     @SerializedName(value = "name", alternate = ["label"])
     val name: String,
+    val model: String? = null,
+    val tags: List<String> = emptyList(),
 )
 
 /** Local cache only — identity fields for the claimed device. */

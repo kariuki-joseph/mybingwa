@@ -4,12 +4,12 @@ data class GroupSummary(
     val namespace: String,
     val name: String,
     val description: String = "",
+    val capabilities: List<String> = emptyList(),
+    val offersHref: String = "",
 )
 
 data class GroupWorkerProfile(
-    val namespace: String,
-    val groupName: String,
-    val description: String = "",
-    val capabilities: List<String>,
+    val deviceId: String = "",
+    val name: String = "",
     val groups: List<GroupSummary> = emptyList(),
 )

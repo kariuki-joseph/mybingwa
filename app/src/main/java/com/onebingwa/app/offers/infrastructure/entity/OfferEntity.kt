@@ -23,12 +23,6 @@ data class OfferEntity(
 
     val tag: OfferTag? = null,
 
-    @ColumnInfo(defaultValue = "0")
-    val autoReschedule: Boolean? = false,
-
-    @ColumnInfo(defaultValue = "'00:01'")
-    val autoRescheduleRunTime: String? = null,
-
     @ColumnInfo(defaultValue = "1")
     val autoRetryConnectionProblems: Boolean = true,
 

@@ -10,7 +10,11 @@ import com.onebingwa.app.domain.exception.InvalidMessageFormatException
 import com.onebingwa.app.domain.exception.RecommendationExpiredException
 import com.onebingwa.app.domain.exception.RecommendationTimedOutException
 import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
-import com.onebingwa.app.offers.domain.usecase.ResolveOfferForReceivedAmountUseCase
+import com.onebingwa.app.data.remote.api.ApiService
+import com.onebingwa.app.offers.domain.usecase.ResolveOfferUseCase
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
+import com.onebingwa.app.worker.infrastructure.dto.ConnectIngestRequest
 import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.usecases.CreateSmsTransactionUseCase
@@ -28,7 +32,7 @@ private const val TAG = "DefaultTransactionProcessor"
 class DefaultSmsProcessor @Inject constructor(
     private val validateMessageUseCase: ValidateMessageUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-    private val resolveOfferForReceivedAmount: ResolveOfferForReceivedAmountUseCase,
+    private val resolveOffer: ResolveOfferUseCase,
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
     private val transactionRepository: TransactionsPort,
@@ -36,6 +40,8 @@ class DefaultSmsProcessor @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val sendSmsUseCase: SendSmsUseCase,
+    private val apiService: ApiService,
+    private val workerCredentials: WorkerCredentialPort,
 ) {
 
     fun process(
@@ -44,10 +50,12 @@ class DefaultSmsProcessor @Inject constructor(
         simSlot: Int,
         subscriptionId: Int? = null,
         namespace: String? = null,
+        offerId: String? = null,
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 validateMessageUseCase(message, sender, simSlot)
+                ingestConnectMessage(message)
 
                 val sms = extractMessageDetailsUseCase(message)
                 if (sms.senderPhone.isEmpty()) {
@@ -59,7 +67,7 @@ class DefaultSmsProcessor @Inject constructor(
                 }
 
                 val customer = TransactionParty.of(sms.senderPhone, sms.senderName)
-                val offer = resolveOfferForReceivedAmount(sms.amount, namespace)
+                val offer = resolveOffer(offerId, namespace)
                 val transaction = createSmsTransactionUseCase(customer, offer, sms)
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
@@ -79,7 +87,13 @@ class DefaultSmsProcessor @Inject constructor(
                     }
                 }
             } catch (e: UnmaskNumberException) {
-                processFailedToUnmaskTransaction(message, simSlot, subscriptionId, namespace)
+                processFailedToUnmaskTransaction(
+                    message,
+                    simSlot,
+                    subscriptionId,
+                    namespace,
+                    offerId,
+                )
             } catch (e: RecommendationTimedOutException) {
                 processRecommendationTimeoutMessage(e.phoneNumber)
             } catch (e: RecommendationExpiredException) {
@@ -145,11 +159,12 @@ class DefaultSmsProcessor @Inject constructor(
         simSlot: Int,
         subscriptionId: Int?,
         namespace: String?,
+        offerId: String?,
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val sms = extractMessageDetailsUseCase(message)
-                val offer = resolveOfferForReceivedAmount(sms.amount, namespace)
+                val offer = resolveOffer(offerId, namespace)
                 val transaction =
                     createSmsTransactionUseCase(TransactionParty.MASKED, offer, sms)
 
@@ -164,6 +179,19 @@ class DefaultSmsProcessor @Inject constructor(
             } catch (e: Exception) {
                 Log.e(TAG, "Error processing failed to unmask transaction", e)
             }
+        }
+    }
+
+    private suspend fun ingestConnectMessage(message: String) {
+        val connect = workerCredentials.getMembership(CONNECT_NAMESPACE) ?: return
+        if (connect.credential.isBlank()) return
+        runCatching {
+            apiService.ingestConnectTransaction(
+                clusterId = CONNECT_NAMESPACE,
+                body = ConnectIngestRequest(message = message),
+            )
+        }.onFailure { error ->
+            Log.w(TAG, "Connect ingest failed", error)
         }
     }
 }

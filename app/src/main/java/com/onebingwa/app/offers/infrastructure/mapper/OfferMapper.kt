@@ -4,9 +4,11 @@ import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
 import com.onebingwa.app.offers.infrastructure.entity.OfferTransitionRuleEntity
 import com.onebingwa.app.offers.infrastructure.response.ApiOfferVerificationInfo
 import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
+import com.onebingwa.app.worker.infrastructure.dto.WorkerGroupOfferItemDto
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.enums.StepType
+import com.onebingwa.app.offers.domain.model.LocalOffer
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.domain.model.OfferStep
@@ -22,8 +24,6 @@ fun OfferEntity.toDomain(): Offer {
         price = this.price,
         type = this.type,
         tag = this.tag,
-        autoReschedule = this.autoReschedule ?: false,
-        autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01",
         autoRetryConnectionProblems = this.autoRetryConnectionProblems,
         autoRetry = this.autoRetry,
         numberOfRetries = this.numberOfRetries,
@@ -43,8 +43,6 @@ fun Offer.toEntity(): OfferEntity {
         price = this.price,
         type = this.type,
         tag = this.tag,
-        autoReschedule = this.autoReschedule,
-        autoRescheduleRunTime = this.autoRescheduleRunTime,
         autoRetryConnectionProblems = this.autoRetryConnectionProblems,
         autoRetry = this.autoRetry,
         numberOfRetries = this.numberOfRetries,
@@ -68,24 +66,68 @@ fun ApiOfferStep.toDomain(): OfferStep {
 fun ApiOfferVerificationInfo.toDomain(fallbackNamespace: String = ""): Pair<Offer, OfferVerificationInfo> {
     val catalogId = this.offerId?.takeIf { it.isNotBlank() } ?: this.id
     val offerId = UUID.fromString(catalogId)
-    val resolvedNamespace = this.namespace?.takeIf { it.isNotBlank() } ?: fallbackNamespace
+    val resolvedNamespace = this.clusterId?.takeIf { it.isNotBlank() }
+        ?: this.namespace?.takeIf { it.isNotBlank() }
+        ?: fallbackNamespace
     val offer = Offer.reconstitute(
         id = offerId,
-        name = this.name,
+        name = "",
         ussdCode = this.ussdCode,
-        price = this.price.toInt(),
-        type = OfferType.valueOf(this.type),
+        price = 0,
+        type = OfferType.DATA,
         namespace = resolvedNamespace,
     )
     val verificationInfo = OfferVerificationInfo.reconstitute(
         offerId = offerId,
         code = this.code,
-        version = this.version,
-        maxPagination = this.maxPagination,
+        version = 0,
+        maxPagination = 5,
         steps = this.steps.map { it.toDomain() },
         namespace = resolvedNamespace,
     )
     return Pair(offer, verificationInfo)
+}
+
+fun WorkerGroupOfferItemDto.toLocalOffer(namespace: String): LocalOffer {
+    return LocalOffer(
+        id = UUID.fromString(id),
+        ussdCode = ussdCode,
+        steps = steps.map { it.toDomain() },
+        namespace = namespace,
+    )
+}
+
+fun LocalOffer.toVerifiedPair(): Pair<Offer, OfferVerificationInfo> {
+    val offer = Offer.reconstitute(
+        id = id,
+        name = "",
+        ussdCode = ussdCode,
+        price = 0,
+        type = OfferType.DATA,
+        namespace = namespace,
+    )
+    val verification = OfferVerificationInfo.reconstitute(
+        offerId = id,
+        code = "",
+        version = 0,
+        maxPagination = 5,
+        steps = steps,
+        namespace = namespace,
+    )
+    return Pair(offer, verification)
+}
+
+fun ApiOfferVerificationInfo.toLocalOffer(fallbackNamespace: String = ""): LocalOffer {
+    val catalogId = this.offerId?.takeIf { it.isNotBlank() } ?: this.id
+    val resolvedNamespace = this.clusterId?.takeIf { it.isNotBlank() }
+        ?: this.namespace?.takeIf { it.isNotBlank() }
+        ?: fallbackNamespace
+    return LocalOffer(
+        id = UUID.fromString(catalogId),
+        ussdCode = this.ussdCode,
+        steps = this.steps.map { it.toDomain() },
+        namespace = resolvedNamespace,
+    )
 }
 
 fun OfferTransitionRule.toEntity(): OfferTransitionRuleEntity {
