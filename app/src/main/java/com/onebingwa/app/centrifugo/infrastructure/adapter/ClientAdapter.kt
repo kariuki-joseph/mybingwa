@@ -184,7 +184,7 @@ class ClientAdapter @Inject constructor(
             Log.d(
                 TAG,
                 "Centrifugo message received channel=${event.channel} " +
-                    "bytes=${event.data.size} offset=${event.offset} payload=$raw",
+                        "bytes=${event.data.size} offset=${event.offset} payload=$raw",
             )
             handlePublication(event.channel, event.data)
         }
@@ -269,14 +269,13 @@ class ClientAdapter @Inject constructor(
         liveClient.rpc(
             "command.ack",
             payload,
-            ResultCallback<RPCResult> { error, _ ->
-                when {
-                    result.isCompleted -> Unit
-                    error != null -> result.completeExceptionally(error)
-                    else -> result.complete(Unit)
-                }
-            },
-        )
+        ) { error, _ ->
+            when {
+                result.isCompleted -> Unit
+                error != null -> result.completeExceptionally(error)
+                else -> result.complete(Unit)
+            }
+        }
         result.await()
     }
 
@@ -453,16 +452,19 @@ class ClientAdapter @Inject constructor(
         }
     }
 
-    private suspend fun resolveChannels(): List<String> {
-        if (!workerCredentials.hasCredential()) {
+    private fun resolveChannels(): List<String> {
+        if (!workerCredentials.hasWorkerCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
+
         val device = devicesPort.getCachedCurrentDevice()
             ?: throw Exception("Scan a group QR to join this device")
+
         val channels = listOf(
-            CentrifugoChannel.PUBLIC,
-            CentrifugoChannel.device(device.deviceId),
+            CentrifugoChannel.public(),
+            CentrifugoChannel.device(device.slug),
         )
+
         subscribedChannels = channels
         Log.i(TAG, "Realtime channels prepared: $channels")
         return channels
@@ -487,7 +489,10 @@ class ClientAdapter @Inject constructor(
             dataJson = dataJson,
             rawJson = raw,
         )
-        Log.d(TAG, "Centrifugo parsed message channel=$normalizedChannel command=$command data=$dataJson raw=$raw")
+        Log.d(
+            TAG,
+            "Centrifugo parsed message channel=$normalizedChannel command=$command data=$dataJson raw=$raw"
+        )
         scope.launch {
             _messages.emit(message)
             if (command.isNullOrBlank()) {

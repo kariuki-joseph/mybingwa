@@ -38,13 +38,14 @@ class ProcessTransactionCommandHandler @Inject constructor(
 
         val sender = SmsSender.HYBRID_CONNECT
         val fingerprint = smsFingerprintGenerator.forMessage(message = message, sender = sender)
-        val namespace = data.stringOrNull(CommandDataKeys.NAMESPACE)
+        val namespace = data.commandNamespaceOrNull()
         val smsContext = SmsContext(
             message = message,
             sender = sender,
             simSlot = 1,
             fingerprint = fingerprint,
             namespace = namespace,
+            offerId = data.stringOrNull(CommandDataKeys.OFFER_ID),
         )
 
         try {

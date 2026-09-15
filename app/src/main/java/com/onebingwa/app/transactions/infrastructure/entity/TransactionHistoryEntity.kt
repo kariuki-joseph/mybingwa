@@ -4,7 +4,6 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
-import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
 import com.onebingwa.app.domain.enums.TransactionStatus
 import java.util.UUID
 
@@ -17,23 +16,16 @@ import java.util.UUID
             childColumns = ["transactionId"],
             onDelete = ForeignKey.CASCADE,
         ),
-        ForeignKey(
-            entity = OfferEntity::class,
-            parentColumns = ["namespace", "id"],
-            childColumns = ["offerNamespace", "offerId"],
-            onDelete = ForeignKey.SET_NULL,
-        ),
     ],
     indices = [
-        Index(value = ["offerNamespace", "offerId"]),
-        Index(value = ["transactionId", "offerId", "status"]),
+        Index(value = ["transactionId"]),
+        Index(value = ["transactionId", "status"]),
     ],
 )
 data class TransactionHistoryEntity(
-    @PrimaryKey val id: UUID,
+    @PrimaryKey
+    val id: UUID,
     val transactionId: UUID,
-    val offerNamespace: String? = null,
-    val offerId: UUID? = null,
     val response: String,
     val status: TransactionStatus,
     val time: Long,

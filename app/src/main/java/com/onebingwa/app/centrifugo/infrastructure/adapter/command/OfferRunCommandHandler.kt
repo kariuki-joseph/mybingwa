@@ -16,9 +16,12 @@ private const val TAG = "Centrifugo.OfferRunCommandHandler"
  *   "data": {
  *     "offer_code": "ocr",
  *     "phone_numbers": ["0712345678"],
- *     "amount": 50
+ *     "amount": 50,
+ *     "cluster_id": "<uuid>"
  *   }
  * }
+ *
+ * Backend `cluster_id` is ingested as app-level [namespace].
  */
 class OfferRunCommandHandler @Inject constructor(
     private val offerRunPort: OfferRunPort,
@@ -49,15 +52,21 @@ class OfferRunCommandHandler @Inject constructor(
         }
 
         val amount = data.intOrNull(CommandDataKeys.AMOUNT)
+        val namespace = data.commandNamespaceOrNull()
+        if (namespace == null) {
+            Log.w(TAG, "Missing data.cluster_id in payload: ${context.rawJson}")
+            return
+        }
 
         try {
             offerRunPort.run(
                 offerCode = offerCode,
                 phoneNumbers = phoneNumbers,
                 amount = amount,
+                namespace = namespace,
             )
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to run offer code=$offerCode", e)
+            Log.e(TAG, "Failed to run offer code=$offerCode namespace=$namespace", e)
         }
     }
 }

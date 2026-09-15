@@ -1,115 +1,83 @@
 package com.onebingwa.app.offers.infrastructure.mapper
 
-import com.onebingwa.app.offers.infrastructure.entity.OfferEntity
-import com.onebingwa.app.offers.infrastructure.entity.OfferTransitionRuleEntity
-import com.onebingwa.app.offers.infrastructure.response.ApiOfferVerificationInfo
-import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
+import com.onebingwa.app.offers.domain.enums.InputKey
 import com.onebingwa.app.offers.domain.enums.InputMode
-import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.enums.StepType
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.offers.domain.model.OfferStep
-import com.onebingwa.app.offers.domain.model.OfferTransitionRule
+import com.onebingwa.app.offers.infrastructure.dto.StoredOfferDto
+import com.onebingwa.app.offers.infrastructure.dto.StoredOfferStepDto
+import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
+import com.onebingwa.app.worker.infrastructure.dto.ClusterOfferDto
 import java.util.UUID
 
-fun OfferEntity.toDomain(): Offer {
-    return Offer.reconstitute(
-        id = this.id,
-        namespace = this.namespace,
-        name = this.name,
-        ussdCode = this.ussdCode,
-        price = this.price,
-        type = this.type,
-        tag = this.tag,
-        autoReschedule = this.autoReschedule ?: false,
-        autoRescheduleRunTime = this.autoRescheduleRunTime ?: "00:01",
-        autoRetryConnectionProblems = this.autoRetryConnectionProblems,
-        autoRetry = this.autoRetry,
-        numberOfRetries = this.numberOfRetries,
-        retryIntervalMins = this.retryIntervalMins,
-        ussdTimeoutMillis = this.ussdTimeoutMillis,
-        strictMode = this.strictMode,
-        completionMessage = this.completionMessage,
-    )
-}
-
-fun Offer.toEntity(): OfferEntity {
-    return OfferEntity(
-        id = this.id,
-        namespace = this.namespace,
-        name = this.name,
-        ussdCode = this.ussdCode,
-        price = this.price,
-        type = this.type,
-        tag = this.tag,
-        autoReschedule = this.autoReschedule,
-        autoRescheduleRunTime = this.autoRescheduleRunTime,
-        autoRetryConnectionProblems = this.autoRetryConnectionProblems,
-        autoRetry = this.autoRetry,
-        numberOfRetries = this.numberOfRetries,
-        retryIntervalMins = this.retryIntervalMins,
-        ussdTimeoutMillis = this.ussdTimeoutMillis,
-        strictMode = this.strictMode,
-        completionMessage = this.completionMessage,
-    )
-}
-
 fun ApiOfferStep.toDomain(): OfferStep {
-    return OfferStep(
-        type = StepType.valueOf(this.type),
+    return OfferStep.create(
+        type = StepType.fromString(this.type) ?: StepType.SELECT,
         pattern = this.pattern,
-        inputMode = this.inputMode?.let { InputMode.valueOf(it) },
+        inputMode = this.inputMode?.let { InputMode.fromString(it) },
         inputValue = this.inputValue,
-        inputKey = this.inputKey
+        inputKey = InputKey.fromString(this.inputKey),
     )
 }
 
-fun ApiOfferVerificationInfo.toDomain(fallbackNamespace: String = ""): Pair<Offer, OfferVerificationInfo> {
-    val catalogId = this.offerId?.takeIf { it.isNotBlank() } ?: this.id
-    val offerId = UUID.fromString(catalogId)
-    val resolvedNamespace = this.namespace?.takeIf { it.isNotBlank() } ?: fallbackNamespace
-    val offer = Offer.reconstitute(
+fun ClusterOfferDto.toDomain(namespace: String): Offer {
+    val offerId = runCatching { UUID.fromString(id) }.getOrElse {
+        throw IllegalArgumentException("Offer id is required")
+    }
+    val resolvedCode = code?.trim()?.takeIf { it.isNotEmpty() } ?: id
+    return Offer.reconstitute(
         id = offerId,
-        name = this.name,
-        ussdCode = this.ussdCode,
-        price = this.price.toInt(),
-        type = OfferType.valueOf(this.type),
-        namespace = resolvedNamespace,
-    )
-    val verificationInfo = OfferVerificationInfo.reconstitute(
-        offerId = offerId,
-        code = this.code,
-        version = this.version,
-        maxPagination = this.maxPagination,
-        steps = this.steps.map { it.toDomain() },
-        namespace = resolvedNamespace,
-    )
-    return Pair(offer, verificationInfo)
-}
-
-fun OfferTransitionRule.toEntity(): OfferTransitionRuleEntity {
-    return OfferTransitionRuleEntity(
-        id = this.id,
-        namespace = this.namespace,
-        sourceOfferId = this.sourceOfferId,
-        transactionStatus = this.sourceTransactionStatus,
-        nextOfferId = this.nextOfferId,
-        priority = this.priority,
-        requireTopUp = this.requireTopUp,
-        topUpMessage = this.topUpMessage,
+        namespace = namespace,
+        ussdCode = ussdCode,
+        code = resolvedCode,
+        version = version,
+        steps = steps.map { it.toDomain() },
+        autoRetry = false,
+        numberOfRetries = 0,
     )
 }
 
-fun OfferTransitionRuleEntity.toDomain(): OfferTransitionRule {
-    return OfferTransitionRule(
-        id = this.id,
-        namespace = this.namespace,
-        sourceOfferId = this.sourceOfferId,
-        sourceTransactionStatus = this.transactionStatus,
-        nextOfferId = this.nextOfferId,
-        priority = this.priority,
-        requireTopUp = this.requireTopUp,
-        topUpMessage = this.topUpMessage,
+fun Offer.toStoredDto(): StoredOfferDto = StoredOfferDto(
+    id = id.toString(),
+    namespace = namespace,
+    ussdCode = ussdCode,
+    code = code,
+    version = version,
+    steps = steps.map { it.toStoredDto() },
+    autoRetry = autoRetry,
+    numberOfRetries = numberOfRetries,
+)
+
+fun StoredOfferDto.toDomain(): Offer? {
+    val offerId = runCatching { UUID.fromString(id) }.getOrNull() ?: return null
+    return Offer.reconstitute(
+        id = offerId,
+        namespace = namespace,
+        ussdCode = ussdCode,
+        code = code,
+        version = version,
+        steps = steps.mapNotNull { it.toDomainOrNull() },
+        autoRetry = autoRetry,
+        numberOfRetries = numberOfRetries,
+    )
+}
+
+fun OfferStep.toStoredDto(): StoredOfferStepDto = StoredOfferStepDto(
+    type = type.name,
+    pattern = pattern,
+    inputMode = inputMode?.name,
+    inputValue = inputValue,
+    inputKey = inputKey?.rawValue,
+)
+
+fun StoredOfferStepDto.toDomainOrNull(): OfferStep? {
+    val stepType = StepType.fromString(type) ?: return null
+    return OfferStep.reconstitute(
+        type = stepType,
+        pattern = pattern,
+        inputMode = InputMode.fromString(inputMode),
+        inputValue = inputValue,
+        inputKey = InputKey.fromString(inputKey),
     )
 }

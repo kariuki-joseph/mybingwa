@@ -19,11 +19,8 @@ import com.onebingwa.app.ports.outbound.OfferStorePort
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.sms.domain.model.SmsMessage
 import com.onebingwa.app.sms.domain.usecases.CreateTopUpTransactionUseCase
-import com.onebingwa.app.transactions.domain.usecases.RescheduleTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.RetryTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
-import com.onebingwa.app.domain.utils.epochMillisTomorrowAt
-import com.onebingwa.app.domain.utils.formatAmPm
 import com.onebingwa.app.domain.utils.formatPhoneToTenDigits
 import com.onebingwa.app.engagebot.infrastructure.workers.managers.EngageBotTimeoutWorkManager
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -42,7 +39,6 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
     private val engageBotRepository: EngageBotRepository,
     private val sendSmsUseCase: SendSmsUseCase,
     private val retryTransactionUseCase: RetryTransactionUseCase,
-    private val rescheduleTransactionUseCase: RescheduleTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val createTopUpTransactionUseCase: CreateTopUpTransactionUseCase,
 ) : RoomEngageBotSessionLifecycle(engageBotSessionDao, offerRepository) {
@@ -74,8 +70,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
 
         val sessionCustomer = TransactionParty(
             phone = entity.customerId,
-            name = transaction.customer.name.takeIf { transaction.customer.phone == entity.customerId }
-                ?: entity.customerId,
+            name = entity.customerId,
         )
 
         return entity.toDomain(sessionCustomer, transaction)
@@ -117,12 +112,12 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
         try {
             val session = ctx.session
             val parentTransaction = ctx.transaction
-            val matchedOffer = offerRepository.getOfferByPrice(session.engagedAmount + paidAmount)
+            val matchedOffer = parentTransaction.offer
 
             createTopUpTransactionUseCase(
                 parentTransaction = parentTransaction,
                 sms = sms,
-                matchedOffer = matchedOffer
+                matchedOffer = matchedOffer,
             )
 
             matchedOffer?.let { transactionRepository.swapOffer(parentTransaction.id, it.id) }
@@ -164,14 +159,12 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
             val message = if (currentAttempt < maxAttempts) {
                 "$invalidInputMessage Attempt $currentAttempt of $maxAttempts."
             } else {
-                resolveEndWithRescheduleOrFail(
+                resolveEndWithoutLocalReschedule(
                     transaction = transaction,
                     baseMessage =
                         "Session auto-closed. You have exceeded the maximum number of invalid attempts.",
                     failureMessage =
                         "Failed: Maximum invalid attempts exceeded on EngageBot. Customer has been recommended this offer today",
-                    rescheduleReason =
-                        "Rescheduled. Maximum invalid attempts on EngageBot. Customer has been recommended this offer today",
                 )
             }
 
@@ -211,10 +204,8 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
 
             sendSmsUseCase(originalCustomer.phone, messageToSend)
 
-            val updatedTransaction =
-                transactionRepository.swapCustomer(originalTransaction, alternativeCustomer)
-
-            retryTransactionUseCase(updatedTransaction)
+            // Customer is no longer stored on Transaction; redial with the same transaction id.
+            retryTransactionUseCase(originalTransaction)
         } catch (e: Exception) {
             Log.e(TAG, "Error processing alternative number: ${e.message}", e)
         }
@@ -248,40 +239,34 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
 
         Log.d(TAG, "Handling timeout for my engage bot")
 
-        val message = resolveEndWithRescheduleOrFail(
+        val message = resolveEndWithoutLocalReschedule(
             transaction = transaction,
             baseMessage = timeoutMessage,
             failureMessage =
                 "Failed: EngageBot session timed out. Customer has been recommended this offer today",
-            rescheduleReason =
-                "Rescheduled. EngageBot session timed out. Customer has already been recommended this offer today",
-            rescheduleHintSeparator = ". ",
         )
 
-        sendSmsUseCase(transaction.customer.phone, message)
+        sendSmsUseCase(ctxCustomerPhone(transaction), message)
     }
 
     private suspend fun handleMultipleSessions(transaction: Transaction) {
-        val message = resolveEndWithRescheduleOrFail(
+        val message = resolveEndWithoutLocalReschedule(
             transaction = transaction,
             baseMessage = "Multiple sessions. Auto-closing the previous session.",
             failureMessage =
                 "Failed: New EngageBot session started. Customer has been recommended this offer today",
-            rescheduleReason =
-                "Rescheduled. New EngageBot session started for the customer. Customer had been recommended this offer today",
-            offerLabel = "Your previous offer",
         )
 
-        sendSmsUseCase(transaction.customer.phone, message)
+        sendSmsUseCase(ctxCustomerPhone(transaction), message)
     }
 
-    private suspend fun resolveEndWithRescheduleOrFail(
+    private fun ctxCustomerPhone(@Suppress("UNUSED_PARAMETER") transaction: Transaction): String =
+        TransactionParty.MASKED_PHONE
+
+    private suspend fun resolveEndWithoutLocalReschedule(
         transaction: Transaction,
         baseMessage: String,
         failureMessage: String,
-        rescheduleReason: String,
-        rescheduleHintSeparator: String = " ",
-        offerLabel: String = "Your offer",
     ): String {
         val freshTransaction = transactionRepository.getTransactionById(transaction.id)
             ?: return baseMessage
@@ -290,40 +275,12 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
             return baseMessage
         }
 
-        val offer = freshTransaction.offer
-        if (offer == null || !offer.autoReschedule) {
-            updateTransactionUseCase(
-                freshTransaction.copy(
-                    status = TransactionStatus.FAILED_ALREADY_RECOMMENDED,
-                    responseMessage = failureMessage,
-                ),
-            )
-            return baseMessage
-        }
-
-        rescheduleTransactionUseCase(
-            freshTransaction,
-            time = epochMillisTomorrowAt(offer.autoRescheduleRunTime),
-            reason = rescheduleReason,
-            incrementExternalRetries = false,
+        updateTransactionUseCase(
+            freshTransaction.copy(
+                status = TransactionStatus.FAILED_ALREADY_RECOMMENDED,
+                responseMessage = failureMessage,
+            ),
         )
-
-        return appendAutoRescheduleHint(
-            baseMessage,
-            offer.autoRescheduleRunTime,
-            offerLabel,
-            rescheduleHintSeparator,
-        )
-    }
-
-    private fun appendAutoRescheduleHint(
-        message: String,
-        clockTime: String?,
-        offerLabel: String,
-        separator: String,
-    ): String {
-        if (clockTime.isNullOrBlank()) return message
-        val displayTime = formatAmPm(clockTime)
-        return "$message$separator$offerLabel will be processed tomorrow at $displayTime."
+        return baseMessage
     }
 }

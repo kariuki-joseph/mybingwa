@@ -1,11 +1,12 @@
 package com.onebingwa.app.testutil.fixtures
 
 import com.onebingwa.app.contacts.domain.model.DeviceContact
-import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.sms.domain.model.MpesaMessage
+import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.TransactionParty
 import java.util.UUID
 
 object CommonFixtures {
@@ -15,19 +16,19 @@ object CommonFixtures {
     ): TransactionParty = TransactionParty.of(phone, name)
 
     fun transaction(
-        customer: TransactionParty = customer(),
-        offer: com.onebingwa.app.offers.domain.model.Offer? = OfferFixtures.dataOffer(),
+        offer: Offer? = OfferFixtures.dataOffer(),
         status: TransactionStatus = TransactionStatus.SCHEDULED,
-        amount: Int = offer?.price ?: 100,
         id: UUID = UUID.randomUUID(),
-        type: TransactionType = TransactionType.MPESA,
+        type: TransactionType = TransactionType.TILL,
+        namespace: String = "test-ns",
     ): Transaction = Transaction.reconstitute(
         id = id,
-        amount = amount,
-        status = status,
-        customer = customer,
-        offer = offer,
+        namespace = namespace,
+        offerId = offer?.id,
         type = type,
+        status = status,
+        offer = offer,
+        time = System.currentTimeMillis(),
     )
 
     fun mpesaSms(

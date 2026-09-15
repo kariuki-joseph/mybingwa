@@ -17,7 +17,6 @@ import com.onebingwa.app.subscriptions.domain.repository.SubscriptionRepository
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.transactions.domain.usecases.GetTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.RescheduleTransactionUseCase
-import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
 import com.onebingwa.app.contacts.domain.usecase.SyncPhonebookContactsUseCase
 import com.onebingwa.app.subscriptions.domain.usecase.SubscriptionIdFetcherUseCase
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
@@ -30,24 +29,12 @@ import dagger.hilt.components.SingletonComponent
 interface WorkerEntryPoint {
     fun transactionRepository(): TransactionRepository
     fun settingsRepository(): SettingsRepository
-    fun getTransactionUseCase(): GetTransactionUseCase
-
-    fun subscriptionRepository(): SubscriptionRepository
     fun subscriptionIdFetcherUseCase(): SubscriptionIdFetcherUseCase
-    fun formatUssdUseCase(): FormatUssdUseCase
     fun dialUssdUseCase(): DialUssdUseCase
     fun appUpdateRepository(): AppUpdateRepository
-    fun ussdSessionManager(): UssdSessionManager
-    fun ussdStepsRepository(): UssdStepsRepository
     fun apiService(): ApiService
-    fun rescheduleTransactionUseCase(): RescheduleTransactionUseCase
-    fun getAppControl(): AppControl
     fun offerRepository(): OfferStorePort
-    fun deviceIdProvider(): DeviceIdProvider
-    fun securePreferencesManager(): SecurePreferencesManager
-    fun sendSmsUseCase(): SendSmsUseCase
     fun engageBotSessionLifecycle(): EngageBotSessionLifecycle
     fun syncPhonebookContactsUseCase(): SyncPhonebookContactsUseCase
-    fun centrifugoPort(): CentrifugoPort
     fun workerCredentials(): WorkerCredentialPort
 }

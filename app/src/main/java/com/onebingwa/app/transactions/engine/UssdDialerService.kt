@@ -87,7 +87,7 @@ class UssdDialerService : Service() {
                     try {
                         mutex.lock()
                         pipelineResults =
-                            withTimeout(transaction.offer?.ussdTimeoutMillis ?: 40_000L) {
+                            withTimeout(40_000L) {
                                 transactionPipeline.execute(transaction)
                             }
                     } catch (_: TimeoutCancellationException) {
@@ -118,9 +118,6 @@ class UssdDialerService : Service() {
     }
 
     private val allowedWhenNotRunning = setOf(
-        TransactionType.QUICK_DIAL,
-        TransactionType.DRY_RUN,
-        TransactionType.SUBSCRIPTION_RENEWAL,
         TransactionType.AIRTIME_BALANCE_CHECK,
     )
 

@@ -1,8 +1,6 @@
 package com.onebingwa.app.settings.infrastructure.repository
 
-import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
-import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -13,9 +11,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class AccessibilityRepositoryImpl @Inject constructor(
-    private val settingsRepository: SettingsRepository,
-) : AccessibilityRepository {
+class AccessibilityRepositoryImpl @Inject constructor() : AccessibilityRepository {
     private val _isAccessibilityServiceEnabled = MutableStateFlow(false)
     override val isAccessibilityServiceEnabled: StateFlow<Boolean> =
         _isAccessibilityServiceEnabled.asStateFlow()
@@ -51,9 +47,5 @@ class AccessibilityRepositoryImpl @Inject constructor(
     override suspend fun postAccessibilityServiceStatus(isActive: Boolean) {
         _accessibilityStatusFlow.emit(isActive)
         _isAccessibilityServiceEnabled.value = isActive
-
-        settingsRepository.setProcessingMode(
-            if (isActive) ProcessingMode.ADVANCED else ProcessingMode.EXPRESS,
-        )
     }
 }

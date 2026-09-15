@@ -4,7 +4,6 @@ import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.applifecycle.domain.usecase.ValidateStartupUseCase
-import com.onebingwa.app.testutil.fakes.FakeDeviceSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeSettingsRepository
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
@@ -17,42 +16,44 @@ import org.junit.Test
 class DefaultAppControlTest {
 
     @Test
-    fun `startApp persists running and a new instance restores running after process death`() = runTest {
-        val settings = FakeSettingsRepository()
-        val live = DefaultAppControl(settings, validateStartup())
-        live.restorePersistedState()
+    fun `startApp persists running and a new instance restores running after process death`() =
+        runTest {
+            val settings = FakeSettingsRepository()
+            val live = DefaultAppControl(settings, validateStartup())
+            live.restorePersistedState()
 
-        live.startApp()
+            live.startApp()
 
-        assertEquals(AppState.STATE_RUNNING, live.appState.value)
-        assertEquals(AppState.STATE_RUNNING.name, settings.getSetting(AppSetting.APP_STATE))
+            assertEquals(AppState.STATE_RUNNING, live.appState.value)
+            assertEquals(AppState.STATE_RUNNING.name, settings.getSetting(AppSetting.APP_STATE))
 
-        val restarted = DefaultAppControl(settings, validateStartup())
-        assertEquals(AppState.STATE_STOPPED, restarted.appState.value)
+            val restarted = DefaultAppControl(settings, validateStartup())
+            assertEquals(AppState.STATE_STOPPED, restarted.appState.value)
 
-        restarted.restorePersistedState()
+            restarted.restorePersistedState()
 
-        assertEquals(AppState.STATE_RUNNING, restarted.appState.value)
-        assertEquals(AppState.STATE_RUNNING.name, settings.getSetting(AppSetting.APP_STATE))
-    }
+            assertEquals(AppState.STATE_RUNNING, restarted.appState.value)
+            assertEquals(AppState.STATE_RUNNING.name, settings.getSetting(AppSetting.APP_STATE))
+        }
 
     @Test
-    fun `stopApp persists stopped and a new instance stays stopped after process death`() = runTest {
-        val settings = FakeSettingsRepository()
-        val live = DefaultAppControl(settings, validateStartup())
-        live.restorePersistedState()
-        live.startApp()
-        live.stopApp()
+    fun `stopApp persists stopped and a new instance stays stopped after process death`() =
+        runTest {
+            val settings = FakeSettingsRepository()
+            val live = DefaultAppControl(settings, validateStartup())
+            live.restorePersistedState()
+            live.startApp()
+            live.stopApp()
 
-        assertEquals(AppState.STATE_STOPPED, live.appState.value)
-        assertEquals(AppState.STATE_STOPPED.name, settings.getSetting(AppSetting.APP_STATE))
+            assertEquals(AppState.STATE_STOPPED, live.appState.value)
+            assertEquals(AppState.STATE_STOPPED.name, settings.getSetting(AppSetting.APP_STATE))
 
-        val restarted = DefaultAppControl(settings, validateStartup())
-        restarted.restorePersistedState()
+            val restarted = DefaultAppControl(settings, validateStartup())
+            restarted.restorePersistedState()
 
-        assertEquals(AppState.STATE_STOPPED, restarted.appState.value)
-        assertEquals(AppState.STATE_STOPPED.name, settings.getSetting(AppSetting.APP_STATE))
-    }
+            assertEquals(AppState.STATE_STOPPED, restarted.appState.value)
+            assertEquals(AppState.STATE_STOPPED.name, settings.getSetting(AppSetting.APP_STATE))
+        }
 
     @Test
     fun `pauseApp persists paused and is restored after process death`() = runTest {
@@ -140,7 +141,7 @@ class DefaultAppControlTest {
         assertNull(DefaultAppControl.parsePersistedState("false"))
     }
 
-    private fun validateStartup() = ValidateStartupUseCase(FakeDeviceSettingsRepository())
+    private fun validateStartup() = ValidateStartupUseCase(FakeSettingsRepository())
 
     private class RestoreFailSettingsRepository(
         private val inner: FakeSettingsRepository,

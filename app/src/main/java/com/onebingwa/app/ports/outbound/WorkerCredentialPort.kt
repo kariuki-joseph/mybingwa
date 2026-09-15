@@ -3,6 +3,7 @@ package com.onebingwa.app.ports.outbound
 import com.onebingwa.app.worker.domain.GroupMemberships
 import com.onebingwa.app.worker.domain.GroupSubscription
 import com.onebingwa.app.worker.domain.GroupSyncState
+import com.onebingwa.app.worker.domain.MembershipKind
 import kotlinx.coroutines.flow.Flow
 
 interface WorkerCredentialPort {
@@ -20,6 +21,10 @@ interface WorkerCredentialPort {
 
     fun hasCredential(): Boolean
 
+    /** True when at least one non-connect (worker) membership has a credential. */
+    fun hasWorkerCredential(): Boolean =
+        getMemberships().any { !it.isConnect() && it.credential.isNotBlank() }
+
     /** Current (first) membership namespace, or null when not joined. */
     fun getNamespace(): String?
 
@@ -34,6 +39,8 @@ interface WorkerCredentialPort {
         clusterName: String,
         capabilities: List<String>,
         description: String = "",
+        kind: MembershipKind = MembershipKind.WORKER,
+        webhookUrl: String = "",
     )
 
     fun upsertMembership(membership: GroupSubscription)

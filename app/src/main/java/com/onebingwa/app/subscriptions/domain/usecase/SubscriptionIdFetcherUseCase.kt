@@ -16,7 +16,6 @@ class SubscriptionIdFetcherUseCase @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val simCardService: SimCardService,
 ) {
-
     @SuppressLint("MissingPermission")
     suspend fun getUssdSubscriptionId(preferredSlot: Int? = null): Int {
         val simSlot = preferredSlot ?: ussdSimSlotFromSettings()

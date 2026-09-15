@@ -16,7 +16,7 @@ abstract class EngageBotSessionLifecycle(
     suspend fun startSession(
         customer: TransactionParty,
         transaction: Transaction,
-        engagedAmount: Int = transaction.amount,
+        engagedAmount: Int = 0,
         engageMessage: String? = null,
         isTopUp: Boolean = false,
     ) {
@@ -71,12 +71,8 @@ abstract class EngageBotSessionLifecycle(
     }
 
     suspend fun processSessionTimeout(transaction: Transaction) {
-        val customer = transaction.customer
-        if (hasActiveSession(customer)) {
-            endSession(customer, SessionTerminationReason.TIMEOUT)
-        } else {
-            onOrphanedSessionTimeout(transaction)
-        }
+        // Transactions no longer carry a customer; timeout cleanup is session-id based elsewhere.
+        onOrphanedSessionTimeout(transaction)
     }
 
     suspend fun endSession(customer: TransactionParty, reason: SessionTerminationReason? = null) {

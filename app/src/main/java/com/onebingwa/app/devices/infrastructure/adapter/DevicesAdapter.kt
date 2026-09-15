@@ -37,11 +37,11 @@ class DevicesAdapter @Inject constructor(
     override fun observeCurrentDevice(): Flow<Device?> = _currentDevice.asStateFlow()
 
     override suspend fun renewOnlineLease(): Device {
-        val deviceId = currentDeviceMutex.withLock {
-            cachedOrStore()?.deviceId
+        val slug = currentDeviceMutex.withLock {
+            cachedOrStore()?.slug
         } ?: throw Exception("Scan a group QR to join this device")
 
-        val renewed = remote.renewLease(deviceId)
+        val renewed = remote.renewLease(slug)
         currentDeviceMutex.withLock {
             persist(renewed)
         }
@@ -49,11 +49,11 @@ class DevicesAdapter @Inject constructor(
     }
 
     override suspend fun markOffline() {
-        val deviceId = currentDeviceMutex.withLock {
-            cachedOrStore()?.deviceId
+        val slug = currentDeviceMutex.withLock {
+            cachedOrStore()?.slug
         } ?: return
 
-        remote.markOffline(deviceId)
+        remote.markOffline(slug)
     }
 
     override suspend fun acceptJoinedDevice(device: Device) {

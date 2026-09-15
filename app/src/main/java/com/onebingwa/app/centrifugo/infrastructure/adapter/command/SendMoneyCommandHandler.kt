@@ -9,6 +9,9 @@ import javax.inject.Inject
 
 private const val TAG = "Centrifugo.SendMoneyCommandHandler"
 
+/**
+ * Backend `cluster_id` is ingested as app-level [namespace].
+ */
 class SendMoneyCommandHandler @Inject constructor(
     private val sendMoneyPort: SendMoneyPort,
 ) : PrioritizedCommandHandler {
@@ -44,15 +47,22 @@ class SendMoneyCommandHandler @Inject constructor(
             return
         }
 
+        val namespace = data.commandNamespaceOrNull()
+        if (namespace == null) {
+            Log.w(TAG, "Missing data.cluster_id in payload: ${context.rawJson}")
+            return
+        }
+
         try {
             sendMoneyPort.send(
                 offerCode = offerCode,
                 phone = phone,
                 amount = amount,
                 transferId = transferId,
+                namespace = namespace,
             )
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to send_money transfer_id=$transferId", e)
+            Log.e(TAG, "Failed to send_money transfer_id=$transferId namespace=$namespace", e)
         }
     }
 }

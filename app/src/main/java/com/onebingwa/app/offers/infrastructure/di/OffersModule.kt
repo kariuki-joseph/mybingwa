@@ -1,13 +1,9 @@
 package com.onebingwa.app.offers.infrastructure.di
 
+import com.onebingwa.app.offers.infrastructure.adapter.OffersAdapter
+import com.onebingwa.app.offers.infrastructure.adapter.SecureOfferStoreAdapter
 import com.onebingwa.app.ports.inbound.OffersPort
 import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
-import com.onebingwa.app.offers.infrastructure.adapter.OfferTransitionRuleAdapter
-import com.onebingwa.app.offers.infrastructure.adapter.OfferVerificationAdapter
-import com.onebingwa.app.offers.infrastructure.adapter.OffersAdapter
-import com.onebingwa.app.offers.infrastructure.adapter.RoomOfferStoreAdapter
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -24,15 +20,5 @@ abstract class OffersModule {
 
     @Binds
     @Singleton
-    abstract fun bindOfferStorePort(impl: RoomOfferStoreAdapter): OfferStorePort
-
-    @Binds
-    @Singleton
-    abstract fun bindOfferVerificationPort(impl: OfferVerificationAdapter): OfferVerificationPort
-
-    @Binds
-    @Singleton
-    abstract fun bindOfferTransitionRulePort(
-        impl: OfferTransitionRuleAdapter,
-    ): OfferTransitionRulePort
+    abstract fun bindOfferStorePort(impl: SecureOfferStoreAdapter): OfferStorePort
 }

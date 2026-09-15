@@ -1,7 +1,6 @@
 package com.onebingwa.app.worker.domain
 
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import com.onebingwa.app.ports.inbound.OffersPort
 import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
@@ -31,25 +30,38 @@ class GroupConfigSynchronizer @Inject constructor(
             clusterName = enrollment.clusterName,
             capabilities = enrollment.serializedCapabilities(),
             description = enrollment.description,
+            kind = enrollment.kind,
+            webhookUrl = enrollment.webhookUrl,
         )
+
         if (existing != null) {
             offers.clearOffersByIds(existing.offerIds)
         }
-        if (enrollment.canDownloadOffers()) {
-            val downloaded = groupJoin.downloadGroupOffers(enrollment.namespace)
-            persistOffers(enrollment.namespace, downloaded)
+
+        if (!enrollment.isConnect()) {
+            val profile = pullProfile(enrollment.namespace)
+            val offersHref = offersHrefFor(profile, enrollment.namespace)
+            if (offersHref != null) {
+                persistOffers(
+                    enrollment.namespace,
+                    groupJoin.downloadGroupOffers(offersHref, enrollment.namespace),
+                )
+            }
         }
-        pullProfile(enrollment.namespace)
     }
 
     suspend fun syncGroup(namespace: String, offerCode: String? = null) {
         mutex(namespace).withLock {
+            val membership = credentials.getMembership(namespace) ?: return
+            if (membership.isConnect()) return
             if (!credentials.beginSync(namespace)) return
             try {
-                val membership = credentials.getMembership(namespace) ?: return
-                val remotes = groupJoin.downloadGroupOffers(namespace)
-                refreshPartition(membership, remotes, offerCode)
-                pullProfile(namespace)
+                val profile = pullProfile(namespace)
+                val offersHref = offersHrefFor(profile, namespace)
+                if (offersHref != null) {
+                    val remotes = groupJoin.downloadGroupOffers(offersHref, namespace)
+                    refreshPartition(membership, remotes, offerCode)
+                }
                 credentials.endSync(namespace, cursor = offerCode)
             } catch (error: Exception) {
                 credentials.endSync(namespace, error = error.message)
@@ -60,7 +72,9 @@ class GroupConfigSynchronizer @Inject constructor(
 
     suspend fun syncAll(offerCode: String? = null) {
         credentials.getMemberships().forEach { membership ->
-            runCatching { syncGroup(membership.namespace, offerCode) }
+            if (!membership.isConnect()) {
+                runCatching { syncGroup(membership.namespace, offerCode) }
+            }
         }
     }
 
@@ -72,6 +86,7 @@ class GroupConfigSynchronizer @Inject constructor(
             credentials.getMemberships().map { it.namespace }
         }
         ids.forEach { id ->
+            if (credentials.getMembership(id)?.isConnect() == true) return@forEach
             mutex(id).withLock {
                 pullProfile(id)
             }
@@ -91,37 +106,38 @@ class GroupConfigSynchronizer @Inject constructor(
         locks.remove(namespace)
     }
 
-    private suspend fun pullProfile(namespace: String) {
-        val profile = groupJoin.downloadGroupProfile(namespace) ?: return
-        credentials.updateMembership(namespace) { membership ->
-            membership.reviseFromProfile(
-                groupName = profile.groupName.ifBlank { membership.groupName },
-                description = profile.description.trim().ifBlank { membership.description },
-                capabilityTokens = profile.capabilities,
-            )
-        }
-        profile.groups.forEach { summary ->
-            if (summary.namespace == namespace) return@forEach
-            credentials.updateMembership(summary.namespace) { membership ->
-                membership.copy(
-                    groupName = summary.name.ifBlank { membership.groupName },
-                    description = summary.description.trim().ifBlank { membership.description },
+    private suspend fun pullProfile(namespace: String): GroupWorkerProfile? {
+        val profile = groupJoin.downloadGroupProfile(namespace) ?: return null
+        profile.groups.forEach { group ->
+            if (group.namespace.isBlank()) return@forEach
+            credentials.updateMembership(group.namespace) { membership ->
+                membership.reviseFromProfile(
+                    groupName = group.name.ifBlank { membership.groupName },
+                    description = group.description.trim().ifBlank { membership.description },
+                    capabilityTokens = group.capabilities,
+                    routingAmounts = emptyList(),
+                    offerSellPrices = emptyList(),
                 )
             }
         }
+        return profile
+    }
+
+    private fun offersHrefFor(profile: GroupWorkerProfile?, namespace: String): String? {
+        return profile?.groups
+            ?.firstOrNull { it.namespace == namespace }
+            ?.offersHref
+            ?.takeIf { it.isNotBlank() }
     }
 
     private suspend fun persistOffers(
         namespace: String,
-        remotes: List<Pair<Offer, OfferVerificationInfo>>,
+        remotes: List<Offer>,
     ) {
         val ids = linkedSetOf<String>()
-        remotes.forEach { (offer, verification) ->
-            val namespaced = offer.copy(namespace = namespace)
-            offers.createVerified(
-                namespaced,
-                verification.copy(offerId = namespaced.id, namespace = namespace),
-            )
+        remotes.forEach { remote ->
+            val namespaced = remote.copy(namespace = namespace)
+            offers.saveOffer(namespaced)
             ids += GroupResourceId.encode(namespace, namespaced.id)
         }
         credentials.updateMembership(namespace) { it.copy(offerIds = ids) }
@@ -129,43 +145,32 @@ class GroupConfigSynchronizer @Inject constructor(
 
     private suspend fun refreshPartition(
         membership: GroupSubscription,
-        remotes: List<Pair<Offer, OfferVerificationInfo>>,
+        remotes: List<Offer>,
         offerCode: String?,
     ) {
-        val remoteByCode = remotes.associateBy { (_, verification) ->
-            verification.code.trim().lowercase()
-        }
+        val remoteById = remotes.associateBy { it.id }
         val kept = linkedSetOf<String>()
         for (offerId in membership.offerIds) {
             val local = offers.findLocalById(offerId) ?: continue
-            val localVerification = offers.findVerificationByOfferId(local.id, local.namespace)
-                ?: continue
-            val localCode = localVerification.code.trim().lowercase()
-            val remote = remoteByCode[localCode] ?: continue
-            val (remoteOffer, remoteVerification) = remote
-            offers.replaceVerified(
-                local.copy(
-                    ussdCode = remoteOffer.ussdCode,
-                    type = remoteOffer.type,
+            val remote = remoteById[local.id] ?: continue
+            offers.replaceOffer(
+                remote.copy(
+                    id = local.id,
                     namespace = membership.namespace,
+                    autoRetry = local.autoRetry,
+                    numberOfRetries = local.numberOfRetries,
                 ),
-                remoteVerification.copy(offerId = local.id, namespace = membership.namespace),
             )
             kept += GroupResourceId.encode(membership.namespace, local.id)
         }
-        remotes.forEach { (offer, verification) ->
-            val code = verification.code.trim().lowercase()
+        remotes.forEach { remote ->
             val already = membership.offerIds.any { id ->
                 val local = offers.findLocalById(id) ?: return@any false
-                offers.findVerificationByOfferId(local.id, local.namespace)
-                    ?.code?.trim()?.lowercase() == code
+                local.id == remote.id
             }
             if (!already) {
-                val namespaced = offer.copy(namespace = membership.namespace)
-                offers.createVerified(
-                    namespaced,
-                    verification.copy(offerId = namespaced.id, namespace = membership.namespace),
-                )
+                val namespaced = remote.copy(namespace = membership.namespace)
+                offers.saveOffer(namespaced)
                 kept += GroupResourceId.encode(membership.namespace, namespaced.id)
             }
         }
@@ -176,7 +181,6 @@ class GroupConfigSynchronizer @Inject constructor(
         credentials.updateMembership(membership.namespace) {
             it.copy(offerIds = kept)
         }
-        offerCode // logged by caller
     }
 
     private fun mutex(namespace: String): Mutex = locks.getOrPut(namespace) { Mutex() }

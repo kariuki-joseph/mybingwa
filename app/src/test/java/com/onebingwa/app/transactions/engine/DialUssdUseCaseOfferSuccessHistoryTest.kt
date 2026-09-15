@@ -35,6 +35,7 @@ class DialUssdUseCaseOfferSuccessHistoryTest {
         ongoingTransactionsRepository = ongoingTransactionsRepository,
         updateTransactionUseCase = updateTransactionUseCase,
         workerCredentials = com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore(),
+        dialInputsStore = com.onebingwa.app.transactions.domain.model.DialInputsStore(),
     )
 
     @Test

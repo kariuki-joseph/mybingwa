@@ -27,7 +27,7 @@ class UpdateNameCommandHandlerTest {
 
     @Test
     fun `applies assigned name from data name only`() = runTest {
-        val context = context(name = "Cedar")
+        val context = context(displayName = "Cedar")
 
         handler.handle(context)
 
@@ -52,7 +52,7 @@ class UpdateNameCommandHandlerTest {
         name: String? = "Cedar",
     ): CommandContext {
         val data = JsonObject().apply {
-            if (name != null) addProperty("name", name)
+            if (name != null) addProperty("display_name", name)
         }
         return CommandContext(
             channel = "device:otter-7k",

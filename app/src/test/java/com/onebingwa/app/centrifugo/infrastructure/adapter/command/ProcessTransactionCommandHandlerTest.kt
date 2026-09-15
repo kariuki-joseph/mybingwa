@@ -12,7 +12,6 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,11 +30,12 @@ class ProcessTransactionCommandHandlerTest {
     }
 
     @Test
-    fun `dispatches relayed SMS with namespace so selling price matching is namespace-scoped`() = runTest {
+    fun `dispatches relayed SMS with namespace and offer identity`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-1"
         val context = context(
             message = "UI3FF5AWDO Confirmed. Ksh6.00 received from 254712345678 JANE DOE.",
             namespace = "group-till",
+            offerId = "11111111-1111-4111-8111-111111111111",
         )
 
         handler.handle(context)
@@ -48,16 +48,17 @@ class ProcessTransactionCommandHandlerTest {
         )
         assertEquals(SmsSender.HYBRID_CONNECT, captured.captured.sender)
         assertEquals("group-till", captured.captured.namespace)
+        assertEquals("11111111-1111-4111-8111-111111111111", captured.captured.offerId)
         assertEquals("fp-1", captured.captured.fingerprint)
     }
 
     @Test
-    fun `ignores legacy group_id and cluster_id fields`() = runTest {
+    fun `uses cluster_id when namespace is absent`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-2"
         val data = JsonObject().apply {
             addProperty("message", "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.")
-            addProperty("group_id", "group-till")
-            addProperty("cluster_id", "group-till")
+            addProperty("group_id", "legacy-ignored")
+            addProperty("cluster_id", "cluster-1")
         }
         val context = CommandContext(
             channel = "device:bison-j3",
@@ -70,17 +71,41 @@ class ProcessTransactionCommandHandlerTest {
 
         val captured = slot<SmsContext>()
         coVerify(exactly = 1) { smsDispatcher.dispatch(capture(captured)) }
-        assertNull(captured.captured.namespace)
+        assertEquals("cluster-1", captured.captured.namespace)
+    }
+
+    @Test
+    fun `prefers cluster_id over namespace`() = runTest {
+        every { fingerprints.forMessage(any(), any(), any()) } returns "fp-3"
+        val data = JsonObject().apply {
+            addProperty("message", "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.")
+            addProperty("cluster_id", "from-api")
+            addProperty("namespace", "from-legacy")
+        }
+        val context = CommandContext(
+            channel = "device:bison-j3",
+            command = "process_transaction",
+            data = data,
+            rawJson = data.toString(),
+        )
+
+        handler.handle(context)
+
+        val captured = slot<SmsContext>()
+        coVerify(exactly = 1) { smsDispatcher.dispatch(capture(captured)) }
+        assertEquals("from-api", captured.captured.namespace)
     }
 
     private fun context(
         command: String = "process_transaction",
         message: String? = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
         namespace: String? = "group-till",
+        offerId: String? = null,
     ): CommandContext {
         val data = JsonObject().apply {
             if (message != null) addProperty("message", message)
-            if (namespace != null) addProperty("namespace", namespace)
+            if (namespace != null) addProperty("cluster_id", namespace)
+            if (offerId != null) addProperty("offer_id", offerId)
         }
         return CommandContext(
             channel = "device:bison-j3",

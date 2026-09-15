@@ -10,4 +10,5 @@ interface SettingsRepository {
     suspend fun getSetting(setting: AppSetting): String
     suspend fun getProcessingMode(): ProcessingMode
     suspend fun setProcessingMode(processingMode: ProcessingMode)
+    fun isAutoTimeEnabled(): Boolean
 }

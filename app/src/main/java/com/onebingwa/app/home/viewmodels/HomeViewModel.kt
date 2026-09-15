@@ -58,7 +58,7 @@ class HomeViewModel @Inject constructor(
 
     val liveTransactions: StateFlow<List<Transaction>> =
         homeFacade.liveTransactions.map { map -> map.values.toList().asReversed() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _isTogglingApp = MutableStateFlow(false)
     val isTogglingApp: StateFlow<Boolean> = _isTogglingApp.asStateFlow()
@@ -72,9 +72,9 @@ class HomeViewModel @Inject constructor(
     init {
         refreshAccessibilityStatus()
         viewModelScope.launch(Dispatchers.IO) {
-            devicesPort.observeCurrentDevice().map { it?.deviceId }
-                .distinctUntilChanged().collect { deviceId ->
-                    if (deviceId == null) return@collect
+            devicesPort.observeCurrentDevice().map { it?.slug }
+                .distinctUntilChanged().collect { slug ->
+                    if (slug == null) return@collect
                     try {
                         homeFacade.connectCentrifugo()
                     } catch (_: Exception) {

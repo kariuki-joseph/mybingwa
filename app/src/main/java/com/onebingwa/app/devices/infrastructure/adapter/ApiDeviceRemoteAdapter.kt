@@ -32,11 +32,11 @@ class ApiDeviceRemoteAdapter @Inject constructor(
             ?: throw Exception("Could not claim a device name. Please try again.")
     }
 
-    override suspend fun renewLease(deviceId: String): Device {
-        val response = if (workerCredentials.hasCredential()) {
+    override suspend fun renewLease(slug: String): Device {
+        val response = if (workerCredentials.hasWorkerCredential()) {
             apiService.renewWorkerLease(kubelet.snapshot().toHeartbeatRequest())
         } else {
-            apiService.renewDeviceLease(deviceId)
+            apiService.renewDeviceLease(slug)
         }
         if (!response.isSuccessful) {
             val message = UserFacingErrors.of(
@@ -49,11 +49,11 @@ class ApiDeviceRemoteAdapter @Inject constructor(
             ?: throw Exception("Could not renew device online status")
     }
 
-    override suspend fun markOffline(deviceId: String) {
-        val response = if (workerCredentials.hasCredential()) {
+    override suspend fun markOffline(slug: String) {
+        val response = if (workerCredentials.hasWorkerCredential()) {
             apiService.markWorkerOffline()
         } else {
-            apiService.markDeviceOffline(deviceId)
+            apiService.markDeviceOffline(slug)
         }
         if (!response.isSuccessful) {
             val message = UserFacingErrors.of(

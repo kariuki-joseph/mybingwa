@@ -62,10 +62,15 @@ object GroupMembershipCodec {
         if (!element.isJsonObject) return null
         val obj = element.asJsonObject
         // Local memberships JSON may still use pre-rename keys; map once at this boundary.
-        val namespace = stringOrNull(obj, "namespace", "groupId", "group_id", "clusterId", "cluster_id")
-            ?: return null
+        val namespace =
+            stringOrNull(obj, "namespace", "groupId", "group_id", "clusterId", "cluster_id")
+                ?: return null
         val credential = stringOrNull(obj, "credential", "device_key", "deviceKey")
             ?: return null
+        val kind = when (stringOrNull(obj, "kind")?.lowercase()) {
+            "connect" -> MembershipKind.CONNECT
+            else -> if (namespace == CONNECT_NAMESPACE) MembershipKind.CONNECT else MembershipKind.WORKER
+        }
         return GroupSubscription.reconstitute(
             namespace = namespace,
             groupName = stringOrNull(obj, "groupName", "group_name", "clusterName", "cluster_name")
@@ -77,6 +82,8 @@ object GroupMembershipCodec {
             lastSyncCursor = stringOrNull(obj, "lastSyncCursor", "last_sync_cursor"),
             lastSyncedAt = obj.get("lastSyncedAt")?.takeIf { it.isJsonPrimitive }?.asLong
                 ?: obj.get("last_synced_at")?.takeIf { it.isJsonPrimitive }?.asLong,
+            kind = kind,
+            webhookUrl = stringOrNull(obj, "webhookUrl", "webhook_url").orEmpty(),
         )
     }
 
@@ -84,8 +91,12 @@ object GroupMembershipCodec {
         val obj = JsonObject()
         obj.addProperty("namespace", membership.namespace)
         obj.addProperty("groupName", membership.groupName)
+        obj.addProperty("kind", membership.kind.name.lowercase())
         if (membership.description.isNotBlank()) {
             obj.addProperty("description", membership.description)
+        }
+        if (membership.webhookUrl.isNotBlank()) {
+            obj.addProperty("webhookUrl", membership.webhookUrl)
         }
         obj.addProperty("credential", membership.credential)
         obj.add("capabilities", JsonArray().also { array ->
@@ -115,7 +126,8 @@ object GroupMembershipCodec {
             val element = obj.get(key) ?: continue
             if (element.isJsonArray) {
                 return element.asJsonArray.mapNotNull {
-                    it.takeIf { item -> item.isJsonPrimitive }?.asString?.trim()?.takeIf { value -> value.isNotBlank() }
+                    it.takeIf { item -> item.isJsonPrimitive }?.asString?.trim()
+                        ?.takeIf { value -> value.isNotBlank() }
                 }
             }
             if (element.isJsonPrimitive) {

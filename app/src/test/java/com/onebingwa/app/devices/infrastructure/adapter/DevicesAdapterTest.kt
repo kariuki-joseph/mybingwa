@@ -21,8 +21,8 @@ class DevicesAdapterTest {
 
     private val claimedDevice = Device.create(
         id = "1",
-        deviceId = "otter-7k",
-        name = "Cedar",
+        slug = "otter-7k",
+        displayName = "Cedar",
     )
 
     @Test
@@ -63,7 +63,7 @@ class DevicesAdapterTest {
     fun `renewOnlineLease updates the cached device`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>()
-        val renewed = claimedDevice.copy(name = "Cedar Till")
+        val renewed = claimedDevice.copy(displayName = "Cedar Till")
         coEvery { remote.renewLease("otter-7k") } returns renewed
         val adapter = DevicesAdapter(remote, localStore)
 
@@ -100,7 +100,7 @@ class DevicesAdapterTest {
         val localStore = InMemoryDeviceLocalStore()
         val remote = mockk<DeviceRemotePort>(relaxed = true)
         val adapter = DevicesAdapter(remote, localStore)
-        val joined = claimedDevice.copy(name = "falcon-wf", deviceId = "falcon-wf")
+        val joined = claimedDevice.copy(displayName = "falcon-wf", slug = "falcon-wf")
 
         adapter.acceptJoinedDevice(joined)
 
@@ -116,7 +116,7 @@ class DevicesAdapterTest {
 
         adapter.applyAssignedName("Kitchen till")
 
-        assertEquals("Kitchen till", adapter.getCachedCurrentDevice()?.name)
+        assertEquals("Kitchen till", adapter.getCachedCurrentDevice()?.displayName)
         coVerify(exactly = 0) { remote.claim() }
     }
 

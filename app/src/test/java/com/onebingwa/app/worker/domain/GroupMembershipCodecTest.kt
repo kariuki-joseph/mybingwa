@@ -73,7 +73,7 @@ class GroupMembershipCodecTest {
     }
 
     @Test
-    fun `legacy routing metadata is ignored`() {
+    fun `still decodes legacy stored sell prices without writing them back`() {
         val json = """
             [{
               "namespace": "group-a",
@@ -95,5 +95,12 @@ class GroupMembershipCodecTest {
         assertEquals("group-a", decoded.single().namespace)
         assertEquals("Till A", decoded.single().groupName)
         assertEquals("dk_a", decoded.single().credential)
+        assertEquals(listOf(5, 10), decoded.single().routingAmounts)
+        assertEquals("11111111-1111-4111-8111-111111111111", decoded.single().offerSellPrices.single().offerId)
+        assertEquals(listOf(6, 5), decoded.single().offerSellPrices.single().sellAmounts)
+
+        val reencoded = GroupMembershipCodec.encode(decoded)
+        assertTrue(!reencoded.contains("offerSellPrices"))
+        assertTrue(!reencoded.contains("routingAmounts"))
     }
 }

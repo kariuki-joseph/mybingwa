@@ -23,7 +23,6 @@ import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -39,7 +38,6 @@ class UssdDialingHandler @Inject constructor(
     private val ussdSessionManager: UssdSessionManager,
     private val ussdStepsRepository: UssdStepsRepository,
     private val offerSession: OfferSession,
-    private val offerVerificationPort: OfferVerificationPort,
 ) : TransactionHandler {
 
     override suspend fun handle(
@@ -52,9 +50,7 @@ class UssdDialingHandler @Inject constructor(
             return context
         }
 
-        val expressModeTransactions = setOf(
-            TransactionType.SUBSCRIPTION_RENEWAL
-        )
+        val expressModeTransactions = emptySet<TransactionType>()
 
         return if (transaction.type in expressModeTransactions) {
             handleExpressMode(context)
@@ -74,48 +70,34 @@ class UssdDialingHandler @Inject constructor(
         val ussdCode = context.ussdCode ?: return context.copy(
             transaction = context.transaction.copy(
                 status = TransactionStatus.FAILED,
-                responseMessage = "USSD code is missing"
-            )
+                responseMessage = "USSD code is missing",
+            ),
         )
 
-        val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId(
-            context.transaction.recommendedSimForDialing,
-        )
+        val subscriptionId = subscriptionIdFetcher.getUssdSubscriptionId(null)
         val tm = this.context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val simManager: TelephonyManager = tm.createForSubscriptionId(subscriptionId)
 
-        val offerCode = context.transaction.offer?.id?.let { offerId ->
-            offerVerificationPort.findByOfferId(offerId)?.code
-        }
+        val offerCode = context.transaction.offer?.code
 
         return suspendCancellableCoroutine { cont ->
             val callback = CustomUssdResponseCallback(
                 transaction = context.transaction,
                 offerCode = offerCode,
                 onSuccess = { trans, response ->
-                    val offer = trans.offer
-                    val updated = if (offer != null && offer.awaitingCompletionMessage()) {
-                        trans.copy(
-                            status = TransactionStatus.PENDING_AWAITING_COMMISSION,
-                            responseMessage = "$response\nAwaiting confirmation message from Safaricom"
-                        )
-                    } else {
-                        trans.copy(
-                            status = TransactionStatus.SUCCESS,
-                            responseMessage = response
-                        )
-                    }
-
+                    val updated = trans.copy(
+                        status = TransactionStatus.SUCCESS,
+                        responseMessage = response,
+                    )
                     if (cont.isActive) cont.resume(context.copy(transaction = updated))
                 },
                 onFailure = { trans, _, response ->
                     val updated = trans.copy(
                         status = TransactionStatus.FAILED,
-                        responseMessage = response
+                        responseMessage = response,
                     )
-
                     if (cont.isActive) cont.resume(context.copy(transaction = updated))
-                }
+                },
             )
 
             simManager.sendUssdRequest(ussdCode, callback, Handler(Looper.getMainLooper()))
@@ -130,45 +112,33 @@ class UssdDialingHandler @Inject constructor(
         val ussdCode = context.ussdCode ?: return context.copy(
             transaction = context.transaction.copy(
                 status = TransactionStatus.FAILED,
-                responseMessage = "USSD code is missing"
-            )
+                responseMessage = "USSD code is missing",
+            ),
         )
 
-        val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle(
-            context.transaction.recommendedSimForDialing,
-        )
+        val phoneAccountHandle = subscriptionIdFetcher.getUssdPhoneAccountHandle(null)
         val sessionState = multiStepUssd(ussdCode, phoneAccountHandle).await()
 
         val updatedTransaction = when (sessionState) {
             is UssdSessionState.Success -> {
-                val offer = context.transaction.offer
-                if (offer != null && offer.awaitingCompletionMessage()) {
-                    context.transaction.copy(
-                        status = TransactionStatus.PENDING_AWAITING_COMMISSION,
-                        responseMessage = "${sessionState.response}\nAwaiting commission message from Safaricom"
-                    )
-                } else {
-                    context.transaction.copy(
-                        status = TransactionStatus.SUCCESS,
-                        responseMessage = sessionState.response
-                    )
-                }
+                context.transaction.copy(
+                    status = TransactionStatus.SUCCESS,
+                    responseMessage = sessionState.response,
+                )
             }
 
             is UssdSessionState.Failure -> {
                 context.transaction.copy(
                     status = TransactionStatus.FAILED,
-                    responseMessage = sessionState.reason
+                    responseMessage = sessionState.reason,
                 )
             }
 
-            else -> context.transaction
+            else -> context.transaction.copy(
+                status = TransactionStatus.FAILED,
+                responseMessage = "USSD session ended without a result",
+            )
         }
-
-        // reset advanced USSD session state regardless of outcome
-        ussdStepsRepository.clearSteps()
-        ussdSessionManager.resetSession()
-        offerSession.clear()
 
         return context.copy(transaction = updatedTransaction)
     }

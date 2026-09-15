@@ -69,10 +69,10 @@ fun ProfileScreen(
     }
 
     val device = currentDevice
-    val deviceName = device?.name?.trim().orEmpty()
-    val deviceId = device?.deviceId.orEmpty()
+    val deviceName = device?.displayName?.trim().orEmpty()
+    val slug = device?.slug.orEmpty()
     val initials = agentInitials(
-        deviceName.replace('-', ' ').ifBlank { deviceId.replace('-', ' ') }.ifBlank { "OB" },
+        deviceName.replace('-', ' ').ifBlank { slug.replace('-', ' ') }.ifBlank { "OB" },
     )
     val isLeaving = leavingNamespace != null
     val pendingName = pendingLeave?.displayName().orEmpty()
@@ -94,14 +94,14 @@ fun ProfileScreen(
             UserAvatar(initials = initials, size = 80.dp, online = isOnline)
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = deviceName.ifBlank { if (device == null) "Not joined" else deviceId },
+                text = deviceName.ifBlank { if (device == null) "Not joined" else slug },
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            if (deviceId.isNotBlank()) {
+            if (slug.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = deviceId,
+                    text = slug,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -154,7 +154,9 @@ fun ProfileScreen(
         val leavingThis = leavingNamespace == membership.namespace
         AlertDialog(
             onDismissRequest = { if (!isLeaving) pendingLeave = null },
-            title = { Text("Leave this group?") },
+            title = {
+                Text(if (membership.isConnect()) "Disconnect this phone?" else "Leave this cluster?")
+            },
             text = {
                 Text(
                     if (memberships.size > 1) {
@@ -253,7 +255,7 @@ private fun DeviceGroupRow(
                     color = Danger,
                 )
             } else {
-                Text("Leave group", color = Danger)
+                Text(if (membership.isConnect()) "Disconnect" else "Leave cluster", color = Danger)
             }
         }
     }

@@ -19,10 +19,10 @@ object Commands {
     fun requiresDeliveryAck(command: String?): Boolean {
         if (command.isNullOrBlank()) return false
         return command.equals(SEND_MONEY, ignoreCase = true) ||
-            command.equals(PROCESS_TRANSACTION, ignoreCase = true) ||
-            command.equals(UPDATE_DEVICE_NAME, ignoreCase = true) ||
-            command.equals(AIRTIME_BALANCE, ignoreCase = true) ||
-            command.equals(SMS_SEND, ignoreCase = true)
+                command.equals(PROCESS_TRANSACTION, ignoreCase = true) ||
+                command.equals(UPDATE_DEVICE_NAME, ignoreCase = true) ||
+                command.equals(AIRTIME_BALANCE, ignoreCase = true) ||
+                command.equals(SMS_SEND, ignoreCase = true)
     }
 
     fun ackAfterApply(command: String?): Boolean {

@@ -1,20 +1,21 @@
 package com.onebingwa.app.transactions.engine.pipeline
 
+import com.onebingwa.app.transactions.domain.model.DialInputsStore
+import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
 import com.onebingwa.app.transactions.engine.pipeline.handlers.BranchingHandler
 import com.onebingwa.app.transactions.engine.pipeline.handlers.PreDialHandler
 import com.onebingwa.app.transactions.engine.pipeline.handlers.TransactionStatusClassifier
 import com.onebingwa.app.transactions.engine.pipeline.handlers.UssdDialingHandler
-import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.transactions.domain.model.TransactionContext
 import javax.inject.Inject
 
 class TransactionPipeline @Inject constructor(
     preDialHandler: PreDialHandler,
     ussdDialingHandler: UssdDialingHandler,
     transactionStatusClassifier: TransactionStatusClassifier,
-    branchingHandler: BranchingHandler
+    branchingHandler: BranchingHandler,
+    private val dialInputsStore: DialInputsStore,
 ) {
     private val pipeline: HandlerChain = PipelineBuilder()
         .addSequential(preDialHandler)
@@ -24,11 +25,12 @@ class TransactionPipeline @Inject constructor(
         .build()
 
     suspend fun execute(transaction: Transaction): TransactionContext? {
-        val isDryRun = transaction.type == TransactionType.DRY_RUN
+        val dialInputs = dialInputsStore.get(transaction.id)
         return pipeline.proceed(
             TransactionContext(
                 transaction = transaction,
-                isDryRun = isDryRun,
+                phone = dialInputs?.phone,
+                amount = dialInputs?.amount,
             ),
         )
     }
@@ -51,7 +53,7 @@ private class PipelineBuilder {
     fun build(): HandlerChain {
         return HandlerChain(
             sequentialHandlers = sequentialHandlers,
-            parallelHandlers = parallelHandlers
+            parallelHandlers = parallelHandlers,
         )
     }
 }

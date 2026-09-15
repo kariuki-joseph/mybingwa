@@ -5,7 +5,7 @@ import androidx.compose.runtime.Composable
 import com.onebingwa.app.profile.presentation.ProfileScreen
 import com.onebingwa.app.settings.presentation.AccessibilityInfoScreen
 import com.onebingwa.app.settings.presentation.SmsPermissionInfoScreen
-import com.onebingwa.app.worker.presentation.ScanJoinScreen
+import com.onebingwa.app.worker.presentation.screens.ScanJoinScreen
 
 @Composable
 fun AppNavGraph(navigator: AppNavigator) {

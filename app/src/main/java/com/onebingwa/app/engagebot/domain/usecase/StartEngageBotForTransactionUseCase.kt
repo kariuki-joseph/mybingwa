@@ -1,9 +1,10 @@
 package com.onebingwa.app.engagebot.domain.usecase
 
-import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
-import com.onebingwa.app.engagebot.domain.model.EngageBotDefaults
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
+import com.onebingwa.app.engagebot.domain.model.EngageBotDefaults
+import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
 import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.transactions.domain.model.TransactionParty
 import javax.inject.Inject
 
 class StartEngageBotForTransactionUseCase @Inject constructor(
@@ -13,14 +14,13 @@ class StartEngageBotForTransactionUseCase @Inject constructor(
     suspend operator fun invoke(transaction: Transaction): Boolean {
         return try {
             val engageBot = engageBotRepository.getEngageBot()
-
             if (!engageBot.isActive) {
                 return false
             }
-
-            engageBotSessionLifecycle.startSession(transaction.customer, transaction)
+            // Transactions no longer carry a customer; session identity stays phone-based until EngageBot is redesigned.
+            engageBotSessionLifecycle.startSession(TransactionParty.MASKED, transaction)
             true
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -36,15 +36,15 @@ class StartEngageBotForTransactionUseCase @Inject constructor(
             }
 
             engageBotSessionLifecycle.startSession(
-                customer = transaction.customer,
+                customer = TransactionParty.MASKED,
                 transaction = transaction,
-                engagedAmount = transaction.amount,
+                engagedAmount = 0,
                 engageMessage = engageMessage?.takeIf { it.isNotBlank() }
                     ?: EngageBotDefaults.TOP_UP_ENGAGE_MESSAGE,
                 isTopUp = true,
             )
             true
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }

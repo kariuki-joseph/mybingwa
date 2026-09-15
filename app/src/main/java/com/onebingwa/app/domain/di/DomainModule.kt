@@ -9,7 +9,6 @@ import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.applifecycle.domain.usecase.ValidateStartupUseCase
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
-import com.onebingwa.app.settings.domain.repository.DeviceSettingsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.sim.domain.SimCardService
 import com.onebingwa.app.sms.domain.usecases.CreateSmsTransactionUseCase
@@ -23,7 +22,6 @@ import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.DeleteTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.DialPausedTransactionsUseCase
 import com.onebingwa.app.transactions.domain.usecases.DialSkippedTransactionsUseCase
-import com.onebingwa.app.transactions.domain.usecases.GetLastTransactionForCustomerUseCase
 import com.onebingwa.app.transactions.domain.usecases.GetTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.GetTransactionsForPeriodUseCase
 import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUseCase
@@ -78,6 +76,7 @@ object DomainModule {
         ongoingTransactionsRepository: OngoingTransactionsRepository,
         updateTransactionUseCase: UpdateTransactionUseCase,
         workerCredentials: WorkerCredentialPort,
+        dialInputsStore: com.onebingwa.app.transactions.domain.model.DialInputsStore,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context = context,
@@ -86,6 +85,7 @@ object DomainModule {
             ongoingTransactionsRepository = ongoingTransactionsRepository,
             updateTransactionUseCase = updateTransactionUseCase,
             workerCredentials = workerCredentials,
+            dialInputsStore = dialInputsStore,
         )
     }
 
@@ -174,12 +174,6 @@ object DomainModule {
         subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
     ): SendSmsUseCase {
         return SendSmsUseCase(context, subscriptionIdFetcherUseCase)
-    }
-
-    @Provides
-    @Singleton
-    fun provideGetLastTransactionForCustomerUseCase(transactionRepository: TransactionRepository): GetLastTransactionForCustomerUseCase {
-        return GetLastTransactionForCustomerUseCase(transactionRepository)
     }
 
     @Provides
@@ -278,12 +272,5 @@ object DomainModule {
         subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
     ): ReadMpesaMessagesUseCase {
         return ReadMpesaMessagesUseCase(context, subscriptionIdFetcherUseCase)
-    }
-
-    @Provides
-    fun provideValidateStartupUseCase(
-        deviceSettingsRepository: DeviceSettingsRepository,
-    ): ValidateStartupUseCase {
-        return ValidateStartupUseCase(deviceSettingsRepository)
     }
 }

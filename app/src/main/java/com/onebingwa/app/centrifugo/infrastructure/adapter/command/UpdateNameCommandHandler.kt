@@ -10,9 +10,9 @@ import javax.inject.Inject
 private const val TAG = "Centrifugo.UpdateName"
 
 /**
- * Payload: { "command": "update_device_name", "command_id": "<uuid>", "data": { "name": "Cedar" } }
+ * Payload: { "command": "update_device_name", "command_id": "<uuid>", "data": { "display_name": "Cedar" } }
  * OnePortal owner renamed this device; apply the assigned display name locally.
- * Device identity comes from the local cache / `device:{id}` channel, not from data.
+ * Device identity comes from the local cache / `device:{slug}` channel, not from data.
  * ClientAdapter acks envelope [command_id] via Centrifugo RPC `command.ack` after this handler succeeds.
  */
 class UpdateNameCommandHandler @Inject constructor(
@@ -25,10 +25,12 @@ class UpdateNameCommandHandler @Inject constructor(
     }
 
     override suspend fun handle(context: CommandContext) {
-        val name = context.data.stringOrNull(CommandDataKeys.NAME)
+        val name =
+            context.data.stringOrNull(CommandDataKeys.DISPLAY_NAME)
+                ?: context.data.stringOrNull("name")
         if (name == null) {
-            Log.w(TAG, "Missing data.name in payload: ${context.rawJson}")
-            throw IllegalArgumentException("Missing data.name in update_device_name payload")
+            Log.w(TAG, "Missing data.display_name in payload: ${context.rawJson}")
+            throw IllegalArgumentException("Missing data.display_name in update_device_name payload")
         }
         Log.i(TAG, "Applying assigned device name")
         devicesPort.applyAssignedName(name)

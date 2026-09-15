@@ -9,7 +9,13 @@ class GroupSubscription private constructor(
     val offerIds: Set<String>,
     val lastSyncCursor: String?,
     val lastSyncedAt: Long?,
+    val kind: MembershipKind,
+    val webhookUrl: String,
+    val routingAmounts: List<Int>,
+    val offerSellPrices: List<OfferSellPrice>,
 ) {
+    fun isConnect(): Boolean = kind == MembershipKind.CONNECT || namespace == CONNECT_NAMESPACE
+
     fun copy(
         namespace: String = this.namespace,
         groupName: String = this.groupName,
@@ -18,6 +24,10 @@ class GroupSubscription private constructor(
         offerIds: Set<String> = this.offerIds,
         lastSyncCursor: String? = this.lastSyncCursor,
         lastSyncedAt: Long? = this.lastSyncedAt,
+        kind: MembershipKind = this.kind,
+        webhookUrl: String = this.webhookUrl,
+        routingAmounts: List<Int> = this.routingAmounts,
+        offerSellPrices: List<OfferSellPrice> = this.offerSellPrices,
     ): GroupSubscription = GroupSubscription(
         namespace = namespace,
         groupName = groupName,
@@ -27,12 +37,18 @@ class GroupSubscription private constructor(
         offerIds = offerIds,
         lastSyncCursor = lastSyncCursor,
         lastSyncedAt = lastSyncedAt,
+        kind = kind,
+        webhookUrl = webhookUrl,
+        routingAmounts = routingAmounts,
+        offerSellPrices = offerSellPrices,
     )
 
     fun reviseFromProfile(
         groupName: String,
         description: String,
         capabilityTokens: List<String>,
+        routingAmounts: List<Int> = this.routingAmounts,
+        offerSellPrices: List<OfferSellPrice> = this.offerSellPrices,
     ): GroupSubscription = GroupSubscription(
         namespace = namespace,
         groupName = groupName,
@@ -46,6 +62,10 @@ class GroupSubscription private constructor(
         offerIds = offerIds,
         lastSyncCursor = lastSyncCursor,
         lastSyncedAt = lastSyncedAt,
+        kind = kind,
+        webhookUrl = webhookUrl,
+        routingAmounts = routingAmounts,
+        offerSellPrices = offerSellPrices,
     )
 
     internal fun withCapabilities(tokens: List<String>, created: Boolean): GroupSubscription =
@@ -58,11 +78,15 @@ class GroupSubscription private constructor(
             offerIds = offerIds,
             lastSyncCursor = lastSyncCursor,
             lastSyncedAt = lastSyncedAt,
+            kind = kind,
+            webhookUrl = webhookUrl,
+            routingAmounts = routingAmounts,
+            offerSellPrices = offerSellPrices,
         )
 
-    internal fun allowsUssdDial(): Boolean = capabilities.includesRunUssd()
+    internal fun allowsUssdDial(): Boolean = !isConnect() && capabilities.includesRunUssd()
 
-    internal fun allowsSmsSend(): Boolean = capabilities.includesSendMessages()
+    internal fun allowsSmsSend(): Boolean = !isConnect() && capabilities.includesSendMessages()
 
     internal fun serializedCapabilities(): List<String> = capabilities.serializedTokens()
 
@@ -76,7 +100,11 @@ class GroupSubscription private constructor(
             capabilities.serializedTokens() == other.capabilities.serializedTokens() &&
             offerIds == other.offerIds &&
             lastSyncCursor == other.lastSyncCursor &&
-            lastSyncedAt == other.lastSyncedAt
+            lastSyncedAt == other.lastSyncedAt &&
+            kind == other.kind &&
+            webhookUrl == other.webhookUrl &&
+            routingAmounts == other.routingAmounts &&
+            offerSellPrices == other.offerSellPrices
     }
 
     override fun hashCode(): Int {
@@ -88,6 +116,10 @@ class GroupSubscription private constructor(
         result = 31 * result + offerIds.hashCode()
         result = 31 * result + (lastSyncCursor?.hashCode() ?: 0)
         result = 31 * result + (lastSyncedAt?.hashCode() ?: 0)
+        result = 31 * result + kind.hashCode()
+        result = 31 * result + webhookUrl.hashCode()
+        result = 31 * result + routingAmounts.hashCode()
+        result = 31 * result + offerSellPrices.hashCode()
         return result
     }
 
@@ -101,6 +133,10 @@ class GroupSubscription private constructor(
             offerIds: Set<String> = emptySet(),
             lastSyncCursor: String? = null,
             lastSyncedAt: Long? = null,
+            kind: MembershipKind = MembershipKind.WORKER,
+            webhookUrl: String = "",
+            routingAmounts: List<Int> = emptyList(),
+            offerSellPrices: List<OfferSellPrice> = emptyList(),
         ): GroupSubscription {
             val ns = namespace.trim()
             val cred = credential.trim()
@@ -115,6 +151,10 @@ class GroupSubscription private constructor(
                 offerIds = offerIds,
                 lastSyncCursor = lastSyncCursor,
                 lastSyncedAt = lastSyncedAt,
+                kind = kind,
+                webhookUrl = webhookUrl.trim(),
+                routingAmounts = routingAmounts,
+                offerSellPrices = offerSellPrices,
             )
         }
 
@@ -127,6 +167,10 @@ class GroupSubscription private constructor(
             offerIds: Set<String> = emptySet(),
             lastSyncCursor: String? = null,
             lastSyncedAt: Long? = null,
+            kind: MembershipKind = MembershipKind.WORKER,
+            webhookUrl: String = "",
+            routingAmounts: List<Int> = emptyList(),
+            offerSellPrices: List<OfferSellPrice> = emptyList(),
         ): GroupSubscription = GroupSubscription(
             namespace = namespace,
             groupName = groupName,
@@ -136,6 +180,10 @@ class GroupSubscription private constructor(
             offerIds = offerIds,
             lastSyncCursor = lastSyncCursor,
             lastSyncedAt = lastSyncedAt,
+            kind = kind,
+            webhookUrl = webhookUrl,
+            routingAmounts = routingAmounts,
+            offerSellPrices = offerSellPrices,
         )
     }
 }

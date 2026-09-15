@@ -17,26 +17,21 @@ class EngageBotSession private constructor(
 ) {
     fun isTopUpSession(): Boolean = isTopUp
 
-    fun requiredTopUpAmount(): Int {
-        val targetPrice = transaction.offer?.price ?: return 0
-        return (targetPrice - engagedAmount).coerceAtLeast(0)
-    }
+    fun requiredTopUpAmount(): Int = 0
 
     fun topUpMessageValues(): Map<String, String> {
-        val topUpAmount = requiredTopUpAmount().toString()
         return EngageBotMessageTemplate.valuesFrom(transaction).toMutableMap().apply {
-            put("top_up_amount", topUpAmount)
+            put("top_up_amount", "0")
             put("amount", engagedAmount.toString())
         }
     }
 
     suspend fun acceptsTopUpAmount(
         additionalAmount: Int,
-        offerRepository: OfferStorePort,
+        @Suppress("UNUSED_PARAMETER") offerRepository: OfferStorePort,
     ): Boolean {
         if (!isTopUp) return false
-        if (additionalAmount <= 0) return false
-        return offerRepository.getOfferByPrice(engagedAmount + additionalAmount) != null
+        return additionalAmount > 0
     }
 
     fun copy(

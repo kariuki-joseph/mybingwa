@@ -20,7 +20,7 @@ class ApiTokenAdapter @Inject constructor(
 ) : TokenPort {
 
     override suspend fun fetchConnectionToken(channels: List<String>): String {
-        if (!workerCredentials.hasCredential()) {
+        if (!workerCredentials.hasWorkerCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
         val token = withTimeout(TOKEN_FETCH_TIMEOUT_MS) {

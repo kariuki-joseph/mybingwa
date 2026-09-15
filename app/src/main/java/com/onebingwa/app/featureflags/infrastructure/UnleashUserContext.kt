@@ -27,7 +27,7 @@ class UnleashUserContext @Inject constructor(
             }.collect { (memberships, device) ->
                 val namespaces = memberships.toList().map { it.namespace }.distinct()
                 val unleashContext = UnleashContext.newBuilder().apply {
-                    device?.deviceId?.let { userId(it) }
+                    device?.slug?.let { userId(it) }
                     if (namespaces.isNotEmpty()) addProperty("groups", namespaces.joinToString(","))
                 }.build()
                 unleash.setContext(unleashContext)

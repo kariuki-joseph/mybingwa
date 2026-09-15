@@ -11,7 +11,9 @@ object CommandDataKeys {
     const val USSD_CODE = "ussd"
     const val SIM_SLOT = "sim_slot"
     const val OFFER_CODE = "offer_code"
+    const val OFFER_ID = "offer_id"
     const val NAMESPACE = "namespace"
+    const val CLUSTER_ID = "cluster_id"
     const val PHONE_NUMBERS = "phone_numbers"
     const val PHONE = "phone"
     const val AMOUNT = "amount"
@@ -19,7 +21,7 @@ object CommandDataKeys {
     const val COMMAND_ID = "command_id"
     const val MESSAGE = "message"
     const val VERSION = "version"
-    const val NAME = "name"
+    const val DISPLAY_NAME = "display_name"
 }
 
 fun JsonObject?.stringOrNull(key: String): String? {
@@ -30,6 +32,14 @@ fun JsonObject?.stringOrNull(key: String): String? {
         ?.trim()
         ?.takeIf { it.isNotBlank() }
 }
+
+/**
+ * App-level partition key for offers/transactions.
+ * Wire payloads use backend `cluster_id`; map that to [namespace] here.
+ * Optional `namespace` remains accepted for older/local payloads.
+ */
+fun JsonObject?.commandNamespaceOrNull(): String? =
+    stringOrNull(CommandDataKeys.CLUSTER_ID) ?: stringOrNull(CommandDataKeys.NAMESPACE)
 
 fun JsonObject?.intOrNull(key: String): Int? {
     if (this == null) return null

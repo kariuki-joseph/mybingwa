@@ -78,7 +78,7 @@ class KubeletService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private suspend fun ensureCentrifugoConnected() {
-        if (!workerCredentials.hasCredential()) {
+        if (!workerCredentials.hasWorkerCredential()) {
             updateNotification("Scan a group QR to go online")
             return
         }

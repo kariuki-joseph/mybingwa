@@ -1,6 +1,8 @@
 package com.onebingwa.app.worker.infrastructure.dto
 
 import com.google.gson.Gson
+import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
+import com.onebingwa.app.worker.domain.MembershipKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -14,12 +16,13 @@ class GroupJoinDtosTest {
             clusterName = "Till 5-10-30",
             device = GroupEnrollmentDeviceDto(
                 id = "otter-7k",
-                name = "Cedar",
+                displayName = "Cedar",
                 credential = "dk_test",
             ),
         ).toDomain()
 
         assertEquals("group-from-backend", enrollment.namespace)
+        assertEquals(MembershipKind.WORKER, enrollment.kind)
     }
 
     @Test
@@ -30,7 +33,7 @@ class GroupJoinDtosTest {
             description = "Small amounts",
             device = GroupEnrollmentDeviceDto(
                 id = "otter-7k",
-                name = "Cedar",
+                displayName = "Cedar",
                 credential = "dk_test",
             ),
         ).toDomain()
@@ -39,61 +42,85 @@ class GroupJoinDtosTest {
     }
 
     @Test
-    fun `worker profile prefers matching groups entry for name and description`() {
-        val profile = WorkerProfileDto(
-            namespace = "group-a",
-            clusterName = "Till A",
-            description = "Scoped description",
+    fun `worker me maps groups with offers href and ignores leftover offer code`() {
+        val href = "https://api.onebingwa.com/api/v1/worker/groups/group-a/offers"
+        val profile = WorkerMeDto(
+            slug = "otter-7k",
+            displayName = "Cedar",
             groups = listOf(
-                WorkerGroupSummaryDto(
-                    namespace = "group-a",
+                WorkerMeGroupDto(
+                    id = "group-a",
                     name = "Till A",
                     description = "Front till",
+                    capabilities = listOf("run_ussd"),
+                    links = WorkerMeGroupLinksDto(offers = HalHrefDto(href)),
                 ),
-                WorkerGroupSummaryDto(
-                    namespace = "group-b",
+                WorkerMeGroupDto(
+                    id = "group-b",
                     name = "Inbox",
                     description = "SMS replies",
+                    capabilities = listOf("send_messages"),
                 ),
             ),
-        ).toWorkerProfile("group-a")
+        ).toWorkerProfile()
 
-        assertEquals("group-a", profile.namespace)
-        assertEquals("Till A", profile.groupName)
-        assertEquals("Front till", profile.description)
+        assertEquals("otter-7k", profile.slug)
+        assertEquals("Cedar", profile.displayName)
+        assertEquals("group-a", profile.groups[0].namespace)
+        assertEquals("Front till", profile.groups[0].description)
+        assertEquals(listOf("run_ussd"), profile.groups[0].capabilities)
+        assertEquals(href, profile.groups[0].offersHref)
+        assertEquals("", profile.groups[1].offersHref)
         assertEquals("SMS replies", profile.groups[1].description)
     }
 
     @Test
-    fun `worker profile falls back to top-level description when groups is empty`() {
-        val profile = WorkerProfileDto(
-            namespace = "group-a",
-            clusterName = "Till A",
-            description = "Front till",
-        ).toWorkerProfile("group-a")
+    fun `worker me with empty groups has no leftover cluster fields`() {
+        val profile = WorkerMeDto(
+            slug = "otter-7k",
+            displayName = "Cedar",
+        ).toWorkerProfile()
 
-        assertEquals("Front till", profile.description)
-        assertEquals(emptyList<WorkerGroupSummaryDto>(), profile.groups)
+        assertEquals("Cedar", profile.displayName)
+        assertEquals(emptyList<com.onebingwa.app.worker.domain.GroupSummary>(), profile.groups)
     }
 
     @Test
-    fun `gson parses snake_case groups description from worker me`() {
+    fun `gson parses snake_case groups from worker me`() {
         val json = """
             {
-              "namespace": "group-a",
-              "cluster_name": "Till A",
-              "description": "Scoped",
+              "slug": "otter-7k",
+              "display_name": "Cedar",
               "groups": [
-                {"namespace": "group-a", "name": "Till A", "description": "Front till"},
-                {"namespace": "group-b", "name": "Inbox", "description": "SMS replies"}
+                {
+                  "id": "group-a",
+                  "name": "Till A",
+                  "description": "Front till",
+                  "capabilities": ["run_ussd"],
+                  "_links": {
+                    "offers": { "href": "https://api.onebingwa.com/api/v1/worker/groups/group-a/offers" }
+                  }
+                },
+                {
+                  "id": "group-b",
+                  "name": "Inbox",
+                  "description": "SMS replies",
+                  "capabilities": ["send_messages"]
+                }
               ]
             }
         """.trimIndent()
 
-        val profile = Gson().fromJson(json, WorkerProfileDto::class.java).toWorkerProfile("group-a")
+        val profile = Gson().fromJson(json, WorkerMeDto::class.java).toWorkerProfile()
 
-        assertEquals("Front till", profile.description)
+        assertEquals("Cedar", profile.displayName)
+        assertEquals("Front till", profile.groups[0].description)
         assertEquals("SMS replies", profile.groups[1].description)
+        assertEquals(
+            "https://api.onebingwa.com/api/v1/worker/groups/group-a/offers",
+            profile.groups[0].offersHref,
+        )
+        assertEquals("", profile.groups[1].offersHref)
     }
 
     @Test
@@ -106,8 +133,9 @@ class GroupJoinDtosTest {
               "capabilities": ["send_messages", "run_ussd"],
               "offer_ids": ["22222222-2222-4222-8222-222222222222"],
               "device": {
-                "id": "cobra-n4",
-                "name": "cobra-n4",
+                "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                "slug": "cobra-n4",
+                "display_name": "cobra-n4",
                 "model": "SM-A266B",
                 "credential": "dk_test_abc"
               }
@@ -120,7 +148,8 @@ class GroupJoinDtosTest {
         assertEquals("11111111-1111-4111-8111-111111111111", enrollment.namespace)
         assertEquals("Joel G", enrollment.clusterName)
         assertEquals("Worker till", enrollment.description)
-        assertEquals("cobra-n4", enrollment.deviceId)
+        assertEquals("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", enrollment.deviceId)
+        assertEquals("cobra-n4", enrollment.slug)
         assertEquals("cobra-n4", enrollment.deviceName)
         assertEquals("dk_test_abc", enrollment.credential)
         assertEquals(listOf("22222222-2222-4222-8222-222222222222"), dto.offerIds)
@@ -128,57 +157,54 @@ class GroupJoinDtosTest {
     }
 
     @Test
-    fun `enroll dto ignores routing metadata from the api`() {
+    fun `connect enroll maps device identity businessName webhookUrl and credential`() {
         val json = """
             {
-              "namespace": "group-1",
-              "cluster_name": "Till 5-10",
+              "businessName": "Kito Traders",
+              "webhookUrl": "https://api.example.com/api/v1/webhooks/connect",
+              "credential": "dk_test_connect",
               "device": {
-                "id": "bison-j3",
-                "name": "Cedar",
-                "credential": "dk_test"
-              },
-              "routing_amounts": [6, 5],
-              "offer_sell_prices": [
-                {"namespace": "group-1", "offer_id": "11111111-1111-4111-8111-111111111111", "sell_amounts": [6, 5]}
-              ]
+                "id": "11111111-1111-4111-8111-111111111111",
+                "slug": "till-phone",
+                "displayName": "till-phone",
+                "model": "Pixel 8"
+              }
             }
         """.trimIndent()
 
-        val enrollment = Gson().fromJson(json, GroupEnrollmentDto::class.java).toDomain()
+        val enrollment = Gson().fromJson(json, ConnectEnrollmentDto::class.java).toDomain()
 
-        assertEquals("group-1", enrollment.namespace)
-        assertEquals("Till 5-10", enrollment.clusterName)
-        assertEquals("dk_test", enrollment.credential)
+        assertEquals(CONNECT_NAMESPACE, enrollment.namespace)
+        assertEquals("Kito Traders", enrollment.clusterName)
+        assertEquals("dk_test_connect", enrollment.credential)
+        assertEquals("https://api.example.com/api/v1/webhooks/connect", enrollment.webhookUrl)
+        assertEquals("11111111-1111-4111-8111-111111111111", enrollment.deviceId)
+        assertEquals("till-phone", enrollment.slug)
+        assertEquals("till-phone", enrollment.deviceName)
+        assertEquals(MembershipKind.CONNECT, enrollment.kind)
+        assertTrue(enrollment.isConnect())
     }
 
     @Test
-    fun `worker profile ignores routing metadata from worker me`() {
-        val json = """
-            {
-              "namespace": "group-a",
-              "cluster_name": "Till A",
-              "routing_amounts": [6, 5],
-              "offer_sell_prices": [
-                {"namespace": "group-a", "offer_id": "11111111-1111-4111-8111-111111111111", "sell_amounts": [6, 5]}
-              ]
-            }
-        """.trimIndent()
-
-        val profile = Gson().fromJson(json, WorkerProfileDto::class.java).toWorkerProfile("group-a")
-
-        assertEquals("group-a", profile.namespace)
-        assertEquals("Till A", profile.groupName)
-        assertTrue(profile.groups.isEmpty())
-    }
-
-    @Test
-    fun `gson maps namespace onto dto namespace`() {
-        val fromNamespace = Gson().fromJson(
-            """{"namespace":"ns-new","cluster_name":"Till"}""",
-            WorkerProfileDto::class.java,
+    fun `connect preview prefers camelCase businessName`() {
+        val dto = Gson().fromJson(
+            """{"businessName":"Kito Traders"}""",
+            EnrollmentPreviewDto::class.java,
         )
 
-        assertEquals("ns-new", fromNamespace.namespace)
+        assertEquals("Kito Traders", dto.displayName())
+        assertEquals("Kito Traders", dto.businessName)
+    }
+
+    @Test
+    fun `gson maps group id onto worker me namespace`() {
+        val fromGroups = Gson().fromJson(
+            """{"slug":"otter-7k","display_name":"Cedar","groups":[{"id":"ns-new","name":"Till"}]}""",
+            WorkerMeDto::class.java,
+        )
+
+        val profile = fromGroups.toWorkerProfile()
+        assertEquals("ns-new", profile.groups.single().namespace)
+        assertEquals("Till", profile.groups.single().name)
     }
 }

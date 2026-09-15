@@ -36,4 +36,6 @@ object GroupResourceId {
 
 /** Current isolation key: joined namespace, or [GroupResourceId.LOCAL] when none. */
 fun WorkerCredentialPort.currentNamespace(): String =
-    getNamespace()?.takeIf { it.isNotBlank() } ?: GroupResourceId.LOCAL
+    getMemberships().firstOrNull { !it.isConnect() }?.namespace
+        ?: getNamespace()?.takeIf { it.isNotBlank() }
+        ?: GroupResourceId.LOCAL

@@ -1,14 +1,8 @@
 package com.onebingwa.app.ports.inbound
 
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.offers.domain.model.OfferVerificationInfo
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
-
-data class DryRunResult(
-    val success: Boolean,
-    val message: String,
-)
 
 /**
  * Application-facing port for My Offers / Signature Offers UI flows.
@@ -19,19 +13,17 @@ data class DryRunResult(
 interface OffersPort {
     val myOffers: Flow<List<Offer>>
 
-    /**
-     * Local offers in [namespace], or the current namespace when omitted.
-     * Includes verification when present.
-     */
-    suspend fun getOffers(namespace: String? = null): List<Pair<Offer, OfferVerificationInfo>>
+    /** Local offers in [namespace], or the current namespace when omitted. */
+    suspend fun getOffers(namespace: String? = null): List<Offer>
 
     /** Local offer in [namespace], or the current namespace when omitted. */
     suspend fun getOffer(id: UUID, namespace: String? = null): Offer?
 
-    suspend fun createVerified(offer: Offer, verification: OfferVerificationInfo)
+    /** Persists a new local offer (namespaced to the current group when blank). */
+    suspend fun saveOffer(offer: Offer)
 
-    /** Updates a local offer and replaces its verification payload. */
-    suspend fun replaceVerified(offer: Offer, verification: OfferVerificationInfo)
+    /** Replaces an existing local offer and its USSD steps. */
+    suspend fun replaceOffer(offer: Offer)
 
     suspend fun updateOffer(offer: Offer): Offer
 
@@ -40,30 +32,23 @@ interface OffersPort {
     /** Wipes locally cached offers for the current namespace only. */
     suspend fun clearLocalClusterOffers()
 
-    /** Removes only the given offer ids and their verification payloads. */
+    /** Removes only the given offer ids. */
     suspend fun clearOffersByIds(offerIds: Collection<String>)
 
-    /** Removes every local offer, setting, rule, and verification for one namespace. */
+    /** Removes every local offer for one namespace. */
     suspend fun clearOffersByNamespace(namespace: String)
 
     suspend fun findLocalById(offerId: String): Offer?
 
-    suspend fun findVerificationByOfferId(offerId: UUID, namespace: String? = null): OfferVerificationInfo?
+    suspend fun findByCode(code: String, namespace: String? = null): Offer?
 
     suspend fun findExistingByCodeAndAmount(code: String, amount: Int): Offer?
 
     /**
-     * Re-fetch worker offers (`GET api/v1/worker/offers`) and refresh locally saved
-     * ones matched by code. Preserves each local offer's name and price; replaces
-     * verification steps and other remote fields (ussd, type, version, etc.).
+     * Re-fetch this group’s offers using the backend HATEOAS offers href and
+     * refresh locally saved ones matched by catalog UUID. Replaces USSD and steps.
      *
      * Defaults to the current namespace. Sync never deletes another namespace.
      */
     suspend fun syncSavedOffers(offerCode: String? = null, namespace: String? = null)
-
-    suspend fun dryRun(
-        templateOffer: Offer,
-        verification: OfferVerificationInfo,
-        phoneNumber: String,
-    ): DryRunResult
 }

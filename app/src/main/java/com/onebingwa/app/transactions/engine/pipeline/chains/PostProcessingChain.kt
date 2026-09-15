@@ -1,15 +1,14 @@
 package com.onebingwa.app.transactions.engine.pipeline.chains
 
-import com.onebingwa.app.transactions.engine.pipeline.handlers.AutoSyncContactHandler
-import com.onebingwa.app.transactions.engine.pipeline.handlers.OfferTransitionPostProcessingHandler
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Post-dial side effects. Contact auto-save is intentionally not part of transaction
+ * processing — contacts are only saved via explicit inbound server commands.
+ */
 @Singleton
-class PostProcessingChain @Inject constructor(
-    offerTransitionPostProcessingHandler: OfferTransitionPostProcessingHandler,
-    autoSyncContactHandler: AutoSyncContactHandler,
-) : HandlerChain(
-    sequentialHandlers = listOf(offerTransitionPostProcessingHandler),
-    parallelHandlers = listOf(autoSyncContactHandler),
+class PostProcessingChain @Inject constructor() : HandlerChain(
+    sequentialHandlers = listOf(),
+    parallelHandlers = listOf(),
 )

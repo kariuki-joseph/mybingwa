@@ -2,22 +2,23 @@ package com.onebingwa.app.sms.infrastructure.processor
 
 import android.util.Log
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
-import com.onebingwa.app.sms.domain.exceptions.UnmaskNumberException
-import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.exception.InvalidMessageFormatException
 import com.onebingwa.app.domain.exception.RecommendationExpiredException
 import com.onebingwa.app.domain.exception.RecommendationTimedOutException
 import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
-import com.onebingwa.app.offers.domain.usecase.ResolveOfferForReceivedAmountUseCase
-import com.onebingwa.app.transactions.domain.model.TransactionParty
-import com.onebingwa.app.ports.inbound.TransactionsPort
+import com.onebingwa.app.offers.domain.usecase.ResolveOfferUseCase
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.sms.domain.exceptions.UnmaskNumberException
 import com.onebingwa.app.sms.domain.usecases.CreateSmsTransactionUseCase
 import com.onebingwa.app.sms.domain.usecases.ExtractMessageDetailsUseCase
 import com.onebingwa.app.sms.domain.usecases.ValidateMessageUseCase
-import com.onebingwa.app.transactions.domain.usecases.RetryTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
+import com.onebingwa.app.worker.infrastructure.dto.ConnectIngestRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -28,14 +29,14 @@ private const val TAG = "DefaultTransactionProcessor"
 class DefaultSmsProcessor @Inject constructor(
     private val validateMessageUseCase: ValidateMessageUseCase,
     private val extractMessageDetailsUseCase: ExtractMessageDetailsUseCase,
-    private val resolveOfferForReceivedAmount: ResolveOfferForReceivedAmountUseCase,
+    private val resolveOffer: ResolveOfferUseCase,
     private val createSmsTransactionUseCase: CreateSmsTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
-    private val transactionRepository: TransactionsPort,
     private val appControl: AppControl,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
-    private val retryTransactionUseCase: RetryTransactionUseCase,
     private val sendSmsUseCase: SendSmsUseCase,
+    private val apiService: ApiService,
+    private val workerCredentials: WorkerCredentialPort,
 ) {
 
     fun process(
@@ -44,10 +45,12 @@ class DefaultSmsProcessor @Inject constructor(
         simSlot: Int,
         subscriptionId: Int? = null,
         namespace: String? = null,
+        offerId: String? = null,
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 validateMessageUseCase(message, sender, simSlot)
+                ingestConnectMessage(message)
 
                 val sms = extractMessageDetailsUseCase(message)
                 if (sms.senderPhone.isEmpty()) {
@@ -58,84 +61,47 @@ class DefaultSmsProcessor @Inject constructor(
                     throw UnmaskNumberException()
                 }
 
-                val customer = TransactionParty.of(sms.senderPhone, sms.senderName)
-                val offer = resolveOfferForReceivedAmount(sms.amount, namespace)
-                val transaction = createSmsTransactionUseCase(customer, offer, sms)
+                val partition = namespace?.takeIf { it.isNotBlank() }
+                    ?: throw Exception("Cannot process message: namespace (cluster_id) is required")
+                val offer = resolveOffer(offerId, partition)
+                val transaction = createSmsTransactionUseCase(partition, offer, sms)
 
                 if (appControl.appState.value == AppState.STATE_PAUSED) {
                     if (offer != null) {
                         updateTransactionUseCase(
                             transaction.copy(
                                 responseMessage = "App processing has been paused",
-                                status = TransactionStatus.PAUSED
-                            )
+                                status = TransactionStatus.PAUSED,
+                            ),
                         )
                     }
                 }
 
                 if (appControl.appState.value == AppState.STATE_RUNNING) {
                     offer?.let {
-                        dialUssdUseCase(transaction)
+                        dialUssdUseCase(
+                            transaction,
+                            phone = sms.senderPhone,
+                            amount = sms.amount.takeIf { it > 0 },
+                        )
                     }
                 }
             } catch (e: UnmaskNumberException) {
-                processFailedToUnmaskTransaction(message, simSlot, subscriptionId, namespace)
+                processFailedToUnmaskTransaction(
+                    message,
+                    simSlot,
+                    subscriptionId,
+                    namespace,
+                    offerId,
+                )
             } catch (e: RecommendationTimedOutException) {
-                processRecommendationTimeoutMessage(e.phoneNumber)
+                Log.i(TAG, "Recommendation timed out for ${e.phoneNumber}")
             } catch (e: RecommendationExpiredException) {
-                processRecommendationExpiredMessage(e.phoneNumber)
+                Log.i(TAG, "Recommendation expired for ${e.phoneNumber}")
             } catch (e: InvalidMessageFormatException) {
                 println("Invalid message format: ${e.message}")
             } catch (e: Exception) {
                 Log.e(TAG, e.message, e)
-            }
-        }
-    }
-
-    private fun processRecommendationTimeoutMessage(phoneNumber: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val phone = TransactionParty.of(phoneNumber).phone
-                val transaction =
-                    transactionRepository.getFirstBingwaTransactionTodayForCustomerPhone(phone)
-                        ?: return@launch
-
-                if (transaction.status in setOf(
-                        TransactionStatus.FAILED,
-                        TransactionStatus.FAILED_ALREADY_RECOMMENDED,
-                        TransactionStatus.RESCHEDULED,
-                        TransactionStatus.ENGAGE_BOT_ACTIVE
-                    )
-                ) {
-                    transaction.offer?.let {
-                        retryTransactionUseCase(transaction)
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e(TAG, e.message.toString())
-            }
-        }
-    }
-
-    private fun processRecommendationExpiredMessage(phoneNumber: String) {
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                val phone = TransactionParty.of(phoneNumber).phone
-                val transaction =
-                    transactionRepository.getFirstBingwaTransactionTodayForCustomerPhone(phone)
-                        ?: return@launch
-                if (transaction.deletedAt != null) {
-                    return@launch
-                }
-
-                updateTransactionUseCase(transaction.copy(responseMessage = "Retrying after recommendation expired"))
-
-                transaction.offer?.let {
-                    retryTransactionUseCase(transaction)
-                }
-
-            } catch (e: Exception) {
-                Log.e(TAG, e.message.toString())
             }
         }
     }
@@ -145,25 +111,39 @@ class DefaultSmsProcessor @Inject constructor(
         simSlot: Int,
         subscriptionId: Int?,
         namespace: String?,
+        offerId: String?,
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val partition = namespace?.takeIf { it.isNotBlank() } ?: return@launch
                 val sms = extractMessageDetailsUseCase(message)
-                val offer = resolveOfferForReceivedAmount(sms.amount, namespace)
-                val transaction =
-                    createSmsTransactionUseCase(TransactionParty.MASKED, offer, sms)
+                val offer = resolveOffer(offerId, partition)
+                val transaction = createSmsTransactionUseCase(partition, offer, sms)
 
                 sendSmsUseCase("334", message, simSlot = simSlot, subscriptionId = subscriptionId)
 
                 updateTransactionUseCase(
                     transaction.copy(
-                        responseMessage = "Failed to unmask customer number for this transaction. Transaction will be processed once the customer accepts the unmasking request",
-                        status = TransactionStatus.FAILED
-                    )
+                        responseMessage = "Failed to unmask number for this transaction",
+                        status = TransactionStatus.FAILED,
+                    ),
                 )
             } catch (e: Exception) {
                 Log.e(TAG, "Error processing failed to unmask transaction", e)
             }
+        }
+    }
+
+    private suspend fun ingestConnectMessage(message: String) {
+        val connect = workerCredentials.getMembership(CONNECT_NAMESPACE) ?: return
+        if (connect.credential.isBlank()) return
+        runCatching {
+            apiService.ingestConnectTransaction(
+                clusterId = CONNECT_NAMESPACE,
+                body = ConnectIngestRequest(message = message),
+            )
+        }.onFailure { error ->
+            Log.w(TAG, "Connect ingest failed", error)
         }
     }
 }

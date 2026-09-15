@@ -4,7 +4,6 @@ import com.onebingwa.app.transactions.engine.FormatUssdUseCase
 import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.TransactionContext
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
@@ -31,7 +30,6 @@ class PreDialHandlerTest {
     private val transitionPolicy = TransactionStatusTransitionPolicy(transactionRepository)
     private val formatUssdUseCase = mockk<FormatUssdUseCase>()
     private val ussdSessionManager = mockk<UssdSessionManager>(relaxed = true)
-    private val offerVerificationRepository = mockk<OfferVerificationPort>(relaxed = true)
     private val offerSession = mockk<OfferSession>(relaxed = true)
     private val settingsRepository = mockk<SettingsRepository>(relaxed = true)
     private val chain = mockk<HandlerChain>(relaxed = true)
@@ -42,7 +40,6 @@ class PreDialHandlerTest {
         transitionPolicy = transitionPolicy,
         formatUssdUseCase = formatUssdUseCase,
         ussdSessionManager = ussdSessionManager,
-        offerVerificationRepository = offerVerificationRepository,
         offerSession = offerSession,
         settingsRepository = settingsRepository,
     )

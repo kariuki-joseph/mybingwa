@@ -4,11 +4,15 @@ import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
 import com.onebingwa.app.kubelet.infrastructure.dto.KubeletHeartbeatRequest
 import com.onebingwa.app.messaging.infrastructure.response.CentrifugoConnectionTokenResponse
 import com.onebingwa.app.messaging.infrastructure.requests.MessagingTokenRequest
+import com.onebingwa.app.worker.infrastructure.dto.ConnectEnrollmentDto
+import com.onebingwa.app.worker.infrastructure.dto.ConnectIngestRequest
+import com.onebingwa.app.worker.infrastructure.dto.ConnectIngestResponse
+import com.onebingwa.app.worker.infrastructure.dto.EnrollConnectDeviceRequest
 import com.onebingwa.app.worker.infrastructure.dto.EnrollGroupDeviceRequest
+import com.onebingwa.app.worker.infrastructure.dto.EnrollmentPreviewDto
 import com.onebingwa.app.worker.infrastructure.dto.GroupEnrollmentDto
-import com.onebingwa.app.worker.infrastructure.dto.GroupEnrollmentPreviewDto
-import com.onebingwa.app.worker.infrastructure.dto.WorkerProfileDto
-import com.onebingwa.app.offers.infrastructure.response.ApiOfferVerificationInfo
+import com.onebingwa.app.worker.infrastructure.dto.ClusterOffers
+import com.onebingwa.app.worker.infrastructure.dto.WorkerMeDto
 import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternConfigDto
 import com.onebingwa.app.data.remote.api.response.ApiResponse
 import com.onebingwa.app.data.remote.api.response.LatestAppVersionResponse
@@ -31,29 +35,35 @@ interface ApiService {
     @POST("api/v1/devices/claim")
     suspend fun claimDevice(): retrofit2.Response<ApiResponse<DeviceDto>>
 
-    @POST("api/v1/devices/{deviceId}/heartbeat")
+    @POST("api/v1/devices/{slug}/heartbeat")
     suspend fun renewDeviceLease(
-        @Path("deviceId") deviceId: String,
+        @Path("slug") slug: String,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
 
-    @POST("api/v1/devices/{deviceId}/offline")
+    @POST("api/v1/devices/{slug}/offline")
     suspend fun markDeviceOffline(
-        @Path("deviceId") deviceId: String,
+        @Path("slug") slug: String,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
 
     @GET("api/v1/success-patterns")
     suspend fun getSuccessPatterns(): retrofit2.Response<ApiResponse<SuccessPatternConfigDto>>
 
     @GET
-    suspend fun previewGroupEnrollment(
+    suspend fun previewEnrollment(
         @Url url: String,
-    ): retrofit2.Response<ApiResponse<GroupEnrollmentPreviewDto>>
+    ): retrofit2.Response<ApiResponse<EnrollmentPreviewDto>>
 
     @POST
     suspend fun enrollGroupDevice(
         @Url url: String,
         @Body body: EnrollGroupDeviceRequest,
     ): retrofit2.Response<ApiResponse<GroupEnrollmentDto>>
+
+    @POST
+    suspend fun enrollConnectDevice(
+        @Url url: String,
+        @Body body: EnrollConnectDeviceRequest,
+    ): retrofit2.Response<ApiResponse<ConnectEnrollmentDto>>
 
     @POST("api/v1/worker/heartbeat")
     suspend fun renewWorkerLease(
@@ -65,20 +75,31 @@ interface ApiService {
 
     @GET("api/v1/worker/me")
     suspend fun getWorkerProfile(
-        /** Value is the group namespace (k8s-style partition). Header name is still X-Group-Id on the wire. */
-        @retrofit2.http.Header("X-Group-Id") namespace: String? = null,
-    ): retrofit2.Response<ApiResponse<WorkerProfileDto>>
+        @retrofit2.http.Header("X-Cluster-Id") clusterId: String? = null,
+    ): retrofit2.Response<ApiResponse<WorkerMeDto>>
 
-    @GET("api/v1/worker/offers")
-    suspend fun getWorkerOffers(
-        @retrofit2.http.Header("X-Group-Id") namespace: String? = null,
-    ): retrofit2.Response<ApiResponse<List<ApiOfferVerificationInfo>>>
+    @GET
+    suspend fun getClusterOffers(
+        @Url url: String,
+        @retrofit2.http.Header("X-Cluster-Id") clusterId: String,
+    ): retrofit2.Response<ApiResponse<ClusterOffers>>
 
-    @DELETE("api/v1/worker/groups/{namespace}")
-    suspend fun leaveWorkerGroup(
-        @Path("namespace") namespace: String,
-        @retrofit2.http.Header("X-Group-Id") headerNamespace: String = namespace,
+    @DELETE("api/v1/worker/clusters/{clusterId}")
+    suspend fun leaveWorkerCluster(
+        @Path("clusterId") clusterId: String,
+        @retrofit2.http.Header("X-Cluster-Id") headerClusterId: String = clusterId,
     ): retrofit2.Response<Unit>
+
+    @DELETE("api/v1/connect/me")
+    suspend fun disconnectConnect(
+        @retrofit2.http.Header("X-Cluster-Id") clusterId: String,
+    ): retrofit2.Response<ApiResponse<Unit>>
+
+    @POST("api/v1/webhooks/connect")
+    suspend fun ingestConnectTransaction(
+        @retrofit2.http.Header("X-Cluster-Id") clusterId: String,
+        @Body body: ConnectIngestRequest,
+    ): retrofit2.Response<ApiResponse<ConnectIngestResponse>>
 
     @POST("api/v1/worker/messaging/token")
     suspend fun getWorkerCentrifugoConnectionToken(

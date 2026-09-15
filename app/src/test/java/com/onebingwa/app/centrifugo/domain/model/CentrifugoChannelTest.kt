@@ -20,6 +20,6 @@ class CentrifugoChannelTest {
             "notifications:user-abc",
             CentrifugoChannel.notifications("User-ABC"),
         )
-        assertEquals("public", CentrifugoChannel.PUBLIC)
+        assertEquals("public", CentrifugoChannel.public())
     }
 }

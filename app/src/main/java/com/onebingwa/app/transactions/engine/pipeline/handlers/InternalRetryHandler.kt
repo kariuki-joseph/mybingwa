@@ -7,7 +7,6 @@ import com.onebingwa.app.transactions.engine.utils.isNonRetriableResponse
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.TransactionContext
-import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.sms.domain.utils.isInsufficientBalanceResponse
@@ -41,32 +40,9 @@ class InternalRetryHandler @Inject constructor(
         }
 
         val maxRetries = when (settingsRepository.processingMode.value) {
-            ProcessingMode.EXPRESS -> {
-                when (offer.type) {
-                    OfferType.DATA -> 10
-                    OfferType.SMS -> 2
-                    OfferType.VOICE -> 1
-                    else -> 0
-                }
-            }
-
-            ProcessingMode.ADVANCED -> {
-                when (offer.type) {
-                    OfferType.DATA -> 3
-                    OfferType.SMS -> 1
-                    OfferType.VOICE -> 1
-                    else -> 0
-                }
-            }
-
-            ProcessingMode.HYBRID -> {
-                when (offer.type) {
-                    OfferType.DATA -> 5
-                    OfferType.SMS -> 1
-                    OfferType.VOICE -> 1
-                    else -> 0
-                }
-            }
+            ProcessingMode.EXPRESS -> offer.numberOfRetries.coerceAtLeast(1) * 2
+            ProcessingMode.ADVANCED -> offer.numberOfRetries.coerceAtLeast(1)
+            ProcessingMode.HYBRID -> offer.numberOfRetries.coerceAtLeast(1)
         }
 
 
