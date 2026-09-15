@@ -4,21 +4,25 @@ import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Process
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
-import com.onebingwa.app.transactions.engine.utils.UssdUtils
 import com.onebingwa.app.domain.enums.ProcessingMode
-import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.StepType
 import com.onebingwa.app.offers.domain.model.OfferStep
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.model.DialInputsStore
+import com.onebingwa.app.transactions.engine.utils.UssdUtils
 import com.onebingwa.app.transactions.ussd.domain.enums.OfferStepState
 import com.onebingwa.app.transactions.ussd.domain.enums.StepAction
+import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
@@ -26,9 +30,10 @@ import com.onebingwa.app.transactions.ussd.domain.utils.OfferScanner
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 @SuppressLint("AccessibilityPolicy")
@@ -58,8 +63,15 @@ class UssdAccessibilityService : AccessibilityService() {
     @Inject
     lateinit var dialInputsStore: DialInputsStore
 
-    private val serviceJob = Job()
-    private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
+
+    /** Dedicated worker thread for tree walks / parsing / performAction — never Main. */
+    private var workerThread: HandlerThread? = null
+    private var workerHandler: Handler? = null
+
+    /** Latest pending event; older copies are recycled when superseded. */
+    private val pendingEvent = AtomicReference<AccessibilityEvent?>(null)
 
     companion object {
         val ALLOWED_DIALER_PACKAGES = setOf(
@@ -93,6 +105,7 @@ class UssdAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        // Main thread: cheap filters + enqueue only.
         if (!sessionManager.isSessionActive()) return
         val pkg = event.packageName?.toString() ?: return
         if (!ALLOWED_DIALER_PACKAGES.contains(pkg)) return
@@ -103,6 +116,65 @@ class UssdAccessibilityService : AccessibilityService() {
             if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         }
 
+        val copy = obtainEventCopy(event)
+        pendingEvent.getAndSet(copy)?.recycle()
+        scheduleDrain()
+    }
+
+    override fun onInterrupt() {}
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        startWorkerThread()
+        serviceScope.launch {
+            accessibilityRepository.notifyAccessibilityServiceConnected()
+            currentDeviceRepository.detectCurrentDevice()
+            sessionManager.sessionStateFlow.collect { state ->
+                when (state) {
+                    null,
+                    is UssdSessionState.Success,
+                    is UssdSessionState.Failure,
+                        -> scheduleDismissAllDialogs()
+
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    private fun startWorkerThread() {
+        if (workerHandler != null) return
+        val thread = HandlerThread(
+            "ussd-a11y-worker",
+            Process.THREAD_PRIORITY_DEFAULT,
+        ).also { it.start() }
+        workerThread = thread
+        workerHandler = Handler(thread.looper)
+    }
+
+    private fun scheduleDrain() {
+        startWorkerThread()
+        val handler = workerHandler ?: return
+        // Collapse bursts: remove pending drains, then post one that takes the latest event.
+        handler.removeCallbacks(drainRunnable)
+        handler.post(drainRunnable)
+    }
+
+    private val drainRunnable = Runnable {
+        val event = pendingEvent.getAndSet(null) ?: return@Runnable
+        try {
+            handleAccessibilityEvent(event)
+        } finally {
+            event.recycle()
+        }
+    }
+
+    private fun scheduleDismissAllDialogs() {
+        startWorkerThread()
+        workerHandler?.post { dismissAllDialogs() }
+    }
+
+    private fun handleAccessibilityEvent(event: AccessibilityEvent) {
         if (!isUSSDWidget(event)) return
 
         val hasInputField = hasInputField(event)
@@ -155,7 +227,6 @@ class UssdAccessibilityService : AccessibilityService() {
 
                             StepType.INPUT -> {
                                 if (isInvalidPhoneNumber) {
-                                    // Alternate phone-key substitution was removed with rich OfferStep metadata.
                                     null
                                 } else {
                                     if (currentStep.isPhoneNumberInput()) {
@@ -178,7 +249,6 @@ class UssdAccessibilityService : AccessibilityService() {
                     }
                 }
             } else {
-                // Use regular UssdStepsRepository (existing logic)
                 if (ussdStepsRepository.isEmpty()) {
                     val response = getFinalResponse(event)
                     dismissCurrentDialog(event)
@@ -200,11 +270,17 @@ class UssdAccessibilityService : AccessibilityService() {
             } else {
                 completeSession(finalResponse)
             }
-            return
         }
     }
 
-    override fun onInterrupt() {}
+    private fun obtainEventCopy(event: AccessibilityEvent): AccessibilityEvent {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            AccessibilityEvent(event)
+        } else {
+            @Suppress("DEPRECATION")
+            AccessibilityEvent.obtain(event)
+        }
+    }
 
     private fun resolveStepInput(step: OfferStep): String? {
         return when (step.inputMode) {
@@ -342,10 +418,10 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
-
     private fun getNodes(event: AccessibilityEvent): List<AccessibilityNodeInfo> {
         val nodes = mutableListOf<AccessibilityNodeInfo>()
-        event.source?.let { extractNodes(nodes, it) }
+        val root = event.source ?: rootInActiveWindow ?: return nodes
+        extractNodes(nodes, root)
         return nodes
     }
 
@@ -371,34 +447,9 @@ class UssdAccessibilityService : AccessibilityService() {
         return responseTexts.joinToString(" ").trim()
     }
 
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        serviceScope.launch {
-            accessibilityRepository.notifyAccessibilityServiceConnected()
-
-            currentDeviceRepository.detectCurrentDevice()
-
-            sessionManager.sessionStateFlow.collect { state ->
-                if (state == null) {
-                    dismissAllDialogs()
-                }
-
-                when (state) {
-                    is UssdSessionState.Success,
-                    is UssdSessionState.Failure -> {
-                        dismissAllDialogs()
-                    }
-
-                    else -> {}
-                }
-            }
-        }
-    }
-
     private fun completeSessionAfterSteps(finalResponse: String) {
         dismissAllDialogs()
         if (offerSession.isDryRun()) {
-            // Truncated path finished — treat as dry-run success regardless of wording.
             sessionManager.completeSession(UssdSessionState.Success(finalResponse))
             return
         }
@@ -433,10 +484,15 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
-        super.onDestroy()
+        workerHandler?.removeCallbacksAndMessages(null)
+        pendingEvent.getAndSet(null)?.recycle()
+        workerThread?.quitSafely()
+        workerHandler = null
+        workerThread = null
         serviceScope.launch {
             accessibilityRepository.postAccessibilityServiceStatus(false)
-            serviceJob.cancel()
         }
+        serviceJob.cancel()
+        super.onDestroy()
     }
 }
