@@ -6,11 +6,9 @@ import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.LoadingState
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.offers.domain.enums.OfferType
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
@@ -88,22 +86,15 @@ class BalanceRepositoryImpl @Inject constructor(
 
         val result = CompletableDeferred<String>()
         try {
-            // *144# reads the local SIM. Worker device + group session is enough;
-            // a logged-in agent is leftover from the older agent product.
-            val customer = TransactionParty.DEVICE
-
             val checkBalanceOffer = Offer.create(
                 id = UUID.randomUUID(),
-                name = "Balance Check",
                 ussdCode = "*144#",
-                price = 0,
-                type = OfferType.VOICE,
+                code = "bal",
                 autoRetry = false,
                 numberOfRetries = 0,
-                autoRetryConnectionProblems = false,
             )
 
-            val transaction = obtainBalanceCheckTransaction(customer, checkBalanceOffer)
+            val transaction = obtainBalanceCheckTransaction(checkBalanceOffer)
 
             _loadingState.tryEmit(LoadingState.Loading)
 
@@ -156,26 +147,24 @@ class BalanceRepositoryImpl @Inject constructor(
     }
 
     /**
-     * One reusable AIRTIME_BALANCE_CHECK row per device customer:
+     * One reusable AIRTIME_BALANCE_CHECK row for this device:
      * create once via [Transaction.create], then reconstitute + reset for later refreshes.
-     * Ephemeral offer stays in-memory (blank namespace → no Room FK); autoRetry stays off
-     * so reschedule never depends on a missing installed offer.
      */
-    private suspend fun obtainBalanceCheckTransaction(
-        customer: TransactionParty,
-        offer: Offer,
-    ): Transaction {
-        val existing = transactionRepository.getOldestTransactionByTypeAndCustomer(
-            type = TransactionType.AIRTIME_BALANCE_CHECK,
-            customerPhone = customer.phone,
-        )
+    private suspend fun obtainBalanceCheckTransaction(offer: Offer): Transaction {
+        val existing = transactionRepository
+            .getTransactionsByStatusWithinDays(TransactionStatus.SCHEDULED, days = 365)
+            .firstOrNull { it.type == TransactionType.AIRTIME_BALANCE_CHECK }
+            ?: transactionRepository
+                .getTransactionsByStatusWithinDays(TransactionStatus.SUCCESS, days = 365)
+                .firstOrNull { it.type == TransactionType.AIRTIME_BALANCE_CHECK }
+            ?: transactionRepository
+                .getTransactionsByStatusWithinDays(TransactionStatus.FAILED, days = 365)
+                .firstOrNull { it.type == TransactionType.AIRTIME_BALANCE_CHECK }
 
         if (existing == null) {
             val created = Transaction.create(
-                id = UUID.randomUUID(),
-                amount = 0,
+                namespace = "airtime",
                 offer = offer,
-                customer = customer,
                 type = TransactionType.AIRTIME_BALANCE_CHECK,
             )
             createTransactionUseCase(created)

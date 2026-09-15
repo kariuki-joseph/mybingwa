@@ -33,4 +33,6 @@ class FakeSettingsRepository : SettingsRepository {
     override suspend fun setProcessingMode(processingMode: ProcessingMode) {
         _processingMode.value = processingMode
     }
+
+    override fun isAutoTimeEnabled(): Boolean = true
 }

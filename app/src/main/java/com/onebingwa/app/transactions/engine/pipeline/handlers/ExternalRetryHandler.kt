@@ -29,11 +29,7 @@ class ExternalRetryHandler @Inject constructor(
         val transaction = context.transaction
         val offer = transaction.offer ?: return context
 
-        if (transaction.type in setOf(
-                TransactionType.AIRTIME_BALANCE_CHECK,
-                TransactionType.SUBSCRIPTION_RENEWAL
-            )
-        ) return context
+        if (transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) return context
 
         if (isNonRetriableResponse(transaction.responseMessage)) {
             val updated = transaction.copy(status = TransactionStatus.FAILED)
@@ -65,10 +61,10 @@ class ExternalRetryHandler @Inject constructor(
         }
 
         val incrementedTransaction = transaction.copy(externalRetries = transaction.externalRetries + 1)
-        val retryTime = getTimeAfterMinutes(offer.retryIntervalMins)
+        val retryTime = getTimeAfterMinutes(1)
 
         return when {
-            isConnectionProblemResponse(transaction.responseMessage) && offer.autoRetryConnectionProblems -> {
+            isConnectionProblemResponse(transaction.responseMessage) -> {
                 updateTransactionUseCase(transaction)
                 val reason = "Rescheduled. Initial request failed due to connection problems"
                 val rescheduled = rescheduleTransactionUseCase(

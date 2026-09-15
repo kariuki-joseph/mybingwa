@@ -74,6 +74,28 @@ class ProcessTransactionCommandHandlerTest {
         assertEquals("cluster-1", captured.captured.namespace)
     }
 
+    @Test
+    fun `prefers cluster_id over namespace`() = runTest {
+        every { fingerprints.forMessage(any(), any(), any()) } returns "fp-3"
+        val data = JsonObject().apply {
+            addProperty("message", "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.")
+            addProperty("cluster_id", "from-api")
+            addProperty("namespace", "from-legacy")
+        }
+        val context = CommandContext(
+            channel = "device:bison-j3",
+            command = "process_transaction",
+            data = data,
+            rawJson = data.toString(),
+        )
+
+        handler.handle(context)
+
+        val captured = slot<SmsContext>()
+        coVerify(exactly = 1) { smsDispatcher.dispatch(capture(captured)) }
+        assertEquals("from-api", captured.captured.namespace)
+    }
+
     private fun context(
         command: String = "process_transaction",
         message: String? = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
@@ -82,7 +104,7 @@ class ProcessTransactionCommandHandlerTest {
     ): CommandContext {
         val data = JsonObject().apply {
             if (message != null) addProperty("message", message)
-            if (namespace != null) addProperty("namespace", namespace)
+            if (namespace != null) addProperty("cluster_id", namespace)
             if (offerId != null) addProperty("offer_id", offerId)
         }
         return CommandContext(

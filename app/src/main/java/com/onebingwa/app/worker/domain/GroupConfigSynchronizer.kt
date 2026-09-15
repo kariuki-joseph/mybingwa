@@ -1,7 +1,6 @@
 package com.onebingwa.app.worker.domain
 
-import com.onebingwa.app.offers.domain.model.LocalOffer
-import com.onebingwa.app.offers.infrastructure.mapper.toVerifiedPair
+import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.ports.inbound.OffersPort
 import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
@@ -34,9 +33,11 @@ class GroupConfigSynchronizer @Inject constructor(
             kind = enrollment.kind,
             webhookUrl = enrollment.webhookUrl,
         )
+
         if (existing != null) {
             offers.clearOffersByIds(existing.offerIds)
         }
+
         if (!enrollment.isConnect()) {
             val profile = pullProfile(enrollment.namespace)
             val offersHref = offersHrefFor(profile, enrollment.namespace)
@@ -131,13 +132,12 @@ class GroupConfigSynchronizer @Inject constructor(
 
     private suspend fun persistOffers(
         namespace: String,
-        remotes: List<LocalOffer>,
+        remotes: List<Offer>,
     ) {
         val ids = linkedSetOf<String>()
-        remotes.forEach { local ->
-            val namespaced = local.copy(namespace = namespace)
-            val (offer, verification) = namespaced.toVerifiedPair()
-            offers.createVerified(offer, verification)
+        remotes.forEach { remote ->
+            val namespaced = remote.copy(namespace = namespace)
+            offers.saveOffer(namespaced)
             ids += GroupResourceId.encode(namespace, namespaced.id)
         }
         credentials.updateMembership(namespace) { it.copy(offerIds = ids) }
@@ -145,7 +145,7 @@ class GroupConfigSynchronizer @Inject constructor(
 
     private suspend fun refreshPartition(
         membership: GroupSubscription,
-        remotes: List<LocalOffer>,
+        remotes: List<Offer>,
         offerCode: String?,
     ) {
         val remoteById = remotes.associateBy { it.id }
@@ -153,16 +153,13 @@ class GroupConfigSynchronizer @Inject constructor(
         for (offerId in membership.offerIds) {
             val local = offers.findLocalById(offerId) ?: continue
             val remote = remoteById[local.id] ?: continue
-            val (remoteOffer, remoteVerification) = remote
-                .copy(namespace = membership.namespace)
-                .toVerifiedPair()
-            offers.replaceVerified(
-                local.copy(
-                    ussdCode = remoteOffer.ussdCode,
-                    type = remoteOffer.type,
+            offers.replaceOffer(
+                remote.copy(
+                    id = local.id,
                     namespace = membership.namespace,
+                    autoRetry = local.autoRetry,
+                    numberOfRetries = local.numberOfRetries,
                 ),
-                remoteVerification.copy(offerId = local.id, namespace = membership.namespace),
             )
             kept += GroupResourceId.encode(membership.namespace, local.id)
         }
@@ -173,8 +170,7 @@ class GroupConfigSynchronizer @Inject constructor(
             }
             if (!already) {
                 val namespaced = remote.copy(namespace = membership.namespace)
-                val (offer, verification) = namespaced.toVerifiedPair()
-                offers.createVerified(offer, verification)
+                offers.saveOffer(namespaced)
                 kept += GroupResourceId.encode(membership.namespace, namespaced.id)
             }
         }
@@ -185,7 +181,6 @@ class GroupConfigSynchronizer @Inject constructor(
         credentials.updateMembership(membership.namespace) {
             it.copy(offerIds = kept)
         }
-        offerCode // logged by caller
     }
 
     private fun mutex(namespace: String): Mutex = locks.getOrPut(namespace) { Mutex() }

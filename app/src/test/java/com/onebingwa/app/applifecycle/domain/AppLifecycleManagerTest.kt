@@ -3,7 +3,6 @@ package com.onebingwa.app.applifecycle.domain
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.applifecycle.domain.usecase.ValidateStartupUseCase
-import com.onebingwa.app.testutil.fakes.FakeDeviceSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeSettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -179,7 +178,7 @@ class AppLifecycleManagerTest {
         assertEquals(1, runtime.startCount)
     }
 
-    private fun validateStartup() = ValidateStartupUseCase(FakeDeviceSettingsRepository())
+    private fun validateStartup() = ValidateStartupUseCase(FakeSettingsRepository())
 
     private fun mutableUserUnlock(initial: Boolean) = object : UserUnlockChecker {
         var value = initial

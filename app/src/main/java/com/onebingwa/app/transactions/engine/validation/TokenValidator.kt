@@ -10,14 +10,9 @@ import javax.inject.Singleton
 
 @Singleton
 class TokenValidator @Inject constructor(
-    private val subscriptionRepository: SubscriptionRepository
+    private val subscriptionRepository: SubscriptionRepository,
 ) : TransactionValidator {
-    private val excludedTypes =
-        setOf(
-            TransactionType.SUBSCRIPTION_RENEWAL,
-            TransactionType.AIRTIME_BALANCE_CHECK,
-            TransactionType.DRY_RUN,
-        )
+    private val excludedTypes = setOf(TransactionType.AIRTIME_BALANCE_CHECK)
 
     override suspend fun validate(transaction: Transaction): ValidationResult {
         if (transaction.type in excludedTypes) return ValidationResult.Success

@@ -6,24 +6,14 @@ import androidx.room.Room
 import com.google.gson.Gson
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.airtime.infrastructure.repository.BalanceRepositoryImpl
-import com.onebingwa.app.data.local.dao.PrefsDao
 import com.onebingwa.app.data.local.database.AppDatabase
-import com.onebingwa.app.data.local.database.DatabaseInitializer
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.devices.infrastructure.registry.repository.CurrentDeviceRepositoryImpl
 import com.onebingwa.app.devices.infrastructure.registry.repository.DeviceRepositoryImpl
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.offers.infrastructure.dao.OfferDao
-import com.onebingwa.app.offers.infrastructure.dao.OfferSettingDao
-import com.onebingwa.app.offers.infrastructure.dao.OfferTransitionRuleDao
-import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
-import com.onebingwa.app.settings.domain.repository.DeviceSettingsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
-import com.onebingwa.app.settings.infrastructure.repository.AccessibilityRepositoryImpl
-import com.onebingwa.app.settings.infrastructure.repository.DeviceSettingsRepositoryImpl
-import com.onebingwa.app.settings.infrastructure.repository.SettingsRepositoryImpl
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
@@ -57,14 +47,6 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideDatabaseInitializer(
-        settingsRepository: SettingsRepository,
-    ): DatabaseInitializer {
-        return DatabaseInitializer(settingsRepository)
-    }
-
-    @Provides
-    @Singleton
     fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Provides
@@ -81,16 +63,6 @@ object AppModule {
 
     // DAOs
     @Provides
-    fun provideOfferDao(db: AppDatabase): OfferDao {
-        return db.offerDao()
-    }
-
-    @Provides
-    fun provideOfferTransitionRuleDao(db: AppDatabase): OfferTransitionRuleDao {
-        return db.offerTransitionRuleDao()
-    }
-
-    @Provides
     fun provideTransactionDao(db: AppDatabase): TransactionDao {
         return db.transactionDao()
     }
@@ -98,24 +70,6 @@ object AppModule {
     @Provides
     fun provideTransactionHistoryDao(db: AppDatabase): TransactionHistoryDao {
         return db.transactionHistoryDao()
-    }
-
-    @Provides
-    fun provideSettingDao(db: AppDatabase): PrefsDao {
-        return db.prefDao()
-    }
-
-    @Provides
-    fun provideOfferSettingDao(db: AppDatabase): OfferSettingDao {
-        return db.offerSettingDao()
-    }
-
-    @Provides
-    @Singleton
-    fun provideSettingsRepository(
-        prefsDao: PrefsDao,
-    ): SettingsRepository {
-        return SettingsRepositoryImpl(prefsDao)
     }
 
     @Provides
@@ -146,19 +100,6 @@ object AppModule {
     @Singleton
     fun provideUssdStepsRepository(): UssdStepsRepository {
         return UssdStepsRepositoryImpl()
-    }
-
-    @Provides
-    @Singleton
-    fun provideAccessibilityRepository(
-        settingsRepository: SettingsRepository,
-    ): AccessibilityRepository {
-        return AccessibilityRepositoryImpl(settingsRepository)
-    }
-
-    @Provides
-    fun provideDeviceSettingsRepository(@ApplicationContext context: Context): DeviceSettingsRepository {
-        return DeviceSettingsRepositoryImpl(context.contentResolver)
     }
 
     @Singleton

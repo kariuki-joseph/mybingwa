@@ -33,6 +33,14 @@ fun JsonObject?.stringOrNull(key: String): String? {
         ?.takeIf { it.isNotBlank() }
 }
 
+/**
+ * App-level partition key for offers/transactions.
+ * Wire payloads use backend `cluster_id`; map that to [namespace] here.
+ * Optional `namespace` remains accepted for older/local payloads.
+ */
+fun JsonObject?.commandNamespaceOrNull(): String? =
+    stringOrNull(CommandDataKeys.CLUSTER_ID) ?: stringOrNull(CommandDataKeys.NAMESPACE)
+
 fun JsonObject?.intOrNull(key: String): Int? {
     if (this == null) return null
     val element = get(key)?.takeIf { !it.isJsonNull && it.isJsonPrimitive } ?: return null

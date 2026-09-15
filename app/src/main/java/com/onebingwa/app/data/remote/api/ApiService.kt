@@ -11,7 +11,7 @@ import com.onebingwa.app.worker.infrastructure.dto.EnrollConnectDeviceRequest
 import com.onebingwa.app.worker.infrastructure.dto.EnrollGroupDeviceRequest
 import com.onebingwa.app.worker.infrastructure.dto.EnrollmentPreviewDto
 import com.onebingwa.app.worker.infrastructure.dto.GroupEnrollmentDto
-import com.onebingwa.app.worker.infrastructure.dto.WorkerGroupOffersDto
+import com.onebingwa.app.worker.infrastructure.dto.ClusterOffers
 import com.onebingwa.app.worker.infrastructure.dto.WorkerMeDto
 import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternConfigDto
 import com.onebingwa.app.data.remote.api.response.ApiResponse
@@ -79,10 +79,10 @@ interface ApiService {
     ): retrofit2.Response<ApiResponse<WorkerMeDto>>
 
     @GET
-    suspend fun getWorkerGroupOffers(
+    suspend fun getClusterOffers(
         @Url url: String,
         @retrofit2.http.Header("X-Cluster-Id") clusterId: String,
-    ): retrofit2.Response<ApiResponse<WorkerGroupOffersDto>>
+    ): retrofit2.Response<ApiResponse<ClusterOffers>>
 
     @DELETE("api/v1/worker/clusters/{clusterId}")
     suspend fun leaveWorkerCluster(

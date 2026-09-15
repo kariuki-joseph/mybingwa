@@ -1,9 +1,8 @@
 package com.onebingwa.app.transactions.engine.pipeline.chains
 
-import com.onebingwa.app.transactions.engine.pipeline.TransactionHandler
-import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.transactions.domain.model.TransactionContext
+import com.onebingwa.app.transactions.engine.pipeline.TransactionHandler
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -14,13 +13,7 @@ open class HandlerChain(
 ) {
     suspend fun proceed(transaction: Transaction?): Transaction? {
         val tx = transaction ?: return null
-        val isDryRun = tx.type == TransactionType.DRY_RUN
-        return proceed(
-            TransactionContext(
-                transaction = tx,
-                isDryRun = isDryRun,
-            ),
-        )?.transaction
+        return proceed(TransactionContext(transaction = tx))?.transaction
     }
 
     suspend fun proceed(context: TransactionContext): TransactionContext? {

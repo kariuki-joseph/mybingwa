@@ -15,6 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import com.onebingwa.app.transactions.domain.model.DialInputsStore
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
 
@@ -32,6 +33,7 @@ class DialUssdUseCaseDuplicateTest {
         ongoingTransactionsRepository = ongoingTransactionsRepository,
         updateTransactionUseCase = updateTransactionUseCase,
         workerCredentials = com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore(),
+        dialInputsStore = DialInputsStore(),
     )
 
     @Test

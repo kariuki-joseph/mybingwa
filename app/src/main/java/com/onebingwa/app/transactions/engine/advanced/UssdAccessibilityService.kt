@@ -14,18 +14,15 @@ import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
 import com.onebingwa.app.offers.domain.enums.InputMode
 import com.onebingwa.app.offers.domain.enums.StepType
 import com.onebingwa.app.offers.domain.model.OfferStep
-import com.onebingwa.app.offers.domain.model.alternatePhoneNumberKey
-import com.onebingwa.app.offers.domain.model.isPhoneNumberInput
-import com.onebingwa.app.offers.domain.model.processDynamicInput
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
+import com.onebingwa.app.transactions.domain.model.DialInputsStore
 import com.onebingwa.app.transactions.ussd.domain.enums.OfferStepState
 import com.onebingwa.app.transactions.ussd.domain.enums.StepAction
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
 import com.onebingwa.app.transactions.ussd.domain.utils.OfferScanner
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +56,7 @@ class UssdAccessibilityService : AccessibilityService() {
     lateinit var offerScanner: OfferScanner
 
     @Inject
-    lateinit var offerVerificationPort: OfferVerificationPort
+    lateinit var dialInputsStore: DialInputsStore
 
     private val serviceJob = Job()
     private val serviceScope = CoroutineScope(Dispatchers.Main + serviceJob)
@@ -158,18 +155,8 @@ class UssdAccessibilityService : AccessibilityService() {
 
                             StepType.INPUT -> {
                                 if (isInvalidPhoneNumber) {
-                                    val alternateKey = currentStep.alternatePhoneNumberKey()
-                                    val alternateStep = alternateKey?.let {
-                                        currentStep.copy(inputKey = it)
-                                    }
-                                    if (alternateStep == null ||
-                                        !offerSession.substituteCurrentStep(alternateStep)
-                                    ) {
-                                        null
-                                    } else {
-                                        offerSession.setCurrentStepState(OfferStepState.AWAITING_RESPONSE)
-                                        resolveStepInput(offerSession.currentStep()!!)
-                                    }
+                                    // Alternate phone-key substitution was removed with rich OfferStep metadata.
+                                    null
                                 } else {
                                     if (currentStep.isPhoneNumberInput()) {
                                         offerSession.setCurrentStepState(OfferStepState.AWAITING_RESPONSE)
@@ -223,7 +210,12 @@ class UssdAccessibilityService : AccessibilityService() {
         return when (step.inputMode) {
             InputMode.STATIC -> step.inputValue
             InputMode.DYNAMIC -> {
-                sessionManager.getCurrentTransaction()?.let { step.processDynamicInput(it) }
+                val transaction = sessionManager.getCurrentTransaction() ?: return null
+                val dialInputs = dialInputsStore.get(transaction.id)
+                step.resolveInputValue(
+                    phoneNumber = dialInputs?.phone,
+                    amount = dialInputs?.amount?.toString(),
+                )
             }
 
             null -> null
@@ -424,10 +416,8 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun resolveCurrentOfferCode(): String? {
-        val offerId = sessionManager.getCurrentTransaction()?.offer?.id ?: return null
-        return offerVerificationPort.findByOfferIdSync(offerId)?.code
-    }
+    private fun resolveCurrentOfferCode(): String? =
+        sessionManager.getCurrentTransaction()?.offer?.code
 
     private fun completeSessionWithResponse(event: AccessibilityEvent) {
         val response = getFinalResponse(event)

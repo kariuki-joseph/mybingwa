@@ -1,25 +1,18 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
-import android.util.Log
-import com.onebingwa.app.ports.outbound.OfferRunPort
-import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.domain.enums.TransactionType
-import com.onebingwa.app.transactions.domain.model.Transaction
+import com.onebingwa.app.ports.outbound.OfferRunPort
 import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
-import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private const val TAG = "Centrifugo.OfferRunAdapter"
-
 @Singleton
 class OfferRunAdapter @Inject constructor(
-    private val offerVerificationRepository: OfferVerificationPort,
     private val offerRepository: OfferStorePort,
     private val createTransactionUseCase: CreateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
@@ -29,38 +22,25 @@ class OfferRunAdapter @Inject constructor(
         offerCode: String,
         phoneNumbers: List<String>,
         amount: Int?,
+        namespace: String,
     ) {
-        val verification = offerVerificationRepository.findByCode(offerCode)
-            ?: throw Exception("No offer found for code \"$offerCode\"")
+        val offer = offerRepository.findByCode(offerCode, namespace)
+            ?: throw Exception("No offer found for code \"$offerCode\" in namespace \"$namespace\"")
 
-        val offer = offerRepository.getOffer(verification.namespace, verification.offerId)
-            ?: offerRepository.getOfferById(verification.offerId, verification.namespace)
-            ?: throw Exception("Offer for code \"$offerCode\" is not installed on this device")
-        
-        val dialAmount = amount?.takeIf { it >= 0 } ?: offer.price
         val phones = phoneNumbers.map { it.trim() }.filter { it.isNotBlank() }.distinct()
         if (phones.isEmpty()) {
             throw Exception("No phone numbers provided")
         }
 
-        Log.i(
-            TAG,
-            "Running offer code=$offerCode offerId=${offer.id} amount=$dialAmount phones=${phones.size}",
-        )
-
         for (phone in phones) {
-            val customer = TransactionParty.of(phone)
             val transaction = Transaction.create(
-                id = UUID.randomUUID(),
-                amount = dialAmount,
-                customer = customer,
-                mpesaMessage = "Unavailable: Reason - CentrifugoOfferRun",
-                type = TransactionType.QUICK_DIAL,
+                namespace = namespace,
+                type = TransactionType.TILL,
                 offer = offer,
             )
             createTransactionUseCase(transaction)
             withContext(Dispatchers.Main) {
-                dialUssdUseCase(transaction)
+                dialUssdUseCase(transaction, phone = phone, amount = amount)
             }
         }
     }

@@ -20,16 +20,15 @@ object EngageBotMessageTemplate {
     }
 
     fun valuesFrom(transaction: Transaction): Map<String, String> {
-        val customer = transaction.customer
-        val parts = customer.name.split(" ")
         return mapOf(
-            "first_name" to (parts.firstOrNull() ?: ""),
-            "surname" to (parts.lastOrNull() ?: ""),
-            "mpesa_code" to (transaction.mpesaCode ?: ""),
-            "amount" to transaction.amount.toString(),
-            "offer_name" to (transaction.offer?.name ?: ""),
-            "offer_price" to (transaction.offer?.price?.toString() ?: ""),
-            "phone" to customer.phone,
+            "first_name" to "",
+            "surname" to "",
+            "mpesa_code" to "",
+            "amount" to "",
+            "offer_name" to "",
+            "offer_price" to "",
+            "phone" to "",
+            "namespace" to transaction.namespace,
         )
     }
 

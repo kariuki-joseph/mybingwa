@@ -70,8 +70,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
 
         val sessionCustomer = TransactionParty(
             phone = entity.customerId,
-            name = transaction.customer.name.takeIf { transaction.customer.phone == entity.customerId }
-                ?: entity.customerId,
+            name = entity.customerId,
         )
 
         return entity.toDomain(sessionCustomer, transaction)
@@ -113,12 +112,12 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
         try {
             val session = ctx.session
             val parentTransaction = ctx.transaction
-            val matchedOffer = offerRepository.getOfferByPrice(session.engagedAmount + paidAmount)
+            val matchedOffer = parentTransaction.offer
 
             createTopUpTransactionUseCase(
                 parentTransaction = parentTransaction,
                 sms = sms,
-                matchedOffer = matchedOffer
+                matchedOffer = matchedOffer,
             )
 
             matchedOffer?.let { transactionRepository.swapOffer(parentTransaction.id, it.id) }
@@ -205,10 +204,8 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
 
             sendSmsUseCase(originalCustomer.phone, messageToSend)
 
-            val updatedTransaction =
-                transactionRepository.swapCustomer(originalTransaction, alternativeCustomer)
-
-            retryTransactionUseCase(updatedTransaction)
+            // Customer is no longer stored on Transaction; redial with the same transaction id.
+            retryTransactionUseCase(originalTransaction)
         } catch (e: Exception) {
             Log.e(TAG, "Error processing alternative number: ${e.message}", e)
         }
@@ -249,7 +246,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
                 "Failed: EngageBot session timed out. Customer has been recommended this offer today",
         )
 
-        sendSmsUseCase(transaction.customer.phone, message)
+        sendSmsUseCase(ctxCustomerPhone(transaction), message)
     }
 
     private suspend fun handleMultipleSessions(transaction: Transaction) {
@@ -260,8 +257,11 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
                 "Failed: New EngageBot session started. Customer has been recommended this offer today",
         )
 
-        sendSmsUseCase(transaction.customer.phone, message)
+        sendSmsUseCase(ctxCustomerPhone(transaction), message)
     }
+
+    private fun ctxCustomerPhone(@Suppress("UNUSED_PARAMETER") transaction: Transaction): String =
+        TransactionParty.MASKED_PHONE
 
     private suspend fun resolveEndWithoutLocalReschedule(
         transaction: Transaction,

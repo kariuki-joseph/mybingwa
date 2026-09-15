@@ -6,16 +6,17 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.onebingwa.app.transactions.engine.validation.TransactionValidator
-import com.onebingwa.app.transactions.engine.validation.enums.ValidationResult
-import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
+import com.onebingwa.app.transactions.domain.model.DialInputs
+import com.onebingwa.app.transactions.domain.model.DialInputsStore
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
+import com.onebingwa.app.transactions.engine.validation.TransactionValidator
+import com.onebingwa.app.transactions.engine.validation.enums.ValidationResult
 import com.onebingwa.app.transactions.infrastructure.workers.ScheduleTransactionWorker
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
@@ -27,10 +28,13 @@ class DialUssdUseCase @Inject constructor(
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val workerCredentials: WorkerCredentialPort,
+    private val dialInputsStore: DialInputsStore,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
         time: Long = System.currentTimeMillis(),
+        phone: String? = null,
+        amount: Int? = null,
     ) {
         if (!workerCredentials.memberships().canRunUssd()) {
             return
@@ -44,10 +48,11 @@ class DialUssdUseCase @Inject constructor(
             return
         }
 
-        // Dry runs are never deferred / scheduled by WorkManager.
-        if (transaction.type == TransactionType.DRY_RUN) {
-            enqueueImmediate(transaction)
-            return
+        if (phone != null || amount != null) {
+            dialInputsStore.put(
+                transaction.id,
+                DialInputs(phone = phone, amount = amount),
+            )
         }
 
         val delay = maxOf(0, time - System.currentTimeMillis())
@@ -86,18 +91,15 @@ class DialUssdUseCase @Inject constructor(
         for (validator in validators) {
             when (val result = validator.validate(transaction)) {
                 is ValidationResult.Failure -> {
-                    // Prior-success abort only needs a status update; dry-run / other failures
-                    // still publish onto the live map for observers.
                     if (result.message != TransactionStatusTransitionPolicy.ABORT_MESSAGE) {
                         transactionRepository.addLiveTransaction(transaction)
                     }
                     updateTransactionUseCase(
                         transaction.copy(
                             status = result.status,
-                            responseMessage = result.message
-                        )
+                            responseMessage = result.message,
+                        ),
                     )
-
                     return false
                 }
 

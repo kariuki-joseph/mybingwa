@@ -1,11 +1,9 @@
 package com.onebingwa.app.domain.enums
 
 enum class AppSetting {
-    DB_INITIALIZED,
     DIAL_USSD_VIA_SIM_1,
     DIAL_USSD_VIA_SIM_2,
     CONFIRMED_USSD_SIM_CONFIG,
-    SEND_SMS_VIA_SIM_1,
     SEND_SMS_VIA_SIM_2,
     APP_CONNECT_ID,
     APP_STATE,

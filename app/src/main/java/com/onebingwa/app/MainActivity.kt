@@ -73,13 +73,9 @@ class MainActivity : ComponentActivity() {
         AppUpdateWorkerManager.scheduleAppUpdateWorker(this)
         connectCentrifugoIfJoined()
 
-        // Runtime permissions are requested contextually (home attention rows,
-        // scan-join camera, transaction phone checks) — not blanket on launch.
         observeAccessibilityFlows()
         setContent {
             OneBingwaTheme {
-                // Full-bleed surface so canvas draws under status/nav bars.
-                // Screens apply statusBars / navigationBars insets to interactive chrome.
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = androidx.compose.material3.MaterialTheme.colorScheme.background,
@@ -109,12 +105,6 @@ class MainActivity : ComponentActivity() {
                 ) {
                     openSettingsAccessibility(this@MainActivity)
                 }
-            }
-        }
-
-        lifecycleScope.launch {
-            accessibilityRepository.accessibilityServiceConnectedFlow.collectLatest {
-                settingsRepository.setProcessingMode(ProcessingMode.ADVANCED)
             }
         }
 

@@ -58,7 +58,7 @@ class HomeViewModel @Inject constructor(
 
     val liveTransactions: StateFlow<List<Transaction>> =
         homeFacade.liveTransactions.map { map -> map.values.toList().asReversed() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _isTogglingApp = MutableStateFlow(false)
     val isTogglingApp: StateFlow<Boolean> = _isTogglingApp.asStateFlow()

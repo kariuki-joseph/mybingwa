@@ -1,10 +1,10 @@
 package com.onebingwa.app.transactions.domain.usecases
 
 import android.util.Log
-import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
+import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import javax.inject.Inject
 
 private const val TAG = "DialSkippedTransactionsUseCase"
@@ -20,19 +20,18 @@ class DialSkippedTransactionsUseCase @Inject constructor(
 
             val pendingTransactions = transactionRepository.getTransactionsByStatusWithinDays(
                 status = TransactionStatus.SCHEDULED,
-                days = 2
+                days = 2,
             )
 
             val pendingProcessedTransactions =
                 transactionRepository.getTransactionsByStatusWithinDays(
                     status = TransactionStatus.PROCESSING,
-                    days = 2
+                    days = 2,
                 )
 
             val transactionsToDial = pendingTransactions
                 .filterNot { it.id in ongoingTransactions }
-                .filter { it.rescheduleInfo == null }
-                .sortedBy { it.time } // Sort by scheduled time to ensure earlier transactions are processed first
+                .sortedBy { it.time }
 
             for (transaction in transactionsToDial) {
                 dialUssdUseCase(transaction)
@@ -41,10 +40,9 @@ class DialSkippedTransactionsUseCase @Inject constructor(
             val rescheduledTransactions = transactionRepository
                 .getTransactionsByStatusWithinDays(TransactionStatus.RESCHEDULED, days = 2)
                 .filterNot { it.id in ongoingTransactions }
-                .filter { it.rescheduleInfo != null }
 
             for (transaction in rescheduledTransactions) {
-                dialUssdUseCase(transaction, transaction.rescheduleInfo!!.time)
+                dialUssdUseCase(transaction)
             }
 
             for (transaction in pendingProcessedTransactions) {
@@ -52,7 +50,6 @@ class DialSkippedTransactionsUseCase @Inject constructor(
                     dialUssdUseCase(transaction)
                 }
             }
-
         } catch (e: Exception) {
             Log.e(TAG, "DialSkippedTransactionsUseCase", e)
         }

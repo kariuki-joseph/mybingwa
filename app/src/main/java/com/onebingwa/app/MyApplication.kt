@@ -5,12 +5,10 @@ import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.onebingwa.app.applifecycle.domain.AppLifecycleManager
-import com.onebingwa.app.security.domain.PKIInitializer
-import com.onebingwa.app.security.domain.PublicKeyProvider
-import com.onebingwa.app.contacts.infrastructure.PhonebookContactsSyncCoordinator
 import com.onebingwa.app.contacts.infrastructure.workers.PhonebookDailySyncWorkManager
 import com.onebingwa.app.featureflags.infrastructure.UnleashUserContext
 import com.onebingwa.app.messaging.infrastructure.FcmTokenRegistrationHelper
+import com.onebingwa.app.security.domain.PKIInitializer
 import dagger.hilt.android.HiltAndroidApp
 import io.getunleash.android.Unleash
 import javax.inject.Inject
@@ -24,13 +22,7 @@ class MyApplication : Application(), Configuration.Provider {
     lateinit var pkiInitializer: PKIInitializer
 
     @Inject
-    lateinit var publicKeyProvider: PublicKeyProvider
-
-    @Inject
     lateinit var fcmTokenRegistrationHelper: FcmTokenRegistrationHelper
-
-    @Inject
-    lateinit var phonebookContactsSyncCoordinator: PhonebookContactsSyncCoordinator
 
     @Inject
     lateinit var unleash: Unleash
@@ -49,13 +41,10 @@ class MyApplication : Application(), Configuration.Provider {
         registerFcmToken()
         appLifecycleManager.start()
         PhonebookDailySyncWorkManager.schedule(this)
-        phonebookContactsSyncCoordinator.start()
     }
 
     override val workManagerConfiguration: Configuration
-        get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
-            .build()
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 
     private fun initializePKI() {
         try {

@@ -6,7 +6,6 @@ import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.TransactionContext
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
@@ -21,7 +20,6 @@ class PreDialHandler @Inject constructor(
     private val transitionPolicy: TransactionStatusTransitionPolicy,
     private val formatUssdUseCase: FormatUssdUseCase,
     private val ussdSessionManager: UssdSessionManager,
-    private val offerVerificationRepository: OfferVerificationPort,
     private val offerSession: OfferSession,
     private val settingsRepository: SettingsRepository
 ) : TransactionHandler {
@@ -47,13 +45,11 @@ class PreDialHandler @Inject constructor(
             )
         }
 
-        val ussdCode = context.transaction.let {
-            formatUssdUseCase(
-                it.offer?.ussdCode ?: "",
-                it.customer.phone,
-                it.amount
-            )
-        }
+        val ussdCode = formatUssdUseCase(
+            context.transaction.offer?.ussdCode ?: "",
+            context.phone.orEmpty(),
+            context.amount ?: 0,
+        )
 
         val updatedTransaction = context.transaction.copy(
             status = TransactionStatus.PROCESSING
@@ -89,9 +85,11 @@ class PreDialHandler @Inject constructor(
             }
 
             offer != null && isAdvancedMode -> {
-                val verificationInfo = offerVerificationRepository.findByOfferId(offer.id)
-                verificationInfo?.let { offerSession.start(it.steps) }
-                    ?: offerSession.clear()
+                if (offer.steps.isNotEmpty()) {
+                    offerSession.start(offer.steps)
+                } else {
+                    offerSession.clear()
+                }
             }
 
             else -> offerSession.clear()

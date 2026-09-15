@@ -62,8 +62,9 @@ object GroupMembershipCodec {
         if (!element.isJsonObject) return null
         val obj = element.asJsonObject
         // Local memberships JSON may still use pre-rename keys; map once at this boundary.
-        val namespace = stringOrNull(obj, "namespace", "groupId", "group_id", "clusterId", "cluster_id")
-            ?: return null
+        val namespace =
+            stringOrNull(obj, "namespace", "groupId", "group_id", "clusterId", "cluster_id")
+                ?: return null
         val credential = stringOrNull(obj, "credential", "device_key", "deviceKey")
             ?: return null
         val kind = when (stringOrNull(obj, "kind")?.lowercase()) {
@@ -83,8 +84,6 @@ object GroupMembershipCodec {
                 ?: obj.get("last_synced_at")?.takeIf { it.isJsonPrimitive }?.asLong,
             kind = kind,
             webhookUrl = stringOrNull(obj, "webhookUrl", "webhook_url").orEmpty(),
-            routingAmounts = intList(obj, "routingAmounts", "routing_amounts"),
-            offerSellPrices = sellPrices(obj),
         )
     }
 
@@ -127,7 +126,8 @@ object GroupMembershipCodec {
             val element = obj.get(key) ?: continue
             if (element.isJsonArray) {
                 return element.asJsonArray.mapNotNull {
-                    it.takeIf { item -> item.isJsonPrimitive }?.asString?.trim()?.takeIf { value -> value.isNotBlank() }
+                    it.takeIf { item -> item.isJsonPrimitive }?.asString?.trim()
+                        ?.takeIf { value -> value.isNotBlank() }
                 }
             }
             if (element.isJsonPrimitive) {
@@ -142,31 +142,4 @@ object GroupMembershipCodec {
             ?.map { it.trim() }
             ?.filter { it.isNotBlank() }
             .orEmpty()
-
-    private fun intList(obj: JsonObject, vararg keys: String): List<Int> {
-        for (key in keys) {
-            val element = obj.get(key) ?: continue
-            if (element.isJsonArray) {
-                return element.asJsonArray.mapNotNull {
-                    it.takeIf { item -> item.isJsonPrimitive }?.asInt
-                }
-            }
-        }
-        return emptyList()
-    }
-
-    private fun sellPrices(obj: JsonObject): List<OfferSellPrice> {
-        val element = obj.get("offerSellPrices") ?: obj.get("offer_sell_prices") ?: return emptyList()
-        if (!element.isJsonArray) return emptyList()
-        return element.asJsonArray.mapNotNull { item ->
-            if (!item.isJsonObject) return@mapNotNull null
-            val row = item.asJsonObject
-            val offerId = stringOrNull(row, "offerId", "offer_id") ?: return@mapNotNull null
-            OfferSellPrice(
-                clusterId = stringOrNull(row, "clusterId", "cluster_id", "namespace").orEmpty(),
-                offerId = offerId,
-                sellAmounts = intList(row, "sellAmounts", "sell_amounts"),
-            )
-        }
-    }
 }

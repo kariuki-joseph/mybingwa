@@ -5,8 +5,11 @@ import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.home.viewmodels.HomeViewModel
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
+import com.onebingwa.app.testutil.fixtures.CommonFixtures
+import com.onebingwa.app.transactions.domain.model.Transaction
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -21,6 +24,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
 import org.junit.Test
+import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
@@ -100,14 +104,45 @@ class HomeViewModelTest {
         assertEquals(AppState.STATE_PAUSED, viewModel.appState.value)
     }
 
+    @Test
+    fun `liveTransactions reflects status transitions for the same transaction id`() {
+        val scheduled = CommonFixtures.transaction(status = TransactionStatus.SCHEDULED)
+        val liveTransactions = MutableStateFlow<Map<UUID, Transaction>>(
+            mapOf(scheduled.id to scheduled),
+        )
+        val credentials = FakeWorkerCredentialStore()
+        val devicesPort = mockk<DevicesPort> {
+            every { observeCurrentDevice() } returns MutableStateFlow(null)
+            every { getCachedCurrentDevice() } returns null
+        }
+        val viewModel = HomeViewModel(
+            homeFacade = homeFacade(liveTransactions = liveTransactions),
+            devicesPort = devicesPort,
+            workerCredentials = credentials,
+        )
+
+        assertEquals(TransactionStatus.SCHEDULED, viewModel.liveTransactions.value.single().status)
+
+        liveTransactions.value = mapOf(
+            scheduled.id to scheduled.copy(status = TransactionStatus.PROCESSING),
+        )
+        assertEquals(TransactionStatus.PROCESSING, viewModel.liveTransactions.value.single().status)
+
+        liveTransactions.value = mapOf(
+            scheduled.id to scheduled.copy(status = TransactionStatus.SUCCESS),
+        )
+        assertEquals(TransactionStatus.SUCCESS, viewModel.liveTransactions.value.single().status)
+    }
+
     private fun homeFacade(
         appState: MutableStateFlow<AppState> = MutableStateFlow(AppState.STATE_STOPPED),
+        liveTransactions: MutableStateFlow<Map<UUID, Transaction>> = MutableStateFlow(emptyMap()),
     ): HomeFacade {
         val facade = mockk<HomeFacade>(relaxed = true)
         every { facade.appState } returns appState
         every { facade.centrifugoConnectionState } returns MutableStateFlow(ConnectionState.DISCONNECTED)
         every { facade.isAccessibilityServiceEnabled } returns MutableStateFlow(false)
-        every { facade.liveTransactions } returns MutableStateFlow(emptyMap())
+        every { facade.liveTransactions } returns liveTransactions
         coEvery { facade.refreshAccessibilityStatus() } returns Unit
         return facade
     }

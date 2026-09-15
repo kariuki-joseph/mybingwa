@@ -129,8 +129,6 @@ class SaveContactToPhoneBookUseCase @Inject constructor(
 
     private fun getDefaultContactsAccount(): Account? {
         return AccountManager.get(context)
-            .getAccountsByType(GOOGLE_ACCOUNT_TYPE)
-            .sortedBy { it.name.lowercase() }
-            .firstOrNull()
+            .getAccountsByType(GOOGLE_ACCOUNT_TYPE).minByOrNull { it.name.lowercase() }
     }
 }

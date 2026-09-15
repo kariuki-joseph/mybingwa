@@ -3,7 +3,6 @@ package com.onebingwa.app.worker.infrastructure.dto
 import com.google.gson.annotations.SerializedName
 import com.onebingwa.app.core.proguard.KeepApiModel
 import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
-import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
 import com.onebingwa.app.worker.domain.GroupEnrollment
 import com.onebingwa.app.worker.domain.GroupSummary
 import com.onebingwa.app.worker.domain.GroupWorkerProfile
@@ -79,21 +78,13 @@ data class WorkerMeGroupDto(
 )
 
 @KeepApiModel
-data class WorkerGroupOfferItemDto(
-    val id: String = "",
-    @SerializedName("ussd_code")
-    val ussdCode: String = "",
-    val steps: List<ApiOfferStep> = emptyList(),
-)
-
-@KeepApiModel
 data class WorkerGroupOffersLinksDto(
     val self: HalHrefDto? = null,
 )
 
 @KeepApiModel
-data class WorkerGroupOffersDto(
-    val offers: List<WorkerGroupOfferItemDto> = emptyList(),
+data class ClusterOffers(
+    val offers: List<ClusterOfferDto> = emptyList(),
     @SerializedName("_links")
     val links: WorkerGroupOffersLinksDto? = null,
 )

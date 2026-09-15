@@ -2,7 +2,6 @@ package com.onebingwa.app.transactions.domain.usecases
 
 import android.content.Context
 import androidx.work.WorkManager
-import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.transactions.engine.pipeline.chains.PostProcessingChain
 import com.onebingwa.app.transactions.engine.pipeline.chains.SuccessChain
 import com.onebingwa.app.domain.enums.TransactionStatus
@@ -19,7 +18,6 @@ class MarkTransactionAsSuccessfulUseCase @Inject constructor(
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val successChain: SuccessChain,
     private val postProcessingChain: PostProcessingChain,
-    private val engageBotSessionLifecycle: EngageBotSessionLifecycle,
 ) {
     suspend operator fun invoke(transaction: Transaction, responseMessage: String? = null) {
         if (transaction.isAlreadySucceeded()) return
@@ -35,7 +33,6 @@ class MarkTransactionAsSuccessfulUseCase @Inject constructor(
         try {
             successChain.proceed(updatedTransaction)
         } finally {
-            cleanupTransactionWorkers(transaction)
             postProcessingChain.proceed(transaction)
         }
     }
@@ -52,16 +49,6 @@ class MarkTransactionAsSuccessfulUseCase @Inject constructor(
 
     private fun clearInFlightProcessing(transactionId: UUID) {
         ongoingTransactionsRepository.remove(transactionId)
-        cancelScheduledTransactionWork(transactionId)
-    }
-
-    private fun cancelScheduledTransactionWork(transactionId: UUID) {
         WorkManager.getInstance(context).cancelAllWorkByTag(transactionId.toString())
-    }
-
-    private suspend fun cleanupTransactionWorkers(transaction: Transaction) {
-        if (transaction.status == TransactionStatus.ENGAGE_BOT_ACTIVE) {
-            engageBotSessionLifecycle.endSession(transaction.customer)
-        }
     }
 }

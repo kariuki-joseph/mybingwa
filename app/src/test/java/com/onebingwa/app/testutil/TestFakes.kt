@@ -1,42 +1,34 @@
 package com.onebingwa.app.testutil
 
+import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.contacts.domain.repository.DeviceContactsRepository
 import com.onebingwa.app.contacts.domain.repository.PhonebookSyncLedgerRepository
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
 import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
+import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.ports.inbound.OffersPort
+import com.onebingwa.app.ports.outbound.GroupJoinPort
 import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.OfferVerificationPort
-import com.onebingwa.app.ports.outbound.OfferTransitionRulePort
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
-import com.onebingwa.app.airtime.domain.repository.BalanceRepository
-import com.onebingwa.app.settings.domain.repository.DeviceSettingsRepository
-import com.onebingwa.app.settings.domain.repository.SettingsRepository
-import com.onebingwa.app.transactions.infrastructure.repository.OngoingTransactionsRepositoryImpl
-import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
-import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.subscriptions.domain.repository.SubscriptionRepository
-import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
-import com.onebingwa.app.testutil.fakes.FakeDeviceSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeSettingsRepository
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
-import com.onebingwa.app.kubelet.domain.Kubelet
-import com.onebingwa.app.ports.outbound.GroupJoinPort
+import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
+import com.onebingwa.app.transactions.domain.repository.TransactionRepository
+import com.onebingwa.app.transactions.infrastructure.repository.OngoingTransactionsRepositoryImpl
+import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
 import io.mockk.clearMocks
 import io.mockk.mockk
 
 object TestFakes {
     val settingsRepository = FakeSettingsRepository()
-    val deviceSettingsRepository = FakeDeviceSettingsRepository()
-
-    var ongoingTransactionsRepository: OngoingTransactionsRepository = OngoingTransactionsRepositoryImpl()
+    var ongoingTransactionsRepository: OngoingTransactionsRepository =
+        OngoingTransactionsRepositoryImpl()
     val transactionRepository: TransactionRepository = mockk(relaxed = true)
     val offerRepository: OfferStorePort = mockk(relaxed = true)
     val offersPort: OffersPort = mockk(relaxed = true)
-    val offerVerificationRepository: OfferVerificationPort = mockk(relaxed = true)
-    val offerTransitionRuleRepository: OfferTransitionRulePort = mockk(relaxed = true)
     val subscriptionRepository: SubscriptionRepository = mockk(relaxed = true)
     val engageBotRepository: EngageBotRepository = mockk(relaxed = true)
     val engageBotSessionLifecycle: EngageBotSessionLifecycle = mockk(relaxed = true)
@@ -53,15 +45,12 @@ object TestFakes {
 
     fun reset() {
         settingsRepository.reset()
-        deviceSettingsRepository.reset()
         workerCredentials.reset()
         ongoingTransactionsRepository.clear()
         clearMocks(
             transactionRepository,
             offerRepository,
             offersPort,
-            offerVerificationRepository,
-            offerTransitionRuleRepository,
             subscriptionRepository,
             engageBotRepository,
             engageBotSessionLifecycle,

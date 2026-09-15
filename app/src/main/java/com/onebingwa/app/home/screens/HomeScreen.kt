@@ -412,16 +412,16 @@ private fun LiveTransactionRow(
                 .padding(horizontal = 12.dp),
         ) {
             Text(
-                text = transaction.customer.name.ifBlank { "Customer" },
+                text = transaction.namespace.ifBlank { "Transaction" },
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val offerName = transaction.offer?.name?.takeIf { it.isNotBlank() }
-            if (offerName != null) {
+            val offerLabel = transaction.offer?.ussdCode?.takeIf { it.isNotBlank() }
+            if (offerLabel != null) {
                 Text(
-                    text = offerName,
+                    text = offerLabel,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -472,12 +472,12 @@ private fun TransactionDetailSheet(
             GlyphBadge(icon = status.icon, tint = status.color, size = 36.dp)
             Column(modifier = Modifier.padding(start = 12.dp)) {
                 Text(
-                    text = transaction.customer.name.ifBlank { "Customer" },
+                    text = transaction.namespace.ifBlank { "Transaction" },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = transaction.offer?.name?.takeIf { it.isNotBlank() } ?: status.label,
+                    text = transaction.offer?.ussdCode?.takeIf { it.isNotBlank() } ?: status.label,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
