@@ -45,8 +45,8 @@ class HomeViewModelTest {
         credentials.save("cred", "cluster-1", "Cedar Crew", emptyList())
         val device = Device.create(
             id = "1",
-            deviceId = "otter-7k",
-            name = "Cedar",
+            slug = "otter-7k",
+            displayName = "Cedar",
         )
         val devicesPort = mockk<DevicesPort> {
             every { observeCurrentDevice() } returns MutableStateFlow(device)
@@ -61,8 +61,8 @@ class HomeViewModelTest {
         credentials.clear()
 
         assertNotNull(viewModel.currentDevice.value)
-        assertEquals("Cedar", viewModel.currentDevice.value?.name)
-        assertEquals("otter-7k", viewModel.currentDevice.value?.deviceId)
+        assertEquals("Cedar", viewModel.currentDevice.value?.displayName)
+        assertEquals("otter-7k", viewModel.currentDevice.value?.slug)
     }
 
     @Test

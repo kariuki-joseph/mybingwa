@@ -9,7 +9,7 @@ data class GroupSummary(
 )
 
 data class GroupWorkerProfile(
-    val deviceId: String = "",
-    val name: String = "",
+    val slug: String = "",
+    val displayName: String = "",
     val groups: List<GroupSummary> = emptyList(),
 )

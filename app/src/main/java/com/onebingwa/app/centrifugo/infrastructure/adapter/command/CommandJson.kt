@@ -21,7 +21,7 @@ object CommandDataKeys {
     const val COMMAND_ID = "command_id"
     const val MESSAGE = "message"
     const val VERSION = "version"
-    const val NAME = "name"
+    const val DISPLAY_NAME = "display_name"
 }
 
 fun JsonObject?.stringOrNull(key: String): String? {

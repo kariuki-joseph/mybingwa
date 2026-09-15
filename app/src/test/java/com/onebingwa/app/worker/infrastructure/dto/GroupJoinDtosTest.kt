@@ -16,7 +16,7 @@ class GroupJoinDtosTest {
             clusterName = "Till 5-10-30",
             device = GroupEnrollmentDeviceDto(
                 id = "otter-7k",
-                name = "Cedar",
+                displayName = "Cedar",
                 credential = "dk_test",
             ),
         ).toDomain()
@@ -33,7 +33,7 @@ class GroupJoinDtosTest {
             description = "Small amounts",
             device = GroupEnrollmentDeviceDto(
                 id = "otter-7k",
-                name = "Cedar",
+                displayName = "Cedar",
                 credential = "dk_test",
             ),
         ).toDomain()
@@ -45,8 +45,8 @@ class GroupJoinDtosTest {
     fun `worker me maps groups with offers href and ignores leftover offer code`() {
         val href = "https://api.onebingwa.com/api/v1/worker/groups/group-a/offers"
         val profile = WorkerMeDto(
-            deviceId = "otter-7k",
-            name = "Cedar",
+            slug = "otter-7k",
+            displayName = "Cedar",
             groups = listOf(
                 WorkerMeGroupDto(
                     id = "group-a",
@@ -64,8 +64,8 @@ class GroupJoinDtosTest {
             ),
         ).toWorkerProfile()
 
-        assertEquals("otter-7k", profile.deviceId)
-        assertEquals("Cedar", profile.name)
+        assertEquals("otter-7k", profile.slug)
+        assertEquals("Cedar", profile.displayName)
         assertEquals("group-a", profile.groups[0].namespace)
         assertEquals("Front till", profile.groups[0].description)
         assertEquals(listOf("run_ussd"), profile.groups[0].capabilities)
@@ -77,11 +77,11 @@ class GroupJoinDtosTest {
     @Test
     fun `worker me with empty groups has no leftover cluster fields`() {
         val profile = WorkerMeDto(
-            deviceId = "otter-7k",
-            name = "Cedar",
+            slug = "otter-7k",
+            displayName = "Cedar",
         ).toWorkerProfile()
 
-        assertEquals("Cedar", profile.name)
+        assertEquals("Cedar", profile.displayName)
         assertEquals(emptyList<com.onebingwa.app.worker.domain.GroupSummary>(), profile.groups)
     }
 
@@ -89,8 +89,8 @@ class GroupJoinDtosTest {
     fun `gson parses snake_case groups from worker me`() {
         val json = """
             {
-              "device_id": "otter-7k",
-              "name": "Cedar",
+              "slug": "otter-7k",
+              "display_name": "Cedar",
               "groups": [
                 {
                   "id": "group-a",
@@ -113,7 +113,7 @@ class GroupJoinDtosTest {
 
         val profile = Gson().fromJson(json, WorkerMeDto::class.java).toWorkerProfile()
 
-        assertEquals("Cedar", profile.name)
+        assertEquals("Cedar", profile.displayName)
         assertEquals("Front till", profile.groups[0].description)
         assertEquals("SMS replies", profile.groups[1].description)
         assertEquals(
@@ -133,8 +133,9 @@ class GroupJoinDtosTest {
               "capabilities": ["send_messages", "run_ussd"],
               "offer_ids": ["22222222-2222-4222-8222-222222222222"],
               "device": {
-                "id": "cobra-n4",
-                "name": "cobra-n4",
+                "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+                "slug": "cobra-n4",
+                "display_name": "cobra-n4",
                 "model": "SM-A266B",
                 "credential": "dk_test_abc"
               }
@@ -147,7 +148,8 @@ class GroupJoinDtosTest {
         assertEquals("11111111-1111-4111-8111-111111111111", enrollment.namespace)
         assertEquals("Joel G", enrollment.clusterName)
         assertEquals("Worker till", enrollment.description)
-        assertEquals("cobra-n4", enrollment.deviceId)
+        assertEquals("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", enrollment.deviceId)
+        assertEquals("cobra-n4", enrollment.slug)
         assertEquals("cobra-n4", enrollment.deviceName)
         assertEquals("dk_test_abc", enrollment.credential)
         assertEquals(listOf("22222222-2222-4222-8222-222222222222"), dto.offerIds)
@@ -155,12 +157,18 @@ class GroupJoinDtosTest {
     }
 
     @Test
-    fun `connect enroll maps businessName webhookUrl and credential`() {
+    fun `connect enroll maps device identity businessName webhookUrl and credential`() {
         val json = """
             {
               "businessName": "Kito Traders",
               "webhookUrl": "https://api.example.com/api/v1/webhooks/connect",
-              "credential": "dk_test_connect"
+              "credential": "dk_test_connect",
+              "device": {
+                "id": "11111111-1111-4111-8111-111111111111",
+                "slug": "till-phone",
+                "displayName": "till-phone",
+                "model": "Pixel 8"
+              }
             }
         """.trimIndent()
 
@@ -170,6 +178,9 @@ class GroupJoinDtosTest {
         assertEquals("Kito Traders", enrollment.clusterName)
         assertEquals("dk_test_connect", enrollment.credential)
         assertEquals("https://api.example.com/api/v1/webhooks/connect", enrollment.webhookUrl)
+        assertEquals("11111111-1111-4111-8111-111111111111", enrollment.deviceId)
+        assertEquals("till-phone", enrollment.slug)
+        assertEquals("till-phone", enrollment.deviceName)
         assertEquals(MembershipKind.CONNECT, enrollment.kind)
         assertTrue(enrollment.isConnect())
     }
@@ -188,7 +199,7 @@ class GroupJoinDtosTest {
     @Test
     fun `gson maps group id onto worker me namespace`() {
         val fromGroups = Gson().fromJson(
-            """{"device_id":"otter-7k","name":"Cedar","groups":[{"id":"ns-new","name":"Till"}]}""",
+            """{"slug":"otter-7k","display_name":"Cedar","groups":[{"id":"ns-new","name":"Till"}]}""",
             WorkerMeDto::class.java,
         )
 

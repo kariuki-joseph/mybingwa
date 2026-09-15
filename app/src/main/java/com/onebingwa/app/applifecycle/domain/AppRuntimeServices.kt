@@ -64,7 +64,7 @@ class AndroidAppRuntimeServices @Inject constructor(
     }
 
     private fun ensureKubelet() {
-        if (!workerCredentials.hasCredential()) {
+        if (!workerCredentials.hasWorkerCredential()) {
             Log.i(TAG, "Skip Kubelet — no group credential yet")
             return
         }

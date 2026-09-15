@@ -53,14 +53,15 @@ class JoinGroupViewModel @Inject constructor(
                 val clusterName = groupJoinPort.preview(payload)
                 _uiState.value = _uiState.value.copy(status = "Joining $clusterName…")
                 val enrollment = groupJoinPort.enroll(payload, Build.MODEL.orEmpty())
-                val deviceId = enrollment.deviceId.ifBlank { enrollment.namespace }
+                val slug = enrollment.slug.ifBlank { enrollment.namespace }
+                val deviceId = enrollment.deviceId.ifBlank { slug }
                 val deviceName = enrollment.deviceName.ifBlank { enrollment.clusterName }
-                    .ifBlank { deviceId }
+                    .ifBlank { slug }
                 devicesPort.acceptJoinedDevice(
                     Device.create(
                         id = deviceId,
-                        deviceId = deviceId,
-                        name = deviceName,
+                        slug = slug,
+                        displayName = deviceName,
                     ),
                 )
                 groupConfig.applyEnrollment(enrollment)

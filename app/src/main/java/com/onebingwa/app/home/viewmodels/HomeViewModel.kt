@@ -72,9 +72,9 @@ class HomeViewModel @Inject constructor(
     init {
         refreshAccessibilityStatus()
         viewModelScope.launch(Dispatchers.IO) {
-            devicesPort.observeCurrentDevice().map { it?.deviceId }
-                .distinctUntilChanged().collect { deviceId ->
-                    if (deviceId == null) return@collect
+            devicesPort.observeCurrentDevice().map { it?.slug }
+                .distinctUntilChanged().collect { slug ->
+                    if (slug == null) return@collect
                     try {
                         homeFacade.connectCentrifugo()
                     } catch (_: Exception) {

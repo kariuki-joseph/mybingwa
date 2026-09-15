@@ -21,6 +21,10 @@ interface WorkerCredentialPort {
 
     fun hasCredential(): Boolean
 
+    /** True when at least one non-connect (worker) membership has a credential. */
+    fun hasWorkerCredential(): Boolean =
+        getMemberships().any { !it.isConnect() && it.credential.isNotBlank() }
+
     /** Current (first) membership namespace, or null when not joined. */
     fun getNamespace(): String?
 

@@ -89,7 +89,7 @@ class MainActivity : ComponentActivity() {
 
     private fun connectCentrifugoIfJoined() {
         lifecycleScope.launch(Dispatchers.IO) {
-            if (workerCredentials.hasCredential()) {
+            if (workerCredentials.hasWorkerCredential()) {
                 runCatching { homeFacade.connectCentrifugo() }
             }
         }

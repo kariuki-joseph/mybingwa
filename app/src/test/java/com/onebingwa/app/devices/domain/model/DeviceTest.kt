@@ -9,7 +9,7 @@ class DeviceTest {
     @Test
     fun `create rejects blank identity`() {
         val error = runCatching {
-            Device.create(id = " ", deviceId = "otter-7k", name = "Cedar")
+            Device.create(id = " ", slug = "otter-7k", displayName = "Cedar")
         }.exceptionOrNull()
 
         assertTrue(error is IllegalArgumentException)
@@ -18,27 +18,27 @@ class DeviceTest {
 
     @Test
     fun `create trims identity fields`() {
-        val device = Device.create(id = " 1 ", deviceId = " otter-7k ", name = " Cedar ")
+        val device = Device.create(id = " 1 ", slug = " otter-7k ", displayName = " Cedar ")
 
         assertEquals("1", device.id)
-        assertEquals("otter-7k", device.deviceId)
-        assertEquals("Cedar", device.name)
+        assertEquals("otter-7k", device.slug)
+        assertEquals("Cedar", device.displayName)
     }
 
     @Test
     fun `reconstitute loads imperfect stored identity`() {
-        val device = Device.reconstitute(id = "", deviceId = "legacy", name = "")
+        val device = Device.reconstitute(id = "", slug = "legacy", displayName = "")
 
         assertEquals("", device.id)
-        assertEquals("legacy", device.deviceId)
-        assertEquals("", device.name)
+        assertEquals("legacy", device.slug)
+        assertEquals("", device.displayName)
     }
 
     @Test
     fun `rename enforces non-blank name`() {
-        val device = Device.create(id = "1", deviceId = "otter-7k", name = "Cedar")
+        val device = Device.create(id = "1", slug = "otter-7k", displayName = "Cedar")
 
-        assertEquals("Cedar Till", device.rename(" Cedar Till ").name)
+        assertEquals("Cedar Till", device.rename(" Cedar Till ").displayName)
         val error = runCatching { device.rename("  ") }.exceptionOrNull()
         assertTrue(error is IllegalArgumentException)
     }

@@ -12,10 +12,10 @@ class AuthChannelIdentityAdapter @Inject constructor(
     private val devicesPort: DevicesPort,
 ) : ChannelIdentityPort {
     override suspend fun currentUserId(): String {
-        if (!workerCredentials.hasCredential()) {
+        if (!workerCredentials.hasWorkerCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
-        return devicesPort.getCachedCurrentDevice()?.deviceId
+        return devicesPort.getCachedCurrentDevice()?.slug
             ?: throw Exception("Scan a group QR to join this device")
     }
 }

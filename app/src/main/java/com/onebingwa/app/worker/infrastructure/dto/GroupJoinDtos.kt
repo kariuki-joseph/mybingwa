@@ -42,6 +42,7 @@ data class ConnectEnrollmentDto(
     @SerializedName(value = "webhookUrl", alternate = ["webhook_url"])
     val webhookUrl: String = "",
     val credential: String = "",
+    val device: GroupEnrollmentDeviceDto? = null,
 )
 
 @KeepApiModel
@@ -91,16 +92,20 @@ data class ClusterOffers(
 
 @KeepApiModel
 data class WorkerMeDto(
-    @SerializedName("device_id")
-    val deviceId: String = "",
-    val name: String = "",
+    @SerializedName(value = "slug", alternate = ["device_id", "deviceId"])
+    val slug: String = "",
+    @SerializedName(value = "display_name", alternate = ["displayName", "name"])
+    val displayName: String = "",
     val groups: List<WorkerMeGroupDto> = emptyList(),
 )
 
 @KeepApiModel
 data class GroupEnrollmentDeviceDto(
     val id: String = "",
-    val name: String = "",
+    @SerializedName(value = "slug", alternate = ["device_id", "deviceId"])
+    val slug: String = "",
+    @SerializedName(value = "display_name", alternate = ["displayName", "name"])
+    val displayName: String = "",
     val model: String? = null,
     val credential: String = "",
 )
@@ -117,28 +122,39 @@ data class GroupEnrollmentDto(
     val device: GroupEnrollmentDeviceDto? = null,
 )
 
-fun ConnectEnrollmentDto.toDomain(): GroupEnrollment =
-    GroupEnrollment.create(
+fun ConnectEnrollmentDto.toDomain(): GroupEnrollment {
+    val enrolled = device ?: GroupEnrollmentDeviceDto()
+    val slug = enrolled.slug.ifBlank {
+        error("Connect enrollment requires device.slug")
+    }
+    val deviceId = enrolled.id.ifBlank {
+        error("Connect enrollment requires device.id")
+    }
+    return GroupEnrollment.create(
         namespace = CONNECT_NAMESPACE,
         clusterName = businessName,
         description = "",
         capabilities = emptyList(),
-        deviceId = CONNECT_NAMESPACE,
-        deviceName = businessName,
+        deviceId = deviceId,
+        slug = slug,
+        deviceName = enrolled.displayName.ifBlank { businessName }.ifBlank { slug },
         credential = credential,
         kind = MembershipKind.CONNECT,
         webhookUrl = webhookUrl,
     )
+}
 
 fun GroupEnrollmentDto.toDomain(): GroupEnrollment {
     val enrolled = device ?: GroupEnrollmentDeviceDto()
+    val slug = enrolled.slug.ifBlank { enrolled.id }
     return GroupEnrollment.create(
         namespace = namespace,
         clusterName = clusterName,
         description = description.orEmpty(),
         capabilities = capabilities,
-        deviceId = enrolled.id,
-        deviceName = enrolled.name,
+        deviceId = enrolled.id.ifBlank { slug },
+        slug = slug,
+        deviceName = enrolled.displayName.ifBlank { slug },
         credential = enrolled.credential,
         offerIds = offerIds,
         kind = MembershipKind.WORKER,
@@ -147,8 +163,8 @@ fun GroupEnrollmentDto.toDomain(): GroupEnrollment {
 
 fun WorkerMeDto.toWorkerProfile(): GroupWorkerProfile =
     GroupWorkerProfile(
-        deviceId = deviceId,
-        name = name,
+        slug = slug,
+        displayName = displayName,
         groups = groups.map { group ->
             GroupSummary(
                 namespace = group.id,

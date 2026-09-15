@@ -65,7 +65,7 @@ class HomeFacade @Inject constructor(
     suspend fun refreshAirtimeBalance(): String = airtimeWallet.query().formatted()
 
     suspend fun connectCentrifugo() {
-        if (!workerCredentials.hasCredential()) {
+        if (!workerCredentials.hasWorkerCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
         KubeletService.start(context)

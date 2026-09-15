@@ -13,28 +13,28 @@ class DeviceMappersTest {
     fun `maps api dto identity fields`() {
         val device = DeviceDto(
             id = "1",
-            deviceId = "otter-7k",
-            name = "Cedar",
+            slug = "otter-7k",
+            displayName = "Cedar",
         ).toDomain()
 
         assertEquals("1", device.id)
-        assertEquals("otter-7k", device.deviceId)
-        assertEquals("Cedar", device.name)
+        assertEquals("otter-7k", device.slug)
+        assertEquals("Cedar", device.displayName)
     }
 
     @Test
     fun `round-trips identity through the local cache dto`() {
         val device = Device.create(
             id = "1",
-            deviceId = "otter-7k",
-            name = "Cedar",
+            slug = "otter-7k",
+            displayName = "Cedar",
         )
 
         val cached = device.toCachedDto()
         val restored = cached.toDomain()
 
         assertEquals(device, restored)
-        assertEquals("otter-7k", cached.deviceId)
+        assertEquals("otter-7k", cached.slug)
     }
 
     @Test
@@ -43,29 +43,29 @@ class DeviceMappersTest {
         val json = gson.toJson(
             Device.create(
                 id = "1",
-                deviceId = "otter-7k",
-                name = "Cedar",
+                slug = "otter-7k",
+                displayName = "Cedar",
             ).toCachedDto(),
         )
 
         val cached = gson.fromJson(json, CachedDeviceDto::class.java)
 
         assertEquals("1", cached.id)
-        assertEquals("otter-7k", cached.deviceId)
-        assertEquals("Cedar", cached.name)
+        assertEquals("otter-7k", cached.slug)
+        assertEquals("Cedar", cached.displayName)
     }
 
     @Test
     fun `legacy cache json with presence fields still maps identity`() {
         val json = """
-            {"id":"1","device_id":"otter-7k","name":"Cedar","is_online":true,
+            {"id":"1","slug":"otter-7k","display_name":"Cedar","is_online":true,
              "last_seen":"2026-08-20T12:00:00Z","online_until":"2026-08-20T12:05:00Z"}
         """.trimIndent()
 
         val device = Gson().fromJson(json, DeviceDto::class.java).toDomain()
 
         assertEquals("1", device.id)
-        assertEquals("otter-7k", device.deviceId)
-        assertEquals("Cedar", device.name)
+        assertEquals("otter-7k", device.slug)
+        assertEquals("Cedar", device.displayName)
     }
 }

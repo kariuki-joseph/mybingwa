@@ -6,18 +6,18 @@ import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
 
 fun DeviceDto.toDomain() = Device.reconstitute(
     id = id,
-    deviceId = deviceId,
-    name = name,
+    slug = slug,
+    displayName = displayName,
 )
 
 fun CachedDeviceDto.toDomain() = Device.reconstitute(
     id = id,
-    deviceId = deviceId,
-    name = name,
+    slug = slug,
+    displayName = displayName,
 )
 
 fun Device.toCachedDto() = CachedDeviceDto(
     id = id,
-    deviceId = deviceId,
-    name = name,
+    slug = slug,
+    displayName = displayName,
 )

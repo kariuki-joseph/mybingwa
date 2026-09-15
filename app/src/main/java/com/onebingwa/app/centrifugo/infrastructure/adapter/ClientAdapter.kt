@@ -453,7 +453,7 @@ class ClientAdapter @Inject constructor(
     }
 
     private fun resolveChannels(): List<String> {
-        if (!workerCredentials.hasCredential()) {
+        if (!workerCredentials.hasWorkerCredential()) {
             throw Exception("Scan a group QR to join this device")
         }
 
@@ -462,7 +462,7 @@ class ClientAdapter @Inject constructor(
 
         val channels = listOf(
             CentrifugoChannel.public(),
-            CentrifugoChannel.device(device.deviceId),
+            CentrifugoChannel.device(device.slug),
         )
 
         subscribedChannels = channels

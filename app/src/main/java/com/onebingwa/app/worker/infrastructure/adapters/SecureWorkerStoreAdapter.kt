@@ -51,6 +51,9 @@ class SecureWorkerStoreAdapter @Inject constructor(
 
     override fun hasCredential(): Boolean = _memberships.value.any { it.credential.isNotBlank() }
 
+    override fun hasWorkerCredential(): Boolean =
+        _memberships.value.any { !it.isConnect() && it.credential.isNotBlank() }
+
     override fun getNamespace(): String? =
         _memberships.value.firstOrNull { !it.isConnect() }?.namespace
             ?: _memberships.value.firstOrNull()?.namespace

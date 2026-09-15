@@ -236,10 +236,10 @@ fun HomeScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val deviceName = currentDevice?.name?.trim().orEmpty()
-    val deviceId = currentDevice?.deviceId.orEmpty()
+    val deviceName = currentDevice?.displayName?.trim().orEmpty()
+    val slug = currentDevice?.slug.orEmpty()
     val initials = agentInitials(
-        deviceName.replace('-', ' ').ifBlank { deviceId.replace('-', ' ') }.ifBlank { "OB" },
+        deviceName.replace('-', ' ').ifBlank { slug.replace('-', ' ') }.ifBlank { "OB" },
     )
     val isOnline = centrifugoState == ConnectionState.CONNECTED
 
@@ -266,7 +266,7 @@ fun HomeScreen(
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = deviceName.ifBlank { if (currentDevice == null) "Not joined" else deviceId },
+                    text = deviceName.ifBlank { if (currentDevice == null) "Not joined" else slug },
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -275,7 +275,7 @@ fun HomeScreen(
                 Text(
                     text = when {
                         currentDevice == null -> "Scan a group QR to join"
-                        deviceId.isNotBlank() -> deviceId
+                        slug.isNotBlank() -> slug
                         else -> "Device"
                     },
                     style = MaterialTheme.typography.bodyMedium,

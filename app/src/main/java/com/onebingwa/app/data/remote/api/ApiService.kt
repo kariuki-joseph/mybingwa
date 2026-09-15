@@ -35,14 +35,14 @@ interface ApiService {
     @POST("api/v1/devices/claim")
     suspend fun claimDevice(): retrofit2.Response<ApiResponse<DeviceDto>>
 
-    @POST("api/v1/devices/{deviceId}/heartbeat")
+    @POST("api/v1/devices/{slug}/heartbeat")
     suspend fun renewDeviceLease(
-        @Path("deviceId") deviceId: String,
+        @Path("slug") slug: String,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
 
-    @POST("api/v1/devices/{deviceId}/offline")
+    @POST("api/v1/devices/{slug}/offline")
     suspend fun markDeviceOffline(
-        @Path("deviceId") deviceId: String,
+        @Path("slug") slug: String,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
 
     @GET("api/v1/success-patterns")
