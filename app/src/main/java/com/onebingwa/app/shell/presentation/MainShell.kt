@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
@@ -44,6 +45,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.domain.utils.PermissionHelper
 import com.onebingwa.app.home.components.PowerControl
 import com.onebingwa.app.home.components.controlStatusLabel
 import com.onebingwa.app.home.screens.HomeScreen
@@ -63,8 +65,15 @@ fun MainShell(
     val isTogglingApp by homeViewModel.isTogglingApp.collectAsState()
     val message by homeViewModel.message.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
 
     var powerModalState by remember { mutableStateOf<AppState?>(null) }
+
+    fun ensureOverlayPermission() {
+        if (!PermissionHelper.canDrawOverlays(context)) {
+            PermissionHelper.openOverlayPermissionSettings(context)
+        }
+    }
 
     LaunchedEffect(message) {
         val text = message
@@ -93,14 +102,23 @@ fun MainShell(
                 onDismissPowerMenu = { powerModalState = null },
                 onShortPress = {
                     when (appState) {
-                        AppState.STATE_PAUSED -> homeViewModel.resumeApp()
-                        AppState.STATE_STOPPED -> homeViewModel.startApp()
+                        AppState.STATE_PAUSED -> {
+                            ensureOverlayPermission()
+                            homeViewModel.resumeApp()
+                        }
+                        AppState.STATE_STOPPED -> {
+                            ensureOverlayPermission()
+                            homeViewModel.startApp()
+                        }
                         AppState.STATE_RUNNING -> Unit
                     }
                 },
                 onLongPress = {
                     when (appState) {
-                        AppState.STATE_STOPPED -> homeViewModel.startApp()
+                        AppState.STATE_STOPPED -> {
+                            ensureOverlayPermission()
+                            homeViewModel.startApp()
+                        }
                         AppState.STATE_RUNNING,
                         AppState.STATE_PAUSED,
                             -> powerModalState = appState
@@ -109,7 +127,12 @@ fun MainShell(
                 onPauseOrResume = {
                     val running = powerModalState == AppState.STATE_RUNNING
                     powerModalState = null
-                    if (running) homeViewModel.pauseApp() else homeViewModel.resumeApp()
+                    if (running) {
+                        homeViewModel.pauseApp()
+                    } else {
+                        ensureOverlayPermission()
+                        homeViewModel.resumeApp()
+                    }
                 },
                 onStop = {
                     powerModalState = null

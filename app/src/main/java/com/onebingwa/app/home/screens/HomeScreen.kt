@@ -62,6 +62,7 @@ import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.isFailed
 import com.onebingwa.app.domain.enums.isSuccessful
+import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.utils.PermissionHelper
 import com.onebingwa.app.domain.utils.formatTimeAgo
 import com.onebingwa.app.home.components.AccessibilityAttentionRow
@@ -69,12 +70,14 @@ import com.onebingwa.app.home.components.ChoosePreferredSim
 import com.onebingwa.app.home.components.GlyphBadge
 import com.onebingwa.app.home.components.GroupedDivider
 import com.onebingwa.app.home.components.GroupedSurface
+import com.onebingwa.app.home.components.OverlayPermissionAttentionRow
 import com.onebingwa.app.home.components.PhonePermissionAttentionRow
 import com.onebingwa.app.home.components.SmsPermissionAttentionRow
 import com.onebingwa.app.home.components.UserAvatar
 import com.onebingwa.app.home.components.agentInitials
 import com.onebingwa.app.home.viewmodels.HomeViewModel
 import com.onebingwa.app.home.viewmodels.PreferredSimViewModel
+import com.onebingwa.app.overlay.infrastructure.FloatingBubbleService
 import com.onebingwa.app.shell.theme.Danger
 import com.onebingwa.app.shell.theme.StatusRunning
 import com.onebingwa.app.shell.theme.StatusStopped
@@ -99,6 +102,7 @@ fun HomeScreen(
     val isAccessibilityEnabled by viewModel.isAccessibilityEnabled.collectAsState()
     val requiresSmsSend by viewModel.requiresSmsSend.collectAsState()
     val requiresRunUssd by viewModel.requiresRunUssd.collectAsState()
+    val appState by viewModel.appState.collectAsState()
     val preferredSimPrompt by preferredSimViewModel.prompt.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     val context = LocalContext.current
@@ -110,6 +114,9 @@ fun HomeScreen(
     var hasUssdPermissions by remember {
         mutableStateOf(PermissionHelper.hasUssdDialPermissions(context))
     }
+    var hasOverlayPermission by remember {
+        mutableStateOf(PermissionHelper.canDrawOverlays(context))
+    }
     var didAutoRequestUssdPermissions by rememberSaveable { mutableStateOf(false) }
 
     fun refreshSmsPermission() {
@@ -118,6 +125,13 @@ fun HomeScreen(
 
     fun refreshUssdPermissions() {
         hasUssdPermissions = PermissionHelper.hasUssdDialPermissions(context)
+    }
+
+    fun refreshOverlayPermission() {
+        hasOverlayPermission = PermissionHelper.canDrawOverlays(context)
+        if (hasOverlayPermission && appState == AppState.STATE_RUNNING) {
+            FloatingBubbleService.start(context)
+        }
     }
 
     val smsPermissionLauncher = rememberLauncherForActivityResult(
@@ -215,6 +229,7 @@ fun HomeScreen(
                 preferredSimViewModel.refresh(hasJoinedGroup)
                 refreshSmsPermission()
                 refreshUssdPermissions()
+                refreshOverlayPermission()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -292,6 +307,17 @@ fun HomeScreen(
                         prompt = prompt,
                         onSelect = preferredSimViewModel::confirm,
                     )
+                }
+            }
+
+            if (!hasOverlayPermission) {
+                item {
+                    GroupedSurface {
+                        OverlayPermissionAttentionRow(
+                            onClick = { PermissionHelper.openOverlayPermissionSettings(context) },
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
 

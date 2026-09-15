@@ -9,13 +9,26 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.core.content.edit
+import androidx.core.net.toUri
 
 object PermissionHelper {
     private const val PREFS = "permission_helper"
     private const val KEY_SMS_SEND_REQUESTED = "sms_send_requested"
     private const val KEY_USSD_PERMISSIONS_REQUESTED = "ussd_permissions_requested"
+
+    fun canDrawOverlays(context: Context): Boolean = Settings.canDrawOverlays(context)
+
+    fun openOverlayPermissionSettings(context: Context) {
+        val intent = Intent(
+            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+            "package:${context.packageName}".toUri(),
+        )
+        if (context !is Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    }
 
     fun hasSmsSendPermission(context: Context): Boolean {
         return hasPermission(context, Manifest.permission.SEND_SMS)

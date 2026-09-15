@@ -74,6 +74,11 @@
         </service>
 
         <service
+            android:name=".overlay.infrastructure.FloatingBubbleService"
+            android:exported="false"
+            android:stopWithTask="false" />
+
+        <service
             android:name=".transactions.engine.UssdDialerService"
             android:exported="false"
             android:stopWithTask="false" />
