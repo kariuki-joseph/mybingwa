@@ -1,11 +1,10 @@
 package com.onebingwa.app.successpatterns.infrastructure.adapters.inbound.websocket
 
 import android.util.Log
-import com.onebingwa.app.centrifugo.domain.handler.PrioritizedCommandHandler
-import com.onebingwa.app.centrifugo.domain.model.CommandContext
-import com.onebingwa.app.centrifugo.domain.model.Commands
-import com.onebingwa.app.centrifugo.infrastructure.adapter.command.CommandDataKeys
-import com.onebingwa.app.centrifugo.infrastructure.adapter.command.intOrNull
+import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commands.domain.model.CommandContext
+import com.onebingwa.app.commands.domain.model.CommandName
+import com.onebingwa.app.commands.infrastructure.intOrNull
 import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
 import javax.inject.Inject
 
@@ -15,17 +14,20 @@ class CentrifugoSuccessPatternsSyncHandler @Inject constructor(
     private val refreshSuccessPatternConfig: RefreshSuccessPatternConfig,
 ) : PrioritizedCommandHandler {
     override val priority: Int = 90
-
-    override suspend fun canHandle(context: CommandContext): Boolean =
-        context.command.equals(Commands.SUCCESS_PATTERNS_SYNC, ignoreCase = true)
+    override val commandName: CommandName = CommandName.reconstitute(COMMAND)
 
     override suspend fun handle(context: CommandContext) {
-        val hintedVersion = context.data.intOrNull(CommandDataKeys.VERSION)
+        val hintedVersion = context.data.intOrNull(VERSION)
         Log.i(TAG, "Syncing success patterns (hintedVersion=$hintedVersion)")
         try {
             refreshSuccessPatternConfig.execute()
         } catch (e: Exception) {
             Log.e(TAG, "Failed to sync success patterns", e)
         }
+    }
+
+    companion object {
+        const val COMMAND = "success_patterns.sync"
+        private const val VERSION = "version"
     }
 }

@@ -105,4 +105,9 @@ interface ApiService {
     suspend fun getWorkerCentrifugoConnectionToken(
         @Body request: MessagingTokenRequest,
     ): retrofit2.Response<CentrifugoConnectionTokenResponse>
+
+    @POST("api/v1/worker/commands/{commandId}/ack")
+    suspend fun ackWorkerCommand(
+        @Path("commandId") commandId: String,
+    ): retrofit2.Response<ApiResponse<Unit>>
 }

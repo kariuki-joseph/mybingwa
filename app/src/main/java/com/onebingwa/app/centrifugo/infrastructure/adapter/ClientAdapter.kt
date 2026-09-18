@@ -3,10 +3,7 @@ package com.onebingwa.app.centrifugo.infrastructure.adapter
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.JsonObject
-import com.onebingwa.app.centrifugo.domain.dispatcher.CommandDispatcher
 import com.onebingwa.app.centrifugo.domain.model.CentrifugoChannel
-import com.onebingwa.app.centrifugo.domain.model.CommandContext
-import com.onebingwa.app.centrifugo.domain.model.Commands
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.centrifugo.domain.model.Message
 import com.onebingwa.app.ports.inbound.CentrifugoPort
@@ -18,9 +15,8 @@ import com.onebingwa.app.security.domain.JwtExpiry
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
+import com.onebingwa.app.commands.infrastructure.adapters.inbound.centrifugo.CentrifugoCommandIngressAdapter
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.centrifugo.infrastructure.adapter.command.CommandDataKeys
-import com.onebingwa.app.centrifugo.infrastructure.adapter.command.stringOrNull
 import io.github.centrifugal.centrifuge.Client
 import io.github.centrifugal.centrifuge.ConnectedEvent
 import io.github.centrifugal.centrifuge.ConnectingEvent
@@ -30,9 +26,6 @@ import io.github.centrifugal.centrifuge.DisconnectedEvent
 import io.github.centrifugal.centrifuge.ErrorEvent
 import io.github.centrifugal.centrifuge.EventListener
 import io.github.centrifugal.centrifuge.Options
-import io.github.centrifugal.centrifuge.RPCResult
-import io.github.centrifugal.centrifuge.ReplyError
-import io.github.centrifugal.centrifuge.ResultCallback
 import io.github.centrifugal.centrifuge.ServerPublicationEvent
 import io.github.centrifugal.centrifuge.ServerSubscribedEvent
 import io.github.centrifugal.centrifuge.ServerSubscribingEvent
@@ -79,7 +72,7 @@ class ClientAdapter @Inject constructor(
     private val kubelet: Kubelet,
     private val workerCredentials: WorkerCredentialPort,
     private val groupConfig: GroupConfigSynchronizer,
-    private val commandDispatcher: CommandDispatcher,
+    private val commandIngress: CentrifugoCommandIngressAdapter,
     private val networkReconnectMonitor: NetworkReconnectMonitor,
     private val refreshSuccessPatternConfig: RefreshSuccessPatternConfig,
 ) : CentrifugoPort {
@@ -254,6 +247,10 @@ class ClientAdapter @Inject constructor(
         }
     }
 
+    /**
+     * Confirm that a backend command reached this device over the existing
+     * Centrifugo connection (`rpc command.ack`). Used by commands ack fallback.
+     */
     override suspend fun ackCommand(commandId: String) {
         val id = commandId.trim()
         if (id.isEmpty()) {
@@ -345,11 +342,11 @@ class ClientAdapter @Inject constructor(
 
         val options = Options().apply {
             setToken(token)
-            setName(Constants.CLIENT_TYPE)
-            setVersion(Constants.APP_VERSION)
-            setMinReconnectDelay(MIN_RECONNECT_DELAY_MS)
-            setMaxReconnectDelay(MAX_RECONNECT_DELAY_MS)
-            setTokenGetter(object : ConnectionTokenGetter() {
+            name = Constants.CLIENT_TYPE
+            version = Constants.APP_VERSION
+            minReconnectDelay = MIN_RECONNECT_DELAY_MS
+            maxReconnectDelay = MAX_RECONNECT_DELAY_MS
+            tokenGetter = object : ConnectionTokenGetter() {
                 override fun getConnectionToken(event: ConnectionTokenEvent, cb: TokenCallback) {
                     try {
                         val refreshed = runBlocking {
@@ -369,7 +366,7 @@ class ClientAdapter @Inject constructor(
                         cb.Done(Exception("Could not refresh realtime token"), "")
                     }
                 }
-            })
+            }
         }
 
         val newClient = Client(Constants.CENTRIFUGO_WS_URL, options, clientListener)
@@ -481,7 +478,6 @@ class ClientAdapter @Inject constructor(
         val parsed = runCatching { gson.fromJson(raw, JsonObject::class.java) }.getOrNull()
         val command = parsed?.get("command")?.takeIf { !it.isJsonNull }?.asString
         val dataElement = parsed?.get("data")
-        val dataObject = dataElement?.takeIf { it.isJsonObject }?.asJsonObject
         val dataJson = dataElement?.takeIf { !it.isJsonNull }?.toString()
         val message = Message(
             channel = normalizedChannel,
@@ -495,80 +491,7 @@ class ClientAdapter @Inject constructor(
         )
         scope.launch {
             _messages.emit(message)
-            if (command.isNullOrBlank()) {
-                Log.w(TAG, "Ignoring message without command channel=$normalizedChannel raw=$raw")
-                return@launch
-            }
-            ackReceivedCommand(parsed, dataObject, afterApply = false)
-            try {
-                Log.d(TAG, "Dispatching Centrifugo command=$command channel=$normalizedChannel")
-                commandDispatcher.dispatch(
-                    CommandContext(
-                        channel = normalizedChannel,
-                        command = command,
-                        data = dataObject,
-                        rawJson = raw,
-                    ),
-                )
-                ackReceivedCommand(parsed, dataObject, afterApply = true)
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to dispatch command=$command channel=$normalizedChannel", e)
-            }
-        }
-    }
-
-    private fun ackReceivedCommand(
-        parsed: JsonObject?,
-        dataObject: JsonObject?,
-        afterApply: Boolean,
-    ) {
-        val command = parsed.stringOrNull("command")
-        if (!Commands.requiresDeliveryAck(command)) {
-            return
-        }
-        val ackAfterApply = Commands.ackAfterApply(command)
-        if (ackAfterApply != afterApply) {
-            return
-        }
-
-        val commandId = parsed.stringOrNull(CommandDataKeys.COMMAND_ID)
-            ?: if (ackAfterApply) {
-                null
-            } else {
-                dataObject.stringOrNull(CommandDataKeys.COMMAND_ID)
-                    ?: dataObject.stringOrNull(CommandDataKeys.TRANSFER_ID)
-            }
-            ?: return
-
-        scope.launch {
-            var delayMs = 500L
-            repeat(5) { attempt ->
-                try {
-                    ackCommand(commandId)
-                    Log.d(TAG, "Acked command_id=$commandId")
-                    return@launch
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: ReplyError) {
-                    Log.w(
-                        TAG,
-                        "command.ack rejected code=${e.code} command_id=$commandId: ${e.message}",
-                    )
-                    if (e.code == 403 || e.code == 404 || e.code == 400) {
-                        return@launch
-                    }
-                    delay(delayMs)
-                    delayMs = min(delayMs * 2, 5_000L)
-                } catch (e: Exception) {
-                    Log.w(
-                        TAG,
-                        "command.ack failed attempt=${attempt + 1} command_id=$commandId",
-                        e,
-                    )
-                    delay(delayMs)
-                    delayMs = min(delayMs * 2, 5_000L)
-                }
-            }
+            commandIngress.onPublication(normalizedChannel, raw)
         }
     }
 
