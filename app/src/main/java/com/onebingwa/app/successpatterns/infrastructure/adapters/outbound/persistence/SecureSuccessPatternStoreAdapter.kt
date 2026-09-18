@@ -5,6 +5,8 @@ import com.google.gson.Gson
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigRepository
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
+import com.onebingwa.app.successpatterns.infrastructure.mapper.storedSuccessPatternConfigFromJson
+import com.onebingwa.app.successpatterns.infrastructure.mapper.toStoredDto
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -19,15 +21,11 @@ class SecureSuccessPatternStoreAdapter @Inject constructor(
 
     override fun get(): SuccessPatternConfig? {
         val json = securePrefs.getString(KEY_CONFIG)?.takeIf { it.isNotBlank() } ?: return null
-        return try {
-            gson.fromJson(json, SuccessPatternConfig::class.java)
-        } catch (_: Exception) {
-            null
-        }
+        return storedSuccessPatternConfigFromJson(gson, json)
     }
 
     override fun save(config: SuccessPatternConfig) {
-        val json = gson.toJson(config)
+        val json = gson.toJson(config.toStoredDto())
         securePrefs.putString(KEY_CONFIG, json)
         Log.i(
             TAG, "Saved success patterns $json"

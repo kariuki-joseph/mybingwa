@@ -19,6 +19,7 @@ import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.subscriptions.domain.usecase.SubscriptionIdFetcherUseCase
+import com.onebingwa.app.successpatterns.application.ports.inbound.ClassifyUssdSuccess
 import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
 import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
@@ -38,6 +39,7 @@ class UssdDialingHandler @Inject constructor(
     private val ussdSessionManager: UssdSessionManager,
     private val ussdStepsRepository: UssdStepsRepository,
     private val offerSession: OfferSession,
+    private val classifyUssdSuccess: ClassifyUssdSuccess,
 ) : TransactionHandler {
 
     override suspend fun handle(
@@ -84,6 +86,7 @@ class UssdDialingHandler @Inject constructor(
             val callback = CustomUssdResponseCallback(
                 transaction = context.transaction,
                 offerCode = offerCode,
+                classifyUssdSuccess = classifyUssdSuccess,
                 onSuccess = { trans, response ->
                     val updated = trans.copy(
                         status = TransactionStatus.SUCCESS,

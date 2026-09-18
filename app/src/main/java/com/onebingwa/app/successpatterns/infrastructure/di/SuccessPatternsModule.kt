@@ -1,9 +1,11 @@
 package com.onebingwa.app.successpatterns.infrastructure.di
 
 import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.successpatterns.application.ports.inbound.ClassifyUssdSuccess
 import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
 import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigRepository
 import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigSource
+import com.onebingwa.app.successpatterns.application.service.ClassifyUssdSuccessHandler
 import com.onebingwa.app.successpatterns.application.service.RefreshSuccessPatternConfigHandler
 import com.onebingwa.app.successpatterns.infrastructure.adapters.inbound.websocket.CentrifugoSuccessPatternsSyncHandler
 import com.onebingwa.app.successpatterns.infrastructure.adapters.outbound.api.ApiSuccessPatternConfigSource
@@ -24,6 +26,12 @@ abstract class SuccessPatternsModule {
     abstract fun bindRefreshSuccessPatternConfig(
         impl: RefreshSuccessPatternConfigHandler,
     ): RefreshSuccessPatternConfig
+
+    @Binds
+    @Singleton
+    abstract fun bindClassifyUssdSuccess(
+        impl: ClassifyUssdSuccessHandler,
+    ): ClassifyUssdSuccess
 
     @Binds
     @Singleton
