@@ -17,8 +17,8 @@ import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.security.domain.JwtExpiry
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.ports.inbound.SuccessPatternsPort
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.CommandDataKeys
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.stringOrNull
 import io.github.centrifugal.centrifuge.Client
@@ -81,7 +81,7 @@ class ClientAdapter @Inject constructor(
     private val groupConfig: GroupConfigSynchronizer,
     private val commandDispatcher: CommandDispatcher,
     private val networkReconnectMonitor: NetworkReconnectMonitor,
-    private val successPatternsPort: SuccessPatternsPort,
+    private val refreshSuccessPatternConfig: RefreshSuccessPatternConfig,
 ) : CentrifugoPort {
 
     private val scope = CoroutineScope(
@@ -168,7 +168,7 @@ class ClientAdapter @Inject constructor(
             Log.i(TAG, "Server subscribed to ${event.channel}")
             startOnlineLeaseRenewal()
             scope.launch {
-                runCatching { successPatternsPort.sync() }
+                runCatching { refreshSuccessPatternConfig.execute() }
                     .onFailure { Log.w(TAG, "Success patterns sync failed", it) }
             }
         }

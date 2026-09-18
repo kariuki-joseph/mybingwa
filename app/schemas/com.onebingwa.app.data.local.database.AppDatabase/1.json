@@ -2,38 +2,8 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "65d1cb3572cc04180b143c330396a959",
+    "identityHash": "971cb77b3114374ccb751e7fc6022c5d",
     "entities": [
-      {
-        "tableName": "phonebook_sync_ledger",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`syncKey` TEXT NOT NULL, `contentHash` TEXT NOT NULL, `lastSyncedAt` INTEGER NOT NULL, PRIMARY KEY(`syncKey`))",
-        "fields": [
-          {
-            "fieldPath": "syncKey",
-            "columnName": "syncKey",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "contentHash",
-            "columnName": "contentHash",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "lastSyncedAt",
-            "columnName": "lastSyncedAt",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": false,
-          "columnNames": [
-            "syncKey"
-          ]
-        }
-      },
       {
         "tableName": "transactions",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` BLOB NOT NULL, `namespace` TEXT NOT NULL, `offerId` BLOB, `type` TEXT NOT NULL, `status` TEXT NOT NULL, `responseMessage` TEXT NOT NULL, `internalRetries` INTEGER NOT NULL, `externalRetries` INTEGER NOT NULL, `time` INTEGER NOT NULL, PRIMARY KEY(`id`))",
@@ -310,7 +280,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '65d1cb3572cc04180b143c330396a959')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '971cb77b3114374ccb751e7fc6022c5d')"
     ]
   }
 }

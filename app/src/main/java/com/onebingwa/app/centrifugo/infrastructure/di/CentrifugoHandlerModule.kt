@@ -6,7 +6,6 @@ import com.onebingwa.app.centrifugo.infrastructure.adapter.command.OfferRunComma
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.ProcessTransactionCommandHandler
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.SendMoneyCommandHandler
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.SendSmsCommandHandler
-import com.onebingwa.app.centrifugo.infrastructure.adapter.command.SuccessPatternsSyncCommandHandler
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.UssdCommandHandler
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.UssdRunCommandHandler
 import com.onebingwa.app.centrifugo.infrastructure.adapter.command.OffersSyncCommandHandler
@@ -55,12 +54,6 @@ abstract class CentrifugoHandlerModule {
     @IntoSet
     abstract fun bindProcessTransactionCommandHandler(
         handler: ProcessTransactionCommandHandler,
-    ): PrioritizedCommandHandler
-
-    @Binds
-    @IntoSet
-    abstract fun bindSuccessPatternsSyncCommandHandler(
-        handler: SuccessPatternsSyncCommandHandler,
     ): PrioritizedCommandHandler
 
     @Binds

@@ -1,11 +1,9 @@
-package com.onebingwa.app.ports.outbound
+package com.onebingwa.app.successpatterns.application.ports.outbound
 
 import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
 
-interface SuccessPatternStorePort {
+interface SuccessPatternConfigRepository {
     fun get(): SuccessPatternConfig?
-
     fun save(config: SuccessPatternConfig)
-
     fun clear()
 }

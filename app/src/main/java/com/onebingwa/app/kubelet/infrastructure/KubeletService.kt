@@ -17,8 +17,8 @@ import com.onebingwa.app.MainActivity
 import com.onebingwa.app.R
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.ports.inbound.CentrifugoPort
-import com.onebingwa.app.ports.inbound.SuccessPatternsPort
 import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,7 +45,7 @@ class KubeletService : Service() {
     lateinit var workerCredentials: WorkerCredentialPort
 
     @Inject
-    lateinit var successPatternsPort: SuccessPatternsPort
+    lateinit var refreshSuccessPatternConfig: RefreshSuccessPatternConfig
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var statusJob: Job? = null
@@ -84,7 +84,7 @@ class KubeletService : Service() {
         }
         runCatching {
             centrifugoPort.connect()
-            successPatternsPort.sync()
+            refreshSuccessPatternConfig.execute()
         }.onFailure { e ->
             Log.e(TAG, "Centrifugo connect failed", e)
             updateNotification("Connection error")
