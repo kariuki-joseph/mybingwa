@@ -19,7 +19,7 @@ import com.onebingwa.app.offers.domain.model.OfferStep
 import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.model.DialInputsStore
-import com.onebingwa.app.transactions.engine.utils.UssdUtils
+import com.onebingwa.app.successpatterns.application.ports.inbound.ClassifyUssdSuccess
 import com.onebingwa.app.transactions.ussd.domain.enums.OfferStepState
 import com.onebingwa.app.transactions.ussd.domain.enums.StepAction
 import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
@@ -62,6 +62,9 @@ class UssdAccessibilityService : AccessibilityService() {
 
     @Inject
     lateinit var dialInputsStore: DialInputsStore
+
+    @Inject
+    lateinit var classifyUssdSuccess: ClassifyUssdSuccess
 
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
@@ -460,7 +463,7 @@ class UssdAccessibilityService : AccessibilityService() {
         dismissAllDialogs()
 
         val offerCode = resolveCurrentOfferCode()
-        if (UssdUtils.isSuccessfulResponse(finalResponse, offerCode)) {
+        if (classifyUssdSuccess.isSuccessful(finalResponse, offerCode)) {
             sessionManager.completeSession(UssdSessionState.Success(finalResponse))
         } else {
             sessionManager.completeSession(UssdSessionState.Failure(finalResponse))
