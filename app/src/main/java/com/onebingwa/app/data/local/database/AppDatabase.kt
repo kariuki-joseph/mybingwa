@@ -4,8 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.onebingwa.app.data.local.dao.PhonebookSyncLedgerDao
-import com.onebingwa.app.data.local.entity.PhonebookSyncLedgerEntity
 import com.onebingwa.app.engagebot.infrastructure.dao.EngageBotDao
 import com.onebingwa.app.engagebot.infrastructure.dao.EngageBotSessionDao
 import com.onebingwa.app.engagebot.infrastructure.entities.EngageBotEntity
@@ -17,7 +15,6 @@ import com.onebingwa.app.transactions.infrastructure.entity.TransactionHistoryEn
 
 @Database(
     entities = [
-        PhonebookSyncLedgerEntity::class,
         TransactionEntity::class,
         TransactionHistoryEntity::class,
         EngageBotEntity::class,
@@ -27,7 +24,6 @@ import com.onebingwa.app.transactions.infrastructure.entity.TransactionHistoryEn
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
-    abstract fun phonebookSyncLedgerDao(): PhonebookSyncLedgerDao
     abstract fun transactionDao(): TransactionDao
     abstract fun transactionHistoryDao(): TransactionHistoryDao
     abstract fun engageBotDao(): EngageBotDao

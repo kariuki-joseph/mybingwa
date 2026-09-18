@@ -8,8 +8,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.google.gson.Gson
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.contacts.domain.repository.DeviceContactsRepository
-import com.onebingwa.app.contacts.domain.repository.PhonebookSyncLedgerRepository
-import com.onebingwa.app.contacts.infrastructure.PhonebookSyncLedgerRepositoryImpl
 import com.onebingwa.app.contacts.infrastructure.di.ContactsBindsModule
 import com.onebingwa.app.contacts.infrastructure.di.ContactsProvidesModule
 import com.onebingwa.app.data.di.AppModule

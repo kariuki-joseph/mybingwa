@@ -2,7 +2,6 @@ package com.onebingwa.app.testutil
 
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
 import com.onebingwa.app.contacts.domain.repository.DeviceContactsRepository
-import com.onebingwa.app.contacts.domain.repository.PhonebookSyncLedgerRepository
 import com.onebingwa.app.devices.domain.registry.repository.CurrentDeviceRepository
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle

@@ -1,7 +1,6 @@
 package com.onebingwa.app.contacts.domain.usecase
 
 import com.onebingwa.app.contacts.domain.PhonebookSyncMode
-import com.onebingwa.app.contacts.domain.repository.PhonebookSyncLedgerRepository
 import com.onebingwa.app.domain.utils.phonebookContentHash
 import com.onebingwa.app.domain.utils.phonebookLedgerSyncKey
 import com.onebingwa.app.testutil.TestFakes

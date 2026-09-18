@@ -21,8 +21,8 @@ interface CentrifugoPort {
     suspend fun refreshConnectionTokenIfNeeded(windowMs: Long = DEFAULT_TOKEN_REFRESH_WINDOW_MS)
 
     /**
-     * Confirm that a backend command reached this device over the existing
-     * Centrifugo connection (`rpc command.ack`).
+     * Confirm delivery of a backend device command over Centrifugo RPC (`command.ack`).
+     * Prefer HTTP worker ack when available; this remains the realtime fallback.
      */
     suspend fun ackCommand(commandId: String)
 

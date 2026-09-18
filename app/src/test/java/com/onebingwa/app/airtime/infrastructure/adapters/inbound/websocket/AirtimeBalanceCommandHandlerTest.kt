@@ -1,0 +1,40 @@
+package com.onebingwa.app.airtime.infrastructure.adapters.inbound.websocket
+
+import com.onebingwa.app.commands.domain.model.CommandContext
+import com.onebingwa.app.commands.domain.model.CommandName
+import com.onebingwa.app.kubelet.domain.Kubelet
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AirtimeBalanceCommandHandlerTest {
+
+    private val kubelet = mockk<Kubelet>(relaxed = true)
+    private val handler = AirtimeBalanceCommandHandler(kubelet)
+
+    @Test
+    fun `handles airtime balance command`() = runTest {
+        val context = CommandContext(
+            command = CommandName.reconstitute("airtime.balance"),
+            data = emptyMap(),
+        )
+
+        assertTrue(handler.canHandle(context))
+        assertFalse(handler.canHandle(context.copy(command = CommandName.reconstitute("offers.sync"))))
+    }
+
+    @Test
+    fun `forces airtime reconcile`() = runTest {
+        val context = CommandContext(
+            command = CommandName.reconstitute("airtime.balance"),
+            data = emptyMap(),
+        )
+
+        handler.handle(context)
+
+        coVerify(exactly = 1) { kubelet.reconcileAirtime(force = true) }
+    }
+}

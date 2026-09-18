@@ -1,11 +1,11 @@
 package com.onebingwa.app.messaging.infrastructure.handlers
 
+import android.util.Log
+import com.onebingwa.app.commands.application.ports.inbound.ReceiveCommand
+import com.onebingwa.app.commands.domain.model.Command
 import com.onebingwa.app.messaging.domain.model.DeviceMessage
-import com.onebingwa.app.sms.domain.model.SmsSender
-import com.onebingwa.app.sms.domain.dispatcher.SmsDispatcher
-import com.onebingwa.app.sms.domain.fingerprinting.SmsFingerprintGenerator
-import com.onebingwa.app.sms.domain.model.SmsContext
 import com.onebingwa.app.messaging.infrastructure.handlers.contract.FcmMessageHandler
+import com.onebingwa.app.transactions.infrastructure.adapters.inbound.websocket.ProcessTransactionCommandHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,39 +13,45 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val TAG = "Fcm.TransactionReceived"
+
 @Singleton
 class TransactionReceivedHandler @Inject constructor(
-    private val smsDispatcher: SmsDispatcher,
-    private val smsFingerprintGenerator: SmsFingerprintGenerator
+    private val receiveCommand: ReceiveCommand,
 ) : FcmMessageHandler {
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    override fun getSupportedEvents(): Set<String> = setOfNotNull("transaction.received")
+    override fun getSupportedEvents(): Set<String> = setOf("transaction.received")
 
     override fun handleMessage(message: DeviceMessage): Boolean {
-        try {
-            val mpesaMessage = message.payload["mpesaMessage"]?.toString() ?: return false
-            val sender = SmsSender.HYBRID_CONNECT
-            val simSlot = 1
+        val rawCommandId = message.payload["command_id"]?.toString()
+            ?: message.payload["commandId"]?.toString()
+            ?: ""
 
-            scope.launch {
-                try {
-                    val fingerprint =
-                        smsFingerprintGenerator.forMessage(message = mpesaMessage, sender = sender)
-
-                    val context = SmsContext(
-                        message = mpesaMessage,
-                        sender = sender,
-                        simSlot = simSlot,
-                        fingerprint = fingerprint
-                    )
-                    smsDispatcher.dispatch(context)
-                } catch (_: Exception) {
-                }
-            }
-        } catch (_: Exception) {
+        val data = message.payload.toMutableMap()
+        if (data["message"] == null) {
+            message.payload["mpesaMessage"]?.let { data["message"] = it }
         }
 
-        return false
+        val command = try {
+            Command.create(
+                id = rawCommandId,
+                name = ProcessTransactionCommandHandler.COMMAND,
+                data = data,
+            )
+        } catch (e: IllegalArgumentException) {
+            Log.e(TAG, "Rejecting transaction.received: ${e.message}")
+            return false
+        }
+
+        scope.launch {
+            try {
+                receiveCommand.execute(command)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to receive process_transaction from FCM", e)
+            }
+        }
+
+        return true
     }
 }

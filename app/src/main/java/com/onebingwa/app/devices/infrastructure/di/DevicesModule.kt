@@ -4,15 +4,18 @@ import com.onebingwa.app.ports.inbound.DeviceRegistryPort
 import com.onebingwa.app.ports.inbound.DevicesPort
 import com.onebingwa.app.ports.outbound.DeviceLocalStorePort
 import com.onebingwa.app.ports.outbound.DeviceRemotePort
+import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
 import com.onebingwa.app.devices.domain.registry.repository.DeviceRepository
 import com.onebingwa.app.devices.infrastructure.adapter.ApiDeviceRemoteAdapter
 import com.onebingwa.app.devices.infrastructure.adapter.DevicesAdapter
 import com.onebingwa.app.devices.infrastructure.adapter.SecureDeviceStoreAdapter
+import com.onebingwa.app.devices.infrastructure.adapters.inbound.websocket.UpdateNameCommandHandler
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
 @Module
@@ -30,6 +33,12 @@ abstract class DevicesModule {
     @Binds
     @Singleton
     abstract fun bindDeviceLocalStorePort(impl: SecureDeviceStoreAdapter): DeviceLocalStorePort
+
+    @Binds
+    @IntoSet
+    abstract fun bindUpdateNameCommandHandler(
+        handler: UpdateNameCommandHandler,
+    ): PrioritizedCommandHandler
 }
 
 @Module

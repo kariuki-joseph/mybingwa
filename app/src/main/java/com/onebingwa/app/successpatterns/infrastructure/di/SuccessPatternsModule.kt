@@ -1,15 +1,18 @@
 package com.onebingwa.app.successpatterns.infrastructure.di
 
-import com.onebingwa.app.ports.inbound.SuccessPatternsPort
-import com.onebingwa.app.ports.outbound.SuccessPatternRemotePort
-import com.onebingwa.app.ports.outbound.SuccessPatternStorePort
-import com.onebingwa.app.successpatterns.infrastructure.adapter.ApiSuccessPatternRemoteAdapter
-import com.onebingwa.app.successpatterns.infrastructure.adapter.SecureSuccessPatternStoreAdapter
-import com.onebingwa.app.successpatterns.infrastructure.adapter.SuccessPatternsAdapter
+import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
+import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigRepository
+import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigSource
+import com.onebingwa.app.successpatterns.application.service.RefreshSuccessPatternConfigHandler
+import com.onebingwa.app.successpatterns.infrastructure.adapters.inbound.websocket.CentrifugoSuccessPatternsSyncHandler
+import com.onebingwa.app.successpatterns.infrastructure.adapters.outbound.api.ApiSuccessPatternConfigSource
+import com.onebingwa.app.successpatterns.infrastructure.adapters.outbound.persistence.SecureSuccessPatternStoreAdapter
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import dagger.multibindings.IntoSet
 import javax.inject.Singleton
 
 @Module
@@ -18,17 +21,25 @@ abstract class SuccessPatternsModule {
 
     @Binds
     @Singleton
-    abstract fun bindSuccessPatternsPort(impl: SuccessPatternsAdapter): SuccessPatternsPort
+    abstract fun bindRefreshSuccessPatternConfig(
+        impl: RefreshSuccessPatternConfigHandler,
+    ): RefreshSuccessPatternConfig
 
     @Binds
     @Singleton
-    abstract fun bindSuccessPatternRemotePort(
-        impl: ApiSuccessPatternRemoteAdapter,
-    ): SuccessPatternRemotePort
+    abstract fun bindSuccessPatternConfigSource(
+        impl: ApiSuccessPatternConfigSource,
+    ): SuccessPatternConfigSource
 
     @Binds
     @Singleton
-    abstract fun bindSuccessPatternStorePort(
+    abstract fun bindSuccessPatternConfigRepository(
         impl: SecureSuccessPatternStoreAdapter,
-    ): SuccessPatternStorePort
+    ): SuccessPatternConfigRepository
+
+    @Binds
+    @IntoSet
+    abstract fun bindCentrifugoSuccessPatternsSyncHandler(
+        handler: CentrifugoSuccessPatternsSyncHandler,
+    ): PrioritizedCommandHandler
 }

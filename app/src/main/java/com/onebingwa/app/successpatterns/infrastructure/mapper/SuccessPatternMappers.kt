@@ -6,9 +6,8 @@ import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternConfig
 import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternItemDto
 
 fun SuccessPatternConfigDto.toDomain(): SuccessPatternConfig =
-    SuccessPatternConfig(
+    SuccessPatternConfig.create(
         version = version,
-        updatedAt = updatedAt,
         patterns = patterns.map { it.toDomain() },
     )
 
@@ -18,21 +17,5 @@ fun SuccessPatternItemDto.toDomain(): SuccessPattern =
         regex = regex,
         enabled = enabled,
         priority = priority,
-        offerCodes = offerCodes,
-    )
-
-fun SuccessPatternConfig.toDto(): SuccessPatternConfigDto =
-    SuccessPatternConfigDto(
-        version = version,
-        updatedAt = updatedAt,
-        patterns = patterns.map { it.toDto() },
-    )
-
-fun SuccessPattern.toDto(): SuccessPatternItemDto =
-    SuccessPatternItemDto(
-        id = id,
-        regex = regex,
-        enabled = enabled,
-        priority = priority,
-        offerCodes = offerCodes,
+        offerCodes = offerCodes.orEmpty(),
     )
