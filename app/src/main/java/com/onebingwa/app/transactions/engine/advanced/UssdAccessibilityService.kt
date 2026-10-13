@@ -20,6 +20,7 @@ import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.transactions.domain.model.DialInputsStore
 import com.onebingwa.app.successpatterns.application.ports.inbound.ClassifyUssdSuccess
+import com.onebingwa.app.transactions.application.service.ReportTransactionProgress
 import com.onebingwa.app.transactions.ussd.domain.enums.OfferStepState
 import com.onebingwa.app.transactions.ussd.domain.enums.StepAction
 import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
@@ -66,6 +67,9 @@ class UssdAccessibilityService : AccessibilityService() {
     @Inject
     lateinit var classifyUssdSuccess: ClassifyUssdSuccess
 
+    @Inject
+    lateinit var reportProgress: ReportTransactionProgress
+
     private val serviceJob = SupervisorJob()
     private val serviceScope = CoroutineScope(serviceJob + Dispatchers.Main.immediate)
 
@@ -76,27 +80,15 @@ class UssdAccessibilityService : AccessibilityService() {
     /** Latest pending event; older copies are recycled when superseded. */
     private val pendingEvent = AtomicReference<AccessibilityEvent?>(null)
 
+    /** Dedupe identical consecutive USSD screen reports for the current session. */
+    private var lastReportedUssdScreen: String? = null
+
     companion object {
-        val ALLOWED_DIALER_PACKAGES = setOf(
-            "com.android.dialer",
-            "com.google.android.dialer",
-            "com.samsung.android.dialer",
+        /** Packages that draw the USSD/MMI dialog. Dialers and SystemUI are intentionally excluded. */
+        val USSD_DIALOG_PACKAGES = setOf(
             "com.android.phone",
-            "com.android.incallui",
-            "com.android.contacts",
-            "com.motorola.dialer",
-            "com.lge.dialer",
-            "com.hb.dialer.free",
-            "com.modoohut.dialer",
-            "com.contapps.android.dialer",
-            "com.truecaller",
-            "com.truecaller.callerid.callername",
-            "com.shsh.android.atakephone",
-            "com.luz.contactdialer",
-            "com.ivp.call.screen",
             "com.transsion.smartcaller",
-            "com.artostolab.voicedialer",
-            "com.revesoft.mobiledialer.plus2call.onyx"
+            "com.sh.smart.caller",
         )
 
         private val SYSTEM_DIALOG_TEXTS = setOf(
@@ -111,7 +103,7 @@ class UssdAccessibilityService : AccessibilityService() {
         // Main thread: cheap filters + enqueue only.
         if (!sessionManager.isSessionActive()) return
         val pkg = event.packageName?.toString() ?: return
-        if (!ALLOWED_DIALER_PACKAGES.contains(pkg)) return
+        if (!USSD_DIALOG_PACKAGES.contains(pkg)) return
         if (settingsRepository.processingMode.value != ProcessingMode.ADVANCED) return
 
         val currentDevice = currentDeviceRepository.currentDevice.value
@@ -178,6 +170,8 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun handleAccessibilityEvent(event: AccessibilityEvent) {
+        // Drain path must re-check: stale/superseded events must never process foreign packages.
+        if (!isAllowedUssdPackage(event.packageName)) return
         if (!isUSSDWidget(event)) return
 
         val hasInputField = hasInputField(event)
@@ -185,6 +179,7 @@ class UssdAccessibilityService : AccessibilityService() {
         if (hasInputField) {
             if (offerSession.isActive()) {
                 val screenText = collectAllTexts(event).joinToString("\n")
+                maybeReportUssdScreen(screenText)
                 var currentStep = offerSession.currentStep()
 
                 if (currentStep == null || offerSession.isComplete()) {
@@ -267,12 +262,27 @@ class UssdAccessibilityService : AccessibilityService() {
 
         if (isFinalDialog(event)) {
             val finalResponse = getFinalResponse(event)
+            maybeReportUssdScreen(finalResponse)
             clickFinalDialogButton(event)
             if (offerSession.isDryRun()) {
                 completeSessionAfterSteps(finalResponse)
             } else {
                 completeSession(finalResponse)
             }
+        }
+    }
+
+    private fun maybeReportUssdScreen(screenText: String) {
+        if (offerSession.isDryRun()) return
+        val trimmed = screenText.trim()
+        if (trimmed.isBlank()) return
+        if (trimmed == lastReportedUssdScreen) return
+        val transaction = sessionManager.getCurrentTransaction() ?: return
+        if (transaction.remoteTransactionId == null) return
+
+        lastReportedUssdScreen = trimmed
+        serviceScope.launch(Dispatchers.IO) {
+            reportProgress.reportUssdScreen(transaction, trimmed)
         }
     }
 
@@ -301,10 +311,42 @@ class UssdAccessibilityService : AccessibilityService() {
         }
     }
 
-    private fun collectAllTexts(event: AccessibilityEvent): List<String> {
-        val eventTexts = event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }
+    private fun isAllowedUssdPackage(packageName: CharSequence?): Boolean {
+        val pkg = packageName?.toString() ?: return false
+        return USSD_DIALOG_PACKAGES.contains(pkg)
+    }
 
-        val rootNode = rootInActiveWindow
+    /**
+     * [rootInActiveWindow] can be WhatsApp (or any FG app) even when the triggering
+     * event briefly matched a phone package. Only return a root from the USSD allowlist.
+     */
+    private fun ussdRootInActiveWindow(): AccessibilityNodeInfo? {
+        val root = rootInActiveWindow ?: return null
+        if (!isAllowedUssdPackage(root.packageName)) return null
+        return root
+    }
+
+    /**
+     * Prefer [AccessibilityEvent.source] when it belongs to an allowed USSD package;
+     * otherwise fall back to an allowlisted active-window root (never a foreign app).
+     */
+    private fun resolveUssdTreeRoot(event: AccessibilityEvent): AccessibilityNodeInfo? {
+        val source = event.source
+        if (source != null && isAllowedUssdPackage(source.packageName)) {
+            return source
+        }
+        return ussdRootInActiveWindow()
+    }
+
+    private fun collectAllTexts(event: AccessibilityEvent): List<String> {
+        // Event text is only trusted when the event itself is from an allowlisted package.
+        val eventTexts = if (isAllowedUssdPackage(event.packageName)) {
+            event.text.map { it.toString().trim() }.filter { it.isNotEmpty() }
+        } else {
+            emptyList()
+        }
+
+        val rootNode = ussdRootInActiveWindow()
         val rootTexts = mutableListOf<String>()
         if (rootNode != null) {
             val rootNodes = mutableListOf<AccessibilityNodeInfo>()
@@ -335,7 +377,15 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun isUSSDWidget(event: AccessibilityEvent): Boolean {
+        // Never treat foreign-app chrome (e.g. WhatsApp Send/Back) as a USSD dialog.
+        if (!isAllowedUssdPackage(event.packageName)) return false
+
+        // Strong MMI signal: editable input on an allowlisted package.
+        if (hasInputField(event)) return true
+
+        // Final/info USSD dialogs: button labels only count when collected from allowlisted trees.
         val allTexts = collectAllTexts(event)
+        if (allTexts.isEmpty()) return false
         return allTexts.any { text ->
             val lowerText = text.lowercase(Locale.getDefault())
             BUTTON_TEXTS.any { buttonText -> buttonText == lowerText }
@@ -408,7 +458,8 @@ class UssdAccessibilityService : AccessibilityService() {
     }
 
     private fun dismissAllDialogs() {
-        val rootNode = rootInActiveWindow ?: return
+        // Never click Send/Back/etc. in WhatsApp or other FG apps.
+        val rootNode = ussdRootInActiveWindow() ?: return
         val nodes = mutableListOf<AccessibilityNodeInfo>()
         extractNodes(nodes, rootNode)
 
@@ -423,7 +474,7 @@ class UssdAccessibilityService : AccessibilityService() {
 
     private fun getNodes(event: AccessibilityEvent): List<AccessibilityNodeInfo> {
         val nodes = mutableListOf<AccessibilityNodeInfo>()
-        val root = event.source ?: rootInActiveWindow ?: return nodes
+        val root = resolveUssdTreeRoot(event) ?: return nodes
         extractNodes(nodes, root)
         return nodes
     }

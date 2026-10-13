@@ -1,7 +1,7 @@
 package com.onebingwa.app.airtime.infrastructure.adapters.inbound.websocket
 
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
 import com.onebingwa.app.kubelet.domain.Kubelet
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -19,7 +19,7 @@ class AirtimeBalanceCommandHandlerTest {
     fun `handles airtime balance command`() = runTest {
         val context = CommandContext(
             command = CommandName.reconstitute("airtime.balance"),
-            data = emptyMap(),
+            payload = emptyMap(),
         )
 
         assertTrue(handler.canHandle(context))
@@ -30,7 +30,7 @@ class AirtimeBalanceCommandHandlerTest {
     fun `forces airtime reconcile`() = runTest {
         val context = CommandContext(
             command = CommandName.reconstitute("airtime.balance"),
-            data = emptyMap(),
+            payload = emptyMap(),
         )
 
         handler.handle(context)

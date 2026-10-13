@@ -23,6 +23,16 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE id = :id")
     suspend fun getTransactionById(id: UUID): TransactionEntity?
 
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE remoteTransactionId = :remoteTransactionId
+        ORDER BY time DESC
+        LIMIT 1
+        """
+    )
+    suspend fun getByRemoteTransactionId(remoteTransactionId: UUID): TransactionEntity?
+
     @Query("SELECT * FROM transactions WHERE id = :id")
     fun getTransactionByIdFlow(id: UUID): Flow<TransactionEntity?>
 

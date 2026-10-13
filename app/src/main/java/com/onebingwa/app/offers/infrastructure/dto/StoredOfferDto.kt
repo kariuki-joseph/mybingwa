@@ -1,6 +1,6 @@
 package com.onebingwa.app.offers.infrastructure.dto
 
-import com.onebingwa.app.core.proguard.KeepApiModel
+import com.onebingwa.app.proguard.KeepApiModel
 
 @KeepApiModel
 data class StoredOfferDto(

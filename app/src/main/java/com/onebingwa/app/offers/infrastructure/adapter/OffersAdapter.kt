@@ -2,9 +2,9 @@ package com.onebingwa.app.offers.infrastructure.adapter
 
 import android.util.Log
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.ports.inbound.OffersPort
-import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.offers.application.ports.inbound.OffersPort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.GroupResourceId
 import com.onebingwa.app.worker.domain.currentNamespace
 import kotlinx.coroutines.flow.Flow

@@ -15,7 +15,6 @@ class GroupMembershipsTest {
         assertFalse(memberships.mayQueryAirtime())
         assertTrue(memberships.canRunUssd())
         assertTrue(memberships.canSendMessages())
-        assertEquals(emptyList<String>(), memberships.publishedCapabilities())
     }
 
     @Test
@@ -28,7 +27,6 @@ class GroupMembershipsTest {
         assertFalse(memberships.canRunUssd())
         assertTrue(memberships.requiresSmsSend())
         assertTrue(memberships.canSendMessages())
-        assertEquals(listOf(ClusterCapability.SEND_MESSAGES), memberships.publishedCapabilities())
     }
 
     @Test
@@ -55,7 +53,7 @@ class GroupMembershipsTest {
         assertTrue(memberships.mayQueryAirtime())
         assertEquals(
             listOf(ClusterCapability.SEND_MESSAGES, ClusterCapability.RUN_USSD),
-            memberships.publishedCapabilities(),
+            memberships.inheritedCapabilities(),
         )
     }
 
@@ -125,6 +123,7 @@ class GroupMembershipsTest {
                 clusterName = "Till",
                 capabilities = listOf(ClusterCapability.RUN_USSD),
                 deviceId = "otter-7k",
+                slug = "otter-7k",
                 deviceName = "Cedar",
                 credential = "dk_a",
             )
@@ -134,6 +133,7 @@ class GroupMembershipsTest {
             clusterName = "Till",
             capabilities = listOf(" run_ussd ", ""),
             deviceId = "otter-7k",
+            slug = "otter-7k",
             deviceName = "Cedar",
             credential = "",
         )
@@ -141,6 +141,53 @@ class GroupMembershipsTest {
         assertTrue(createError is IllegalArgumentException)
         assertTrue(loaded.canDownloadOffers())
         assertEquals(listOf("run_ussd"), loaded.serializedCapabilities())
+    }
+
+    @Test
+    fun `inheritedCapabilities skips connect and unions worker groups`() {
+        val memberships = GroupMemberships.reconstitute(
+            listOf(
+                GroupSubscription.reconstitute(
+                    namespace = CONNECT_NAMESPACE,
+                    groupName = "Connect",
+                    credential = "dk_connect",
+                    capabilities = listOf(ClusterCapability.SEND_MESSAGES),
+                    kind = MembershipKind.CONNECT,
+                ),
+                subscription("ns-ussd", listOf(ClusterCapability.RUN_USSD)),
+                subscription("ns-sms", listOf(ClusterCapability.SEND_MESSAGES, ClusterCapability.RUN_USSD)),
+            ),
+        )
+
+        assertEquals(
+            listOf(ClusterCapability.RUN_USSD, ClusterCapability.SEND_MESSAGES),
+            memberships.inheritedCapabilities(),
+        )
+    }
+
+    @Test
+    fun `effectiveCapabilities keep only inherited tokens this device can perform`() {
+        val memberships = GroupMemberships.reconstitute(
+            listOf(
+                subscription(
+                    "ns-both",
+                    listOf(ClusterCapability.RUN_USSD, ClusterCapability.SEND_MESSAGES),
+                ),
+            ),
+        )
+
+        assertEquals(
+            listOf(ClusterCapability.SEND_MESSAGES),
+            memberships.effectiveCapabilities(canRunUssd = false, canSendMessages = true),
+        )
+        assertEquals(
+            emptyList<String>(),
+            memberships.effectiveCapabilities(canRunUssd = false, canSendMessages = false),
+        )
+        assertEquals(
+            listOf(ClusterCapability.RUN_USSD, ClusterCapability.SEND_MESSAGES),
+            memberships.effectiveCapabilities(canRunUssd = true, canSendMessages = true),
+        )
     }
 
     private fun subscription(namespace: String, capabilities: List<String>) =

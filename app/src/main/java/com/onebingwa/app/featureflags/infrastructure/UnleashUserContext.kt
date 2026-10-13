@@ -1,7 +1,7 @@
 package com.onebingwa.app.featureflags.infrastructure
 
-import com.onebingwa.app.ports.inbound.DevicesPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import io.getunleash.android.Unleash
 import io.getunleash.android.data.UnleashContext
 import kotlinx.coroutines.CoroutineScope

@@ -6,7 +6,6 @@ import com.onebingwa.app.transactions.engine.validation.TransactionSequenceValid
 import com.onebingwa.app.transactions.engine.validation.PermissionValidator
 import com.onebingwa.app.transactions.engine.validation.StatusValidator
 import com.onebingwa.app.transactions.engine.validation.SubscriptionValidator
-import com.onebingwa.app.transactions.engine.validation.TokenValidator
 import com.onebingwa.app.transactions.engine.validation.TransactionValidator
 import dagger.Binds
 import dagger.Module
@@ -29,10 +28,6 @@ abstract class ValidatorModule {
     @Binds
     @IntoSet
     abstract fun bindSubscriptionValidator(impl: SubscriptionValidator): TransactionValidator
-
-    @Binds
-    @IntoSet
-    abstract fun bindTokenValidator(impl: TokenValidator): TransactionValidator
 
     @Binds
     @IntoSet

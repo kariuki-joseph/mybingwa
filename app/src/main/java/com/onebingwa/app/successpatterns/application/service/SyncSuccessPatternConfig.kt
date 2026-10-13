@@ -3,6 +3,7 @@ package com.onebingwa.app.successpatterns.application.service
 import com.onebingwa.app.successpatterns.application.enums.SyncResult
 import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigRepository
 import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigSource
+import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternFetchResult
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -12,15 +13,24 @@ class SyncSuccessPatternConfig @Inject constructor(
     private val repository: SuccessPatternConfigRepository,
 ) {
     suspend fun execute(): SyncResult {
-        val remote = source.fetch()
-        val local = repository.get()
+        return when (val remote = source.fetch(repository.getEtag())) {
+            SuccessPatternFetchResult.NotModified -> {
+                val local = repository.get()
+                SyncResult.AlreadyUpToDate(local?.version ?: 0)
+            }
 
-        if (local != null && local.version >= remote.version) {
-            return SyncResult.AlreadyUpToDate(local.version)
+            is SuccessPatternFetchResult.Updated -> {
+                val local = repository.get()
+                if (local != null && local.version >= remote.config.version) {
+                    if (remote.etag != null) {
+                        repository.save(local, remote.etag)
+                    }
+                    return SyncResult.AlreadyUpToDate(local.version)
+                }
+
+                repository.save(remote.config, remote.etag)
+                SyncResult.Synchronized(remote.config.version)
+            }
         }
-
-        repository.save(remote)
-
-        return SyncResult.Synchronized(remote.version)
     }
 }

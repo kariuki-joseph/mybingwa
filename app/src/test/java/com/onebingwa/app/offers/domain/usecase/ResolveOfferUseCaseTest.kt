@@ -1,6 +1,6 @@
 package com.onebingwa.app.offers.domain.usecase
 
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.testutil.fixtures.OfferFixtures
 import com.onebingwa.app.worker.domain.GroupSubscription

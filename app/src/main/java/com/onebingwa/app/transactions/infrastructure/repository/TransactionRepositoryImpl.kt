@@ -11,7 +11,7 @@ import com.onebingwa.app.domain.enums.isFailed
 import com.onebingwa.app.domain.enums.isTerminal
 import com.onebingwa.app.domain.utils.todayRange
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionHistoryEntry
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
@@ -172,6 +172,20 @@ class TransactionRepositoryImpl @Inject constructor(
 
     override suspend fun getTransactionById(transactionId: UUID): Transaction? {
         return loadTransactionDomain(transactionId)
+    }
+
+    override suspend fun findByRemoteTransactionId(remoteTransactionId: UUID): Transaction? {
+        _liveTransactions.value.values
+            .firstOrNull { it.remoteTransactionId == remoteTransactionId }
+            ?.let { return it }
+
+        return try {
+            val entity = transactionDao.getByRemoteTransactionId(remoteTransactionId) ?: return null
+            entity.toDomain(offerFor(entity))
+        } catch (e: Exception) {
+            Log.e(TAG, "findByRemoteTransactionId", e)
+            null
+        }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)

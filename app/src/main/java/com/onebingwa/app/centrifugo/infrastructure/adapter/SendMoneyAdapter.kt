@@ -1,7 +1,7 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
-import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.SendMoneyPort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
+import com.onebingwa.app.transactions.application.ports.outbound.SendMoneyPort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.transactions.engine.DialUssdUseCase

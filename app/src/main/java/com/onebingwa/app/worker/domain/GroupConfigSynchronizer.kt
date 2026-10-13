@@ -1,9 +1,9 @@
 package com.onebingwa.app.worker.domain
 
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.ports.inbound.OffersPort
-import com.onebingwa.app.ports.outbound.GroupJoinPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.offers.application.ports.inbound.OffersPort
+import com.onebingwa.app.worker.application.ports.outbound.GroupJoinPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap

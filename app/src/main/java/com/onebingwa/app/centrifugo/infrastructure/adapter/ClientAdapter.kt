@@ -6,16 +6,16 @@ import com.google.gson.JsonObject
 import com.onebingwa.app.centrifugo.domain.model.CentrifugoChannel
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.centrifugo.domain.model.Message
-import com.onebingwa.app.ports.inbound.CentrifugoPort
-import com.onebingwa.app.ports.outbound.TokenPort
+import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
+import com.onebingwa.app.centrifugo.application.ports.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
-import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import com.onebingwa.app.kubelet.domain.Kubelet
+import com.onebingwa.app.kubelet.domain.KubeletHeartbeatDelta
 import com.onebingwa.app.security.domain.JwtExpiry
-import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
-import com.onebingwa.app.commands.infrastructure.adapters.inbound.centrifugo.CentrifugoCommandIngressAdapter
+import com.onebingwa.app.commandcentre.infrastructure.adapters.inbound.centrifugo.CentrifugoCommandIngressAdapter
 import com.onebingwa.app.domain.utils.Constants
 import io.github.centrifugal.centrifuge.Client
 import io.github.centrifugal.centrifuge.ConnectedEvent
@@ -54,24 +54,27 @@ import kotlinx.coroutines.sync.withLock
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
 
 private const val TAG = "Centrifugo.ClientAdapter"
+private const val RPC_COMMAND_ACK = "command.ack"
 private const val MIN_RECONNECT_DELAY_MS = 500
 private const val MAX_RECONNECT_DELAY_MS = 20_000
 private const val APP_RECONNECT_BASE_MS = 1_000L
 private const val APP_RECONNECT_MAX_MS = 30_000L
-private const val ONLINE_LEASE_HEARTBEAT_MS = 20_000L
+private const val KUBELET_HEARTBEAT_SAMPLE_MS = 2_000L
+private const val ONLINE_LEASE_KEEP_ALIVE_MS = 40_000L
 
 @Singleton
 class ClientAdapter @Inject constructor(
     private val tokenPort: TokenPort,
     private val devicesPort: DevicesPort,
     private val kubelet: Kubelet,
+    private val heartbeatDelta: KubeletHeartbeatDelta,
     private val workerCredentials: WorkerCredentialPort,
-    private val groupConfig: GroupConfigSynchronizer,
     private val commandIngress: CentrifugoCommandIngressAdapter,
     private val networkReconnectMonitor: NetworkReconnectMonitor,
     private val refreshSuccessPatternConfig: RefreshSuccessPatternConfig,
@@ -249,22 +252,34 @@ class ClientAdapter @Inject constructor(
 
     /**
      * Confirm that a backend command reached this device over the existing
-     * Centrifugo connection (`rpc command.ack`). Used by commands ack fallback.
+     * Centrifugo connection (`rpc command.ack`). This is the primary ack path;
+     * HTTP worker ack is the fallback. Unknown RPC methods are wrapped as
+     * Exception so callers can fall back without crashing the coroutine.
      */
     override suspend fun ackCommand(commandId: String) {
         val id = commandId.trim()
         if (id.isEmpty()) {
             throw IllegalArgumentException("command_id is required")
         }
+        rpcAck(mapOf("command_id" to id))
+    }
 
+    override suspend fun ackEvent(eventId: String) {
+        val id = eventId.trim()
+        if (id.isEmpty()) {
+            throw IllegalArgumentException("id is required")
+        }
+        rpcAck(mapOf("id" to id))
+    }
+
+    private suspend fun rpcAck(body: Map<String, String>) {
         val liveClient = client
             ?: throw IllegalStateException("Centrifugo client is not connected")
-        val payload = gson.toJson(mapOf("command_id" to id))
-            .toByteArray(StandardCharsets.UTF_8)
+        val payload = gson.toJson(body).toByteArray(StandardCharsets.UTF_8)
 
         val result = CompletableDeferred<Unit>()
         liveClient.rpc(
-            "command.ack",
+            RPC_COMMAND_ACK,
             payload,
         ) { error, _ ->
             when {
@@ -273,7 +288,13 @@ class ClientAdapter @Inject constructor(
                 else -> result.complete(Unit)
             }
         }
-        result.await()
+        try {
+            result.await()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            throw Exception("Centrifugo RPC $RPC_COMMAND_ACK failed: ${e.message}", e)
+        }
     }
 
     private fun onNetworkAvailable() {
@@ -409,32 +430,55 @@ class ClientAdapter @Inject constructor(
     private fun startOnlineLeaseRenewal() {
         if (onlineLeaseJob?.isActive == true) return
 
+        heartbeatDelta.reset()
+        val lastPostedAt = AtomicLong(0L)
         onlineLeaseJob = scope.launch {
             while (isActive && wantConnected.get() &&
                 _connectionState.value == ConnectionState.CONNECTED
             ) {
-                runCatching { devicesPort.renewOnlineLease() }
-                    .onFailure {
-                        Log.w(TAG, "Online lease renewal failed", it)
-                        // Cannot keep the online claim — flip server presence off immediately.
-                        notifyServerOffline()
-                    }
-                runCatching { groupConfig.refreshProfiles() }
-                    .onFailure { Log.w(TAG, "Group profile refresh failed", it) }
+                val now = System.currentTimeMillis()
+                val keepAliveDue = lastPostedAt.get() == 0L ||
+                    now - lastPostedAt.get() >= ONLINE_LEASE_KEEP_ALIVE_MS
+                // Keep-alive may omit airtime while a check is outstanding; the
+                // post-reconcile publish below is what ships a fresh balance.
+                if (publishWorkerHeartbeat(forceKeepAlive = keepAliveDue)) {
+                    lastPostedAt.set(System.currentTimeMillis())
+                }
                 if (wantConnected.get() && _connectionState.value == ConnectionState.CONNECTED) {
                     scope.launch {
                         val refreshed = runCatching { kubelet.reconcileAirtime() }
                             .onFailure { Log.w(TAG, "Airtime reconcile failed", it) }
                             .getOrDefault(false)
-                        if (refreshed && wantConnected.get()) {
-                            runCatching { devicesPort.renewOnlineLease() }
-                                .onFailure { Log.w(TAG, "Online lease renewal failed", it) }
+                        // Only after dial + parse succeeded (wallet updated +
+                        // airtimeDiff.markSynced) do we publish airtimeBalance.
+                        if (refreshed && wantConnected.get() &&
+                            publishWorkerHeartbeat(forceKeepAlive = false)
+                        ) {
+                            lastPostedAt.set(System.currentTimeMillis())
                         }
                     }
                 }
-                delay(ONLINE_LEASE_HEARTBEAT_MS)
+                delay(KUBELET_HEARTBEAT_SAMPLE_MS)
             }
         }
+    }
+
+    /**
+     * Posts worker heartbeat when the snapshot is a domain delta, or when a
+     * slower lease keep-alive is due. Presence is HTTP-lease based (60s TTL).
+     */
+    private suspend fun publishWorkerHeartbeat(forceKeepAlive: Boolean): Boolean {
+        val snapshot = kubelet.snapshot()
+        if (!forceKeepAlive && !heartbeatDelta.shouldPost(snapshot)) {
+            return false
+        }
+        return runCatching { devicesPort.renewOnlineLease() }
+            .onSuccess { heartbeatDelta.markPosted(snapshot) }
+            .onFailure {
+                Log.w(TAG, "Online lease renewal failed", it)
+                notifyServerOffline()
+            }
+            .isSuccess
     }
 
     private fun stopOnlineLeaseRenewal() {
@@ -460,7 +504,8 @@ class ClientAdapter @Inject constructor(
         val channels = listOf(
             CentrifugoChannel.public(),
             CentrifugoChannel.device(device.slug),
-        )
+            CentrifugoChannel.device(device.id),
+        ).distinct()
 
         subscribedChannels = channels
         Log.i(TAG, "Realtime channels prepared: $channels")
@@ -477,21 +522,28 @@ class ClientAdapter @Inject constructor(
         val raw = String(data, StandardCharsets.UTF_8)
         val parsed = runCatching { gson.fromJson(raw, JsonObject::class.java) }.getOrNull()
         val command = parsed?.get("command")?.takeIf { !it.isJsonNull }?.asString
-        val dataElement = parsed?.get("data")
-        val dataJson = dataElement?.takeIf { !it.isJsonNull }?.toString()
+        val eventName = parsed?.get("type")?.takeIf { !it.isJsonNull }?.asString
+        val payloadElement = parsed?.get("payload")
+        val payloadJson = payloadElement?.takeIf { !it.isJsonNull }?.toString()
         val message = Message(
             channel = normalizedChannel,
             command = command,
-            dataJson = dataJson,
+            payloadJson = payloadJson,
             rawJson = raw,
         )
         Log.d(
             TAG,
-            "Centrifugo parsed message channel=$normalizedChannel command=$command data=$dataJson raw=$raw"
+            "Centrifugo parsed message channel=$normalizedChannel command=$command event=$eventName payload=$payloadJson raw=$raw"
         )
         scope.launch {
             _messages.emit(message)
-            commandIngress.onPublication(normalizedChannel, raw)
+            try {
+                commandIngress.onPublication(normalizedChannel, raw)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Log.e(TAG, "Failed to dispatch command publication command=$command", e)
+            }
         }
     }
 

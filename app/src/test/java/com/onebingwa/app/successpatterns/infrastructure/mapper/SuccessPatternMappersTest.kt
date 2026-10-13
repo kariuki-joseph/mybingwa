@@ -81,7 +81,7 @@ class SuccessPatternMappersTest {
         val config = storedSuccessPatternConfigFromJson(gson, json)
 
         assertNotNull(config)
-        assertEquals("legacy", config!!.patterns().single().id)
+        assertEquals("legacy", config!!.patterns.single().id)
         assertTrue(config.matches("Success", null))
     }
 }

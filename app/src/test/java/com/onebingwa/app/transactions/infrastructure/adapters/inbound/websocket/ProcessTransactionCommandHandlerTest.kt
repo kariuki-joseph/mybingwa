@@ -1,7 +1,7 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.inbound.websocket
 
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
 import com.onebingwa.app.sms.domain.dispatcher.SmsDispatcher
 import com.onebingwa.app.sms.domain.fingerprinting.SmsFingerprintGenerator
 import com.onebingwa.app.sms.domain.model.SmsContext
@@ -53,16 +53,38 @@ class ProcessTransactionCommandHandlerTest {
     }
 
     @Test
+    fun `threads server transaction_id and command id`() = runTest {
+        every { fingerprints.forMessage(any(), any(), any()) } returns "fp-tx"
+        val serverTxn = java.util.UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+        val commandId = com.onebingwa.app.commandcentre.domain.model.CommandId.reconstitute(
+            "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+        )
+        handler.handle(
+            context(
+                message = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
+                namespace = "cluster-1",
+                transactionId = serverTxn.toString(),
+                commandId = commandId,
+            ),
+        )
+
+        val captured = slot<SmsContext>()
+        coVerify(exactly = 1) { smsDispatcher.dispatch(capture(captured)) }
+        assertEquals(serverTxn, captured.captured.remoteTransactionId)
+        assertEquals(commandId.value, captured.captured.commandId)
+    }
+
+    @Test
     fun `uses cluster_id when namespace is absent`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-2"
-        val data = buildMap<String, Any?> {
+        val payload = buildMap<String, Any?> {
             put("message", "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.")
             put("group_id", "legacy-ignored")
             put("cluster_id", "cluster-1")
         }
         val context = CommandContext(
             command = CommandName.reconstitute("process_transaction"),
-            data = data,
+            payload = payload,
         )
 
         handler.handle(context)
@@ -75,14 +97,14 @@ class ProcessTransactionCommandHandlerTest {
     @Test
     fun `prefers cluster_id over namespace`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-3"
-        val data = buildMap<String, Any?> {
+        val payload = buildMap<String, Any?> {
             put("message", "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.")
             put("cluster_id", "from-api")
             put("namespace", "from-legacy")
         }
         val context = CommandContext(
             command = CommandName.reconstitute("process_transaction"),
-            data = data,
+            payload = payload,
         )
 
         handler.handle(context)
@@ -97,15 +119,19 @@ class ProcessTransactionCommandHandlerTest {
         message: String? = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
         namespace: String? = "group-till",
         offerId: String? = null,
+        transactionId: String? = null,
+        commandId: com.onebingwa.app.commandcentre.domain.model.CommandId? = null,
     ): CommandContext {
-        val data = buildMap<String, Any?> {
+        val payload = buildMap<String, Any?> {
             if (message != null) put("message", message)
             if (namespace != null) put("cluster_id", namespace)
             if (offerId != null) put("offer_id", offerId)
+            if (transactionId != null) put("transaction_id", transactionId)
         }
         return CommandContext(
             command = CommandName.reconstitute(command),
-            data = data,
+            payload = payload,
+            id = commandId,
         )
     }
 }

@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
 import com.onebingwa.app.worker.domain.GroupSubscription
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,12 +51,6 @@ class ProfileViewModel @Inject constructor(
 
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
-
-    init {
-        viewModelScope.launch(Dispatchers.IO) {
-            runCatching { groupConfig.refreshProfiles() }
-        }
-    }
 
     fun leaveGroup(namespace: String) {
         if (_leavingNamespace.value != null) return

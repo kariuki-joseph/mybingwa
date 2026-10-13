@@ -9,9 +9,8 @@ import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.infrastructure.dto.StoredOfferDto
 import com.onebingwa.app.offers.infrastructure.mapper.toDomain
 import com.onebingwa.app.offers.infrastructure.mapper.toStoredDto
-import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
-import com.onebingwa.app.worker.domain.GroupResourceId
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
 import com.onebingwa.app.worker.infrastructure.dto.toWorkerProfile
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,13 +63,8 @@ class SecureOfferStoreAdapter @Inject constructor(
     }
 
     override suspend fun getOfferById(id: UUID, namespace: String?): Offer? {
-        val scoped = namespaceOf(namespace)
+        val scoped = if (!namespace.isNullOrBlank()) namespace.trim() else namespaceOf(null)
         return offersByNamespace[scoped]?.firstOrNull { it.id == id }
-            ?: if (scoped != GroupResourceId.LOCAL) {
-                offersByNamespace[GroupResourceId.LOCAL]?.firstOrNull { it.id == id }
-            } else {
-                null
-            }
     }
 
     override suspend fun getOffer(namespace: String, id: UUID): Offer? =
@@ -88,15 +82,9 @@ class SecureOfferStoreAdapter @Inject constructor(
     override fun findByCodeSync(code: String, namespace: String?): Offer? {
         val normalized = code.trim()
         if (normalized.isEmpty()) return null
-        val scoped = namespaceOf(namespace)
+        val scoped = if (!namespace.isNullOrBlank()) namespace.trim() else namespaceOf(null)
         return offersByNamespace[scoped]?.firstOrNull {
             it.code.equals(normalized, ignoreCase = true)
-        } ?: if (scoped != GroupResourceId.LOCAL) {
-            offersByNamespace[GroupResourceId.LOCAL]?.firstOrNull {
-                it.code.equals(normalized, ignoreCase = true)
-            }
-        } else {
-            null
         }
     }
 
@@ -121,6 +109,19 @@ class SecureOfferStoreAdapter @Inject constructor(
             offersByNamespace.remove(namespace)
         } else {
             offersByNamespace[namespace] = next
+        }
+        persist()
+    }
+
+    override suspend fun replaceOffers(namespace: String, offers: List<Offer>) {
+        val scoped = namespace.trim()
+        if (scoped.isEmpty()) return
+        if (offers.isEmpty()) {
+            offersByNamespace.remove(scoped)
+        } else {
+            offersByNamespace[scoped] = offers.map { offer ->
+                if (offer.namespace == scoped) offer else offer.copy(namespace = scoped)
+            }
         }
         persist()
     }

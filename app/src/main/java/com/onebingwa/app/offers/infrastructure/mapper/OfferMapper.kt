@@ -25,7 +25,8 @@ fun ClusterOfferDto.toDomain(namespace: String): Offer {
     val offerId = runCatching { UUID.fromString(id) }.getOrElse {
         throw IllegalArgumentException("Offer id is required")
     }
-    val resolvedCode = code?.trim()?.takeIf { it.isNotEmpty() } ?: id
+    val resolvedCode = code?.trim()?.takeIf { it.isNotEmpty() }
+        ?: throw IllegalArgumentException("Offer code is required")
     return Offer.reconstitute(
         id = offerId,
         namespace = namespace,

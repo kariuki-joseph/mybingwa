@@ -20,7 +20,7 @@ import com.onebingwa.app.transactions.infrastructure.entity.TransactionHistoryEn
         EngageBotEntity::class,
         EngageBotSessionEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

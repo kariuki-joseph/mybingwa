@@ -35,8 +35,6 @@ class Device private constructor(
         return result
     }
 
-    override fun toString(): String = "Device(id=$id, slug=$slug, displayName=$displayName)"
-
     companion object {
         fun create(id: String, slug: String, displayName: String): Device {
             val normalizedId = id.trim()
@@ -52,11 +50,10 @@ class Device private constructor(
             )
         }
 
-        fun reconstitute(id: String, slug: String, displayName: String): Device =
-            Device(
-                id = id,
-                slug = slug,
-                displayName = displayName,
-            )
+        fun reconstitute(id: String, slug: String, displayName: String): Device = Device(
+            id = id,
+            slug = slug,
+            displayName = displayName,
+        )
     }
 }

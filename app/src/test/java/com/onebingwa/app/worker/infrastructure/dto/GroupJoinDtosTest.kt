@@ -207,4 +207,26 @@ class GroupJoinDtosTest {
         assertEquals("ns-new", profile.groups.single().namespace)
         assertEquals("Till", profile.groups.single().name)
     }
+
+    @Test
+    fun `gson parses worker group offers code separate from catalog id`() {
+        val json = """
+            {
+              "offers": [
+                {
+                  "id": "11111111-1111-4111-8111-111111111111",
+                  "ussd_code": "*544#",
+                  "code": "sms_gitft_11",
+                  "steps": []
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val dto = Gson().fromJson(json, ClusterOffers::class.java).offers.single()
+
+        assertEquals("11111111-1111-4111-8111-111111111111", dto.id)
+        assertEquals("sms_gitft_11", dto.code)
+        assertEquals("*544#", dto.ussdCode)
+    }
 }

@@ -28,7 +28,7 @@ fun SuccessPatternItemDto.toDomain(): SuccessPattern =
 fun SuccessPatternConfig.toStoredDto(): StoredSuccessPatternConfigDto =
     StoredSuccessPatternConfigDto(
         version = version,
-        patterns = patterns().map { it.toStoredDto() },
+        patterns = patterns.map { it.toStoredDto() },
     )
 
 fun SuccessPattern.toStoredDto(): StoredSuccessPatternDto =
@@ -42,7 +42,7 @@ fun SuccessPattern.toStoredDto(): StoredSuccessPatternDto =
 
 fun StoredSuccessPatternDto.toDomain(fallbackId: String? = null): SuccessPattern? {
     val resolvedId = id?.takeIf { it.isNotBlank() } ?: fallbackId?.takeIf { it.isNotBlank() }
-        ?: return null
+    ?: return null
     val resolvedRegex = regex ?: return null
     return SuccessPattern(
         id = resolvedId,
@@ -76,6 +76,7 @@ private fun parseStoredPatterns(gson: Gson, element: JsonElement?): List<Success
         element.isJsonObject -> element.asJsonObject.entrySet().mapNotNull { (key, value) ->
             parseStoredPattern(gson, value, fallbackId = key)
         }
+
         else -> emptyList()
     }
 }

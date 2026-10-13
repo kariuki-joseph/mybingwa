@@ -18,9 +18,10 @@ class DefaultSmsHandler @Inject constructor(
             message = context.message,
             sender = context.sender,
             simSlot = context.simSlot,
-            subscriptionId = context.subscriptionId,
             namespace = context.namespace,
             offerId = context.offerId,
+            remoteTransactionId = context.remoteTransactionId,
+            commandId = context.commandId,
         )
     }
 }

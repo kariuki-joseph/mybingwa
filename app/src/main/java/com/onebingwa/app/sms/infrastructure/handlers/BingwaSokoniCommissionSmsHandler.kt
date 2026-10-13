@@ -1,7 +1,7 @@
 package com.onebingwa.app.sms.infrastructure.handlers
 
 import android.util.Log
-import com.onebingwa.app.ports.inbound.TransactionsPort
+import com.onebingwa.app.transactions.application.ports.inbound.TransactionsPort
 import com.onebingwa.app.sms.domain.handler.PrioritizedSmsHandler
 import com.onebingwa.app.sms.domain.model.SmsContext
 import com.onebingwa.app.transactions.domain.usecases.MarkTransactionAsSuccessfulUseCase

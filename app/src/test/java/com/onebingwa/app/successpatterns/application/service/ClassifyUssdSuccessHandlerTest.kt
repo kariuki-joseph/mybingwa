@@ -61,7 +61,8 @@ class ClassifyUssdSuccessHandlerTest {
         private val config: SuccessPatternConfig?,
     ) : SuccessPatternConfigRepository {
         override fun get(): SuccessPatternConfig? = config
-        override fun save(config: SuccessPatternConfig) = error("unused")
+        override fun getEtag(): String? = null
+        override fun save(config: SuccessPatternConfig, etag: String?) = error("unused")
         override fun clear() = error("unused")
     }
 }

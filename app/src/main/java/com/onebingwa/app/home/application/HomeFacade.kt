@@ -3,7 +3,7 @@ package com.onebingwa.app.home.application
 import android.content.Context
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
-import com.onebingwa.app.ports.inbound.CentrifugoPort
+import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
 import com.onebingwa.app.kubelet.infrastructure.KubeletService
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.ProcessingMode
@@ -14,7 +14,7 @@ import com.onebingwa.app.airtime.domain.AirtimeWallet
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.DeleteTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.RetryTransactionUseCase
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID

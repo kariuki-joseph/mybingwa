@@ -1,7 +1,6 @@
 package com.onebingwa.app.kubelet.infrastructure.dto
 
-import com.onebingwa.app.core.proguard.KeepApiModel
-import com.onebingwa.app.kubelet.domain.KubeletReport
+import com.onebingwa.app.proguard.KeepApiModel
 
 @KeepApiModel
 data class KubeletHeartbeatRequest(

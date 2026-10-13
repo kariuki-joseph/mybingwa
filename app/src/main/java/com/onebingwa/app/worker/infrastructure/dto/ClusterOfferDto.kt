@@ -1,7 +1,7 @@
 package com.onebingwa.app.worker.infrastructure.dto
 
 import com.google.gson.annotations.SerializedName
-import com.onebingwa.app.core.proguard.KeepApiModel
+import com.onebingwa.app.proguard.KeepApiModel
 import com.onebingwa.app.offers.infrastructure.response.ApiOfferStep
 
 @KeepApiModel

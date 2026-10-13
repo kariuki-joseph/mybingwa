@@ -17,6 +17,10 @@ class Transaction private constructor(
     val internalRetries: Int,
     val externalRetries: Int,
     val time: Long,
+    /** Server payment/workflow id; null for local-only flows. Never confuse with [id]. */
+    val remoteTransactionId: UUID? = null,
+    /** Assignment/lease id for this node's scheduling attempt; used for command ack, not API path. */
+    val commandId: String? = null,
 ) : Comparable<Transaction> {
     override fun compareTo(other: Transaction): Int {
         val priorityOrder = listOf(TransactionType.AIRTIME_BALANCE_CHECK)
@@ -55,6 +59,8 @@ class Transaction private constructor(
         internalRetries: Int = this.internalRetries,
         externalRetries: Int = this.externalRetries,
         time: Long = this.time,
+        remoteTransactionId: UUID? = this.remoteTransactionId,
+        commandId: String? = this.commandId,
     ): Transaction = reconstitute(
         id = id,
         namespace = namespace,
@@ -66,12 +72,25 @@ class Transaction private constructor(
         internalRetries = internalRetries,
         externalRetries = externalRetries,
         time = time,
+        remoteTransactionId = remoteTransactionId,
+        commandId = commandId,
     )
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Transaction) return false
-        return id == other.id && namespace == other.namespace && offerId == other.offerId && type == other.type && status == other.status && responseMessage == other.responseMessage && offer == other.offer && internalRetries == other.internalRetries && externalRetries == other.externalRetries && time == other.time
+        return id == other.id &&
+            namespace == other.namespace &&
+            offerId == other.offerId &&
+            type == other.type &&
+            status == other.status &&
+            responseMessage == other.responseMessage &&
+            offer == other.offer &&
+            internalRetries == other.internalRetries &&
+            externalRetries == other.externalRetries &&
+            time == other.time &&
+            remoteTransactionId == other.remoteTransactionId &&
+            commandId == other.commandId
     }
 
     override fun hashCode(): Int {
@@ -85,6 +104,8 @@ class Transaction private constructor(
         result = 31 * result + internalRetries
         result = 31 * result + externalRetries
         result = 31 * result + time.hashCode()
+        result = 31 * result + (remoteTransactionId?.hashCode() ?: 0)
+        result = 31 * result + (commandId?.hashCode() ?: 0)
         return result
     }
 
@@ -108,6 +129,8 @@ class Transaction private constructor(
             internalRetries: Int = 0,
             externalRetries: Int = 0,
             time: Long = System.currentTimeMillis(),
+            remoteTransactionId: UUID? = null,
+            commandId: String? = null,
         ): Transaction {
             require(namespace.isNotBlank()) { "Transaction namespace cannot be blank" }
             require(internalRetries >= 0) { "Transaction internalRetries must be non-negative" }
@@ -126,6 +149,8 @@ class Transaction private constructor(
                 internalRetries = internalRetries,
                 externalRetries = externalRetries,
                 time = time,
+                remoteTransactionId = remoteTransactionId,
+                commandId = commandId?.trim()?.takeIf { it.isNotBlank() },
             )
         }
 
@@ -140,6 +165,8 @@ class Transaction private constructor(
             internalRetries: Int = 0,
             externalRetries: Int = 0,
             time: Long,
+            remoteTransactionId: UUID? = null,
+            commandId: String? = null,
         ): Transaction {
             val resolvedOfferId = offerId ?: offer?.id
 
@@ -154,6 +181,8 @@ class Transaction private constructor(
                 internalRetries = internalRetries,
                 externalRetries = externalRetries,
                 time = time,
+                remoteTransactionId = remoteTransactionId,
+                commandId = commandId?.trim()?.takeIf { it.isNotBlank() },
             )
         }
     }

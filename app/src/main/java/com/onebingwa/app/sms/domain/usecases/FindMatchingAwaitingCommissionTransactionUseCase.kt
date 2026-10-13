@@ -1,6 +1,6 @@
 package com.onebingwa.app.sms.domain.usecases
 
-import com.onebingwa.app.ports.inbound.TransactionsPort
+import com.onebingwa.app.transactions.application.ports.inbound.TransactionsPort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import javax.inject.Inject
 

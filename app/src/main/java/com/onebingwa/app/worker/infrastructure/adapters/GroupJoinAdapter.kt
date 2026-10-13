@@ -4,8 +4,8 @@ import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.infrastructure.mapper.toDomain
-import com.onebingwa.app.ports.outbound.GroupJoinPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.GroupJoinPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
 import com.onebingwa.app.worker.domain.GroupEnrollment
 import com.onebingwa.app.worker.domain.GroupWorkerProfile

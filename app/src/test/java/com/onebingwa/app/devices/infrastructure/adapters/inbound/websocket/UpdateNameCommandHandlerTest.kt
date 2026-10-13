@@ -1,9 +1,9 @@
 package com.onebingwa.app.devices.infrastructure.adapters.inbound.websocket
 
-import com.onebingwa.app.commands.domain.model.AckPolicy
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.commandcentre.domain.model.AckPolicy
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -29,7 +29,7 @@ class UpdateNameCommandHandlerTest {
     }
 
     @Test
-    fun `applies assigned name from data name only`() = runTest {
+    fun `applies assigned name from payload name only`() = runTest {
         val context = context(name = "Cedar")
 
         handler.handle(context)
@@ -54,12 +54,12 @@ class UpdateNameCommandHandlerTest {
         command: String = "update_device_name",
         name: String? = "Cedar",
     ): CommandContext {
-        val data = buildMap<String, Any?> {
+        val payload = buildMap<String, Any?> {
             if (name != null) put("display_name", name)
         }
         return CommandContext(
             command = CommandName.reconstitute(command),
-            data = data,
+            payload = payload,
         )
     }
 }

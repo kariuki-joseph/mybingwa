@@ -8,15 +8,17 @@ import android.util.Log
 import com.onebingwa.app.airtime.domain.AirtimeWallet
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.kubelet.application.ports.outbound.NodeCapabilityPort
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.kubelet.domain.Kubelet
 import com.onebingwa.app.kubelet.domain.KubeletReport
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToInt
 
 private const val TAG = "Kubelet"
 
@@ -28,6 +30,7 @@ class AndroidKubelet @Inject constructor(
     private val workerCredentials: WorkerCredentialPort,
     private val airtimeWallet: AirtimeWallet,
     private val airtimeDiff: AirtimeBalanceDiff,
+    private val nodeCapabilities: NodeCapabilityPort,
 ) : Kubelet {
 
     private val reconciling = AtomicBoolean(false)
@@ -38,15 +41,26 @@ class AndroidKubelet @Inject constructor(
         val busy = appControl.appState.value == AppState.STATE_RUNNING &&
                 (ongoingTransactions.all().isNotEmpty() || queued > 0)
 
+        val memberships = workerCredentials.memberships()
         val metrics = linkedMapOf(
             KubeletReport.METRIC_QUEUED_TRANSACTIONS to queued.toDouble(),
-            KubeletReport.METRIC_AIRTIME_BALANCE to airtimeWallet.snapshotAmount(),
             KubeletReport.METRIC_BATTERY_LEVEL to batteryLevel(),
         )
+        // Only publish airtime after a successful dial + parse (or 0 when USSD
+        // is not required). Never ship a cached wallet value as if it were fresh.
+        when {
+            !memberships.requiresUssdDial() ->
+                metrics[KubeletReport.METRIC_AIRTIME_BALANCE] = 0.0
+            airtimeDiff.mayReportBalance() ->
+                metrics[KubeletReport.METRIC_AIRTIME_BALANCE] = airtimeWallet.snapshotAmount()
+        }
 
         return KubeletReport(
             busy = busy,
-            capabilities = workerCredentials.memberships().publishedCapabilities(),
+            capabilities = memberships.effectiveCapabilities(
+                canRunUssd = nodeCapabilities.canRunUssd(),
+                canSendMessages = nodeCapabilities.canSendMessages(),
+            ),
             metrics = metrics,
         )
     }
@@ -61,6 +75,14 @@ class AndroidKubelet @Inject constructor(
         }
 
         return try {
+            if (!workerCredentials.memberships().mayQueryAirtime()) {
+                // Nothing to dial; clear the startup invalidation so we do not spin.
+                airtimeDiff.markSynced()
+                return false
+            }
+            // Drop any previously reported balance for this check epoch so
+            // heartbeats cannot publish the prior wallet value mid-dial.
+            airtimeDiff.invalidate()
             val refreshed = airtimeWallet.refresh()
             if (refreshed) {
                 airtimeDiff.markSynced()
@@ -80,6 +102,6 @@ class AndroidKubelet @Inject constructor(
         val level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
         val scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, 100).coerceAtLeast(1)
         if (level < 0) return 0.0
-        return ((level * 100.0) / scale).coerceIn(0.0, 100.0)
+        return ((level * 100.0) / scale).roundToInt().coerceIn(0, 100).toDouble()
     }
 }

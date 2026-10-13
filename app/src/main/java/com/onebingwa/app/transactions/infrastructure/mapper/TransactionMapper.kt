@@ -18,6 +18,8 @@ fun TransactionEntity.toDomain(offer: Offer? = null): Transaction {
         internalRetries = this.internalRetries,
         externalRetries = this.externalRetries,
         time = this.time,
+        remoteTransactionId = this.remoteTransactionId,
+        commandId = this.commandId,
     )
 }
 
@@ -32,6 +34,8 @@ fun Transaction.toEntity(): TransactionEntity {
         internalRetries = this.internalRetries,
         externalRetries = this.externalRetries,
         time = this.time,
+        remoteTransactionId = this.remoteTransactionId,
+        commandId = this.commandId,
     )
 }
 

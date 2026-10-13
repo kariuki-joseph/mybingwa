@@ -3,7 +3,7 @@ package com.onebingwa.app.home.viewmodels
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.home.viewmodels.HomeViewModel

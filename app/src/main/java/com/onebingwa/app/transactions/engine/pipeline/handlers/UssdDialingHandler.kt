@@ -21,7 +21,6 @@ import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.subscriptions.domain.usecase.SubscriptionIdFetcherUseCase
 import com.onebingwa.app.successpatterns.application.ports.inbound.ClassifyUssdSuccess
 import com.onebingwa.app.transactions.ussd.domain.enums.UssdSessionState
-import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,7 +37,6 @@ class UssdDialingHandler @Inject constructor(
     private val subscriptionIdFetcher: SubscriptionIdFetcherUseCase,
     private val ussdSessionManager: UssdSessionManager,
     private val ussdStepsRepository: UssdStepsRepository,
-    private val offerSession: OfferSession,
     private val classifyUssdSuccess: ClassifyUssdSuccess,
 ) : TransactionHandler {
 

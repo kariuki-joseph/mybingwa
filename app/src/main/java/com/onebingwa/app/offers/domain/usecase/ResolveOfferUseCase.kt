@@ -1,8 +1,8 @@
 package com.onebingwa.app.offers.domain.usecase
 
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.ports.outbound.OfferStorePort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.currentNamespace
 import java.util.UUID
 import javax.inject.Inject

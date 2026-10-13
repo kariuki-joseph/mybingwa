@@ -1,8 +1,8 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.inbound.websocket
 
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.ports.outbound.SendMoneyPort
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
+import com.onebingwa.app.transactions.application.ports.outbound.SendMoneyPort
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -66,7 +66,7 @@ class SendMoneyCommandHandlerTest {
         transferId: String? = "xfer-1",
         clusterId: String? = null,
     ): CommandContext {
-        val data = buildMap<String, Any?> {
+        val payload = buildMap<String, Any?> {
             if (offerCode != null) put("offer_code", offerCode)
             if (phone != null) put("phone", phone)
             if (amount != null) put("amount", amount)
@@ -75,7 +75,7 @@ class SendMoneyCommandHandlerTest {
         }
         return CommandContext(
             command = CommandName.reconstitute(command),
-            data = data,
+            payload = payload,
         )
     }
 }

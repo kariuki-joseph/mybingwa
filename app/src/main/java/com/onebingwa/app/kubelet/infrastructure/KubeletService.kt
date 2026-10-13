@@ -16,9 +16,12 @@ import androidx.core.content.ContextCompat
 import com.onebingwa.app.MainActivity
 import com.onebingwa.app.R
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
-import com.onebingwa.app.ports.inbound.CentrifugoPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
-import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
+import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.successpatterns.infrastructure.reconcile.SuccessPatternReconcileLoop
+import com.onebingwa.app.offers.infrastructure.reconcile.ClusterOffersReconcileLoop
+import com.onebingwa.app.transactions.infrastructure.work.LeaseRenewalController
+import com.onebingwa.app.worker.infrastructure.reconcile.ClusterCapabilitiesReconcileLoop
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,10 +33,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Foreground service that owns Centrifugo connect/reconnect and hosts the
- * reconciliation loop used by [AndroidKubelet] /
- * [com.onebingwa.app.kubelet.domain.Kubelet] for heartbeats, metrics, and
- * command-driven work.
+ * Foreground service that owns Centrifugo connect/reconnect so the kubelet
+ * can report status and accept command-driven work while this device is online.
  */
 @AndroidEntryPoint
 class KubeletService : Service() {
@@ -45,10 +46,23 @@ class KubeletService : Service() {
     lateinit var workerCredentials: WorkerCredentialPort
 
     @Inject
-    lateinit var refreshSuccessPatternConfig: RefreshSuccessPatternConfig
+    lateinit var successPatternReconcileLoop: SuccessPatternReconcileLoop
+
+    @Inject
+    lateinit var leaseRenewalController: LeaseRenewalController
+
+    @Inject
+    lateinit var clusterOffersReconcileLoop: ClusterOffersReconcileLoop
+
+    @Inject
+    lateinit var clusterCapabilitiesReconcileLoop: ClusterCapabilitiesReconcileLoop
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var statusJob: Job? = null
+    private var successPatternJob: Job? = null
+    private var leaseRenewalJob: Job? = null
+    private var clusterOffersJob: Job? = null
+    private var clusterCapabilitiesJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -56,6 +70,10 @@ class KubeletService : Service() {
         createNotificationChannel()
         promoteToForeground(buildNotification("Connecting…"))
         observeConnectionStatus()
+        successPatternJob = successPatternReconcileLoop.start(serviceScope)
+        leaseRenewalJob = leaseRenewalController.start(serviceScope)
+        clusterOffersJob = clusterOffersReconcileLoop.start(serviceScope)
+        clusterCapabilitiesJob = clusterCapabilitiesReconcileLoop.start(serviceScope)
         serviceScope.launch { ensureCentrifugoConnected() }
     }
 
@@ -68,6 +86,10 @@ class KubeletService : Service() {
     }
 
     override fun onDestroy() {
+        clusterCapabilitiesJob?.cancel()
+        clusterOffersJob?.cancel()
+        leaseRenewalJob?.cancel()
+        successPatternJob?.cancel()
         statusJob?.cancel()
         serviceScope.cancel()
         runCatching { centrifugoPort.disconnect() }
@@ -84,7 +106,6 @@ class KubeletService : Service() {
         }
         runCatching {
             centrifugoPort.connect()
-            refreshSuccessPatternConfig.execute()
         }.onFailure { e ->
             Log.e(TAG, "Centrifugo connect failed", e)
             updateNotification("Connection error")

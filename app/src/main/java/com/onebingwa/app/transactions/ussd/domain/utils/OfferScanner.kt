@@ -6,7 +6,6 @@ import javax.inject.Singleton
 
 @Singleton
 class OfferScanner @Inject constructor() {
-
     private val indexRegex = Regex("([0-9#*]+)[\\s.:)]+(.*)", RegexOption.IGNORE_CASE)
     private val moreRegex = Regex("([0-9#*]+)\\s*[:.)]?\\s*(MORE|NEXT)", RegexOption.IGNORE_CASE)
 

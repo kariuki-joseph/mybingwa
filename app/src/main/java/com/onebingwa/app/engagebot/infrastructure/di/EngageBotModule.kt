@@ -4,7 +4,7 @@ import com.onebingwa.app.engagebot.infrastructure.dao.EngageBotDao
 import com.onebingwa.app.engagebot.infrastructure.dao.EngageBotSessionDao
 import com.onebingwa.app.engagebot.infrastructure.repository.EngageBotRepositoryImpl
 import com.onebingwa.app.engagebot.domain.lifecycle.EngageBotSessionLifecycle
-import com.onebingwa.app.ports.inbound.EngageBotSessionPort
+import com.onebingwa.app.engagebot.application.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
 import com.onebingwa.app.engagebot.infrastructure.lifecycle.BingwaEngageBotSessionLifecycle
 import com.onebingwa.app.data.local.database.AppDatabase

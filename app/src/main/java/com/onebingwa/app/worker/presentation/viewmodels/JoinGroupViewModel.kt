@@ -5,13 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import com.onebingwa.app.sim.domain.PreferredSimDecision
 import com.onebingwa.app.sim.domain.PreferredSimPrompt
 import com.onebingwa.app.sim.domain.PreferredSimTrigger
 import com.onebingwa.app.sim.domain.PreferredSimUseCase
 import com.onebingwa.app.worker.domain.GroupConfigSynchronizer
-import com.onebingwa.app.ports.outbound.GroupJoinPort
+import com.onebingwa.app.messaging.infrastructure.fcm.FcmTokenRegistrationHelper
+import com.onebingwa.app.worker.application.ports.outbound.GroupJoinPort
 import com.onebingwa.app.worker.domain.QrParseException
 import com.onebingwa.app.worker.domain.QrParser
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,6 +39,7 @@ class JoinGroupViewModel @Inject constructor(
     private val devicesPort: DevicesPort,
     private val homeFacade: HomeFacade,
     private val preferredSim: PreferredSimUseCase,
+    private val fcmTokenRegistrationHelper: FcmTokenRegistrationHelper,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(JoinGroupUiState())
@@ -65,6 +67,7 @@ class JoinGroupViewModel @Inject constructor(
                     ),
                 )
                 groupConfig.applyEnrollment(enrollment)
+                fcmTokenRegistrationHelper.registerFcmToken()
                 if (!enrollment.isConnect()) {
                     runCatching { homeFacade.connectCentrifugo() }
                 }

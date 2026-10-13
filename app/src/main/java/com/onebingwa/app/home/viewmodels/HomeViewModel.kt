@@ -1,14 +1,16 @@
 package com.onebingwa.app.home.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.ports.inbound.DevicesPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import com.onebingwa.app.domain.enums.AppState
+import com.onebingwa.app.successpatterns.application.ports.outbound.SuccessPatternConfigRepository
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,33 +30,41 @@ class HomeViewModel @Inject constructor(
     private val workerCredentials: WorkerCredentialPort,
 ) : ViewModel() {
     val currentDevice: StateFlow<Device?> = devicesPort.observeCurrentDevice().stateIn(
-            viewModelScope,
-            SharingStarted.Eagerly,
-            devicesPort.getCachedCurrentDevice(),
-        )
+        viewModelScope,
+        SharingStarted.Eagerly,
+        devicesPort.getCachedCurrentDevice(),
+    )
 
     val requiresSmsSend: StateFlow<Boolean> = workerCredentials.observeMemberships()
         .map { it.requiresSmsSend() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, workerCredentials.memberships().requiresSmsSend())
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            workerCredentials.memberships().requiresSmsSend()
+        )
 
     val requiresRunUssd: StateFlow<Boolean> = workerCredentials.observeMemberships()
         .map { it.requiresUssdDial() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, workerCredentials.memberships().requiresUssdDial())
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            workerCredentials.memberships().requiresUssdDial()
+        )
 
     val appState: StateFlow<AppState> = homeFacade.appState
 
     val centrifugoState: StateFlow<ConnectionState> = homeFacade.centrifugoConnectionState.stateIn(
-            viewModelScope,
-            SharingStarted.WhileSubscribed(5_000),
-            ConnectionState.DISCONNECTED,
-        )
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5_000),
+        ConnectionState.DISCONNECTED,
+    )
 
     val isAccessibilityEnabled: StateFlow<Boolean> =
         homeFacade.isAccessibilityServiceEnabled.stateIn(
-                viewModelScope,
-                SharingStarted.WhileSubscribed(5_000),
-                false
-            )
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            false
+        )
 
     val liveTransactions: StateFlow<List<Transaction>> =
         homeFacade.liveTransactions.map { map -> map.values.toList().asReversed() }

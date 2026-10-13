@@ -8,13 +8,13 @@ import com.onebingwa.app.applifecycle.domain.UserUnlockChecker
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.applifecycle.domain.usecase.ValidateStartupUseCase
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
-import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.sim.domain.SimCardService
 import com.onebingwa.app.sms.domain.usecases.CreateSmsTransactionUseCase
 import com.onebingwa.app.sms.domain.usecases.ReadMpesaMessagesUseCase
 import com.onebingwa.app.sms.domain.usecases.ValidateMessageUseCase
 import com.onebingwa.app.subscriptions.domain.usecase.SubscriptionIdFetcherUseCase
+import com.onebingwa.app.transactions.application.service.ReportTransactionProgress
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
@@ -34,7 +34,7 @@ import com.onebingwa.app.transactions.engine.FormatUssdUseCase
 import com.onebingwa.app.transactions.engine.advanced.UssdAccessibilityService
 import com.onebingwa.app.transactions.engine.validation.PermissionHandlerUseCase
 import com.onebingwa.app.transactions.engine.validation.TransactionValidator
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -63,8 +63,9 @@ object DomainModule {
     @Singleton
     fun provideCreateSmsTransactionUseCase(
         transactionRepository: TransactionRepository,
+        reportProgress: ReportTransactionProgress,
     ): CreateSmsTransactionUseCase {
-        return CreateSmsTransactionUseCase(transactionRepository)
+        return CreateSmsTransactionUseCase(transactionRepository, reportProgress)
     }
 
     @Provides
@@ -121,8 +122,9 @@ object DomainModule {
     @Singleton
     fun provideCreateTransactionUseCase(
         transactionRepository: TransactionRepository,
+        reportProgress: ReportTransactionProgress,
     ): CreateTransactionUseCase {
-        return CreateTransactionUseCase(transactionRepository)
+        return CreateTransactionUseCase(transactionRepository, reportProgress)
     }
 
     @Provides
@@ -158,22 +160,15 @@ object DomainModule {
         ongoingTransactionsRepository: OngoingTransactionsRepository,
         transitionPolicy: TransactionStatusTransitionPolicy,
         airtimeDiff: AirtimeBalanceDiff,
+        reportProgress: ReportTransactionProgress,
     ): UpdateTransactionUseCase {
         return UpdateTransactionUseCase(
             transactionRepository,
             ongoingTransactionsRepository,
             transitionPolicy,
             airtimeDiff,
+            reportProgress,
         )
-    }
-
-    @Provides
-    @Singleton
-    fun provideSendSmsUseCase(
-        @ApplicationContext context: Context,
-        subscriptionIdFetcherUseCase: SubscriptionIdFetcherUseCase,
-    ): SendSmsUseCase {
-        return SendSmsUseCase(context, subscriptionIdFetcherUseCase)
     }
 
     @Provides

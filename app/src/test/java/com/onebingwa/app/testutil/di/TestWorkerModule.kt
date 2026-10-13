@@ -1,8 +1,8 @@
 package com.onebingwa.app.testutil.di
 
 import com.onebingwa.app.testutil.TestFakes
-import com.onebingwa.app.ports.outbound.GroupJoinPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.GroupJoinPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.infrastructure.di.WorkerModule
 import dagger.Module
 import dagger.Provides

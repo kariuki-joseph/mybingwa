@@ -84,9 +84,9 @@ class GroupSubscription private constructor(
             offerSellPrices = offerSellPrices,
         )
 
-    internal fun allowsUssdDial(): Boolean = !isConnect() && capabilities.includesRunUssd()
+    fun allowsUssdDial(): Boolean = !isConnect() && capabilities.includesRunUssd()
 
-    internal fun allowsSmsSend(): Boolean = !isConnect() && capabilities.includesSendMessages()
+    fun allowsSmsSend(): Boolean = !isConnect() && capabilities.includesSendMessages()
 
     internal fun serializedCapabilities(): List<String> = capabilities.serializedTokens()
 

@@ -1,7 +1,7 @@
 package com.onebingwa.app.worker.infrastructure.dto
 
 import com.google.gson.annotations.SerializedName
-import com.onebingwa.app.core.proguard.KeepApiModel
+import com.onebingwa.app.proguard.KeepApiModel
 import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
 import com.onebingwa.app.worker.domain.GroupEnrollment
 import com.onebingwa.app.worker.domain.GroupSummary
@@ -46,19 +46,6 @@ data class ConnectEnrollmentDto(
 )
 
 @KeepApiModel
-data class ConnectIngestRequest(
-    val message: String,
-)
-
-@KeepApiModel
-data class ConnectIngestResponse(
-    @SerializedName("event_id")
-    val eventId: String? = null,
-    val event: String? = null,
-    val status: String? = null,
-)
-
-@KeepApiModel
 data class HalHrefDto(
     val href: String = "",
 )
@@ -85,9 +72,39 @@ data class WorkerGroupOffersLinksDto(
 
 @KeepApiModel
 data class ClusterOffers(
+    val version: Int = 0,
     val offers: List<ClusterOfferDto> = emptyList(),
     @SerializedName("_links")
     val links: WorkerGroupOffersLinksDto? = null,
+)
+
+@KeepApiModel
+data class ClusterCapabilitiesDto(
+    @SerializedName(value = "cluster_id", alternate = ["clusterId"])
+    val clusterId: String = "",
+    val version: Int = 0,
+    val capabilities: List<String> = emptyList(),
+)
+
+@KeepApiModel
+data class AssignedWorkDto(
+    val id: String = "",
+    @SerializedName(value = "fencing_token", alternate = ["fencingToken"])
+    val fencingToken: Long = 0,
+    @SerializedName(value = "cluster_id", alternate = ["clusterId"])
+    val clusterId: String = "",
+    @SerializedName(value = "offer_code", alternate = ["offerCode"])
+    val offerCode: String = "",
+    val amount: Int? = null,
+    val phone: String? = null,
+    @SerializedName(value = "expires_at", alternate = ["expiresAt"])
+    val expiresAt: String = "",
+)
+
+@KeepApiModel
+data class RenewLeaseRequest(
+    @SerializedName("fencing_token")
+    val fencingToken: Long,
 )
 
 @KeepApiModel

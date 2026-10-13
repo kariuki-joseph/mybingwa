@@ -1,14 +1,15 @@
 package com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket
 
 import android.util.Log
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.commands.infrastructure.commandNamespaceOrNull
-import com.onebingwa.app.commands.infrastructure.intOrNull
-import com.onebingwa.app.commands.infrastructure.stringListOrEmpty
-import com.onebingwa.app.commands.infrastructure.stringOrNull
-import com.onebingwa.app.ports.outbound.OfferRunPort
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
+import com.onebingwa.app.commandcentre.infrastructure.commandNamespaceOrNull
+import com.onebingwa.app.commandcentre.infrastructure.intOrNull
+import com.onebingwa.app.commandcentre.infrastructure.remoteTransactionIdOrNull
+import com.onebingwa.app.commandcentre.infrastructure.stringListOrEmpty
+import com.onebingwa.app.commandcentre.infrastructure.stringOrNull
+import com.onebingwa.app.offers.application.ports.outbound.OfferRunPort
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.OfferRunCommandHandler"
@@ -16,8 +17,10 @@ private const val TAG = "Centrifugo.OfferRunCommandHandler"
 /**
  * Payload:
  * {
+ *   "command_id": "<uuid>",
  *   "command": "offer.run",
- *   "data": {
+ *   "payload": {
+ *     "transaction_id": "<uuid>",
  *     "offer_code": "ocr",
  *     "phone_numbers": ["0712345678"],
  *     "amount": 50,
@@ -26,6 +29,7 @@ private const val TAG = "Centrifugo.OfferRunCommandHandler"
  * }
  *
  * Backend `cluster_id` is ingested as app-level [namespace].
+ * `transaction_id` is the durable server workload id; envelope `command_id` is the assignment lease.
  */
 class OfferRunCommandHandler @Inject constructor(
     private val offerRunPort: OfferRunPort,
@@ -34,26 +38,29 @@ class OfferRunCommandHandler @Inject constructor(
     override val commandName: CommandName = CommandName.reconstitute(COMMAND)
 
     override suspend fun handle(context: CommandContext) {
-        val data = context.data
+        val payload = context.payload
 
-        val offerCode = data.stringOrNull(OfferCommandDataKeys.OFFER_CODE)
+        val offerCode = payload.stringOrNull(OfferCommandDataKeys.OFFER_CODE)
         if (offerCode == null) {
-            Log.w(TAG, "Missing data.offer_code")
+            Log.w(TAG, "Missing payload.offer_code")
             return
         }
 
-        val phoneNumbers = data.stringListOrEmpty(OfferCommandDataKeys.PHONE_NUMBERS)
+        val phoneNumbers = payload.stringListOrEmpty(OfferCommandDataKeys.PHONE_NUMBERS)
         if (phoneNumbers.isEmpty()) {
-            Log.w(TAG, "Missing or empty data.phone_numbers")
+            Log.w(TAG, "Missing or empty payload.phone_numbers")
             return
         }
 
-        val amount = data.intOrNull(OfferCommandDataKeys.AMOUNT)
-        val namespace = data.commandNamespaceOrNull()
+        val amount = payload.intOrNull(OfferCommandDataKeys.AMOUNT)
+        val namespace = payload.commandNamespaceOrNull()
         if (namespace == null) {
-            Log.w(TAG, "Missing data.cluster_id")
+            Log.w(TAG, "Missing payload.cluster_id")
             return
         }
+
+        val remoteTransactionId = payload.remoteTransactionIdOrNull()
+        val commandId = context.id?.value
 
         try {
             offerRunPort.run(
@@ -61,6 +68,8 @@ class OfferRunCommandHandler @Inject constructor(
                 phoneNumbers = phoneNumbers,
                 amount = amount,
                 namespace = namespace,
+                remoteTransactionId = remoteTransactionId,
+                commandId = commandId,
             )
         } catch (e: Exception) {
             Log.e(TAG, "Failed to run offer code=$offerCode namespace=$namespace", e)

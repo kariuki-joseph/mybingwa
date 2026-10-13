@@ -6,7 +6,7 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
 import com.onebingwa.app.transactions.domain.model.DialInputs
 import com.onebingwa.app.transactions.domain.model.DialInputsStore
@@ -36,7 +36,13 @@ class DialUssdUseCase @Inject constructor(
         phone: String? = null,
         amount: Int? = null,
     ) {
-        if (!workerCredentials.memberships().canRunUssd()) {
+        val namespace = transaction.namespace.trim()
+        val allowed = if (namespace.isNotEmpty()) {
+            workerCredentials.getMembership(namespace)?.allowsUssdDial() == true
+        } else {
+            workerCredentials.memberships().canRunUssd()
+        }
+        if (!allowed) {
             return
         }
 

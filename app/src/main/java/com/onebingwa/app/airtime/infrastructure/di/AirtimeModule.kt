@@ -1,7 +1,7 @@
 package com.onebingwa.app.airtime.infrastructure.di
 
 import com.onebingwa.app.airtime.infrastructure.adapters.inbound.websocket.AirtimeBalanceCommandHandler
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedCommandHandler
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn

@@ -1,7 +1,7 @@
 package com.onebingwa.app.airtime.domain
 
 import com.onebingwa.app.airtime.domain.repository.BalanceRepository
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import javax.inject.Inject
 import javax.inject.Singleton
 

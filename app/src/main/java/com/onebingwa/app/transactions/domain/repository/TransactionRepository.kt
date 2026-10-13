@@ -35,6 +35,8 @@ interface TransactionRepository {
 
     suspend fun getTransactionById(transactionId: UUID): Transaction?
 
+    suspend fun findByRemoteTransactionId(remoteTransactionId: UUID): Transaction?
+
     suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?>
 
     fun getTransactionHistory(transactionId: UUID): Flow<List<TransactionHistoryEntry>>

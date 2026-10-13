@@ -24,4 +24,6 @@ data class TransactionEntity(
     val internalRetries: Int,
     val externalRetries: Int,
     val time: Long,
+    val remoteTransactionId: UUID? = null,
+    val commandId: String? = null,
 )
