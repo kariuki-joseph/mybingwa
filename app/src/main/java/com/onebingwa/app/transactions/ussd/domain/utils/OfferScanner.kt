@@ -6,12 +6,10 @@ import javax.inject.Singleton
 
 @Singleton
 class OfferScanner @Inject constructor() {
-    private val indexRegex = Regex("([0-9#*]+)[\\s.:)]+(.*)", RegexOption.IGNORE_CASE)
     private val moreRegex = Regex("([0-9#*]+)\\s*[:.)]?\\s*(MORE|NEXT)", RegexOption.IGNORE_CASE)
 
-    fun isInvalidChoice(screenText: String): Boolean {
-        return screenText.contains("invalid choice", ignoreCase = true)
-    }
+    fun isInvalidInput(screenText: String): Boolean =
+        UssdInvalidInput.isInvalidScreen(screenText)
 
     fun findAction(
         screenText: String,
@@ -21,30 +19,30 @@ class OfferScanner @Inject constructor() {
 
         val targetRegex = try {
             Regex(textRegex, RegexOption.IGNORE_CASE)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             return null
         }
 
-        val lines = screenText.lines()
-
-        for (line in lines) {
-            val match = indexRegex.matchEntire(line.trim())
-            if (match != null) {
-                val (index, text) = match.destructured
-                if (targetRegex.containsMatchIn(text)) {
-                    return StepAction.TargetFound(index)
-                }
-            }
+        UssdMenuOptionIndex.find(screenText, targetRegex)?.let {
+            return StepAction.TargetFound(it)
         }
 
-        for (line in lines) {
-            val matches = moreRegex.findAll(line)
-            for (match in matches) {
+        for (line in screenText.lines()) {
+            for (match in moreRegex.findAll(line)) {
                 val (index, _) = match.destructured
                 return StepAction.More(index)
             }
         }
 
         return null
+    }
+
+    fun matchesInputScreen(screenText: String, pattern: String?): Boolean {
+        if (pattern.isNullOrBlank()) return true
+        return try {
+            Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(screenText)
+        } catch (_: Exception) {
+            false
+        }
     }
 }

@@ -15,6 +15,12 @@ data class DeviceDto(
 )
 
 @KeepApiModel
+data class ClaimDeviceRequest(
+    @SerializedName("public_key")
+    val publicKey: String,
+)
+
+@KeepApiModel
 data class RegisterDeviceFcmTokenRequest(
     @SerializedName("fcm_token")
     val fcmToken: String,

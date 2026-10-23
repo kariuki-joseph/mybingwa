@@ -18,10 +18,6 @@ import com.onebingwa.app.R
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
 import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
 import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
-import com.onebingwa.app.successpatterns.infrastructure.reconcile.SuccessPatternReconcileLoop
-import com.onebingwa.app.offers.infrastructure.reconcile.ClusterOffersReconcileLoop
-import com.onebingwa.app.transactions.infrastructure.work.LeaseRenewalController
-import com.onebingwa.app.worker.infrastructure.reconcile.ClusterCapabilitiesReconcileLoop
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,10 +28,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Foreground service that owns Centrifugo connect/reconnect so the kubelet
- * can report status and accept command-driven work while this device is online.
- */
 @AndroidEntryPoint
 class KubeletService : Service() {
 
@@ -46,23 +38,11 @@ class KubeletService : Service() {
     lateinit var workerCredentials: WorkerCredentialPort
 
     @Inject
-    lateinit var successPatternReconcileLoop: SuccessPatternReconcileLoop
-
-    @Inject
-    lateinit var leaseRenewalController: LeaseRenewalController
-
-    @Inject
-    lateinit var clusterOffersReconcileLoop: ClusterOffersReconcileLoop
-
-    @Inject
-    lateinit var clusterCapabilitiesReconcileLoop: ClusterCapabilitiesReconcileLoop
+    lateinit var controlLoops: KubeletControlLoops
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var statusJob: Job? = null
-    private var successPatternJob: Job? = null
-    private var leaseRenewalJob: Job? = null
-    private var clusterOffersJob: Job? = null
-    private var clusterCapabilitiesJob: Job? = null
+    private var controlLoopsJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -70,10 +50,7 @@ class KubeletService : Service() {
         createNotificationChannel()
         promoteToForeground(buildNotification("Connecting…"))
         observeConnectionStatus()
-        successPatternJob = successPatternReconcileLoop.start(serviceScope)
-        leaseRenewalJob = leaseRenewalController.start(serviceScope)
-        clusterOffersJob = clusterOffersReconcileLoop.start(serviceScope)
-        clusterCapabilitiesJob = clusterCapabilitiesReconcileLoop.start(serviceScope)
+        controlLoopsJob = controlLoops.start(serviceScope)
         serviceScope.launch { ensureCentrifugoConnected() }
     }
 
@@ -86,10 +63,7 @@ class KubeletService : Service() {
     }
 
     override fun onDestroy() {
-        clusterCapabilitiesJob?.cancel()
-        clusterOffersJob?.cancel()
-        leaseRenewalJob?.cancel()
-        successPatternJob?.cancel()
+        controlLoopsJob?.cancel()
         statusJob?.cancel()
         serviceScope.cancel()
         runCatching { centrifugoPort.disconnect() }
@@ -157,7 +131,7 @@ class KubeletService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("OneBingwa")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(content)
             .setSmallIcon(R.drawable.logo)
             .setContentIntent(pending)
@@ -171,7 +145,7 @@ class KubeletService : Service() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "OneBingwa kubelet",
+            getString(R.string.app_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
             description = "Keeps this device online for group commands"
@@ -185,8 +159,8 @@ class KubeletService : Service() {
 
     companion object {
         private const val TAG = "KubeletService"
-        const val CHANNEL_ID = "ONE_BINGWA_KUBELET"
-        const val NOTIFICATION_GROUP = "onebingwa"
+        const val CHANNEL_ID = "HYBERNATE_KUBELET"
+        const val NOTIFICATION_GROUP = "hybernate"
         private const val NOTIFICATION_ID = 10
 
         @Volatile

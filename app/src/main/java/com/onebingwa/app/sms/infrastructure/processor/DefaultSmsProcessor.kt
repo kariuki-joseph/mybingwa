@@ -16,7 +16,6 @@ import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.UUID
 import javax.inject.Inject
 
 private const val TAG = "DefaultTransactionProcessor"
@@ -37,7 +36,6 @@ class DefaultSmsProcessor @Inject constructor(
         simSlot: Int,
         namespace: String? = null,
         offerId: String? = null,
-        remoteTransactionId: UUID? = null,
         commandId: String? = null,
     ) {
         CoroutineScope(Dispatchers.IO).launch {
@@ -56,7 +54,6 @@ class DefaultSmsProcessor @Inject constructor(
                     partition,
                     offer,
                     sms,
-                    remoteTransactionId = remoteTransactionId,
                     commandId = commandId,
                 )
 
@@ -73,11 +70,7 @@ class DefaultSmsProcessor @Inject constructor(
 
                 if (appControl.appState.value == AppState.STATE_RUNNING) {
                     offer?.let {
-                        dialUssdUseCase(
-                            transaction,
-                            phone = sms.senderPhone,
-                            amount = sms.amount.takeIf { it > 0 },
-                        )
+                        dialUssdUseCase(transaction)
                     }
                 }
             } catch (e: RecommendationTimedOutException) {

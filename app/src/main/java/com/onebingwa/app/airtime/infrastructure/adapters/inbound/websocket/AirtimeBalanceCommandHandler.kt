@@ -9,10 +9,6 @@ import javax.inject.Inject
 
 private const val TAG = "Centrifugo.AirtimeBalance"
 
-/**
- * Payload: { "command_id": "<uuid>", "command": "airtime.balance" }
- * Manual check-balance: force a USSD refresh regardless of the airtime diff.
- */
 class AirtimeBalanceCommandHandler @Inject constructor(
     private val kubelet: Kubelet,
 ) : PrioritizedCommandHandler {
@@ -21,7 +17,7 @@ class AirtimeBalanceCommandHandler @Inject constructor(
 
     override suspend fun handle(context: CommandContext) {
         Log.i(TAG, "Manual airtime balance check")
-        kubelet.reconcileAirtime(force = true)
+        kubelet.invalidateAirtime()
     }
 
     companion object {

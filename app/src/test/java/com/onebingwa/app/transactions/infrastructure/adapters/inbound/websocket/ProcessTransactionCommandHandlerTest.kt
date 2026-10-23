@@ -12,6 +12,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,9 +54,8 @@ class ProcessTransactionCommandHandlerTest {
     }
 
     @Test
-    fun `threads server transaction_id and command id`() = runTest {
+    fun `threads envelope command id only`() = runTest {
         every { fingerprints.forMessage(any(), any(), any()) } returns "fp-tx"
-        val serverTxn = java.util.UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
         val commandId = com.onebingwa.app.commandcentre.domain.model.CommandId.reconstitute(
             "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
         )
@@ -63,15 +63,14 @@ class ProcessTransactionCommandHandlerTest {
             context(
                 message = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
                 namespace = "cluster-1",
-                transactionId = serverTxn.toString(),
                 commandId = commandId,
             ),
         )
 
         val captured = slot<SmsContext>()
         coVerify(exactly = 1) { smsDispatcher.dispatch(capture(captured)) }
-        assertEquals(serverTxn, captured.captured.remoteTransactionId)
         assertEquals(commandId.value, captured.captured.commandId)
+        assertNull(captured.captured.offerId)
     }
 
     @Test
@@ -119,14 +118,12 @@ class ProcessTransactionCommandHandlerTest {
         message: String? = "UI3FF5AWDO Confirmed. Ksh6.00 received from 2547.",
         namespace: String? = "group-till",
         offerId: String? = null,
-        transactionId: String? = null,
         commandId: com.onebingwa.app.commandcentre.domain.model.CommandId? = null,
     ): CommandContext {
         val payload = buildMap<String, Any?> {
             if (message != null) put("message", message)
             if (namespace != null) put("cluster_id", namespace)
             if (offerId != null) put("offer_id", offerId)
-            if (transactionId != null) put("transaction_id", transactionId)
         }
         return CommandContext(
             command = CommandName.reconstitute(command),

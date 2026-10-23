@@ -1,84 +1,125 @@
 package com.onebingwa.app.transactions.application.service
 
 import android.util.Log
-import com.onebingwa.app.devices.application.ports.outbound.DeviceLocalStorePort
+import com.google.gson.Gson
 import com.onebingwa.app.domain.enums.TransactionStatus
-import com.onebingwa.app.transactions.application.ports.outbound.StaleAssignmentException
-import com.onebingwa.app.transactions.application.ports.outbound.TransactionProgressPort
+import com.onebingwa.app.outbox.application.ports.outbound.OutboxPort
+import com.onebingwa.app.outbox.domain.OutboxEventType
+import com.onebingwa.app.outbox.infrastructure.dto.OutboxPayload
+import com.onebingwa.app.transactions.application.ports.outbound.ActiveJobLeasePort
+import com.onebingwa.app.transactions.domain.model.JobLease
 import com.onebingwa.app.transactions.domain.model.Transaction
-import java.util.UUID
+
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 import javax.inject.Singleton
 
 private const val TAG = "ReportTxnProgress"
 private const val MAX_MESSAGE_CHARS = 4000
+private const val FLUSH_POLL_MS = 50L
+private const val FLUSH_TIMEOUT_MS = 15_000L
 
-/**
- * Maps local transaction lifecycle onto control-plane status updates.
- * Reports only when [Transaction.remoteTransactionId] is present (server-backed work).
- * Path id is always that server id; local [Transaction.id] is never sent as the API id.
- */
 @Singleton
 class ReportTransactionProgress @Inject constructor(
-    private val progressPort: TransactionProgressPort,
-    private val deviceLocalStore: DeviceLocalStorePort,
+    private val outbox: OutboxPort,
+    private val gson: Gson,
+    private val activeJobLease: ActiveJobLeasePort,
 ) {
     suspend fun reportStatus(transaction: Transaction) {
-        val remoteId = transaction.remoteTransactionId ?: return
         val mapped = mapStatus(transaction.status) ?: return
+        val lease = activeJobLease.leaseFor(transaction.id) ?: return
 
-        val message = transaction.responseMessage.trim()
-            .takeIf { it.isNotBlank() }
-            ?.take(MAX_MESSAGE_CHARS)
+        val message = if (mapped.kind == "final") {
+            transaction.responseMessage.trim()
+                .takeIf { it.isNotBlank() }
+                ?.take(MAX_MESSAGE_CHARS)
+        } else {
+            null
+        }
+
+        if (mapped.kind == "final") {
+            flush(lease.commandId)
+        }
 
         try {
-            progressPort.reportResult(
-                remoteTransactionId = remoteId,
-                status = mapped.apiStatus,
-                message = message,
-                kind = if (message != null) mapped.kind else null,
-                commandId = transaction.commandId,
-                deviceId = parseUuidOrNull(deviceLocalStore.get()?.id),
-                clusterId = parseUuidOrNull(transaction.namespace),
-                clusterHeader = transaction.namespace.takeIf { it.isNotBlank() },
-            )
-        } catch (e: StaleAssignmentException) {
-            Log.w(
-                TAG,
-                "Stale lease; not retrying status=${mapped.apiStatus} remoteId=$remoteId commandId=${transaction.commandId}",
-                e,
-            )
+            append(lease, OutboxEventType.RESULT, OutboxPayload(message = message, status = mapped.apiStatus))
         } catch (e: Exception) {
-            Log.w(
-                TAG,
-                "Failed to report status=${mapped.apiStatus} remoteId=$remoteId localId=${transaction.id}",
-                e,
-            )
+            Log.w(TAG, "Failed to enqueue status=${mapped.apiStatus} commandId=${lease.commandId}", e)
         }
     }
 
-    suspend fun reportUssdScreen(transaction: Transaction, screenText: String) {
-        val remoteId = transaction.remoteTransactionId ?: return
-        val message = screenText.trim().takeIf { it.isNotBlank() }?.take(MAX_MESSAGE_CHARS) ?: return
+    suspend fun reportUssdScreen(transaction: Transaction, screenText: String): Boolean {
+        val message = screenText.trim().takeIf { it.isNotBlank() }?.take(MAX_MESSAGE_CHARS) ?: return true
+        val lease = activeJobLease.leaseFor(transaction.id) ?: return true
 
-        try {
-            progressPort.reportUssdScreen(
-                remoteTransactionId = remoteId,
-                message = message,
-                commandId = transaction.commandId,
-                deviceId = parseUuidOrNull(deviceLocalStore.get()?.id),
-                clusterId = parseUuidOrNull(transaction.namespace),
-                clusterHeader = transaction.namespace.takeIf { it.isNotBlank() },
-            )
-        } catch (e: StaleAssignmentException) {
-            Log.w(
-                TAG,
-                "Stale lease; not retrying USSD screen remoteId=$remoteId commandId=${transaction.commandId}",
-                e,
-            )
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to report USSD screen remoteId=$remoteId localId=${transaction.id}", e)
+        if (outbox.rejectedFor(lease.commandId).isNotEmpty() && outbox.pendingCount(lease.commandId) == 0) {
+            Log.w(TAG, "Refusing USSD append; commandId=${lease.commandId} already REJECTED")
+            return false
         }
+
+        return try {
+            append(lease, OutboxEventType.USSD_SCREEN, OutboxPayload(message = message))
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to enqueue USSD screen commandId=${lease.commandId}", e)
+            true
+        }
+    }
+
+    suspend fun ensureCheckoutGate(
+        commandId: String,
+        renewWaitMs: Long,
+        expectedStepMs: Long,
+        safetyMarginMs: Long,
+    ): Boolean {
+        if (!flush(commandId, timeoutMs = renewWaitMs.coerceAtLeast(FLUSH_TIMEOUT_MS))) {
+            Log.w(TAG, "Checkout flush failed commandId=$commandId")
+            return false
+        }
+        return try {
+            activeJobLease.renewForCheckout(renewWaitMs)
+            val remaining = activeJobLease.remainingLeaseMs()
+            val needed = expectedStepMs + safetyMarginMs
+            if (remaining <= needed) {
+                Log.w(
+                    TAG,
+                    "Checkout lease too short remainingMs=$remaining neededMs=$needed commandId=$commandId",
+                )
+                return false
+            }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Checkout renew failed commandId=$commandId", e)
+            false
+        }
+    }
+
+    suspend fun flush(commandId: String, timeoutMs: Long = FLUSH_TIMEOUT_MS): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        outbox.wakeRelay()
+        while (System.currentTimeMillis() < deadline) {
+            if (outbox.pendingCount(commandId) == 0) {
+                if (outbox.rejectedFor(commandId).isNotEmpty()) {
+                    Log.w(TAG, "Flush aborted; commandId=$commandId has REJECTED rows")
+                    return false
+                }
+                return true
+            }
+            outbox.wakeRelay()
+            delay(FLUSH_POLL_MS)
+        }
+        Log.w(TAG, "Flush timeout commandId=$commandId pending=${outbox.pendingCount(commandId)}")
+        return false
+    }
+
+    private suspend fun append(lease: JobLease, eventType: OutboxEventType, payload: OutboxPayload) {
+        outbox.append(
+            commandId = lease.commandId,
+            fencingToken = lease.fencingToken,
+            eventType = eventType,
+            payloadJson = gson.toJson(payload),
+        )
+        outbox.wakeRelay()
     }
 
     companion object {
@@ -97,11 +138,6 @@ class ReportTransactionProgress @Inject constructor(
 
             TransactionStatus.PAUSED -> MappedStatus("cancelled", "final")
             TransactionStatus.UNMATCHED -> null
-        }
-
-        fun parseUuidOrNull(raw: String?): UUID? {
-            val trimmed = raw?.trim()?.takeIf { it.isNotBlank() } ?: return null
-            return runCatching { UUID.fromString(trimmed) }.getOrNull()
         }
     }
 

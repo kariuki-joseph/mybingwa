@@ -6,7 +6,6 @@ import com.onebingwa.app.commandcentre.domain.model.Command
 import com.onebingwa.app.commandcentre.domain.model.CommandId
 import com.onebingwa.app.commandcentre.domain.model.CommandName
 import com.onebingwa.app.commandcentre.domain.model.DeviceEvent
-import java.util.UUID
 
 sealed interface InboundPublication {
     data class CommandPublication(val command: Command) : InboundPublication
@@ -82,12 +81,6 @@ fun Map<String, Any?>?.stringOrNull(key: String): String? {
         is Number, is Boolean -> value.toString()
         else -> null
     }
-}
-
-/** Server transaction id from command payload (`transaction_id` / `transactionId`). */
-fun Map<String, Any?>?.remoteTransactionIdOrNull(): UUID? {
-    val raw = stringOrNull("transaction_id") ?: stringOrNull("transactionId") ?: return null
-    return runCatching { UUID.fromString(raw) }.getOrNull()
 }
 
 fun Map<String, Any?>?.commandNamespaceOrNull(): String? =

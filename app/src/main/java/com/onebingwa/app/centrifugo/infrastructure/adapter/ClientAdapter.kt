@@ -10,8 +10,6 @@ import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
 import com.onebingwa.app.centrifugo.application.ports.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
-import com.onebingwa.app.kubelet.domain.Kubelet
-import com.onebingwa.app.kubelet.domain.KubeletHeartbeatDelta
 import com.onebingwa.app.security.domain.JwtExpiry
 import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
@@ -54,7 +52,6 @@ import kotlinx.coroutines.sync.withLock
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.min
@@ -65,15 +62,10 @@ private const val MIN_RECONNECT_DELAY_MS = 500
 private const val MAX_RECONNECT_DELAY_MS = 20_000
 private const val APP_RECONNECT_BASE_MS = 1_000L
 private const val APP_RECONNECT_MAX_MS = 30_000L
-private const val KUBELET_HEARTBEAT_SAMPLE_MS = 2_000L
-private const val ONLINE_LEASE_KEEP_ALIVE_MS = 40_000L
-
 @Singleton
 class ClientAdapter @Inject constructor(
     private val tokenPort: TokenPort,
     private val devicesPort: DevicesPort,
-    private val kubelet: Kubelet,
-    private val heartbeatDelta: KubeletHeartbeatDelta,
     private val workerCredentials: WorkerCredentialPort,
     private val commandIngress: CentrifugoCommandIngressAdapter,
     private val networkReconnectMonitor: NetworkReconnectMonitor,
@@ -105,7 +97,6 @@ class ClientAdapter @Inject constructor(
     private val wantConnected = AtomicBoolean(false)
     private val reconnectAttempts = AtomicInteger(0)
     private var reconnectJob: Job? = null
-    private var onlineLeaseJob: Job? = null
     private val openConnectionMutex = Mutex()
 
     private val clientListener = object : EventListener() {
@@ -126,7 +117,6 @@ class ClientAdapter @Inject constructor(
 
         override fun onDisconnected(client: Client, event: DisconnectedEvent) {
             Log.i(TAG, "Disconnected code=${event.code} reason=${event.reason}")
-            stopOnlineLeaseRenewal()
             notifyServerOffline()
             if (!wantConnected.get()) {
                 _connectionState.value = ConnectionState.DISCONNECTED
@@ -162,7 +152,6 @@ class ClientAdapter @Inject constructor(
             _connectionState.value = ConnectionState.CONNECTED
             _statusMessage.value = "Connected"
             Log.i(TAG, "Server subscribed to ${event.channel}")
-            startOnlineLeaseRenewal()
             scope.launch {
                 runCatching { refreshSuccessPatternConfig.execute() }
                     .onFailure { Log.w(TAG, "Success patterns sync failed", it) }
@@ -208,7 +197,6 @@ class ClientAdapter @Inject constructor(
     override fun disconnect() {
         wantConnected.set(false)
         cancelReconnect()
-        stopOnlineLeaseRenewal()
         notifyServerOffline()
         reconnectAttempts.set(0)
         networkReconnectMonitor.stop()
@@ -252,9 +240,9 @@ class ClientAdapter @Inject constructor(
 
     /**
      * Confirm that a backend command reached this device over the existing
-     * Centrifugo connection (`rpc command.ack`). This is the primary ack path;
-     * HTTP worker ack is the fallback. Unknown RPC methods are wrapped as
-     * Exception so callers can fall back without crashing the coroutine.
+     * Centrifugo connection (`rpc command.ack`). Fallback when HTTP worker ack
+     * fails. Unknown RPC methods are wrapped as Exception so callers can
+     * fall back without crashing the coroutine.
      */
     override suspend fun ackCommand(commandId: String) {
         val id = commandId.trim()
@@ -425,65 +413,6 @@ class ClientAdapter @Inject constructor(
     private fun cancelReconnect() {
         reconnectJob?.cancel()
         reconnectJob = null
-    }
-
-    private fun startOnlineLeaseRenewal() {
-        if (onlineLeaseJob?.isActive == true) return
-
-        heartbeatDelta.reset()
-        val lastPostedAt = AtomicLong(0L)
-        onlineLeaseJob = scope.launch {
-            while (isActive && wantConnected.get() &&
-                _connectionState.value == ConnectionState.CONNECTED
-            ) {
-                val now = System.currentTimeMillis()
-                val keepAliveDue = lastPostedAt.get() == 0L ||
-                    now - lastPostedAt.get() >= ONLINE_LEASE_KEEP_ALIVE_MS
-                // Keep-alive may omit airtime while a check is outstanding; the
-                // post-reconcile publish below is what ships a fresh balance.
-                if (publishWorkerHeartbeat(forceKeepAlive = keepAliveDue)) {
-                    lastPostedAt.set(System.currentTimeMillis())
-                }
-                if (wantConnected.get() && _connectionState.value == ConnectionState.CONNECTED) {
-                    scope.launch {
-                        val refreshed = runCatching { kubelet.reconcileAirtime() }
-                            .onFailure { Log.w(TAG, "Airtime reconcile failed", it) }
-                            .getOrDefault(false)
-                        // Only after dial + parse succeeded (wallet updated +
-                        // airtimeDiff.markSynced) do we publish airtimeBalance.
-                        if (refreshed && wantConnected.get() &&
-                            publishWorkerHeartbeat(forceKeepAlive = false)
-                        ) {
-                            lastPostedAt.set(System.currentTimeMillis())
-                        }
-                    }
-                }
-                delay(KUBELET_HEARTBEAT_SAMPLE_MS)
-            }
-        }
-    }
-
-    /**
-     * Posts worker heartbeat when the snapshot is a domain delta, or when a
-     * slower lease keep-alive is due. Presence is HTTP-lease based (60s TTL).
-     */
-    private suspend fun publishWorkerHeartbeat(forceKeepAlive: Boolean): Boolean {
-        val snapshot = kubelet.snapshot()
-        if (!forceKeepAlive && !heartbeatDelta.shouldPost(snapshot)) {
-            return false
-        }
-        return runCatching { devicesPort.renewOnlineLease() }
-            .onSuccess { heartbeatDelta.markPosted(snapshot) }
-            .onFailure {
-                Log.w(TAG, "Online lease renewal failed", it)
-                notifyServerOffline()
-            }
-            .isSuccess
-    }
-
-    private fun stopOnlineLeaseRenewal() {
-        onlineLeaseJob?.cancel()
-        onlineLeaseJob = null
     }
 
     private fun notifyServerOffline() {

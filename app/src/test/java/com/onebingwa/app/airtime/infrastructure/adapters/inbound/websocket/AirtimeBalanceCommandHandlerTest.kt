@@ -5,6 +5,7 @@ import com.onebingwa.app.commandcentre.domain.model.CommandName
 import com.onebingwa.app.kubelet.domain.Kubelet
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,7 +28,7 @@ class AirtimeBalanceCommandHandlerTest {
     }
 
     @Test
-    fun `forces airtime reconcile`() = runTest {
+    fun `invalidates airtime without reconciling`() = runTest {
         val context = CommandContext(
             command = CommandName.reconstitute("airtime.balance"),
             payload = emptyMap(),
@@ -35,6 +36,7 @@ class AirtimeBalanceCommandHandlerTest {
 
         handler.handle(context)
 
-        coVerify(exactly = 1) { kubelet.reconcileAirtime(force = true) }
+        verify(exactly = 1) { kubelet.invalidateAirtime() }
+        coVerify(exactly = 0) { kubelet.reconcileAirtime() }
     }
 }

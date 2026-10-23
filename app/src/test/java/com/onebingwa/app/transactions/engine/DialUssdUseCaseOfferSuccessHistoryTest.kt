@@ -25,6 +25,7 @@ class DialUssdUseCaseOfferSuccessHistoryTest {
     private val ongoingTransactionsRepository = OngoingTransactionsRepositoryImpl()
     private val transactionRepository = mockk<TransactionRepository>(relaxed = true)
     private val updateTransactionUseCase = mockk<UpdateTransactionUseCase>(relaxed = true)
+    private val credentials = com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore()
     private val transactionSequenceValidator = TransactionSequenceValidator(
         TransactionStatusTransitionPolicy(transactionRepository),
     )
@@ -34,12 +35,12 @@ class DialUssdUseCaseOfferSuccessHistoryTest {
         transactionRepository = transactionRepository,
         ongoingTransactionsRepository = ongoingTransactionsRepository,
         updateTransactionUseCase = updateTransactionUseCase,
-        workerCredentials = com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore(),
-        dialInputsStore = com.onebingwa.app.transactions.domain.model.DialInputsStore(),
+        workerCredentials = credentials,
     )
 
     @Test
     fun `skips dialing when history already has success for same offer`() = runTest {
+        credentials.save("cred", "test-ns", "Crew", listOf("run_ussd"))
         val offer = OfferFixtures.dataOffer()
         val transaction = CommonFixtures.transaction(
             status = TransactionStatus.SCHEDULED,
@@ -57,6 +58,7 @@ class DialUssdUseCaseOfferSuccessHistoryTest {
 
     @Test
     fun `dials when history has success for a different offer`() = runTest {
+        credentials.save("cred", "test-ns", "Crew", listOf("run_ussd"))
         val offer = OfferFixtures.dataOffer()
         val transaction = CommonFixtures.transaction(
             status = TransactionStatus.SCHEDULED,

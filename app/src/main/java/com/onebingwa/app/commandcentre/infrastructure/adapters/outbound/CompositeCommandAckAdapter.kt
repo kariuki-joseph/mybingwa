@@ -18,15 +18,14 @@ class CompositeCommandAckAdapter @Inject constructor(
 ) : CommandAckPort {
     override suspend fun ack(commandId: CommandId) {
         try {
-            centrifugo.ack(commandId)
+            http.ack(commandId)
             return
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            // centrifuge-java ReplyError extends Throwable, not Exception.
-            Log.w(TAG, "Centrifugo RPC failed for command_id=$commandId; trying HTTP ack", e)
+            Log.w(TAG, "HTTP ack failed for command_id=$commandId; trying Centrifugo RPC", e)
         }
 
-        http.ack(commandId)
+        centrifugo.ack(commandId)
     }
 }

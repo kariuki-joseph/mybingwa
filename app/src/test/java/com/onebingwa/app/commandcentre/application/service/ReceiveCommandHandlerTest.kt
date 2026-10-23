@@ -7,8 +7,6 @@ import com.onebingwa.app.commandcentre.domain.model.Command
 import com.onebingwa.app.commandcentre.domain.model.CommandContext
 import com.onebingwa.app.commandcentre.domain.model.CommandId
 import com.onebingwa.app.commandcentre.domain.model.CommandName
-import com.onebingwa.app.offers.application.ports.outbound.OfferRunPort
-import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.OfferRunCommandHandler
 import io.github.centrifugal.centrifuge.ReplyError
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -135,53 +133,19 @@ class ReceiveCommandHandlerTest {
     }
 
     @Test
-    fun `offer run still executes when Centrifugo RPC ack is unknown command`() = runTest {
-        val offerRunPort = mockk<OfferRunPort>(relaxed = true)
-        val ackPort = object : CommandAckPort {
-            override suspend fun ack(commandId: CommandId) {
-                throw ReplyError(108, "Unknown command", false)
-            }
-        }
-
-        ReceiveCommandHandler(setOf(OfferRunCommandHandler(offerRunPort)), ackPort)
-            .execute(
-                Command.create(
-                    id = "cmd-offer",
-                    name = "offer.run",
-                    payload = mapOf(
-                        "offer_code" to "ocr",
-                        "phone_numbers" to listOf("0712345678"),
-                        "amount" to 50,
-                        "cluster_id" to "cluster-1",
-                    ),
-                ),
-            )
-
-        coVerify(exactly = 1) {
-            offerRunPort.run(
-                offerCode = "ocr",
-                phoneNumbers = listOf("0712345678"),
-                amount = 50,
-                namespace = "cluster-1",
-                commandId = "cmd-offer",
-            )
-        }
-    }
-
-    @Test
     fun `skips ack when command_id is blank and still applies handler`() = runTest {
         val ackPort = RecordingAckPort()
-        val handler = RecordingHandler(commandName = "offer.run")
+        val handler = RecordingHandler(commandName = "JobAvailable")
 
         ReceiveCommandHandler(setOf(handler), ackPort)
             .execute(
                 Command.reconstitute(
                     id = CommandId.reconstitute(""),
-                    name = CommandName.reconstitute("offer.run"),
+                    name = CommandName.reconstitute("JobAvailable"),
                 ),
             )
 
-        assertEquals("offer.run", handler.handled?.command?.value)
+        assertEquals("JobAvailable", handler.handled?.command?.value)
         assertEquals(emptyList<String>(), ackPort.acked)
     }
 

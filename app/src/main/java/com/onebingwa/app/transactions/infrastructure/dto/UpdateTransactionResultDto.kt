@@ -13,6 +13,10 @@ data class UpdateTransactionResultDto(
     val deviceId: String? = null,
     @SerializedName("cluster_id")
     val clusterId: String? = null,
+    @SerializedName("fencing_token")
+    val fencingToken: Long,
+    @SerializedName("node_attempts")
+    val nodeAttempts: Int? = null,
 )
 
 @KeepApiModel
@@ -24,6 +28,8 @@ data class TransactionResponseBodyDto(
 @KeepApiModel
 data class UpdateTransactionUssdDto(
     val message: String,
+    @SerializedName("fencing_token")
+    val fencingToken: Long,
     @SerializedName("command_id")
     val commandId: String? = null,
     @SerializedName("device_id")

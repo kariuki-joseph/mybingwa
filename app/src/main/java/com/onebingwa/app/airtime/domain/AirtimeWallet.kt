@@ -10,19 +10,14 @@ class AirtimeWallet @Inject constructor(
     private val workerCredentials: WorkerCredentialPort,
     private val balanceRepository: BalanceRepository,
 ) {
-    fun snapshotAmount(): Double =
-        AirtimeBalance.reportable(workerCredentials.memberships()) {
-            balanceRepository.getAirtimeBalance().value
-        }.amount
-
-    suspend fun query(): AirtimeBalance =
-        AirtimeBalance.query(workerCredentials.memberships()) {
-            balanceRepository.refreshAirtimeBalance()
-        }
+    fun snapshotAmount(): Double {
+        if (!workerCredentials.memberships().requiresUssdDial()) return 0.0
+        return AirtimeBalance.parseAmount(balanceRepository.getAirtimeBalance())
+    }
 
     suspend fun refresh(): Boolean {
         if (!workerCredentials.memberships().mayQueryAirtime()) return false
-        query()
+        balanceRepository.refreshAirtimeBalance()
         return true
     }
 }

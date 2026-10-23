@@ -5,6 +5,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import com.onebingwa.app.customers.domain.model.Customer
+import com.onebingwa.app.customers.domain.repository.CustomerRepository
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.enums.isFailed
@@ -50,6 +52,7 @@ class TransactionRepositoryImpl @Inject constructor(
     private val transactionDao: TransactionDao,
     private val transactionHistoryDao: TransactionHistoryDao,
     private val offerRepository: OfferStorePort,
+    private val customerRepository: CustomerRepository,
 ) : TransactionRepository {
     private val transactionCounter = AtomicLong(0)
 
@@ -86,7 +89,7 @@ class TransactionRepositoryImpl @Inject constructor(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val fetchedTransactions = transactionDao.getTransactions().map { entity ->
-                    entity.toDomain(offerFor(entity))
+                    entity.toDomain(offer = offerFor(entity), customer = customerFor(entity))
                 }
 
                 val sortedTransactions = TreeMap<Long, Transaction>(compareByDescending { it })
@@ -121,7 +124,7 @@ class TransactionRepositoryImpl @Inject constructor(
             },
         ).flow.map { pagingData ->
             pagingData.map { entity ->
-                entity.toDomain(offerFor(entity))
+                entity.toDomain(offer = offerFor(entity), customer = customerFor(entity))
             }
         }
     }
@@ -156,7 +159,7 @@ class TransactionRepositoryImpl @Inject constructor(
     override suspend fun getTransactionsByStatus(transactionStatus: TransactionStatus): List<Transaction> {
         try {
             return transactionDao.getTransactionsByStatus(transactionStatus).map {
-                it.toDomain(offerFor(it))
+                it.toDomain(offer = offerFor(it), customer = customerFor(it))
             }
         } catch (e: Exception) {
             Log.e(TAG, "getTransactionsByStatus", e)
@@ -166,7 +169,7 @@ class TransactionRepositoryImpl @Inject constructor(
 
     override suspend fun getTransactionsBetween(startTime: Long, endTime: Long): List<Transaction> {
         return transactionDao.getTransactionsBetween(startTime, endTime).map {
-            it.toDomain(offerFor(it))
+            it.toDomain(offer = offerFor(it), customer = customerFor(it))
         }
     }
 
@@ -174,26 +177,12 @@ class TransactionRepositoryImpl @Inject constructor(
         return loadTransactionDomain(transactionId)
     }
 
-    override suspend fun findByRemoteTransactionId(remoteTransactionId: UUID): Transaction? {
-        _liveTransactions.value.values
-            .firstOrNull { it.remoteTransactionId == remoteTransactionId }
-            ?.let { return it }
-
-        return try {
-            val entity = transactionDao.getByRemoteTransactionId(remoteTransactionId) ?: return null
-            entity.toDomain(offerFor(entity))
-        } catch (e: Exception) {
-            Log.e(TAG, "findByRemoteTransactionId", e)
-            null
-        }
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?> {
         return transactionDao.getTransactionByIdFlow(transactionId)
             .mapLatest { transactionEntity ->
                 transactionEntity?.let { entity ->
-                    entity.toDomain(offerFor(entity))
+                    entity.toDomain(offer = offerFor(entity), customer = customerFor(entity))
                 }
             }
     }
@@ -275,7 +264,7 @@ class TransactionRepositoryImpl @Inject constructor(
 
     private suspend fun loadTransactionDomain(transactionId: UUID): Transaction? {
         val entity = transactionDao.getTransactionById(transactionId) ?: return null
-        return entity.toDomain(offerFor(entity))
+        return entity.toDomain(offer = offerFor(entity), customer = customerFor(entity))
     }
 
     private suspend fun syncTransactionsCache(transactionId: UUID) {
@@ -312,13 +301,36 @@ class TransactionRepositoryImpl @Inject constructor(
         try {
             transactionHistoryDao.deleteHistoryForTransaction(id)
             transactionDao.deleteTransaction(id)
-
+        } catch (e: Exception) {
+            Log.e(TAG, "deleteTransaction", e)
+            throw e
+        } finally {
+            // Always clear UI maps, even if the Room row was already gone.
             removeLiveTransaction(id)
             _transactions.update { oldState ->
                 TreeMap(oldState).apply { entries.removeIf { it.value.id == id } }
             }
+        }
+    }
+
+    override suspend fun deleteByTypeOlderThan(type: TransactionType, before: Long): List<UUID> {
+        try {
+            val ids = transactionDao.findIdsByTypeOlderThan(type, before)
+            if (ids.isEmpty()) return emptyList()
+
+            transactionDao.deleteByTypeOlderThan(type, before)
+            val idSet = ids.toHashSet()
+            _liveTransactions.update { oldState ->
+                LinkedHashMap<UUID, Transaction>(oldState).apply {
+                    idSet.forEach { remove(it) }
+                }
+            }
+            _transactions.update { oldState ->
+                TreeMap(oldState).apply { entries.removeIf { it.value.id in idSet } }
+            }
+            return ids
         } catch (e: Exception) {
-            Log.e(TAG, "deleteTransaction", e)
+            Log.e(TAG, "deleteByTypeOlderThan", e)
             throw e
         }
     }
@@ -340,7 +352,6 @@ class TransactionRepositoryImpl @Inject constructor(
     }
 
     override fun searchTransaction(searchQuery: String): Flow<List<Transaction>> {
-        // Customer/mpesa search columns were removed with the slim transaction model.
         return flowOf(emptyList())
     }
 
@@ -367,7 +378,7 @@ class TransactionRepositoryImpl @Inject constructor(
                 startTime = startTime,
                 endTime = currentTime,
             ).map { entity ->
-                entity.toDomain(offerFor(entity))
+                entity.toDomain(offer = offerFor(entity), customer = customerFor(entity))
             }
         } catch (e: Exception) {
             Log.e(TAG, "getTransactionsByStatusWithinDays", e)
@@ -386,7 +397,11 @@ class TransactionRepositoryImpl @Inject constructor(
         return coroutineScope {
             entities.map { entity ->
                 val offerDeferred = async { offerFor(entity) }
-                entity.toDomain(offerDeferred.await())
+                val customerDeferred = async { customerFor(entity) }
+                entity.toDomain(
+                    offer = offerDeferred.await(),
+                    customer = customerDeferred.await(),
+                )
             }
         }
     }
@@ -395,5 +410,10 @@ class TransactionRepositoryImpl @Inject constructor(
         val offerId = entity.offerId ?: return null
         return offerRepository.getOffer(entity.namespace, offerId)
             ?: offerRepository.getOfferById(offerId, entity.namespace)
+    }
+
+    private suspend fun customerFor(entity: TransactionEntity): Customer? {
+        val customerId = entity.customerId ?: return null
+        return customerRepository.getById(customerId)
     }
 }

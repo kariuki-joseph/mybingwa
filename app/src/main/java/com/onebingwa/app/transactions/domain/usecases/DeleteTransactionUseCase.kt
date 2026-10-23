@@ -17,14 +17,12 @@ class DeleteTransactionUseCase @Inject constructor(
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
 ) {
     suspend operator fun invoke(transactionId: UUID, softDelete: Boolean = true) {
+        // Always drop queue + scheduled work so the UI cannot keep a zombie card.
+        ongoingTransactionsRepository.remove(transactionId)
+        cancelScheduledTransactionWork(transactionId)
+        EngageBotTimeoutWorkManager.cancelTimeoutWorker(context, transactionId)
         try {
-            transactionRepository.getTransactionById(transactionId)
-                ?: throw Exception("Transaction seems to have already been deleted")
-
             transactionRepository.deleteTransaction(transactionId, softDelete)
-            ongoingTransactionsRepository.remove(transactionId)
-            cancelScheduledTransactionWork(transactionId)
-            EngageBotTimeoutWorkManager.cancelTimeoutWorker(context, transactionId)
         } catch (e: Exception) {
             Log.e(TAG, e.message.toString())
             throw e

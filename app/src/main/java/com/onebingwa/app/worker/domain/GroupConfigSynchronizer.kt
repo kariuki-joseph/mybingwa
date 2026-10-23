@@ -157,8 +157,9 @@ class GroupConfigSynchronizer @Inject constructor(
                 remote.copy(
                     id = local.id,
                     namespace = membership.namespace,
-                    autoRetry = local.autoRetry,
-                    numberOfRetries = local.numberOfRetries,
+                    settings = remote.settings.copy(
+                        numberOfRetries = local.settings.numberOfRetries,
+                    ),
                 ),
             )
             kept += GroupResourceId.encode(membership.namespace, local.id)

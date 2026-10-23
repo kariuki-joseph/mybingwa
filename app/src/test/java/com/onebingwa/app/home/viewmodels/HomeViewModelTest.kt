@@ -9,6 +9,8 @@ import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.home.viewmodels.HomeViewModel
 import com.onebingwa.app.testutil.fakes.FakeWorkerCredentialStore
 import com.onebingwa.app.testutil.fixtures.CommonFixtures
+import com.onebingwa.app.transactions.application.ports.outbound.ActiveJobLeasePort
+import com.onebingwa.app.transactions.domain.model.JobLease
 import com.onebingwa.app.transactions.domain.model.Transaction
 import io.mockk.coEvery
 import io.mockk.every
@@ -22,6 +24,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.UUID
@@ -56,6 +59,7 @@ class HomeViewModelTest {
             homeFacade = homeFacade(),
             devicesPort = devicesPort,
             workerCredentials = credentials,
+            activeJobLease = leasePort(),
         )
 
         credentials.clear()
@@ -76,6 +80,7 @@ class HomeViewModelTest {
             homeFacade = homeFacade(),
             devicesPort = devicesPort,
             workerCredentials = credentials,
+            activeJobLease = leasePort(),
         )
 
         assertEquals(false, viewModel.requiresRunUssd.value)
@@ -97,6 +102,7 @@ class HomeViewModelTest {
             homeFacade = homeFacade(appState),
             devicesPort = devicesPort,
             workerCredentials = credentials,
+            activeJobLease = leasePort(),
         )
 
         assertEquals(AppState.STATE_RUNNING, viewModel.appState.value)
@@ -105,10 +111,55 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `liveTransactions reflects status transitions for the same transaction id`() {
-        val scheduled = CommonFixtures.transaction(status = TransactionStatus.SCHEDULED)
+    fun `liveTransactions shows commandId for server jobs and hides system namespace`() {
+        val server = CommonFixtures.transaction(
+            status = TransactionStatus.SCHEDULED,
+            namespace = "cluster-1",
+        )
+        val system = CommonFixtures.transaction(
+            status = TransactionStatus.PROCESSING,
+            namespace = "system",
+        )
         val liveTransactions = MutableStateFlow<Map<UUID, Transaction>>(
-            mapOf(scheduled.id to scheduled),
+            mapOf(server.id to server, system.id to system),
+        )
+        val credentials = FakeWorkerCredentialStore()
+        val devicesPort = mockk<DevicesPort> {
+            every { observeCurrentDevice() } returns MutableStateFlow(null)
+            every { getCachedCurrentDevice() } returns null
+        }
+        val lease = leasePort(
+            JobLease.create(
+                commandId = "cmd-server-1",
+                fencingToken = 2,
+                leaseTtlSeconds = 40,
+                localTransactionId = server.id,
+            ),
+        )
+        val viewModel = HomeViewModel(
+            homeFacade = homeFacade(liveTransactions = liveTransactions),
+            devicesPort = devicesPort,
+            workerCredentials = credentials,
+            activeJobLease = lease,
+        )
+
+        val shown = viewModel.liveTransactions.value
+        assertEquals(1, shown.size)
+        assertEquals("cmd-server-1", shown.single().commandId)
+        assertEquals(TransactionStatus.SCHEDULED, shown.single().status)
+
+        liveTransactions.value = mapOf(
+            server.id to server.copy(status = TransactionStatus.PROCESSING),
+            system.id to system,
+        )
+        assertEquals(TransactionStatus.PROCESSING, viewModel.liveTransactions.value.single().status)
+    }
+
+    @Test
+    fun `liveTransactions hides server jobs that have no command lease yet`() {
+        val server = CommonFixtures.transaction(namespace = "cluster-1")
+        val liveTransactions = MutableStateFlow<Map<UUID, Transaction>>(
+            mapOf(server.id to server),
         )
         val credentials = FakeWorkerCredentialStore()
         val devicesPort = mockk<DevicesPort> {
@@ -119,19 +170,10 @@ class HomeViewModelTest {
             homeFacade = homeFacade(liveTransactions = liveTransactions),
             devicesPort = devicesPort,
             workerCredentials = credentials,
+            activeJobLease = leasePort(),
         )
 
-        assertEquals(TransactionStatus.SCHEDULED, viewModel.liveTransactions.value.single().status)
-
-        liveTransactions.value = mapOf(
-            scheduled.id to scheduled.copy(status = TransactionStatus.PROCESSING),
-        )
-        assertEquals(TransactionStatus.PROCESSING, viewModel.liveTransactions.value.single().status)
-
-        liveTransactions.value = mapOf(
-            scheduled.id to scheduled.copy(status = TransactionStatus.SUCCESS),
-        )
-        assertEquals(TransactionStatus.SUCCESS, viewModel.liveTransactions.value.single().status)
+        assertTrue(viewModel.liveTransactions.value.isEmpty())
     }
 
     private fun homeFacade(
@@ -145,5 +187,15 @@ class HomeViewModelTest {
         every { facade.liveTransactions } returns liveTransactions
         coEvery { facade.refreshAccessibilityStatus() } returns Unit
         return facade
+    }
+
+    private fun leasePort(active: JobLease? = null): ActiveJobLeasePort {
+        val port = mockk<ActiveJobLeasePort>(relaxed = true)
+        every { port.active } returns active
+        every { port.leaseFor(any()) } answers {
+            val id = firstArg<UUID>()
+            active?.takeIf { it.localTransactionId == id }
+        }
+        return port
     }
 }

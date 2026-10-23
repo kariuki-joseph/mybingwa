@@ -1,6 +1,5 @@
 package com.onebingwa.app.transactions.engine.pipeline
 
-import com.onebingwa.app.transactions.domain.model.DialInputsStore
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
@@ -15,7 +14,6 @@ class TransactionPipeline @Inject constructor(
     ussdDialingHandler: UssdDialingHandler,
     transactionStatusClassifier: TransactionStatusClassifier,
     branchingHandler: BranchingHandler,
-    private val dialInputsStore: DialInputsStore,
 ) {
     private val pipeline: HandlerChain = PipelineBuilder()
         .addSequential(preDialHandler)
@@ -25,14 +23,7 @@ class TransactionPipeline @Inject constructor(
         .build()
 
     suspend fun execute(transaction: Transaction): TransactionContext? {
-        val dialInputs = dialInputsStore.get(transaction.id)
-        return pipeline.proceed(
-            TransactionContext(
-                transaction = transaction,
-                phone = dialInputs?.phone,
-                amount = dialInputs?.amount,
-            ),
-        )
+        return pipeline.proceed(TransactionContext(transaction = transaction))
     }
 }
 

@@ -4,8 +4,9 @@ import com.onebingwa.app.domain.utils.formatPhoneToTenDigits
 import org.json.JSONObject
 
 /**
- * Lightweight party identity denormalized onto transactions.
- * Replaces the removed local customers store — phone/name only.
+ * Lightweight phone/name identity for EngageBot session keys and SMS templates.
+ * Persistent customer rows live on [com.onebingwa.app.customers.domain.model.Customer]
+ * and are related from [Transaction] via [Transaction.customerId].
  */
 data class TransactionParty(
     val phone: String,

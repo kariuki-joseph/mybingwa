@@ -4,6 +4,7 @@ import com.onebingwa.app.devices.domain.model.Device
 import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
 import com.onebingwa.app.devices.application.ports.outbound.DeviceLocalStorePort
 import com.onebingwa.app.devices.application.ports.outbound.DeviceRemotePort
+import com.onebingwa.app.security.domain.DeviceIdProvider
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +19,7 @@ import javax.inject.Singleton
 class DevicesAdapter @Inject constructor(
     private val remote: DeviceRemotePort,
     private val localStore: DeviceLocalStorePort,
+    private val deviceIdProvider: DeviceIdProvider,
 ) : DevicesPort {
 
     private val currentDeviceMutex = Mutex()
@@ -74,6 +76,7 @@ class DevicesAdapter @Inject constructor(
     override suspend fun clearCurrentDevice() {
         currentDeviceMutex.withLock {
             localStore.clear()
+            deviceIdProvider.clearDeviceId()
             _currentDevice.value = null
         }
     }
@@ -88,6 +91,7 @@ class DevicesAdapter @Inject constructor(
 
     private fun persist(device: Device) {
         localStore.save(device)
+        deviceIdProvider.setDeviceId(device.id)
         _currentDevice.value = device
     }
 }

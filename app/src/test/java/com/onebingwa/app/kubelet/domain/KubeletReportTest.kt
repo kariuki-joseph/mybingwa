@@ -1,99 +1,98 @@
 package com.onebingwa.app.kubelet.domain
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class KubeletReportTest {
+class DeviceReportTest {
 
     @Test
-    fun `first snapshot is a heartbeat delta`() {
-        assertTrue(report().isHeartbeatDelta(null))
+    fun `first snapshot is a delta`() {
+        assertTrue(report().isDelta(null))
     }
 
     @Test
     fun `unchanged snapshot is not a delta`() {
-        val previous = report()
-        assertFalse(report().isHeartbeatDelta(previous))
-    }
-
-    @Test
-    fun `busy edge is a delta and staying busy is not`() {
-        val idle = report(busy = false)
-        val busy = report(busy = true)
-        assertTrue(busy.isHeartbeatDelta(idle))
-        assertFalse(report(busy = true).isHeartbeatDelta(busy))
+        assertFalse(report().isDelta(report()))
     }
 
     @Test
     fun `airtime amount change is a delta`() {
         val previous = report(airtime = 12.5)
-        assertTrue(report(airtime = 8.0).isHeartbeatDelta(previous))
-        assertFalse(report(airtime = 12.5).isHeartbeatDelta(previous))
+        assertTrue(report(airtime = 8.0).isDelta(previous))
+        assertFalse(report(airtime = 12.5).isDelta(previous))
     }
 
     @Test
     fun `omitting airtime is not a delta but a new reportable amount is`() {
         val previous = report(airtime = 12.5)
-        val omitted = reportWithoutAirtime()
-        assertFalse(omitted.isHeartbeatDelta(previous))
-        assertTrue(report(airtime = 8.0).isHeartbeatDelta(omitted))
+        val omitted = DeviceReport(
+            batteryLevel = 81.0,
+            runningState = RunningState.RUNNING,
+            airtimeBalance = null,
+        )
+        assertFalse(omitted.isDelta(previous))
+        assertTrue(report(airtime = 8.0).isDelta(omitted))
     }
 
     @Test
     fun `battery integer percent change is a delta and fractional wiggle is not`() {
         val previous = report(battery = 81.2)
-        assertFalse(report(battery = 81.4).isHeartbeatDelta(previous))
-        assertTrue(report(battery = 82.0).isHeartbeatDelta(previous))
+        assertFalse(report(battery = 81.4).isDelta(previous))
+        assertTrue(report(battery = 82.0).isDelta(previous))
+    }
+
+    @Test
+    fun `running state change is a delta`() {
+        val previous = report(running = RunningState.RUNNING)
+        assertTrue(report(running = RunningState.PAUSED).isDelta(previous))
+        assertFalse(report(running = RunningState.RUNNING).isDelta(previous))
+    }
+
+    private fun report(
+        airtime: Double = 12.5,
+        battery: Double = 81.0,
+        running: RunningState = RunningState.RUNNING,
+    ) = DeviceReport(
+        batteryLevel = battery,
+        runningState = running,
+        airtimeBalance = airtime,
+    )
+}
+
+class NodeReportTest {
+
+    @Test
+    fun `busy edge is a delta and staying busy is not`() {
+        val idle = report(busy = false)
+        val busy = report(busy = true)
+        assertTrue(busy.isDelta(idle))
+        assertFalse(report(busy = true).isDelta(busy))
     }
 
     @Test
     fun `effective capabilities change is a delta`() {
         val previous = report(capabilities = listOf("run_ussd"))
         assertTrue(
-            report(capabilities = listOf("run_ussd", "send_messages"))
-                .isHeartbeatDelta(previous),
+            report(capabilities = listOf("run_ussd", "send_messages")).isDelta(previous),
         )
-        assertTrue(report(capabilities = emptyList()).isHeartbeatDelta(previous))
-        assertFalse(
-            report(capabilities = listOf("run_ussd")).isHeartbeatDelta(previous),
-        )
+        assertTrue(report(capabilities = emptyList()).isDelta(previous))
+        assertFalse(report(capabilities = listOf("run_ussd")).isDelta(previous))
     }
 
     @Test
     fun `queued transactions alone are not a delta`() {
-        val previous = report(queued = 0.0)
-        assertFalse(report(queued = 3.0).isHeartbeatDelta(previous))
+        assertFalse(report(queued = 3.0).isDelta(report(queued = 0.0)))
     }
 
     private fun report(
         busy: Boolean = false,
         capabilities: List<String> = listOf("run_ussd"),
         queued: Double = 0.0,
-        airtime: Double = 12.5,
-        battery: Double = 81.0,
-    ) = KubeletReport(
+    ) = NodeReport(
+        clusterId = "cluster-a",
         busy = busy,
         capabilities = capabilities,
-        metrics = mapOf(
-            KubeletReport.METRIC_QUEUED_TRANSACTIONS to queued,
-            KubeletReport.METRIC_AIRTIME_BALANCE to airtime,
-            KubeletReport.METRIC_BATTERY_LEVEL to battery,
-        ),
-    )
-
-    private fun reportWithoutAirtime(
-        busy: Boolean = false,
-        capabilities: List<String> = listOf("run_ussd"),
-        queued: Double = 0.0,
-        battery: Double = 81.0,
-    ) = KubeletReport(
-        busy = busy,
-        capabilities = capabilities,
-        metrics = mapOf(
-            KubeletReport.METRIC_QUEUED_TRANSACTIONS to queued,
-            KubeletReport.METRIC_BATTERY_LEVEL to battery,
-        ),
+        queuedTransactions = queued,
     )
 }

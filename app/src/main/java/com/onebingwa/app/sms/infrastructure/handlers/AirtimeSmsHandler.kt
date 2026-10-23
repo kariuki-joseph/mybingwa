@@ -17,6 +17,6 @@ class AirtimeSmsHandler @Inject constructor(
     }
 
     override suspend fun handle(context: SmsContext) {
-        balanceRepository.parseAndUpdateAirtimeBalance(context.message)
+        balanceRepository.updateFromMessage(context.message)
     }
 }

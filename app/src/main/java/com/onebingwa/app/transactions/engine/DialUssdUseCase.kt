@@ -2,14 +2,14 @@ package com.onebingwa.app.transactions.engine
 
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
-import com.onebingwa.app.transactions.domain.model.DialInputs
-import com.onebingwa.app.transactions.domain.model.DialInputsStore
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
@@ -21,6 +21,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
+private const val TAG = "DialUssdUseCase"
+
 class DialUssdUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
     private val validators: Set<@JvmSuppressWildcards TransactionValidator>,
@@ -28,21 +30,19 @@ class DialUssdUseCase @Inject constructor(
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val workerCredentials: WorkerCredentialPort,
-    private val dialInputsStore: DialInputsStore,
 ) {
     suspend operator fun invoke(
         transaction: Transaction,
         time: Long = System.currentTimeMillis(),
-        phone: String? = null,
-        amount: Int? = null,
     ) {
-        val namespace = transaction.namespace.trim()
-        val allowed = if (namespace.isNotEmpty()) {
-            workerCredentials.getMembership(namespace)?.allowsUssdDial() == true
-        } else {
-            workerCredentials.memberships().canRunUssd()
-        }
-        if (!allowed) {
+        if (!mayDial(transaction)) {
+            Log.w(
+                TAG,
+                "Skip dial id=${transaction.id} type=${transaction.type} namespace=${transaction.namespace}",
+            )
+            if (transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) {
+                throw Exception("Cannot dial airtime balance check: no USSD-capable membership")
+            }
             return
         }
 
@@ -52,13 +52,6 @@ class DialUssdUseCase @Inject constructor(
 
         if (!runValidators(transaction)) {
             return
-        }
-
-        if (phone != null || amount != null) {
-            dialInputsStore.put(
-                transaction.id,
-                DialInputs(phone = phone, amount = amount),
-            )
         }
 
         val delay = maxOf(0, time - System.currentTimeMillis())
@@ -82,7 +75,7 @@ class DialUssdUseCase @Inject constructor(
         }
     }
 
-    private suspend fun enqueueImmediate(transaction: Transaction) {
+    private fun enqueueImmediate(transaction: Transaction) {
         if (!ongoingTransactionsRepository.add(transaction)) {
             return
         }
@@ -113,5 +106,17 @@ class DialUssdUseCase @Inject constructor(
             }
         }
         return true
+    }
+
+    private fun mayDial(transaction: Transaction): Boolean {
+        if (transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) {
+            return workerCredentials.memberships().mayQueryAirtime()
+        }
+        val namespace = transaction.namespace.trim()
+        return if (namespace.isNotEmpty()) {
+            workerCredentials.getMembership(namespace)?.allowsUssdDial() == true
+        } else {
+            workerCredentials.memberships().canRunUssd()
+        }
     }
 }

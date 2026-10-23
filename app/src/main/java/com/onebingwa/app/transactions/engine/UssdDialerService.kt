@@ -11,6 +11,7 @@ import com.onebingwa.app.transactions.engine.pipeline.chains.TimeoutChain
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.offers.domain.model.ussdTimeoutMillis
 import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import dagger.hilt.android.AndroidEntryPoint
@@ -87,15 +88,14 @@ class UssdDialerService : Service() {
                     try {
                         mutex.lock()
                         pipelineResults =
-                            withTimeout(40_000L) {
+                            withTimeout(transaction.offer?.settings.ussdTimeoutMillis()) {
                                 transactionPipeline.execute(transaction)
                             }
                     } catch (_: TimeoutCancellationException) {
                         timeoutChain.proceed(transaction)
                     } catch (e: Exception) {
                         failureChain.proceed(
-                            transaction.copy(
-                                status = TransactionStatus.FAILED,
+                            transaction.copy(            status = TransactionStatus.FAILED,
                                 responseMessage = "Unexpected error: ${e.message}"
                             ),
                         )

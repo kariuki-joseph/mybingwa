@@ -35,8 +35,6 @@ interface TransactionRepository {
 
     suspend fun getTransactionById(transactionId: UUID): Transaction?
 
-    suspend fun findByRemoteTransactionId(remoteTransactionId: UUID): Transaction?
-
     suspend fun getTransactionByIdFlow(transactionId: UUID): Flow<Transaction?>
 
     fun getTransactionHistory(transactionId: UUID): Flow<List<TransactionHistoryEntry>>
@@ -54,6 +52,8 @@ interface TransactionRepository {
     suspend fun swapOffer(transactionId: UUID, newOfferId: UUID?)
 
     suspend fun deleteTransaction(id: UUID, softDelete: Boolean = true)
+
+    suspend fun deleteByTypeOlderThan(type: TransactionType, before: Long): List<UUID>
 
     suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean = true)
 

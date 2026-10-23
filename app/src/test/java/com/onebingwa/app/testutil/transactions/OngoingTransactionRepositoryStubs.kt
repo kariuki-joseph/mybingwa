@@ -10,6 +10,7 @@ class FakeOngoingTransactionsRepository(
 ) : OngoingTransactionsRepository {
     val queue = PriorityBlockingQueue<Transaction>()
     private val queuedIds = mutableSetOf<UUID>()
+    private val namespaces = mutableMapOf<UUID, String>()
 
     override fun all(): Set<UUID> = ids.toSet()
 
@@ -19,6 +20,7 @@ class FakeOngoingTransactionsRepository(
         if (!ids.add(transaction.id)) {
             return false
         }
+        namespaces[transaction.id] = transaction.namespace
         queuedIds.add(transaction.id)
         queue.add(transaction)
         return true
@@ -29,12 +31,14 @@ class FakeOngoingTransactionsRepository(
             return false
         }
         ids.add(transaction.id)
+        namespaces[transaction.id] = transaction.namespace
         queue.add(transaction)
         return true
     }
 
     override fun remove(transactionId: UUID) {
         ids.remove(transactionId)
+        namespaces.remove(transactionId)
         if (queuedIds.remove(transactionId)) {
             queue.removeIf { it.id == transactionId }
         }
@@ -42,11 +46,14 @@ class FakeOngoingTransactionsRepository(
 
     override fun clear() {
         ids.clear()
+        namespaces.clear()
         queuedIds.clear()
         queue.clear()
     }
 
     override fun snapshotQueued(): List<Transaction> = queue.toList()
+
+    override fun inFlightNamespaces(): Set<String> = namespaces.values.toSet()
 
     override fun peekNext(): Transaction? = queue.peek()
 

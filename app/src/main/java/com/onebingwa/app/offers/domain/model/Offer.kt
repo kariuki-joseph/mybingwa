@@ -9,8 +9,7 @@ class Offer private constructor(
     val code: String,
     val version: Int,
     val steps: List<OfferStep>,
-    val autoRetry: Boolean,
-    val numberOfRetries: Int,
+    val settings: OfferSettings,
 ) {
     fun copy(
         id: UUID = this.id,
@@ -19,8 +18,7 @@ class Offer private constructor(
         code: String = this.code,
         version: Int = this.version,
         steps: List<OfferStep> = this.steps,
-        autoRetry: Boolean = this.autoRetry,
-        numberOfRetries: Int = this.numberOfRetries,
+        settings: OfferSettings = this.settings,
     ): Offer = Offer(
         id = id,
         namespace = namespace,
@@ -28,8 +26,7 @@ class Offer private constructor(
         code = code,
         version = version,
         steps = steps,
-        autoRetry = autoRetry,
-        numberOfRetries = numberOfRetries,
+        settings = settings,
     )
 
     companion object {
@@ -39,9 +36,10 @@ class Offer private constructor(
             code: String,
             version: Int = 0,
             steps: List<OfferStep> = emptyList(),
-            autoRetry: Boolean = true,
-            numberOfRetries: Int = 2,
             namespace: String = "system",
+            settings: OfferSettings = OfferSettings(
+                numberOfRetries = OfferSettings.DEFAULT_NUMBER_OF_RETRIES,
+            ),
         ): Offer {
             val trimmedUssd = ussdCode.trim()
             val trimmedCode = code.trim()
@@ -49,7 +47,6 @@ class Offer private constructor(
             require(trimmedUssd.isNotEmpty()) { "Offer requires a ussdCode" }
             require(trimmedCode.isNotEmpty()) { "Offer requires a code" }
             require(version >= 0) { "Offer version must be non-negative" }
-            require(numberOfRetries >= 0) { "Offer numberOfRetries must be non-negative" }
 
             return Offer(
                 id = id,
@@ -58,8 +55,7 @@ class Offer private constructor(
                 code = trimmedCode,
                 version = version,
                 steps = steps,
-                autoRetry = autoRetry,
-                numberOfRetries = numberOfRetries,
+                settings = settings,
             )
         }
 
@@ -70,8 +66,7 @@ class Offer private constructor(
             code: String,
             version: Int,
             steps: List<OfferStep>,
-            autoRetry: Boolean,
-            numberOfRetries: Int,
+            settings: OfferSettings = OfferSettings.EMPTY,
         ): Offer = Offer(
             id = id,
             namespace = namespace,
@@ -79,8 +74,7 @@ class Offer private constructor(
             code = code,
             version = version,
             steps = steps,
-            autoRetry = autoRetry,
-            numberOfRetries = numberOfRetries,
+            settings = settings,
         )
     }
 }

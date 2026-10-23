@@ -25,6 +25,8 @@ data class EnrollmentPreviewDto(
 data class EnrollGroupDeviceRequest(
     val token: String,
     val model: String,
+    @SerializedName("public_key")
+    val publicKey: String,
     @SerializedName("device_key")
     val deviceKey: String? = null,
 )
@@ -33,6 +35,8 @@ data class EnrollGroupDeviceRequest(
 data class EnrollConnectDeviceRequest(
     val token: String,
     val model: String,
+    @SerializedName(value = "publicKey", alternate = ["public_key"])
+    val publicKey: String,
 )
 
 @KeepApiModel
@@ -84,27 +88,6 @@ data class ClusterCapabilitiesDto(
     val clusterId: String = "",
     val version: Int = 0,
     val capabilities: List<String> = emptyList(),
-)
-
-@KeepApiModel
-data class AssignedWorkDto(
-    val id: String = "",
-    @SerializedName(value = "fencing_token", alternate = ["fencingToken"])
-    val fencingToken: Long = 0,
-    @SerializedName(value = "cluster_id", alternate = ["clusterId"])
-    val clusterId: String = "",
-    @SerializedName(value = "offer_code", alternate = ["offerCode"])
-    val offerCode: String = "",
-    val amount: Int? = null,
-    val phone: String? = null,
-    @SerializedName(value = "expires_at", alternate = ["expiresAt"])
-    val expiresAt: String = "",
-)
-
-@KeepApiModel
-data class RenewLeaseRequest(
-    @SerializedName("fencing_token")
-    val fencingToken: Long,
 )
 
 @KeepApiModel

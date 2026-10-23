@@ -110,7 +110,7 @@ private fun GuideTimeline() {
     val steps = listOf(
         GuideStep(Icons.Filled.AccessibilityNew, Color(0xFF8E8E93), "Accessibility"),
         GuideStep(Icons.Filled.Apps, Color(0xFF007AFF), "Installed Apps"),
-        GuideStep(Icons.Filled.TouchApp, Color(0xFF00A651), "OneBingwa"),
+        GuideStep(Icons.Filled.TouchApp, Color(0xFF00A651), "Hybernate"),
         GuideStep(Icons.Filled.ToggleOn, Color(0xFF34C759), "Turn on"),
     )
     val lineColor = MaterialTheme.colorScheme.onSurfaceVariant

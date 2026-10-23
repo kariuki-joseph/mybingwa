@@ -22,7 +22,7 @@ interface CentrifugoPort {
 
     /**
      * Confirm delivery of a backend device command over Centrifugo RPC (`command.ack`).
-     * Primary ack path; HTTP worker ack is the fallback when RPC fails.
+     * Fallback when HTTP worker ack fails; not the default path.
      */
     suspend fun ackCommand(commandId: String)
 

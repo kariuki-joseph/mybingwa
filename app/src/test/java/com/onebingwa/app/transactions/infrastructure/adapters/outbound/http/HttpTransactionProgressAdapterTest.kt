@@ -1,100 +1,104 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.outbound.http
 
+import com.google.gson.Gson
 import com.onebingwa.app.data.remote.api.ApiService
-import com.onebingwa.app.transactions.application.ports.outbound.StaleAssignmentException
-import com.onebingwa.app.transactions.infrastructure.dto.UpdateTransactionResultDto
-import com.onebingwa.app.transactions.infrastructure.dto.UpdateTransactionUssdDto
+import com.onebingwa.app.outbox.domain.StaleCommandLeaseException
+import com.onebingwa.app.worker.infrastructure.dto.CommandResultRequest
+import com.onebingwa.app.worker.infrastructure.dto.CommandUssdResponsesRequest
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import retrofit2.Response
-import java.util.UUID
+
 
 class HttpTransactionProgressAdapterTest {
 
     private val api = mockk<ApiService>()
-    private val adapter = HttpTransactionProgressAdapter(api)
-    private val remoteId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
+    private val adapter = HttpTransactionProgressAdapter(api, Gson())
+    private val commandId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
 
     @Test
-    fun `result PATCH uses server transaction id path and body fields`() = runTest {
-        val bodySlot = slot<UpdateTransactionResultDto>()
+    fun `posts result by commandId`() = runTest {
         val pathSlot = slot<String>()
+        val bodySlot = slot<CommandResultRequest>()
         coEvery {
-            api.updateTransactionResult(capture(pathSlot), capture(bodySlot), any())
+            api.postCommandResult(capture(pathSlot), capture(bodySlot))
         } returns Response.success(Unit)
 
         adapter.reportResult(
-            remoteTransactionId = remoteId,
-            status = "running",
-            message = "dialing",
-            kind = "partial",
-            commandId = "cmd-1",
-            deviceId = UUID.fromString("cccccccc-cccc-4ccc-8ccc-cccccccccccc"),
-            clusterId = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
-            clusterHeader = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            commandId = commandId,
+            fencingToken = 3,
+            sequence = 2,
+            status = "succeeded",
+            message = "ok",
         )
 
-        assertEquals(remoteId.toString(), pathSlot.captured)
-        assertEquals("running", bodySlot.captured.status)
-        assertEquals("cmd-1", bodySlot.captured.commandId)
-        assertEquals("dialing", bodySlot.captured.response?.message)
-        assertEquals("partial", bodySlot.captured.response?.kind)
-        coVerify(exactly = 1) {
-            api.updateTransactionResult(
-                remoteId.toString(),
-                any(),
-                "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
-            )
-        }
+        assertEquals(commandId, pathSlot.captured)
+        assertEquals(3L, bodySlot.captured.fencingToken)
+        assertEquals(2L, bodySlot.captured.sequence)
+        assertEquals("succeeded", bodySlot.captured.status)
     }
 
     @Test
-    fun `ussd PATCH uses server transaction id path`() = runTest {
-        val bodySlot = slot<UpdateTransactionUssdDto>()
+    fun `posts ussd batch by commandId`() = runTest {
+        val bodySlot = slot<CommandUssdResponsesRequest>()
         coEvery {
-            api.updateTransactionUssd(eq(remoteId.toString()), capture(bodySlot), any())
+            api.postCommandUssdResponses(eq(commandId), capture(bodySlot))
         } returns Response.success(Unit)
 
         adapter.reportUssdScreen(
-            remoteTransactionId = remoteId,
+            commandId = commandId,
+            fencingToken = 7,
+            sequence = 1,
             message = "Enter amount",
-            commandId = "cmd-1",
-            deviceId = null,
-            clusterId = null,
-            clusterHeader = "cluster",
         )
 
-        assertEquals("Enter amount", bodySlot.captured.message)
-        assertEquals("cmd-1", bodySlot.captured.commandId)
+        assertEquals(7L, bodySlot.captured.fencingToken)
+        assertEquals(1, bodySlot.captured.events.size)
+        assertEquals("Enter amount", bodySlot.captured.events.single().payload["message"])
     }
 
     @Test
-    fun `throws StaleAssignmentException on 409`() = runTest {
+    fun `409 throws StaleCommandLeaseException`() = runTest {
         coEvery {
-            api.updateTransactionResult(any(), any(), any())
-        } returns Response.error(409, okhttp3.ResponseBody.create(null, ""))
+            api.postCommandUssdResponses(any(), any())
+        } returns Response.error(409, "".toResponseBody(null))
 
-        try {
-            adapter.reportResult(
-                remoteTransactionId = remoteId,
-                status = "succeeded",
-                message = null,
-                kind = null,
-                commandId = "cmd-stale",
-                deviceId = null,
-                clusterId = null,
-                clusterHeader = null,
-            )
-            throw AssertionError("expected StaleAssignmentException")
-        } catch (e: StaleAssignmentException) {
-            assertEquals(remoteId, e.remoteTransactionId)
-            assertEquals("cmd-stale", e.commandId)
-            assertEquals(409, e.httpCode)
+        assertThrows(StaleCommandLeaseException::class.java) {
+            kotlinx.coroutines.runBlocking {
+                adapter.reportUssdScreen(
+                    commandId = commandId,
+                    fencingToken = 1,
+                    sequence = 1,
+                    message = "x",
+                )
+            }
         }
+    }
+
+    @Test
+    fun `410 throws StaleCommandLeaseException`() = runTest {
+        coEvery {
+            api.postCommandResult(any(), any())
+        } returns Response.error(410, "".toResponseBody(null))
+
+        assertThrows(StaleCommandLeaseException::class.java) {
+            kotlinx.coroutines.runBlocking {
+                adapter.reportResult(
+                    commandId = commandId,
+                    fencingToken = 1,
+                    sequence = 1,
+                    status = "failed",
+                    message = null,
+                )
+            }
+        }
+        coVerify(exactly = 1) { api.postCommandResult(any(), any()) }
     }
 }

@@ -9,10 +9,10 @@ import com.onebingwa.app.worker.domain.GroupMemberships
 import com.onebingwa.app.worker.domain.GroupResourceId
 import com.onebingwa.app.worker.domain.currentNamespace
 import io.mockk.every
-import kotlinx.coroutines.flow.flowOf
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -39,8 +39,6 @@ class SecureOfferStoreAdapterTest {
             code = "ocr",
             version = 1,
             steps = emptyList(),
-            autoRetry = false,
-            numberOfRetries = 0,
         )
 
         store.replaceOffers("cluster-a", listOf(offer))

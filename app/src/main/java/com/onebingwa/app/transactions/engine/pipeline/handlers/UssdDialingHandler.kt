@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.PhoneAccountHandle
 import android.telephony.TelephonyManager
+import android.util.Log
 import androidx.core.net.toUri
 import com.onebingwa.app.transactions.engine.pipeline.TransactionHandler
 import com.onebingwa.app.transactions.engine.pipeline.chains.HandlerChain
@@ -16,6 +17,7 @@ import com.onebingwa.app.transactions.engine.utils.UssdUtils
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.transactions.application.ports.outbound.LostLeaseAbandonPort
 import com.onebingwa.app.transactions.domain.model.TransactionContext
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.subscriptions.domain.usecase.SubscriptionIdFetcherUseCase
@@ -129,6 +131,13 @@ class UssdDialingHandler @Inject constructor(
             }
 
             is UssdSessionState.Failure -> {
+                if (sessionState.reason == LostLeaseAbandonPort.MESSAGE) {
+                    // Abandon already purged the txn from the UI; do not paint FAILED.
+                    return context.copy(
+                        stopPipeline = true,
+                        stopReason = LostLeaseAbandonPort.MESSAGE,
+                    )
+                }
                 context.transaction.copy(
                     status = TransactionStatus.FAILED,
                     responseMessage = sessionState.reason,
@@ -149,6 +158,10 @@ class UssdDialingHandler @Inject constructor(
         phoneAccountHandle: PhoneAccountHandle,
     ): Deferred<UssdSessionState> {
         val steps = UssdUtils.extractSteps(ussdCode)
+        Log.d(TAG, "USSD code steps (${steps.size}) in order for $ussdCode:")
+        steps.forEachIndexed { index, step ->
+            Log.d(TAG, "  [$index] $step")
+        }
         ussdStepsRepository.addSteps(steps.drop(1))
 
         val firstStep = UssdUtils.formatFirstStep(steps.first())

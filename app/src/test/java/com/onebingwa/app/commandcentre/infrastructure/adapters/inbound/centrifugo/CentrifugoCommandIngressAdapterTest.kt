@@ -114,13 +114,13 @@ class CentrifugoCommandIngressAdapterTest {
     }
 
     @Test
-    fun `dispatches empty WorkAvailable nudge as an event`() = runTest {
+    fun `dispatches empty JobAvailable nudge as an event`() = runTest {
         adapter.onPublication(
             "device:abc",
             """
             {
-              "id": "evt-work",
-              "type": "WorkAvailable",
+              "id": "evt-job",
+              "type": "JobAvailable",
               "timestamp": "2026-10-11T13:00:00.000Z",
               "payload": {}
             }
@@ -130,8 +130,8 @@ class CentrifugoCommandIngressAdapterTest {
         val captured = slot<DeviceEvent>()
         coVerify(exactly = 0) { receiveCommand.execute(any()) }
         coVerify(exactly = 1) { receiveEvent.execute(capture(captured)) }
-        assertEquals("evt-work", captured.captured.id.value)
-        assertEquals("WorkAvailable", captured.captured.type.value)
+        assertEquals("evt-job", captured.captured.id.value)
+        assertEquals("JobAvailable", captured.captured.type.value)
         assertTrue(captured.captured.payload.isEmpty())
     }
 

@@ -17,6 +17,8 @@ class UssdStepsRepositoryImpl @Inject constructor() : UssdStepsRepository {
         ussdSteps.addAll(steps)
     }
 
+    override fun peekStep(): String? = ussdSteps.peek()
+
     override fun pollStep(): String? = ussdSteps.poll()
 
     override fun isEmpty(): Boolean = ussdSteps.isEmpty()

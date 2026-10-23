@@ -1,9 +1,5 @@
 package com.onebingwa.app.devices.domain.model
 
-/**
- * Named device identity claimed or joined for this install.
- * [id] is the server UUID; [slug] is the stable public handle used online.
- */
 class Device private constructor(
     val id: String,
     val slug: String,

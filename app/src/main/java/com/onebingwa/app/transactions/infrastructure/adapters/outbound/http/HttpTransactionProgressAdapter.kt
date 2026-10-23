@@ -1,13 +1,17 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.outbound.http
 
 import android.util.Log
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import com.onebingwa.app.data.remote.api.ApiService
-import com.onebingwa.app.transactions.application.ports.outbound.StaleAssignmentException
-import com.onebingwa.app.transactions.application.ports.outbound.TransactionProgressPort
-import com.onebingwa.app.transactions.infrastructure.dto.TransactionResponseBodyDto
-import com.onebingwa.app.transactions.infrastructure.dto.UpdateTransactionResultDto
-import com.onebingwa.app.transactions.infrastructure.dto.UpdateTransactionUssdDto
-import java.util.UUID
+import com.onebingwa.app.outbox.application.ports.outbound.OutboxDeliveryPort
+import com.onebingwa.app.outbox.application.ports.outbound.OutboxLateReportEvent
+import com.onebingwa.app.outbox.domain.StaleCommandLeaseException
+import com.onebingwa.app.worker.infrastructure.dto.CommandLateReportRequest
+import com.onebingwa.app.worker.infrastructure.dto.CommandResultRequest
+import com.onebingwa.app.worker.infrastructure.dto.CommandUssdEventDto
+import com.onebingwa.app.worker.infrastructure.dto.CommandUssdResponsesRequest
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,77 +20,80 @@ private const val TAG = "HttpTxnProgress"
 @Singleton
 class HttpTransactionProgressAdapter @Inject constructor(
     private val apiService: ApiService,
-) : TransactionProgressPort {
+    private val gson: Gson,
+) : OutboxDeliveryPort {
     override suspend fun reportResult(
-        remoteTransactionId: UUID,
+        commandId: String,
+        fencingToken: Long,
+        sequence: Long,
         status: String,
         message: String?,
-        kind: String?,
-        commandId: String?,
-        deviceId: UUID?,
-        clusterId: UUID?,
-        clusterHeader: String?,
     ) {
-        val body = UpdateTransactionResultDto(
+        val body = CommandResultRequest(
+            fencingToken = fencingToken,
+            sequence = sequence,
             status = status,
-            response = message?.let {
-                TransactionResponseBodyDto(
-                    message = it,
-                    kind = kind ?: "final",
-                )
-            },
-            commandId = commandId,
-            deviceId = deviceId?.toString(),
-            clusterId = clusterId?.toString(),
+            payload = message?.let { mapOf("message" to it) },
         )
-        val response = apiService.updateTransactionResult(
-            id = remoteTransactionId.toString(),
-            body = body,
-            clusterId = clusterHeader,
-        )
+        val response = apiService.postCommandResult(commandId, body)
         when {
             response.isSuccessful -> Unit
-            response.code() == 409 -> throw StaleAssignmentException(
-                remoteTransactionId = remoteTransactionId,
-                commandId = commandId,
-                httpCode = 409,
-            )
-            else -> Log.w(
-                TAG,
-                "Result PATCH failed status=${response.code()} remoteId=$remoteTransactionId apiStatus=$status",
-            )
+            response.code() == 409 || response.code() == 410 ->
+                throw StaleCommandLeaseException(commandId, response.code())
+            else -> Log.w(TAG, "Result POST failed status=${response.code()} commandId=$commandId")
         }
     }
 
     override suspend fun reportUssdScreen(
-        remoteTransactionId: UUID,
+        commandId: String,
+        fencingToken: Long,
+        sequence: Long,
         message: String,
-        commandId: String?,
-        deviceId: UUID?,
-        clusterId: UUID?,
-        clusterHeader: String?,
+        timestampMs: Long,
     ) {
-        val response = apiService.updateTransactionUssd(
-            id = remoteTransactionId.toString(),
-            body = UpdateTransactionUssdDto(
-                message = message,
-                commandId = commandId,
-                deviceId = deviceId?.toString(),
-                clusterId = clusterId?.toString(),
+        val body = CommandUssdResponsesRequest(
+            fencingToken = fencingToken,
+            events = listOf(
+                CommandUssdEventDto(
+                    sequence = sequence,
+                    eventType = "USSD_SCREEN",
+                    payload = mapOf("message" to message),
+                    timestamp = Instant.ofEpochMilli(timestampMs).toString(),
+                ),
             ),
-            clusterId = clusterHeader,
         )
+        val response = apiService.postCommandUssdResponses(commandId, body)
         when {
             response.isSuccessful -> Unit
-            response.code() == 409 -> throw StaleAssignmentException(
-                remoteTransactionId = remoteTransactionId,
-                commandId = commandId,
-                httpCode = 409,
-            )
-            else -> Log.w(
-                TAG,
-                "USSD PATCH failed status=${response.code()} remoteId=$remoteTransactionId",
-            )
+            response.code() == 409 || response.code() == 410 ->
+                throw StaleCommandLeaseException(commandId, response.code())
+            else -> Log.w(TAG, "USSD POST failed status=${response.code()} commandId=$commandId")
+        }
+    }
+
+    override suspend fun lateReport(
+        commandId: String,
+        fencingToken: Long,
+        events: List<OutboxLateReportEvent>,
+    ) {
+        val mapType = object : TypeToken<Map<String, Any?>>() {}.type
+        val body = CommandLateReportRequest(
+            fencingToken = fencingToken,
+            events = events.map { e ->
+                val payload: Map<String, Any?> = runCatching {
+                    gson.fromJson<Map<String, Any?>>(e.payloadJson, mapType)
+                }.getOrElse { mapOf("raw" to e.payloadJson) }
+                CommandUssdEventDto(
+                    sequence = e.sequence,
+                    eventType = e.eventType,
+                    payload = payload,
+                    timestamp = Instant.ofEpochMilli(e.timestampMs).toString(),
+                )
+            },
+        )
+        val response = apiService.postCommandLateReport(commandId, body)
+        if (!response.isSuccessful) {
+            Log.w(TAG, "Late-report POST failed status=${response.code()} commandId=$commandId")
         }
     }
 }

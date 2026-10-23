@@ -5,7 +5,6 @@ import com.onebingwa.app.commandcentre.domain.handler.PrioritizedEventHandler
 import com.onebingwa.app.offers.infrastructure.adapter.OffersAdapter
 import com.onebingwa.app.offers.infrastructure.adapter.SecureOfferStoreAdapter
 import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.ClusterOffersChangedHandler
-import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.OfferRunCommandHandler
 import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.OffersSyncCommandHandler
 import com.onebingwa.app.offers.application.ports.inbound.OffersPort
 import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
@@ -33,12 +32,6 @@ abstract class OffersModule {
     abstract fun bindClusterOffersChangedHandler(
         handler: ClusterOffersChangedHandler,
     ): PrioritizedEventHandler
-
-    @Binds
-    @IntoSet
-    abstract fun bindOfferRunCommandHandler(
-        handler: OfferRunCommandHandler,
-    ): PrioritizedCommandHandler
 
     @Binds
     @IntoSet

@@ -18,6 +18,9 @@ interface OngoingTransactionsRepository {
 
     fun snapshotQueued(): List<Transaction>
 
+    /** Cluster namespaces with at least one in-flight (queued or dialing) transaction. */
+    fun inFlightNamespaces(): Set<String>
+
     fun peekNext(): Transaction?
 
     fun pollNext(): Transaction?

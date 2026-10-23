@@ -1,7 +1,9 @@
 package com.onebingwa.app.data.remote.api
 
+import com.onebingwa.app.devices.infrastructure.dto.ClaimDeviceRequest
 import com.onebingwa.app.devices.infrastructure.dto.DeviceDto
-import com.onebingwa.app.kubelet.infrastructure.dto.KubeletHeartbeatRequest
+import com.onebingwa.app.kubelet.infrastructure.dto.DeviceReportRequest
+import com.onebingwa.app.kubelet.infrastructure.dto.NodeReportRequest
 import com.onebingwa.app.messaging.infrastructure.http.response.CentrifugoConnectionTokenResponse
 import com.onebingwa.app.messaging.infrastructure.centrifugo.requests.MessagingTokenRequest
 import com.onebingwa.app.worker.infrastructure.dto.ConnectEnrollmentDto
@@ -9,10 +11,14 @@ import com.onebingwa.app.worker.infrastructure.dto.EnrollConnectDeviceRequest
 import com.onebingwa.app.worker.infrastructure.dto.EnrollGroupDeviceRequest
 import com.onebingwa.app.worker.infrastructure.dto.EnrollmentPreviewDto
 import com.onebingwa.app.worker.infrastructure.dto.GroupEnrollmentDto
-import com.onebingwa.app.worker.infrastructure.dto.AssignedWorkDto
+import com.onebingwa.app.worker.infrastructure.dto.AssignedJobDto
 import com.onebingwa.app.worker.infrastructure.dto.ClusterCapabilitiesDto
 import com.onebingwa.app.worker.infrastructure.dto.ClusterOffers
+import com.onebingwa.app.worker.infrastructure.dto.CommandLateReportRequest
+import com.onebingwa.app.worker.infrastructure.dto.CommandResultRequest
+import com.onebingwa.app.worker.infrastructure.dto.CommandUssdResponsesRequest
 import com.onebingwa.app.worker.infrastructure.dto.RenewLeaseRequest
+import com.onebingwa.app.worker.infrastructure.dto.RenewLeaseResponse
 import com.onebingwa.app.worker.infrastructure.dto.WorkerMeDto
 import com.onebingwa.app.successpatterns.infrastructure.dto.SuccessPatternConfigDto
 import com.onebingwa.app.data.remote.api.response.ApiResponse
@@ -21,13 +27,10 @@ import com.onebingwa.app.devices.infrastructure.dto.RegisterDeviceFcmTokenReques
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
-import retrofit2.http.PATCH
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Url
-import com.onebingwa.app.transactions.infrastructure.dto.UpdateTransactionResultDto
-import com.onebingwa.app.transactions.infrastructure.dto.UpdateTransactionUssdDto
 
 /**
  * Retrofit surface aligned to the OneBingwa Nest backend (`/api/v1/...`)
@@ -39,7 +42,9 @@ interface ApiService {
     suspend fun getLatestAppVersion(): retrofit2.Response<ApiResponse<LatestAppVersionResponse>>
 
     @POST("api/v1/devices/claim")
-    suspend fun claimDevice(): retrofit2.Response<ApiResponse<DeviceDto>>
+    suspend fun claimDevice(
+        @Body body: ClaimDeviceRequest,
+    ): retrofit2.Response<ApiResponse<DeviceDto>>
 
     @POST("api/v1/devices/{slug}/heartbeat")
     suspend fun renewDeviceLease(
@@ -80,8 +85,16 @@ interface ApiService {
     ): retrofit2.Response<ApiResponse<ConnectEnrollmentDto>>
 
     @POST("api/v1/worker/heartbeat")
-    suspend fun renewWorkerLease(
-        @Body request: KubeletHeartbeatRequest,
+    suspend fun renewWorkerLease(): retrofit2.Response<ApiResponse<DeviceDto>>
+
+    @POST("api/v1/worker/device-status")
+    suspend fun reportWorkerDeviceStatus(
+        @Body request: DeviceReportRequest,
+    ): retrofit2.Response<ApiResponse<DeviceDto>>
+
+    @POST("api/v1/worker/node-status")
+    suspend fun reportWorkerNodeStatus(
+        @Body request: NodeReportRequest,
     ): retrofit2.Response<ApiResponse<DeviceDto>>
 
     @POST("api/v1/worker/offline")
@@ -106,14 +119,8 @@ interface ApiService {
         @retrofit2.http.Header("X-Cluster-Id") headerClusterId: String = clusterId,
     ): retrofit2.Response<ApiResponse<ClusterCapabilitiesDto>>
 
-    @GET("api/v1/worker/work")
-    suspend fun getAssignedWork(): retrofit2.Response<ApiResponse<List<AssignedWorkDto>>>
-
-    @POST("api/v1/worker/work/{jobId}/lease")
-    suspend fun renewWorkLease(
-        @Path("jobId") jobId: String,
-        @Body body: RenewLeaseRequest,
-    ): retrofit2.Response<ApiResponse<Unit>>
+    @GET("api/v1/worker/jobs")
+    suspend fun getAssignedJobs(): retrofit2.Response<ApiResponse<List<AssignedJobDto>>>
 
     @GET
     suspend fun getClusterOffers(
@@ -142,19 +149,27 @@ interface ApiService {
         @Path("commandId") commandId: String,
     ): retrofit2.Response<ApiResponse<Unit>>
 
-    /** Path [id] is the **server** transaction id, never the local Room UUID. */
-    @PATCH("api/v1/transactions/{id}/result")
-    suspend fun updateTransactionResult(
-        @Path("id") id: String,
-        @Body body: UpdateTransactionResultDto,
-        @retrofit2.http.Header("X-Cluster-Id") clusterId: String? = null,
+    @POST("api/v1/worker/commands/{commandId}/renew")
+    suspend fun renewCommandLease(
+        @Path("commandId") commandId: String,
+        @Body body: RenewLeaseRequest,
+    ): retrofit2.Response<ApiResponse<RenewLeaseResponse>>
+
+    @POST("api/v1/worker/commands/{commandId}/ussd-responses")
+    suspend fun postCommandUssdResponses(
+        @Path("commandId") commandId: String,
+        @Body body: CommandUssdResponsesRequest,
     ): retrofit2.Response<Unit>
 
-    /** Path [id] is the **server** transaction id; appends USSD screen without changing status. */
-    @PATCH("api/v1/transactions/{id}/ussd")
-    suspend fun updateTransactionUssd(
-        @Path("id") id: String,
-        @Body body: UpdateTransactionUssdDto,
-        @retrofit2.http.Header("X-Cluster-Id") clusterId: String? = null,
+    @POST("api/v1/worker/commands/{commandId}/result")
+    suspend fun postCommandResult(
+        @Path("commandId") commandId: String,
+        @Body body: CommandResultRequest,
+    ): retrofit2.Response<Unit>
+
+    @POST("api/v1/worker/commands/{commandId}/late-report")
+    suspend fun postCommandLateReport(
+        @Path("commandId") commandId: String,
+        @Body body: CommandLateReportRequest,
     ): retrofit2.Response<Unit>
 }

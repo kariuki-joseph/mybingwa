@@ -4,14 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import android.util.Log
 import com.onebingwa.app.airtime.domain.AirtimeWallet
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.kubelet.application.ports.outbound.NodeCapabilityPort
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
+import com.onebingwa.app.kubelet.domain.DeviceReport
 import com.onebingwa.app.kubelet.domain.Kubelet
-import com.onebingwa.app.kubelet.domain.KubeletReport
+import com.onebingwa.app.kubelet.domain.NodeReport
+import com.onebingwa.app.kubelet.domain.RunningState
 import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,8 +20,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
-
-private const val TAG = "Kubelet"
 
 @Singleton
 class AndroidKubelet @Inject constructor(
@@ -35,38 +34,53 @@ class AndroidKubelet @Inject constructor(
 
     private val reconciling = AtomicBoolean(false)
 
-    override fun snapshot(): KubeletReport {
-        val queued = ongoingTransactions.snapshotQueued().size
-
-        val busy = appControl.appState.value == AppState.STATE_RUNNING &&
-                (ongoingTransactions.all().isNotEmpty() || queued > 0)
-
+    override fun deviceSnapshot(): DeviceReport {
         val memberships = workerCredentials.memberships()
-        val metrics = linkedMapOf(
-            KubeletReport.METRIC_QUEUED_TRANSACTIONS to queued.toDouble(),
-            KubeletReport.METRIC_BATTERY_LEVEL to batteryLevel(),
-        )
-        // Only publish airtime after a successful dial + parse (or 0 when USSD
-        // is not required). Never ship a cached wallet value as if it were fresh.
-        when {
-            !memberships.requiresUssdDial() ->
-                metrics[KubeletReport.METRIC_AIRTIME_BALANCE] = 0.0
-            airtimeDiff.mayReportBalance() ->
-                metrics[KubeletReport.METRIC_AIRTIME_BALANCE] = airtimeWallet.snapshotAmount()
+        val airtimeBalance = when {
+            !memberships.requiresUssdDial() -> 0.0
+            airtimeDiff.mayReportBalance() -> airtimeWallet.snapshotAmount()
+            else -> null
         }
-
-        return KubeletReport(
-            busy = busy,
-            capabilities = memberships.effectiveCapabilities(
-                canRunUssd = nodeCapabilities.canRunUssd(),
-                canSendMessages = nodeCapabilities.canSendMessages(),
-            ),
-            metrics = metrics,
+        return DeviceReport(
+            batteryLevel = batteryLevel(),
+            runningState = RunningState.fromAppState(appControl.appState.value),
+            airtimeBalance = airtimeBalance,
         )
     }
 
-    override suspend fun reconcileAirtime(force: Boolean): Boolean {
-        if (!force && !airtimeDiff.isInvalidated()) {
+    override fun nodeSnapshots(): List<NodeReport> {
+        val running = appControl.appState.value == AppState.STATE_RUNNING
+        val queued = ongoingTransactions.snapshotQueued()
+        val inFlightNamespaces = ongoingTransactions.inFlightNamespaces()
+        val canRunUssd = nodeCapabilities.canRunUssd()
+        val canSendMessages = nodeCapabilities.canSendMessages()
+
+        return workerCredentials.memberships().toList()
+            .filterNot { it.isConnect() }
+            .map { membership ->
+                val clusterId = membership.namespace
+                val queuedForCluster = queued.count { it.namespace == clusterId }
+                val busy = running && (
+                    queuedForCluster > 0 || clusterId in inFlightNamespaces
+                )
+                NodeReport(
+                    clusterId = clusterId,
+                    busy = busy,
+                    capabilities = membership.effectiveCapabilities(
+                        canRunUssd = canRunUssd,
+                        canSendMessages = canSendMessages,
+                    ),
+                    queuedTransactions = queuedForCluster.toDouble(),
+                )
+            }
+    }
+
+    override fun invalidateAirtime() {
+        airtimeDiff.invalidate()
+    }
+
+    override suspend fun reconcileAirtime(): Boolean {
+        if (!airtimeDiff.isInvalidated()) {
             return false
         }
 
@@ -76,21 +90,14 @@ class AndroidKubelet @Inject constructor(
 
         return try {
             if (!workerCredentials.memberships().mayQueryAirtime()) {
-                // Nothing to dial; clear the startup invalidation so we do not spin.
                 airtimeDiff.markSynced()
                 return false
             }
-            // Drop any previously reported balance for this check epoch so
-            // heartbeats cannot publish the prior wallet value mid-dial.
-            airtimeDiff.invalidate()
-            val refreshed = airtimeWallet.refresh()
-            if (refreshed) {
-                airtimeDiff.markSynced()
+            if (!airtimeWallet.refresh()) {
+                error("Airtime refresh did not complete")
             }
-            refreshed
-        } catch (e: Exception) {
-            Log.w(TAG, "Airtime reconcile failed", e)
-            false
+            airtimeDiff.markSynced()
+            true
         } finally {
             reconciling.set(false)
         }

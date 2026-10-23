@@ -12,6 +12,7 @@ import com.onebingwa.app.transactions.ussd.domain.repository.OfferSession
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdSessionManager
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
+import com.onebingwa.app.transactions.engine.utils.TransactionFailureMessages
 import javax.inject.Inject
 
 private const val TAG = "TimeoutHandler"
@@ -29,7 +30,7 @@ class TimeoutHandler @Inject constructor(
     ): TransactionContext? {
         val updated = context.transaction.copy(
             status = TransactionStatus.FAILED,
-            responseMessage = "Failed: Transaction timed out"
+            responseMessage = TransactionFailureMessages.TIMED_OUT,
         )
 
         updateTransactionUseCase(updated)

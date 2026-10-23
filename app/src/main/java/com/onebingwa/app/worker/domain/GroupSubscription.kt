@@ -90,6 +90,21 @@ class GroupSubscription private constructor(
 
     internal fun serializedCapabilities(): List<String> = capabilities.serializedTokens()
 
+    /** Inherited cluster tokens this device can actually perform on this node. */
+    fun effectiveCapabilities(
+        canRunUssd: Boolean,
+        canSendMessages: Boolean,
+    ): List<String> {
+        if (isConnect()) return emptyList()
+        return serializedCapabilities().filter { token ->
+            when (token) {
+                ClusterCapability.RUN_USSD -> canRunUssd
+                ClusterCapability.SEND_MESSAGES -> canSendMessages
+                else -> false
+            }
+        }
+    }
+
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is GroupSubscription) return false

@@ -7,6 +7,7 @@ import com.onebingwa.app.applifecycle.domain.DefaultAppControl
 import com.onebingwa.app.applifecycle.domain.UserUnlockChecker
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.applifecycle.domain.usecase.ValidateStartupUseCase
+import com.onebingwa.app.customers.domain.repository.CustomerRepository
 import com.onebingwa.app.kubelet.domain.AirtimeBalanceDiff
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.sim.domain.SimCardService
@@ -14,6 +15,7 @@ import com.onebingwa.app.sms.domain.usecases.CreateSmsTransactionUseCase
 import com.onebingwa.app.sms.domain.usecases.ReadMpesaMessagesUseCase
 import com.onebingwa.app.sms.domain.usecases.ValidateMessageUseCase
 import com.onebingwa.app.subscriptions.domain.usecase.SubscriptionIdFetcherUseCase
+import com.onebingwa.app.transactions.application.ports.outbound.ActiveJobLeasePort
 import com.onebingwa.app.transactions.application.service.ReportTransactionProgress
 import com.onebingwa.app.transactions.domain.guards.TransactionStatusTransitionPolicy
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
@@ -30,7 +32,6 @@ import com.onebingwa.app.transactions.domain.usecases.RescheduleTransactionUseCa
 import com.onebingwa.app.transactions.domain.usecases.RetryTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
-import com.onebingwa.app.transactions.engine.FormatUssdUseCase
 import com.onebingwa.app.transactions.engine.advanced.UssdAccessibilityService
 import com.onebingwa.app.transactions.engine.validation.PermissionHandlerUseCase
 import com.onebingwa.app.transactions.engine.validation.TransactionValidator
@@ -63,9 +64,16 @@ object DomainModule {
     @Singleton
     fun provideCreateSmsTransactionUseCase(
         transactionRepository: TransactionRepository,
+        customerRepository: CustomerRepository,
         reportProgress: ReportTransactionProgress,
+        activeJobLease: ActiveJobLeasePort,
     ): CreateSmsTransactionUseCase {
-        return CreateSmsTransactionUseCase(transactionRepository, reportProgress)
+        return CreateSmsTransactionUseCase(
+            transactionRepository,
+            customerRepository,
+            reportProgress,
+            activeJobLease,
+        )
     }
 
     @Provides
@@ -77,7 +85,6 @@ object DomainModule {
         ongoingTransactionsRepository: OngoingTransactionsRepository,
         updateTransactionUseCase: UpdateTransactionUseCase,
         workerCredentials: WorkerCredentialPort,
-        dialInputsStore: com.onebingwa.app.transactions.domain.model.DialInputsStore,
     ): DialUssdUseCase {
         return DialUssdUseCase(
             context = context,
@@ -86,7 +93,6 @@ object DomainModule {
             ongoingTransactionsRepository = ongoingTransactionsRepository,
             updateTransactionUseCase = updateTransactionUseCase,
             workerCredentials = workerCredentials,
-            dialInputsStore = dialInputsStore,
         )
     }
 
@@ -110,12 +116,6 @@ object DomainModule {
         simCardService: SimCardService,
     ): SubscriptionIdFetcherUseCase {
         return SubscriptionIdFetcherUseCase(context, settingsRepository, simCardService)
-    }
-
-    @Provides
-    @Singleton
-    fun provideFormatUssdUseCase(): FormatUssdUseCase {
-        return FormatUssdUseCase()
     }
 
     @Provides
@@ -176,14 +176,12 @@ object DomainModule {
     fun provideRetryTransactionUseCase(
         updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
-        transactionRepository: TransactionRepository,
         ongoingTransactionsRepository: OngoingTransactionsRepository,
         @ApplicationContext context: Context,
     ): RetryTransactionUseCase {
         return RetryTransactionUseCase(
             updateTransactionUseCase,
             dialUssdUseCase,
-            transactionRepository,
             ongoingTransactionsRepository,
             context,
         )

@@ -5,11 +5,14 @@ import com.onebingwa.app.commandcentre.domain.model.CommandId
 import com.onebingwa.app.commandcentre.domain.model.CommandName
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
+import com.onebingwa.app.transactions.application.ports.outbound.ActiveJobLeasePort
+import com.onebingwa.app.transactions.domain.model.JobLease
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.DeleteTransactionUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertFalse
@@ -19,9 +22,11 @@ import java.util.UUID
 
 class DeleteTransactionCommandHandlerTest {
 
+    private val activeJobLease = mockk<ActiveJobLeasePort>(relaxed = true)
     private val transactionRepository = mockk<TransactionRepository>(relaxed = true)
     private val deleteTransactionUseCase = mockk<DeleteTransactionUseCase>(relaxed = true)
     private val handler = DeleteTransactionCommandHandler(
+        activeJobLease,
         transactionRepository,
         deleteTransactionUseCase,
     )
@@ -37,21 +42,22 @@ class DeleteTransactionCommandHandlerTest {
     }
 
     @Test
-    fun `deletes local transaction matching remote transaction_id`() = runTest {
-        val remoteId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-        val local = localTransaction(
-            id = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"),
-            namespace = "cluster-1",
-            remoteTransactionId = remoteId,
-            commandId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+    fun `deletes local transaction bound to command lease`() = runTest {
+        val commandId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        val localId = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+        val local = localTransaction(id = localId, namespace = "cluster-1")
+        every { activeJobLease.active } returns JobLease.create(
+            commandId = commandId,
+            fencingToken = 1,
+            leaseTtlSeconds = 40,
+            localTransactionId = localId,
         )
-        coEvery { transactionRepository.findByRemoteTransactionId(remoteId) } returns local
+        coEvery { transactionRepository.getTransactionById(localId) } returns local
 
         handler.handle(
             context(
-                transactionId = remoteId.toString(),
                 clusterId = "cluster-1",
-                commandId = CommandId.reconstitute("eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee"),
+                commandId = CommandId.reconstitute(commandId),
             ),
         )
 
@@ -59,11 +65,20 @@ class DeleteTransactionCommandHandlerTest {
     }
 
     @Test
-    fun `ignores when no local row matches`() = runTest {
-        val remoteId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-        coEvery { transactionRepository.findByRemoteTransactionId(remoteId) } returns null
+    fun `ignores when no local row is bound to lease`() = runTest {
+        val commandId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        every { activeJobLease.active } returns JobLease.create(
+            commandId = commandId,
+            fencingToken = 1,
+            leaseTtlSeconds = 40,
+        )
 
-        handler.handle(context(transactionId = remoteId.toString(), clusterId = "cluster-1"))
+        handler.handle(
+            context(
+                clusterId = "cluster-1",
+                commandId = CommandId.reconstitute(commandId),
+            ),
+        )
 
         coVerify(exactly = 0) { deleteTransactionUseCase(any()) }
     }
@@ -72,25 +87,33 @@ class DeleteTransactionCommandHandlerTest {
     fun `does not delete when cluster partition is missing`() = runTest {
         handler.handle(
             context(
-                transactionId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
                 clusterId = null,
+                commandId = CommandId.reconstitute("dddddddd-dddd-4ddd-8ddd-dddddddddddd"),
             ),
         )
 
-        coVerify(exactly = 0) { transactionRepository.findByRemoteTransactionId(any()) }
         coVerify(exactly = 0) { deleteTransactionUseCase(any()) }
     }
 
     @Test
     fun `does not delete when namespace mismatches`() = runTest {
-        val remoteId = UUID.fromString("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")
-        val local = localTransaction(
-            namespace = "other-cluster",
-            remoteTransactionId = remoteId,
+        val commandId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        val localId = UUID.fromString("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")
+        val local = localTransaction(id = localId, namespace = "other-cluster")
+        every { activeJobLease.active } returns JobLease.create(
+            commandId = commandId,
+            fencingToken = 1,
+            leaseTtlSeconds = 40,
+            localTransactionId = localId,
         )
-        coEvery { transactionRepository.findByRemoteTransactionId(remoteId) } returns local
+        coEvery { transactionRepository.getTransactionById(localId) } returns local
 
-        handler.handle(context(transactionId = remoteId.toString(), clusterId = "cluster-1"))
+        handler.handle(
+            context(
+                clusterId = "cluster-1",
+                commandId = CommandId.reconstitute(commandId),
+            ),
+        )
 
         coVerify(exactly = 0) { deleteTransactionUseCase(any()) }
     }
@@ -98,8 +121,6 @@ class DeleteTransactionCommandHandlerTest {
     private fun localTransaction(
         id: UUID = UUID.randomUUID(),
         namespace: String = "cluster-1",
-        remoteTransactionId: UUID? = null,
-        commandId: String? = null,
     ): Transaction = Transaction.reconstitute(
         id = id,
         namespace = namespace,
@@ -108,18 +129,14 @@ class DeleteTransactionCommandHandlerTest {
         status = TransactionStatus.SCHEDULED,
         offer = null,
         time = System.currentTimeMillis(),
-        remoteTransactionId = remoteTransactionId,
-        commandId = commandId,
     )
 
     private fun context(
         command: String = "transaction.delete",
-        transactionId: String? = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         clusterId: String? = "cluster-1",
         commandId: CommandId? = null,
     ): CommandContext {
         val payload = buildMap<String, Any?> {
-            if (transactionId != null) put("transaction_id", transactionId)
             if (clusterId != null) put("cluster_id", clusterId)
         }
         return CommandContext(
