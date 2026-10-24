@@ -4,7 +4,7 @@ import com.onebingwa.app.domain.enums.AppMode
 
 object Constants {
     private val APP_MODE = AppMode.TESTING
-    const val CLIENT_TYPE = "OneBingwa"
+    const val CLIENT_TYPE = "Hybernate"
     const val APP_VERSION = "2.6.22"
     const val DATABASE_NAME = "app_database"
     const val LOCAL_API = "https://81e0-2c0f-fe38-2330-7c30-7e43-e750-13f8-c6ff.ngrok-free.app/"

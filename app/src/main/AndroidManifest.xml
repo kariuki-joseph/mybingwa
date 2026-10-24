@@ -66,7 +66,7 @@
             android:stopWithTask="false" />
 
         <service
-            android:name=".messaging.infrastructure.MyFirebaseMessagingService"
+            android:name=".messaging.infrastructure.fcm.MyFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />

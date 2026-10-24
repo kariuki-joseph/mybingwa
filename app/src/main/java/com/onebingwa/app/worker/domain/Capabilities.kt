@@ -10,8 +10,6 @@ internal class Capabilities private constructor(
     fun serializedTokens(): List<String> = tokens
 
     companion object {
-        val NONE: Capabilities = Capabilities(emptyList())
-
         fun create(tokens: List<String>): Capabilities {
             val normalized = ArrayList<String>(tokens.size)
             val seen = HashSet<String>()

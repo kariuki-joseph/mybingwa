@@ -1,7 +1,7 @@
 package com.onebingwa.app.worker.infrastructure.dto
 
 import com.google.gson.annotations.SerializedName
-import com.onebingwa.app.core.proguard.KeepApiModel
+import com.onebingwa.app.proguard.KeepApiModel
 import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
 import com.onebingwa.app.worker.domain.GroupEnrollment
 import com.onebingwa.app.worker.domain.GroupSummary
@@ -25,6 +25,8 @@ data class EnrollmentPreviewDto(
 data class EnrollGroupDeviceRequest(
     val token: String,
     val model: String,
+    @SerializedName("public_key")
+    val publicKey: String,
     @SerializedName("device_key")
     val deviceKey: String? = null,
 )
@@ -33,6 +35,8 @@ data class EnrollGroupDeviceRequest(
 data class EnrollConnectDeviceRequest(
     val token: String,
     val model: String,
+    @SerializedName(value = "publicKey", alternate = ["public_key"])
+    val publicKey: String,
 )
 
 @KeepApiModel
@@ -43,19 +47,6 @@ data class ConnectEnrollmentDto(
     val webhookUrl: String = "",
     val credential: String = "",
     val device: GroupEnrollmentDeviceDto? = null,
-)
-
-@KeepApiModel
-data class ConnectIngestRequest(
-    val message: String,
-)
-
-@KeepApiModel
-data class ConnectIngestResponse(
-    @SerializedName("event_id")
-    val eventId: String? = null,
-    val event: String? = null,
-    val status: String? = null,
 )
 
 @KeepApiModel
@@ -85,9 +76,18 @@ data class WorkerGroupOffersLinksDto(
 
 @KeepApiModel
 data class ClusterOffers(
+    val version: Int = 0,
     val offers: List<ClusterOfferDto> = emptyList(),
     @SerializedName("_links")
     val links: WorkerGroupOffersLinksDto? = null,
+)
+
+@KeepApiModel
+data class ClusterCapabilitiesDto(
+    @SerializedName(value = "cluster_id", alternate = ["clusterId"])
+    val clusterId: String = "",
+    val version: Int = 0,
+    val capabilities: List<String> = emptyList(),
 )
 
 @KeepApiModel

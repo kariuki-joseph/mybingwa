@@ -1,12 +1,13 @@
 package com.onebingwa.app.offers.infrastructure.di
 
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedEventHandler
 import com.onebingwa.app.offers.infrastructure.adapter.OffersAdapter
 import com.onebingwa.app.offers.infrastructure.adapter.SecureOfferStoreAdapter
-import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.OfferRunCommandHandler
+import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.ClusterOffersChangedHandler
 import com.onebingwa.app.offers.infrastructure.adapters.inbound.websocket.OffersSyncCommandHandler
-import com.onebingwa.app.ports.inbound.OffersPort
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.inbound.OffersPort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -28,9 +29,9 @@ abstract class OffersModule {
 
     @Binds
     @IntoSet
-    abstract fun bindOfferRunCommandHandler(
-        handler: OfferRunCommandHandler,
-    ): PrioritizedCommandHandler
+    abstract fun bindClusterOffersChangedHandler(
+        handler: ClusterOffersChangedHandler,
+    ): PrioritizedEventHandler
 
     @Binds
     @IntoSet

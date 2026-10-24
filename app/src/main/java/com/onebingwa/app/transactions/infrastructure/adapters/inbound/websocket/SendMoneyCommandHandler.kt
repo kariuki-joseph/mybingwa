@@ -1,14 +1,13 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.inbound.websocket
 
 import android.util.Log
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
-import com.onebingwa.app.commands.domain.model.AckPolicy
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.commands.infrastructure.commandNamespaceOrNull
-import com.onebingwa.app.commands.infrastructure.intOrNull
-import com.onebingwa.app.commands.infrastructure.stringOrNull
-import com.onebingwa.app.ports.outbound.SendMoneyPort
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
+import com.onebingwa.app.commandcentre.infrastructure.commandNamespaceOrNull
+import com.onebingwa.app.commandcentre.infrastructure.intOrNull
+import com.onebingwa.app.commandcentre.infrastructure.stringOrNull
+import com.onebingwa.app.transactions.application.ports.outbound.SendMoneyPort
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.SendMoneyCommandHandler"
@@ -23,30 +22,30 @@ class SendMoneyCommandHandler @Inject constructor(
     override val commandName: CommandName = CommandName.reconstitute(COMMAND)
 
     override suspend fun handle(context: CommandContext) {
-        val data = context.data
+        val payload = context.payload
 
-        val offerCode = data.stringOrNull(OFFER_CODE) ?: COMMAND
-        val phone = data.stringOrNull(PHONE)
+        val offerCode = payload.stringOrNull(OFFER_CODE) ?: COMMAND
+        val phone = payload.stringOrNull(PHONE)
         if (phone == null) {
-            Log.w(TAG, "Missing data.phone")
+            Log.w(TAG, "Missing payload.phone")
             return
         }
 
-        val amount = data.intOrNull(AMOUNT)
+        val amount = payload.intOrNull(AMOUNT)
         if (amount == null || amount <= 0) {
-            Log.w(TAG, "Missing or invalid data.amount")
+            Log.w(TAG, "Missing or invalid payload.amount")
             return
         }
 
-        val transferId = data.stringOrNull(TRANSFER_ID)
+        val transferId = payload.stringOrNull(TRANSFER_ID)
         if (transferId == null) {
-            Log.w(TAG, "Missing data.transfer_id")
+            Log.w(TAG, "Missing payload.transfer_id")
             return
         }
 
-        val namespace = data.commandNamespaceOrNull()
+        val namespace = payload.commandNamespaceOrNull()
         if (namespace == null) {
-            Log.w(TAG, "Missing data.cluster_id")
+            Log.w(TAG, "Missing payload.cluster_id")
             return
         }
 

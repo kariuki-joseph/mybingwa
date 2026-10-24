@@ -1,7 +1,7 @@
 package com.onebingwa.app.devices.infrastructure.dto
 
 import com.google.gson.annotations.SerializedName
-import com.onebingwa.app.core.proguard.KeepApiModel
+import com.onebingwa.app.proguard.KeepApiModel
 
 @KeepApiModel
 data class DeviceDto(
@@ -12,6 +12,18 @@ data class DeviceDto(
     val displayName: String,
     val model: String? = null,
     val tags: List<String> = emptyList(),
+)
+
+@KeepApiModel
+data class ClaimDeviceRequest(
+    @SerializedName("public_key")
+    val publicKey: String,
+)
+
+@KeepApiModel
+data class RegisterDeviceFcmTokenRequest(
+    @SerializedName("fcm_token")
+    val fcmToken: String,
 )
 
 /** Local cache only — identity fields for the claimed device. */

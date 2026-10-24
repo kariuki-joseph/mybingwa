@@ -16,9 +16,8 @@ import androidx.core.content.ContextCompat
 import com.onebingwa.app.MainActivity
 import com.onebingwa.app.R
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
-import com.onebingwa.app.ports.inbound.CentrifugoPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
-import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
+import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -29,12 +28,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Foreground service that owns Centrifugo connect/reconnect and hosts the
- * reconciliation loop used by [AndroidKubelet] /
- * [com.onebingwa.app.kubelet.domain.Kubelet] for heartbeats, metrics, and
- * command-driven work.
- */
 @AndroidEntryPoint
 class KubeletService : Service() {
 
@@ -45,10 +38,11 @@ class KubeletService : Service() {
     lateinit var workerCredentials: WorkerCredentialPort
 
     @Inject
-    lateinit var refreshSuccessPatternConfig: RefreshSuccessPatternConfig
+    lateinit var controlLoops: KubeletControlLoops
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var statusJob: Job? = null
+    private var controlLoopsJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -56,6 +50,7 @@ class KubeletService : Service() {
         createNotificationChannel()
         promoteToForeground(buildNotification("Connecting…"))
         observeConnectionStatus()
+        controlLoopsJob = controlLoops.start(serviceScope)
         serviceScope.launch { ensureCentrifugoConnected() }
     }
 
@@ -68,6 +63,7 @@ class KubeletService : Service() {
     }
 
     override fun onDestroy() {
+        controlLoopsJob?.cancel()
         statusJob?.cancel()
         serviceScope.cancel()
         runCatching { centrifugoPort.disconnect() }
@@ -84,7 +80,6 @@ class KubeletService : Service() {
         }
         runCatching {
             centrifugoPort.connect()
-            refreshSuccessPatternConfig.execute()
         }.onFailure { e ->
             Log.e(TAG, "Centrifugo connect failed", e)
             updateNotification("Connection error")
@@ -136,7 +131,7 @@ class KubeletService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("OneBingwa")
+            .setContentTitle(getString(R.string.app_name))
             .setContentText(content)
             .setSmallIcon(R.drawable.logo)
             .setContentIntent(pending)
@@ -150,7 +145,7 @@ class KubeletService : Service() {
     private fun createNotificationChannel() {
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "OneBingwa kubelet",
+            getString(R.string.app_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
             description = "Keeps this device online for group commands"
@@ -164,8 +159,8 @@ class KubeletService : Service() {
 
     companion object {
         private const val TAG = "KubeletService"
-        const val CHANNEL_ID = "ONE_BINGWA_KUBELET"
-        const val NOTIFICATION_GROUP = "onebingwa"
+        const val CHANNEL_ID = "HYBERNATE_KUBELET"
+        const val NOTIFICATION_GROUP = "hybernate"
         private const val NOTIFICATION_ID = 10
 
         @Volatile

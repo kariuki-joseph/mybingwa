@@ -17,6 +17,7 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
     private var dryRunArmed = false
     private var dryRunActive = false
     private var armedDryRunSteps: List<OfferStep> = emptyList()
+    private var checkoutReached = false
 
     override fun currentStepState(): OfferStepState = stepState
 
@@ -30,6 +31,13 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
     }
 
     override fun isDryRun(): Boolean = dryRunActive
+
+    override fun stepsToEnter(fallback: List<OfferStep>): List<OfferStep> {
+        if (!dryRunArmed) return fallback
+        return armedDryRunSteps.ifEmpty {
+            if (fallback.size <= 1) emptyList() else fallback.dropLast(1)
+        }
+    }
 
     override fun start(steps: List<OfferStep>) {
         val effectiveSteps = if (dryRunArmed) {
@@ -47,11 +55,16 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         this.steps = effectiveSteps.toMutableList()
         pointer = 0
         paginationCount = 0
+        checkoutReached = false
         resetStepState()
     }
 
     override fun currentStep(): OfferStep? {
         return steps.getOrNull(pointer)
+    }
+
+    override fun peekNextStep(): OfferStep? {
+        return steps.getOrNull(pointer + 1)
     }
 
     override fun moveToNextStep() {
@@ -80,6 +93,17 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         return steps.isNotEmpty() && !isComplete()
     }
 
+    override fun hasReachedCheckout(): Boolean {
+        if (checkoutReached) return true
+        if (steps.isEmpty()) return false
+        val lastVisited = minOf(pointer, steps.lastIndex)
+        return (0..lastVisited).any { steps[it].requiresCheckoutGate() }
+    }
+
+    override fun markCheckoutReached() {
+        checkoutReached = true
+    }
+
     override fun substituteCurrentStep(step: OfferStep, maxSubstitutions: Int): Boolean {
         if (substitutionCount >= maxSubstitutions || pointer >= steps.size) {
             return false
@@ -95,6 +119,7 @@ class InMemoryOfferSession @Inject constructor() : OfferSession {
         steps = mutableListOf()
         pointer = 0
         paginationCount = 0
+        checkoutReached = false
         dryRunArmed = false
         dryRunActive = false
         armedDryRunSteps = emptyList()

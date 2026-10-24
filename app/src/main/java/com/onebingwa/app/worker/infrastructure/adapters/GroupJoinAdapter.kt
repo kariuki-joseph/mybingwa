@@ -4,8 +4,9 @@ import com.onebingwa.app.data.remote.api.ApiService
 import com.onebingwa.app.data.remote.api.mapper.toApiError
 import com.onebingwa.app.offers.domain.model.Offer
 import com.onebingwa.app.offers.infrastructure.mapper.toDomain
-import com.onebingwa.app.ports.outbound.GroupJoinPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.security.domain.PublicKeyProvider
+import com.onebingwa.app.worker.application.ports.outbound.GroupJoinPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.CONNECT_NAMESPACE
 import com.onebingwa.app.worker.domain.GroupEnrollment
 import com.onebingwa.app.worker.domain.GroupWorkerProfile
@@ -21,6 +22,7 @@ import javax.inject.Singleton
 class GroupJoinAdapter @Inject constructor(
     private val apiService: ApiService,
     private val workerCredentials: WorkerCredentialPort,
+    private val publicKeyProvider: PublicKeyProvider,
 ) : GroupJoinPort {
 
     override suspend fun preview(payload: QrPayload): String {
@@ -83,6 +85,7 @@ class GroupJoinAdapter @Inject constructor(
             body = EnrollGroupDeviceRequest(
                 token = payload.t,
                 model = model.trim().take(80),
+                publicKey = publicKeyProvider.getLocalPublicKeyString(),
                 deviceKey = workerCredentials.getCredential(),
             ),
         )
@@ -105,6 +108,7 @@ class GroupJoinAdapter @Inject constructor(
             body = EnrollConnectDeviceRequest(
                 token = payload.t,
                 model = model.trim().take(80),
+                publicKey = publicKeyProvider.getLocalPublicKeyString(),
             ),
         )
         if (!response.isSuccessful) {

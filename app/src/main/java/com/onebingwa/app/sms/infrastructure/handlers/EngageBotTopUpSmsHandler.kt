@@ -1,11 +1,10 @@
 package com.onebingwa.app.sms.infrastructure.handlers
 
-import com.onebingwa.app.sms.domain.exceptions.UnmaskNumberException
-import com.onebingwa.app.ports.inbound.EngageBotSessionPort
+import com.onebingwa.app.domain.exception.InvalidMessageFormatException
+import com.onebingwa.app.engagebot.application.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.engagebot.domain.model.EngageBotSession
 import com.onebingwa.app.engagebot.domain.model.isTopUpSession
-import com.onebingwa.app.domain.exception.InvalidMessageFormatException
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 import com.onebingwa.app.sms.domain.handler.PrioritizedSmsHandler
 import com.onebingwa.app.sms.domain.model.SmsContext
 import com.onebingwa.app.sms.domain.usecases.ExtractMessageDetailsUseCase
@@ -26,13 +25,10 @@ class EngageBotTopUpSmsHandler @Inject constructor(
         return try {
             val sms = extractMessageDetailsUseCase(context.message)
             if (sms.senderPhone.isEmpty()) return false
-            if ('*' in sms.senderPhone) throw UnmaskNumberException()
 
             val customer = TransactionParty.of(sms.senderPhone, sms.senderName)
             val session = engageBotSessionLifecycle.getActiveSession(customer) ?: return false
             session.isTopUpSession(sms.amount, offerRepository)
-        } catch (_: UnmaskNumberException) {
-            false
         } catch (_: InvalidMessageFormatException) {
             false
         } catch (_: Exception) {

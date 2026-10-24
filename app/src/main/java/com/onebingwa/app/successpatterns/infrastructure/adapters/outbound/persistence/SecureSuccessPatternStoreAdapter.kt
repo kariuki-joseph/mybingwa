@@ -12,6 +12,7 @@ import javax.inject.Singleton
 
 private const val TAG = "SuccessPatternStore"
 private const val KEY_CONFIG = "ussd_success_patterns_config"
+private const val KEY_ETAG = "ussd_success_patterns_etag"
 
 @Singleton
 class SecureSuccessPatternStoreAdapter @Inject constructor(
@@ -24,15 +25,22 @@ class SecureSuccessPatternStoreAdapter @Inject constructor(
         return storedSuccessPatternConfigFromJson(gson, json)
     }
 
-    override fun save(config: SuccessPatternConfig) {
+    override fun getEtag(): String? =
+        securePrefs.getString(KEY_ETAG)?.takeIf { it.isNotBlank() }
+
+    override fun save(config: SuccessPatternConfig, etag: String?) {
         val json = gson.toJson(config.toStoredDto())
         securePrefs.putString(KEY_CONFIG, json)
-        Log.i(
-            TAG, "Saved success patterns $json"
-        )
+        if (etag.isNullOrBlank()) {
+            securePrefs.remove(KEY_ETAG)
+        } else {
+            securePrefs.putString(KEY_ETAG, etag)
+        }
+        Log.i(TAG, "Saved success patterns version=${config.version} count=${config.patterns.size} etag=$etag")
     }
 
     override fun clear() {
         securePrefs.remove(KEY_CONFIG)
+        securePrefs.remove(KEY_ETAG)
     }
 }

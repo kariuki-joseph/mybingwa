@@ -1,7 +1,7 @@
 package com.onebingwa.app.engagebot.domain.model
 
 import com.onebingwa.app.engagebot.domain.EngageBotMessageTemplate
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionParty
 

@@ -2,6 +2,7 @@ package com.onebingwa.app.transactions.engine.utils
 
 import android.annotation.SuppressLint
 import android.telephony.TelephonyManager
+import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.successpatterns.application.ports.inbound.ClassifyUssdSuccess
 import com.onebingwa.app.transactions.domain.model.Transaction
 
@@ -19,7 +20,11 @@ class CustomUssdResponseCallback(
         response: CharSequence?,
     ) {
         val responseText = response?.toString() ?: ""
-        if (responseText.isNotEmpty() && classifyUssdSuccess.isSuccessful(responseText, offerCode)) {
+        val patternOfferCode =
+            if (transaction.type == TransactionType.AIRTIME_BALANCE_CHECK) null else offerCode
+        if (responseText.isNotEmpty() &&
+            classifyUssdSuccess.isSuccessful(responseText, patternOfferCode)
+        ) {
             onSuccess(transaction, responseText)
         } else {
             onFailure(transaction, -1, responseText.ifEmpty { "No response received" })

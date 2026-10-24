@@ -1,18 +1,14 @@
 package com.onebingwa.app.airtime.infrastructure.adapters.inbound.websocket
 
 import android.util.Log
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
 import com.onebingwa.app.kubelet.domain.Kubelet
 import javax.inject.Inject
 
 private const val TAG = "Centrifugo.AirtimeBalance"
 
-/**
- * Payload: { "command": "airtime.balance", "command_id": "<uuid>" }
- * Manual check-balance: force a USSD refresh regardless of the airtime diff.
- */
 class AirtimeBalanceCommandHandler @Inject constructor(
     private val kubelet: Kubelet,
 ) : PrioritizedCommandHandler {
@@ -21,7 +17,7 @@ class AirtimeBalanceCommandHandler @Inject constructor(
 
     override suspend fun handle(context: CommandContext) {
         Log.i(TAG, "Manual airtime balance check")
-        kubelet.reconcileAirtime(force = true)
+        kubelet.invalidateAirtime()
     }
 
     companion object {

@@ -6,6 +6,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import javax.inject.Inject
 
+/** Leftover local parser. Backend ingest owns till confirmation extraction. */
 class TillMessageExtractor @Inject constructor() : MessageExtractor {
     override fun extractDetails(message: String): SmsMessage {
         val mpesaCode = extractMpesaCode(message)

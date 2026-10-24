@@ -10,6 +10,10 @@ import javax.inject.Named
 
 private const val TAG = "ExtractMessageUseCase"
 
+/**
+ * Leftover local classification for SMS that still arrives on the device.
+ * Connect/webhook/Daraja ingest extracts and routes on the backend.
+ */
 class ExtractMessageDetailsUseCase @Inject constructor(
     @Named("mpesaMessageExtractor") private val mpesaMessageExtractor: MessageExtractor,
     @Named("tillMessageExtractor") private val tillMessageExtractor: MessageExtractor,

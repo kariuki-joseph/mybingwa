@@ -21,15 +21,14 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import com.onebingwa.app.applifecycle.domain.AppLifecycleManager
 import com.onebingwa.app.transactions.engine.advanced.UssdAccessibilityService
-import com.onebingwa.app.domain.enums.ProcessingMode
-import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
+import com.onebingwa.app.settings.domain.repository.AccessibilitySettingsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.home.application.HomeFacade
 import com.onebingwa.app.updates.infrastructure.workers.AppUpdateWorkerManager
 import com.onebingwa.app.shell.presentation.AppNavGraph
 import com.onebingwa.app.shell.presentation.rememberAppNavigator
 import com.onebingwa.app.shell.theme.OneBingwaTheme
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -42,7 +41,7 @@ class MainActivity : ComponentActivity() {
     lateinit var settingsRepository: SettingsRepository
 
     @Inject
-    lateinit var accessibilityRepository: AccessibilityRepository
+    lateinit var accessibilitySettingsRepository: AccessibilitySettingsRepository
 
     @Inject
     lateinit var appLifecycleManager: AppLifecycleManager
@@ -97,7 +96,7 @@ class MainActivity : ComponentActivity() {
 
     private fun observeAccessibilityFlows() {
         lifecycleScope.launch {
-            accessibilityRepository.openAccessibilitySettingsFlow.collectLatest {
+            accessibilitySettingsRepository.openAccessibilitySettingsFlow.collectLatest {
                 if (!isAccessibilityServiceEnabled(
                         this@MainActivity,
                         UssdAccessibilityService::class.java
@@ -109,13 +108,13 @@ class MainActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            accessibilityRepository.accessibilityStatusRequestFlow.collectLatest {
+            accessibilitySettingsRepository.accessibilityStatusRequestFlow.collectLatest {
                 val isActive =
                     isAccessibilityServiceEnabled(
                         this@MainActivity,
                         UssdAccessibilityService::class.java
                     )
-                accessibilityRepository.postAccessibilityServiceStatus(isActive)
+                accessibilitySettingsRepository.postAccessibilityServiceStatus(isActive)
             }
         }
     }

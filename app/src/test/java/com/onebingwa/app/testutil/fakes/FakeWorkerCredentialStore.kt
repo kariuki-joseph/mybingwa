@@ -3,7 +3,7 @@ package com.onebingwa.app.testutil.fakes
 import com.onebingwa.app.worker.domain.GroupMemberships
 import com.onebingwa.app.worker.domain.GroupSubscription
 import com.onebingwa.app.worker.domain.GroupSyncState
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map

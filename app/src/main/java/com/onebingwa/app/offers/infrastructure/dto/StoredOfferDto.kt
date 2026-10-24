@@ -1,6 +1,6 @@
 package com.onebingwa.app.offers.infrastructure.dto
 
-import com.onebingwa.app.core.proguard.KeepApiModel
+import com.onebingwa.app.proguard.KeepApiModel
 
 @KeepApiModel
 data class StoredOfferDto(
@@ -10,8 +10,15 @@ data class StoredOfferDto(
     val code: String,
     val version: Int = 0,
     val steps: List<StoredOfferStepDto> = emptyList(),
-    val autoRetry: Boolean = true,
-    val numberOfRetries: Int = 2,
+    /** Previous home of [StoredOfferSettingsDto.numberOfRetries]. Read once, then stored on settings. */
+    val numberOfRetries: Int? = null,
+    val settings: StoredOfferSettingsDto? = null,
+)
+
+@KeepApiModel
+data class StoredOfferSettingsDto(
+    val ussdTimeoutSeconds: Int? = null,
+    val numberOfRetries: Int? = null,
 )
 
 @KeepApiModel
@@ -21,4 +28,5 @@ data class StoredOfferStepDto(
     val inputMode: String? = null,
     val inputValue: String? = null,
     val inputKey: String? = null,
+    val tags: List<String> = emptyList(),
 )

@@ -4,6 +4,7 @@ import com.onebingwa.app.successpatterns.domain.model.SuccessPatternConfig
 
 interface SuccessPatternConfigRepository {
     fun get(): SuccessPatternConfig?
-    fun save(config: SuccessPatternConfig)
+    fun getEtag(): String?
+    fun save(config: SuccessPatternConfig, etag: String? = null)
     fun clear()
 }

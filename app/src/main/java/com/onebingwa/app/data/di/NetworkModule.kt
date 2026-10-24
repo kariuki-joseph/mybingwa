@@ -6,7 +6,7 @@ import com.onebingwa.app.updates.infrastructure.repository.AppUpdateRepositoryIm
 import com.onebingwa.app.updates.domain.repository.AppUpdateRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import com.onebingwa.app.domain.utils.Constants
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -37,7 +37,6 @@ object NetworkModule {
         val authInterceptor = Interceptor { chain ->
             val requestBuilder = chain.request().newBuilder()
             val clusterId = chain.request().header("X-Cluster-Id")
-                ?: chain.request().header("X-Group-Id")
             val token = workerCredentials.getCredential(clusterId)
                 ?: workerCredentials.getCredential()
             if (!token.isNullOrEmpty()) {

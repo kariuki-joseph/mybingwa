@@ -1,8 +1,8 @@
 package com.onebingwa.app.devices.infrastructure.adapter
 
 import com.onebingwa.app.devices.domain.model.Device
-import com.onebingwa.app.ports.outbound.DeviceLocalStorePort
-import com.onebingwa.app.ports.outbound.DeviceRemotePort
+import com.onebingwa.app.devices.application.ports.outbound.DeviceLocalStorePort
+import com.onebingwa.app.devices.application.ports.outbound.DeviceRemotePort
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -35,7 +35,7 @@ class DevicesAdapterTest {
             delay(50)
             claimedDevice
         }
-        val adapter = DevicesAdapter(remote, localStore)
+        val adapter = DevicesAdapter(remote, localStore, mockk(relaxed = true))
 
         val results = List(4) {
             async { adapter.getOrClaimCurrentDevice() }
@@ -51,7 +51,7 @@ class DevicesAdapterTest {
     fun `getOrClaimCurrentDevice reuses the cached device without claiming again`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>(relaxed = true)
-        val adapter = DevicesAdapter(remote, localStore)
+        val adapter = DevicesAdapter(remote, localStore, mockk(relaxed = true))
 
         val result = adapter.getOrClaimCurrentDevice()
 
@@ -65,7 +65,7 @@ class DevicesAdapterTest {
         val remote = mockk<DeviceRemotePort>()
         val renewed = claimedDevice.copy(displayName = "Cedar Till")
         coEvery { remote.renewLease("otter-7k") } returns renewed
-        val adapter = DevicesAdapter(remote, localStore)
+        val adapter = DevicesAdapter(remote, localStore, mockk(relaxed = true))
 
         val result = adapter.renewOnlineLease()
 
@@ -78,7 +78,7 @@ class DevicesAdapterTest {
     fun `markOffline notifies the remote when a device is cached`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>(relaxed = true)
-        val adapter = DevicesAdapter(remote, localStore)
+        val adapter = DevicesAdapter(remote, localStore, mockk(relaxed = true))
 
         adapter.markOffline()
 
@@ -88,7 +88,7 @@ class DevicesAdapterTest {
     @Test
     fun `markOffline is a no-op without a cached device`() = runTest {
         val remote = mockk<DeviceRemotePort>(relaxed = true)
-        val adapter = DevicesAdapter(remote, InMemoryDeviceLocalStore())
+        val adapter = DevicesAdapter(remote, InMemoryDeviceLocalStore(), mockk(relaxed = true))
 
         adapter.markOffline()
 
@@ -99,7 +99,7 @@ class DevicesAdapterTest {
     fun `acceptJoinedDevice stores the enrolled device without claiming`() = runTest {
         val localStore = InMemoryDeviceLocalStore()
         val remote = mockk<DeviceRemotePort>(relaxed = true)
-        val adapter = DevicesAdapter(remote, localStore)
+        val adapter = DevicesAdapter(remote, localStore, mockk(relaxed = true))
         val joined = claimedDevice.copy(displayName = "falcon-wf", slug = "falcon-wf")
 
         adapter.acceptJoinedDevice(joined)
@@ -112,7 +112,7 @@ class DevicesAdapterTest {
     fun `applyAssignedName updates the cached display name without claiming`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
         val remote = mockk<DeviceRemotePort>(relaxed = true)
-        val adapter = DevicesAdapter(remote, localStore)
+        val adapter = DevicesAdapter(remote, localStore, mockk(relaxed = true))
 
         adapter.applyAssignedName("Kitchen till")
 
@@ -123,7 +123,7 @@ class DevicesAdapterTest {
     @Test
     fun `clearCurrentDevice removes the cached device`() = runTest {
         val localStore = InMemoryDeviceLocalStore().apply { save(claimedDevice) }
-        val adapter = DevicesAdapter(mockk(relaxed = true), localStore)
+        val adapter = DevicesAdapter(mockk(relaxed = true), localStore, mockk(relaxed = true))
 
         adapter.clearCurrentDevice()
 

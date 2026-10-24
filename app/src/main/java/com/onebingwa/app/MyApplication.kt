@@ -7,8 +7,9 @@ import androidx.work.Configuration
 import com.onebingwa.app.applifecycle.domain.AppLifecycleManager
 import com.onebingwa.app.contacts.infrastructure.workers.PhonebookDailySyncWorkManager
 import com.onebingwa.app.featureflags.infrastructure.UnleashUserContext
-import com.onebingwa.app.messaging.infrastructure.FcmTokenRegistrationHelper
+import com.onebingwa.app.messaging.infrastructure.fcm.FcmTokenRegistrationHelper
 import com.onebingwa.app.security.domain.PKIInitializer
+import com.onebingwa.app.successpatterns.infrastructure.workers.SuccessPatternsSyncWorkManager
 import dagger.hilt.android.HiltAndroidApp
 import io.getunleash.android.Unleash
 import javax.inject.Inject
@@ -41,6 +42,7 @@ class MyApplication : Application(), Configuration.Provider {
         registerFcmToken()
         appLifecycleManager.start()
         PhonebookDailySyncWorkManager.schedule(this)
+        SuccessPatternsSyncWorkManager.schedule(this)
     }
 
     override val workManagerConfiguration: Configuration

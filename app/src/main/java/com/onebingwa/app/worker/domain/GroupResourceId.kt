@@ -1,6 +1,6 @@
 package com.onebingwa.app.worker.domain
 
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import java.util.UUID
 
 /**

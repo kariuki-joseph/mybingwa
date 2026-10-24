@@ -14,14 +14,13 @@ import com.onebingwa.app.devices.infrastructure.registry.repository.CurrentDevic
 import com.onebingwa.app.devices.infrastructure.registry.repository.DeviceRepositoryImpl
 import com.onebingwa.app.domain.utils.Constants
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
-import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
-import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.ObserveTransactionStatusUseCase
-import com.onebingwa.app.transactions.domain.usecases.UpdateTransactionUseCase
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
+import com.onebingwa.app.outbox.infrastructure.dao.OutboxDao
 import com.onebingwa.app.transactions.infrastructure.dao.TransactionDao
 import com.onebingwa.app.transactions.infrastructure.dao.TransactionHistoryDao
+
 import com.onebingwa.app.transactions.ussd.domain.repository.UssdStepsRepository
 import com.onebingwa.app.transactions.ussd.infrastructure.repository.UssdStepsRepositoryImpl
 import dagger.Module
@@ -73,24 +72,23 @@ object AppModule {
     }
 
     @Provides
+    fun provideOutboxDao(db: AppDatabase): OutboxDao {
+        return db.outboxDao()
+    }
+
+    @Provides
     @Singleton
     fun provideBalanceRepository(
         applicationScope: CoroutineScope,
         settingsRepository: SettingsRepository,
-        transactionRepository: TransactionRepository,
-        ongoingTransactionsRepository: OngoingTransactionsRepository,
         createTransactionUseCase: CreateTransactionUseCase,
-        updateTransactionUseCase: UpdateTransactionUseCase,
         dialUssdUseCase: DialUssdUseCase,
         observeTransactionStatusUseCase: ObserveTransactionStatusUseCase,
     ): BalanceRepository {
         return BalanceRepositoryImpl(
             applicationScope,
             settingsRepository,
-            transactionRepository,
-            ongoingTransactionsRepository,
             createTransactionUseCase,
-            updateTransactionUseCase,
             dialUssdUseCase,
             observeTransactionStatusUseCase,
         )

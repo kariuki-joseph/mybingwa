@@ -2,8 +2,9 @@ package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.offers.domain.model.Offer
-import com.onebingwa.app.ports.outbound.UssdDialPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.offers.domain.model.OfferSettings
+import com.onebingwa.app.transactions.application.ports.outbound.UssdDialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.usecases.CreateTransactionUseCase
 import com.onebingwa.app.transactions.engine.DialUssdUseCase
@@ -25,8 +26,7 @@ class DialUssdAdapter @Inject constructor(
             id = UUID.randomUUID(),
             ussdCode = ussdCode,
             code = "system_dial",
-            autoRetry = false,
-            numberOfRetries = 0,
+            settings = OfferSettings.EMPTY,
         )
 
         val transaction = Transaction.create(

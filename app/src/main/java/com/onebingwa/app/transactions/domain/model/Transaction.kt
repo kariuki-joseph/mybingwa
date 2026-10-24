@@ -1,5 +1,6 @@
 package com.onebingwa.app.transactions.domain.model
 
+import com.onebingwa.app.customers.domain.model.Customer
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
 import com.onebingwa.app.domain.enums.isSuccessful
@@ -10,10 +11,12 @@ class Transaction private constructor(
     val id: UUID,
     val namespace: String,
     val offerId: UUID?,
+    val customerId: UUID?,
     val type: TransactionType,
     val status: TransactionStatus,
     val responseMessage: String,
     val offer: Offer?,
+    val customer: Customer?,
     val internalRetries: Int,
     val externalRetries: Int,
     val time: Long,
@@ -48,10 +51,12 @@ class Transaction private constructor(
         id: UUID = this.id,
         namespace: String = this.namespace,
         offerId: UUID? = this.offerId,
+        customerId: UUID? = this.customerId,
         type: TransactionType = this.type,
         status: TransactionStatus = this.status,
         responseMessage: String = this.responseMessage,
         offer: Offer? = this.offer,
+        customer: Customer? = this.customer,
         internalRetries: Int = this.internalRetries,
         externalRetries: Int = this.externalRetries,
         time: Long = this.time,
@@ -59,10 +64,12 @@ class Transaction private constructor(
         id = id,
         namespace = namespace,
         offerId = offerId,
+        customerId = customerId,
         type = type,
         status = status,
         responseMessage = responseMessage,
         offer = offer,
+        customer = customer,
         internalRetries = internalRetries,
         externalRetries = externalRetries,
         time = time,
@@ -71,17 +78,30 @@ class Transaction private constructor(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is Transaction) return false
-        return id == other.id && namespace == other.namespace && offerId == other.offerId && type == other.type && status == other.status && responseMessage == other.responseMessage && offer == other.offer && internalRetries == other.internalRetries && externalRetries == other.externalRetries && time == other.time
+        return id == other.id &&
+            namespace == other.namespace &&
+            offerId == other.offerId &&
+            customerId == other.customerId &&
+            type == other.type &&
+            status == other.status &&
+            responseMessage == other.responseMessage &&
+            offer == other.offer &&
+            customer == other.customer &&
+            internalRetries == other.internalRetries &&
+            externalRetries == other.externalRetries &&
+            time == other.time
     }
 
     override fun hashCode(): Int {
         var result = id.hashCode()
         result = 31 * result + namespace.hashCode()
         result = 31 * result + (offerId?.hashCode() ?: 0)
+        result = 31 * result + (customerId?.hashCode() ?: 0)
         result = 31 * result + type.hashCode()
         result = 31 * result + status.hashCode()
         result = 31 * result + responseMessage.hashCode()
         result = 31 * result + (offer?.hashCode() ?: 0)
+        result = 31 * result + (customer?.hashCode() ?: 0)
         result = 31 * result + internalRetries
         result = 31 * result + externalRetries
         result = 31 * result + time.hashCode()
@@ -101,10 +121,12 @@ class Transaction private constructor(
         fun create(
             namespace: String,
             offerId: UUID? = null,
+            customerId: UUID? = null,
             type: TransactionType = TransactionType.TILL,
             status: TransactionStatus = TransactionStatus.SCHEDULED,
             responseMessage: String = "",
             offer: Offer? = null,
+            customer: Customer? = null,
             internalRetries: Int = 0,
             externalRetries: Int = 0,
             time: Long = System.currentTimeMillis(),
@@ -114,15 +136,18 @@ class Transaction private constructor(
             require(externalRetries >= 0) { "Transaction externalRetries must be non-negative" }
 
             val resolvedOfferId = offerId ?: offer?.id
+            val resolvedCustomerId = customerId ?: customer?.id
 
             return Transaction(
                 id = UUID.randomUUID(),
                 namespace = namespace,
                 offerId = resolvedOfferId,
+                customerId = resolvedCustomerId,
                 type = type,
                 status = status,
                 responseMessage = responseMessage.trim(),
                 offer = offer,
+                customer = customer,
                 internalRetries = internalRetries,
                 externalRetries = externalRetries,
                 time = time,
@@ -133,24 +158,29 @@ class Transaction private constructor(
             id: UUID,
             namespace: String,
             offerId: UUID?,
+            customerId: UUID? = null,
             type: TransactionType,
             status: TransactionStatus,
             responseMessage: String = "",
             offer: Offer?,
+            customer: Customer? = null,
             internalRetries: Int = 0,
             externalRetries: Int = 0,
             time: Long,
         ): Transaction {
             val resolvedOfferId = offerId ?: offer?.id
+            val resolvedCustomerId = customerId ?: customer?.id
 
             return Transaction(
                 id = id,
                 namespace = namespace,
                 offerId = resolvedOfferId,
+                customerId = resolvedCustomerId,
                 type = type,
                 status = status,
                 responseMessage = responseMessage,
                 offer = offer,
+                customer = customer,
                 internalRetries = internalRetries,
                 externalRetries = externalRetries,
                 time = time,

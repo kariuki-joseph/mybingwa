@@ -53,6 +53,8 @@ interface TransactionRepository {
 
     suspend fun deleteTransaction(id: UUID, softDelete: Boolean = true)
 
+    suspend fun deleteByTypeOlderThan(type: TransactionType, before: Long): List<UUID>
+
     suspend fun incrementRetriesForTransaction(transactionId: UUID, external: Boolean = true)
 
     suspend fun resetInternalRetriesForTransactionId(transactionId: UUID)

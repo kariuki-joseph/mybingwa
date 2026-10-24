@@ -1,8 +1,8 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.inbound.websocket
 
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.ports.outbound.UssdDialPort
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
+import com.onebingwa.app.transactions.application.ports.outbound.UssdDialPort
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
@@ -65,13 +65,13 @@ class UssdRunCommandHandlerTest {
         ussd: String? = "*144#",
         simSlot: Int? = null,
     ): CommandContext {
-        val data = buildMap<String, Any?> {
+        val payload = buildMap<String, Any?> {
             if (ussd != null) put("ussd", ussd)
             if (simSlot != null) put("sim_slot", simSlot)
         }
         return CommandContext(
             command = CommandName.reconstitute(command),
-            data = data,
+            payload = payload,
         )
     }
 }

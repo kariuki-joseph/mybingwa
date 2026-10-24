@@ -15,12 +15,12 @@ class DeviceRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Persists the FCM token locally. Remote `devices/{connectId}/token` is not on OneBingwa.
-     * [connectId] is ignored (kept for call-site compatibility with stored APP_CONNECT_ID readers).
+     * Persists the FCM token locally so it can be registered after enrollment.
+     * [connectId] is ignored (kept for call-site compatibility).
      */
     override suspend fun updateDeviceToken(connectId: String, token: String) {
         securePrefs.putString(KEY_FCM_TOKEN, token)
-        Log.d(TAG, "FCM token cached locally (remote connect-id registration removed)")
+        Log.d(TAG, "FCM token cached locally")
     }
 
     override fun getMyFcmToken(): String? {

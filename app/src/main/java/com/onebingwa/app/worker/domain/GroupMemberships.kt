@@ -17,8 +17,31 @@ class GroupMemberships private constructor(
 
     fun mayQueryAirtime(): Boolean = requiresUssdDial()
 
-    fun publishedCapabilities(): List<String> =
-        items.flatMap { it.serializedCapabilities() }.distinct()
+    /** Cluster-assigned capability tokens this device inherits (connect excluded). */
+    fun inheritedCapabilities(): List<String> {
+        val tokens = LinkedHashSet<String>()
+        items.forEach { membership ->
+            if (!membership.isConnect()) {
+                tokens.addAll(membership.serializedCapabilities())
+            }
+        }
+        return tokens.toList()
+    }
+
+    /**
+     * Effective node capabilities: inherited cluster tokens this device can
+     * actually perform with local Android permissions.
+     */
+    fun effectiveCapabilities(
+        canRunUssd: Boolean,
+        canSendMessages: Boolean,
+    ): List<String> = inheritedCapabilities().filter { token ->
+        when (token) {
+            ClusterCapability.RUN_USSD -> canRunUssd
+            ClusterCapability.SEND_MESSAGES -> canSendMessages
+            else -> false
+        }
+    }
 
     companion object {
         fun empty(): GroupMemberships = GroupMemberships(emptyList())

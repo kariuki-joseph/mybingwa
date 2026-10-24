@@ -1,13 +1,13 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
 import com.onebingwa.app.centrifugo.domain.model.CentrifugoChannel
-import com.onebingwa.app.ports.outbound.TokenPort
+import com.onebingwa.app.centrifugo.application.ports.outbound.TokenPort
 import com.onebingwa.app.centrifugo.infrastructure.UserFacingErrors
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.data.remote.api.mapper.toApiError
-import com.onebingwa.app.messaging.infrastructure.requests.MessagingTokenRequest
+import com.onebingwa.app.messaging.infrastructure.centrifugo.requests.MessagingTokenRequest
 import com.onebingwa.app.data.remote.api.ApiService
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import kotlinx.coroutines.withTimeout
 import javax.inject.Inject
 import javax.inject.Singleton

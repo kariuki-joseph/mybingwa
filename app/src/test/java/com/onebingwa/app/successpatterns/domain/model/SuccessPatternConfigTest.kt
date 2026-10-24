@@ -68,9 +68,13 @@ class SuccessPatternConfigTest {
 
     @Test
     fun `invalid regex is skipped`() {
-        val config = config(
-            pattern("bad", "[unclosed", offerCodes = listOf("DATA")),
-            pattern("ok", "(?i)purchased", offerCodes = listOf("DATA")),
+        // create() rejects invalid regex; reconstitute mirrors persisted/server payloads.
+        val config = SuccessPatternConfig.reconstitute(
+            version = 1,
+            patterns = listOf(
+                pattern("bad", "[unclosed", offerCodes = listOf("DATA")),
+                pattern("ok", "(?i)purchased", offerCodes = listOf("DATA")),
+            ),
         )
 
         assertTrue(config.matches("You have purchased the bundle", "DATA"))

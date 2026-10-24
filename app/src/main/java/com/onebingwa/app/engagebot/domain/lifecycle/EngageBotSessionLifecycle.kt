@@ -4,10 +4,10 @@ import com.onebingwa.app.transactions.domain.model.TransactionParty
 import com.onebingwa.app.engagebot.domain.enums.SessionTerminationReason
 import com.onebingwa.app.engagebot.domain.model.EngageBotSession
 import com.onebingwa.app.engagebot.domain.model.isTopUpSession
-import com.onebingwa.app.ports.inbound.EngageBotSessionPort
+import com.onebingwa.app.engagebot.application.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.sms.domain.model.SmsMessage
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 
 abstract class EngageBotSessionLifecycle(
     protected val offerRepository: OfferStorePort,

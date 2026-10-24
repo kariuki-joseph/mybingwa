@@ -1,6 +1,6 @@
 package com.onebingwa.app.sms.infrastructure.handlers
 
-import com.onebingwa.app.ports.inbound.EngageBotSessionPort
+import com.onebingwa.app.engagebot.application.ports.inbound.EngageBotSessionPort
 import com.onebingwa.app.sms.domain.handler.PrioritizedSmsHandler
 import com.onebingwa.app.sms.domain.model.SmsContext
 import com.onebingwa.app.transactions.domain.model.TransactionParty

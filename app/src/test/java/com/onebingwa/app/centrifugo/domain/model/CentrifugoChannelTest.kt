@@ -17,6 +17,10 @@ class CentrifugoChannelTest {
         assertEquals("device:otter-7k", CentrifugoChannel.device("otter-7k"))
         assertEquals("device:otter-7k", CentrifugoChannel.device("OTTER-7K"))
         assertEquals(
+            "device:e381a15e-4ac1-44a4-990c-cd6a87648538",
+            CentrifugoChannel.device("e381a15e-4ac1-44a4-990c-cd6a87648538"),
+        )
+        assertEquals(
             "notifications:user-abc",
             CentrifugoChannel.notifications("User-ABC"),
         )

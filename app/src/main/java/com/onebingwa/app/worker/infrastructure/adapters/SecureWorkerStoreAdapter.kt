@@ -1,7 +1,7 @@
 package com.onebingwa.app.worker.infrastructure.adapters
 
 import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import com.onebingwa.app.worker.domain.GroupMembershipCodec
 import com.onebingwa.app.worker.domain.GroupMemberships
 import com.onebingwa.app.worker.domain.GroupSubscription

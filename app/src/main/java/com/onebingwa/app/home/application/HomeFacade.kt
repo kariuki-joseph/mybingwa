@@ -3,18 +3,17 @@ package com.onebingwa.app.home.application
 import android.content.Context
 import com.onebingwa.app.applifecycle.domain.interfaces.AppControl
 import com.onebingwa.app.centrifugo.domain.model.ConnectionState
-import com.onebingwa.app.ports.inbound.CentrifugoPort
+import com.onebingwa.app.centrifugo.application.ports.inbound.CentrifugoPort
 import com.onebingwa.app.kubelet.infrastructure.KubeletService
 import com.onebingwa.app.domain.enums.AppState
 import com.onebingwa.app.domain.enums.ProcessingMode
 import com.onebingwa.app.transactions.domain.model.Transaction
-import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
+import com.onebingwa.app.settings.domain.repository.AccessibilitySettingsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
-import com.onebingwa.app.airtime.domain.AirtimeWallet
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.transactions.domain.usecases.DeleteTransactionUseCase
 import com.onebingwa.app.transactions.domain.usecases.RetryTransactionUseCase
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.StateFlow
 import java.util.UUID
@@ -30,9 +29,8 @@ class HomeFacade @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val appControl: AppControl,
     private val settingsRepository: SettingsRepository,
-    private val accessibilityRepository: AccessibilityRepository,
+    private val accessibilitySettingsRepository: AccessibilitySettingsRepository,
     private val transactionRepository: TransactionRepository,
-    private val airtimeWallet: AirtimeWallet,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val deleteTransactionUseCase: DeleteTransactionUseCase,
     private val centrifugoPort: CentrifugoPort,
@@ -41,7 +39,7 @@ class HomeFacade @Inject constructor(
     val appState: StateFlow<AppState> = appControl.appState
     val processingMode: StateFlow<ProcessingMode> = settingsRepository.processingMode
     val isAccessibilityServiceEnabled: StateFlow<Boolean> =
-        accessibilityRepository.isAccessibilityServiceEnabled
+        accessibilitySettingsRepository.isAccessibilityServiceEnabled
     val liveTransactions: StateFlow<Map<UUID, Transaction>> = transactionRepository.liveTransactions
     val centrifugoConnectionState: StateFlow<ConnectionState> =
         centrifugoPort.connectionState
@@ -61,8 +59,6 @@ class HomeFacade @Inject constructor(
     suspend fun stopApp() {
         appControl.stopApp()
     }
-
-    suspend fun refreshAirtimeBalance(): String = airtimeWallet.query().formatted()
 
     suspend fun connectCentrifugo() {
         if (!workerCredentials.hasWorkerCredential()) {
@@ -84,6 +80,6 @@ class HomeFacade @Inject constructor(
     }
 
     suspend fun refreshAccessibilityStatus() {
-        accessibilityRepository.requestAccessibilityStatus()
+        accessibilitySettingsRepository.requestAccessibilityStatus()
     }
 }

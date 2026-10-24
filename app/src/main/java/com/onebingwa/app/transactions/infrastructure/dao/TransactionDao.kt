@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.domain.enums.TransactionType
@@ -124,4 +125,37 @@ interface TransactionDao {
 
     @Query("DELETE FROM transactions WHERE id = :id")
     suspend fun deleteTransaction(id: UUID)
+
+    @Query(
+        """
+        SELECT id FROM transactions
+        WHERE type = :type AND time < :before
+        """
+    )
+    suspend fun findIdsByTypeOlderThan(type: TransactionType, before: Long): List<UUID>
+
+    @Query(
+        """
+        DELETE FROM transaction_history
+        WHERE transactionId IN (
+            SELECT id FROM transactions
+            WHERE type = :type AND time < :before
+        )
+        """
+    )
+    suspend fun deleteHistoryForTypeOlderThan(type: TransactionType, before: Long)
+
+    @Query(
+        """
+        DELETE FROM transactions
+        WHERE type = :type AND time < :before
+        """
+    )
+    suspend fun deleteRowsByTypeOlderThan(type: TransactionType, before: Long)
+
+    @Transaction
+    suspend fun deleteByTypeOlderThan(type: TransactionType, before: Long) {
+        deleteHistoryForTypeOlderThan(type, before)
+        deleteRowsByTypeOlderThan(type, before)
+    }
 }

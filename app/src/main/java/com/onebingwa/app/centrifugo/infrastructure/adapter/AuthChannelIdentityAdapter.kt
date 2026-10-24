@@ -1,8 +1,8 @@
 package com.onebingwa.app.centrifugo.infrastructure.adapter
 
-import com.onebingwa.app.ports.outbound.ChannelIdentityPort
-import com.onebingwa.app.ports.inbound.DevicesPort
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.centrifugo.application.ports.outbound.ChannelIdentityPort
+import com.onebingwa.app.devices.application.ports.inbound.DevicesPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import javax.inject.Inject
 import javax.inject.Singleton
 

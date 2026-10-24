@@ -11,11 +11,11 @@ import com.onebingwa.app.engagebot.domain.model.EngageBotSession
 import com.onebingwa.app.engagebot.domain.model.isTopUpSession
 import com.onebingwa.app.engagebot.domain.repository.EngageBotRepository
 import com.onebingwa.app.domain.enums.TransactionStatus
-import com.onebingwa.app.messaging.domain.usecase.SendSmsUseCase
+import com.onebingwa.app.sms.application.ports.inbound.SendSms
 import com.onebingwa.app.engagebot.domain.EngageBotMessageTemplate
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.model.TransactionParty
-import com.onebingwa.app.ports.outbound.OfferStorePort
+import com.onebingwa.app.offers.application.ports.outbound.OfferStorePort
 import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import com.onebingwa.app.sms.domain.model.SmsMessage
 import com.onebingwa.app.sms.domain.usecases.CreateTopUpTransactionUseCase
@@ -37,7 +37,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
     @ApplicationContext private val context: Context,
     private val transactionRepository: TransactionRepository,
     private val engageBotRepository: EngageBotRepository,
-    private val sendSmsUseCase: SendSmsUseCase,
+    private val sendSms: SendSms,
     private val retryTransactionUseCase: RetryTransactionUseCase,
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val createTopUpTransactionUseCase: CreateTopUpTransactionUseCase,
@@ -89,7 +89,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
                     ?: EngageBotDefaults.TOP_UP_ENGAGE_MESSAGE
                 val message =
                     EngageBotMessageTemplate.render(template, session.topUpMessageValues())
-                sendSmsUseCase(customer.phone, message)
+                sendSms(customer.phone, message)
                 return
             }
 
@@ -98,7 +98,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
             val template = engageBot.engageMessage.ifEmpty { EngageBotDefaults.ENGAGE_MESSAGE }
             val message = EngageBotMessageTemplate.render(template, values)
 
-            sendSmsUseCase(customer.phone, message)
+            sendSms(customer.phone, message)
         } catch (e: Exception) {
             Log.e(TAG, "Error in onSessionStarted: ${e.message}", e)
         }
@@ -168,7 +168,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
                 )
             }
 
-            sendSmsUseCase(customer.phone, message)
+            sendSms(customer.phone, message)
         } catch (e: Exception) {
             Log.e(TAG, e.message, e)
         }
@@ -202,7 +202,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
             val messageToSend =
                 EngageBotMessageTemplate.render(successResponse, alternativeCustomerValues)
 
-            sendSmsUseCase(originalCustomer.phone, messageToSend)
+            sendSms(originalCustomer.phone, messageToSend)
 
             // Customer is no longer stored on Transaction; redial with the same transaction id.
             retryTransactionUseCase(originalTransaction)
@@ -246,7 +246,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
                 "Failed: EngageBot session timed out. Customer has been recommended this offer today",
         )
 
-        sendSmsUseCase(ctxCustomerPhone(transaction), message)
+        sendSms(ctxCustomerPhone(transaction), message)
     }
 
     private suspend fun handleMultipleSessions(transaction: Transaction) {
@@ -257,7 +257,7 @@ class BingwaEngageBotSessionLifecycle @Inject constructor(
                 "Failed: New EngageBot session started. Customer has been recommended this offer today",
         )
 
-        sendSmsUseCase(ctxCustomerPhone(transaction), message)
+        sendSms(ctxCustomerPhone(transaction), message)
     }
 
     private fun ctxCustomerPhone(@Suppress("UNUSED_PARAMETER") transaction: Transaction): String =

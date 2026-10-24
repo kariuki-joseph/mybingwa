@@ -28,8 +28,8 @@
 }
 
 # --- API DTO layers (Gson + Retrofit) ---
--keep class com.onebingwa.app.core.proguard.KeepApiModel
--keep @com.onebingwa.app.core.proguard.KeepApiModel class * { *; }
+-keep class com.onebingwa.app.proguard.KeepApiModel
+-keep @com.onebingwa.app.proguard.KeepApiModel class * { *; }
 
 -keep class com.onebingwa.app.**.dto.** { *; }
 -keep class com.onebingwa.app.**.request.** { *; }

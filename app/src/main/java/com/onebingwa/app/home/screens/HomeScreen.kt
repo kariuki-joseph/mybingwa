@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -48,7 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -75,13 +73,13 @@ import com.onebingwa.app.home.components.PhonePermissionAttentionRow
 import com.onebingwa.app.home.components.SmsPermissionAttentionRow
 import com.onebingwa.app.home.components.UserAvatar
 import com.onebingwa.app.home.components.agentInitials
+import com.onebingwa.app.home.domain.HomeDialingJob
 import com.onebingwa.app.home.viewmodels.HomeViewModel
 import com.onebingwa.app.home.viewmodels.PreferredSimViewModel
 import com.onebingwa.app.overlay.infrastructure.FloatingBubbleService
 import com.onebingwa.app.shell.theme.Danger
 import com.onebingwa.app.shell.theme.StatusRunning
 import com.onebingwa.app.shell.theme.StatusStopped
-import com.onebingwa.app.transactions.domain.model.Transaction
 import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -197,7 +195,7 @@ fun HomeScreen(
 
     var selectedTransactionId by remember { mutableStateOf<UUID?>(null) }
     var armedDeleteId by remember { mutableStateOf<UUID?>(null) }
-    val selectedTransaction = liveTransactions.firstOrNull { it.id == selectedTransactionId }
+    val selectedTransaction = liveTransactions.firstOrNull { it.transactionId == selectedTransactionId }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     LaunchedEffect(selectedTransactionId, selectedTransaction) {
@@ -207,7 +205,7 @@ fun HomeScreen(
     }
 
     LaunchedEffect(armedDeleteId, liveTransactions) {
-        if (armedDeleteId != null && liveTransactions.none { it.id == armedDeleteId }) {
+        if (armedDeleteId != null && liveTransactions.none { it.transactionId == armedDeleteId }) {
             armedDeleteId = null
         }
     }
@@ -373,15 +371,15 @@ fun HomeScreen(
             } else {
                 item {
                     GroupedSurface {
-                        liveTransactions.forEachIndexed { index, transaction ->
+                        liveTransactions.forEachIndexed { index, job ->
                             LiveTransactionRow(
-                                transaction = transaction,
-                                deleteArmed = armedDeleteId == transaction.id,
+                                job = job,
+                                deleteArmed = armedDeleteId == job.transactionId,
                                 onClick = {
                                     armedDeleteId = null
-                                    selectedTransactionId = transaction.id
+                                    selectedTransactionId = job.transactionId
                                 },
-                                onLongClick = { armedDeleteId = transaction.id },
+                                onLongClick = { armedDeleteId = job.transactionId },
                                 onDelete = {},
                             )
                             if (index < liveTransactions.lastIndex) {
@@ -400,10 +398,10 @@ fun HomeScreen(
             sheetState = sheetState,
         ) {
             TransactionDetailSheet(
-                transaction = selectedTransaction,
+                job = selectedTransaction,
                 isRetrying = isRetrying,
                 onRetry = {
-                    viewModel.retryTransaction(selectedTransaction)
+                    viewModel.retryTransaction(selectedTransaction.transactionId)
                 },
             )
         }
@@ -414,13 +412,13 @@ fun HomeScreen(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LiveTransactionRow(
-    transaction: Transaction,
+    job: HomeDialingJob,
     deleteArmed: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    val status = statusVisual(transaction.status)
+    val status = statusVisual(job.status)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -438,22 +436,19 @@ private fun LiveTransactionRow(
                 .padding(horizontal = 12.dp),
         ) {
             Text(
-                text = transaction.namespace.ifBlank { "Transaction" },
+                text = job.commandId,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val offerLabel = transaction.offer?.ussdCode?.takeIf { it.isNotBlank() }
-            if (offerLabel != null) {
-                Text(
-                    text = offerLabel,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = status.label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         if (deleteArmed) {
             IconButton(
@@ -469,7 +464,7 @@ private fun LiveTransactionRow(
             }
         } else {
             Text(
-                text = formatTimeAgo(transaction.time, System.currentTimeMillis()),
+                text = formatTimeAgo(job.time, System.currentTimeMillis()),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -480,12 +475,11 @@ private fun LiveTransactionRow(
 
 @Composable
 private fun TransactionDetailSheet(
-    transaction: Transaction,
+    job: HomeDialingJob,
     isRetrying: Boolean,
     onRetry: () -> Unit,
 ) {
-    val response = transaction.responseMessage.trim().ifBlank { "—" }
-    val status = statusVisual(transaction.status)
+    val status = statusVisual(job.status)
 
     Column(
         modifier = Modifier
@@ -498,12 +492,12 @@ private fun TransactionDetailSheet(
             GlyphBadge(icon = status.icon, tint = status.color, size = 36.dp)
             Column(modifier = Modifier.padding(start = 12.dp)) {
                 Text(
-                    text = transaction.namespace.ifBlank { "Transaction" },
+                    text = job.commandId,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = transaction.offer?.ussdCode?.takeIf { it.isNotBlank() } ?: status.label,
+                    text = status.label,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -512,23 +506,12 @@ private fun TransactionDetailSheet(
 
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = formatTimeAgo(transaction.time, System.currentTimeMillis()),
+            text = formatTimeAgo(job.time, System.currentTimeMillis()),
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = response,
-            style = MaterialTheme.typography.bodyLarge,
-            color = status.color,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(status.color.copy(alpha = 0.08f))
-                .padding(14.dp),
-        )
 
-        if (transaction.status.isFailed()) {
+        if (job.status.isFailed()) {
             Spacer(modifier = Modifier.height(16.dp))
             IconButton(
                 onClick = onRetry,

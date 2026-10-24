@@ -10,20 +10,15 @@ class OfferStep private constructor(
     val inputMode: InputMode? = null,
     val inputValue: String? = null,
     val inputKey: InputKey? = null,
+    /** Never null; empty = no tags. Unknown tags are ignored. */
+    val tags: List<String> = emptyList(),
 ) {
     fun isPhoneNumberInput(): Boolean {
         return type == StepType.INPUT && inputKey in PHONE_NUMBER_KEYS
     }
 
-    fun resolveInputValue(phoneNumber: String?, amount: String?): String? {
-        if (inputMode == InputMode.STATIC) return inputValue
-        if (inputMode != InputMode.DYNAMIC || inputKey == null) return null
-
-        return when (inputKey) {
-            InputKey.BH -> phoneNumber
-            InputKey.AMT -> amount
-        }
-    }
+    /** Exact match for the checkout tag (server-normalized lowercase). */
+    fun requiresCheckoutGate(): Boolean = tags.contains(StepTags.CHECKOUT)
 
     fun copy(
         type: StepType = this.type,
@@ -31,12 +26,14 @@ class OfferStep private constructor(
         inputMode: InputMode? = this.inputMode,
         inputValue: String? = this.inputValue,
         inputKey: InputKey? = this.inputKey,
+        tags: List<String> = this.tags,
     ): OfferStep = OfferStep(
         type = type,
         pattern = pattern,
         inputMode = inputMode,
         inputValue = inputValue,
         inputKey = inputKey,
+        tags = tags,
     )
 
     companion object {
@@ -48,6 +45,7 @@ class OfferStep private constructor(
             inputMode: InputMode? = null,
             inputValue: String? = null,
             inputKey: InputKey? = null,
+            tags: List<String> = emptyList(),
         ): OfferStep {
             if (type == StepType.INPUT) {
                 requireNotNull(inputMode) { "INPUT steps require an inputMode" }
@@ -64,6 +62,7 @@ class OfferStep private constructor(
                 inputMode = inputMode,
                 inputValue = inputValue?.trim()?.takeIf { it.isNotEmpty() },
                 inputKey = inputKey,
+                tags = normalizeTags(tags),
             )
         }
 
@@ -73,12 +72,18 @@ class OfferStep private constructor(
             inputMode: InputMode? = null,
             inputValue: String? = null,
             inputKey: InputKey? = null,
+            tags: List<String>? = null,
         ): OfferStep = OfferStep(
             type = type,
             pattern = pattern,
             inputMode = inputMode,
             inputValue = inputValue,
             inputKey = inputKey,
+            tags = normalizeTags(tags),
         )
+
+        /** Tolerant: missing/null → empty. Does not validate format (server owns that). */
+        fun normalizeTags(tags: List<String>?): List<String> =
+            tags?.mapNotNull { it.trim().takeIf { t -> t.isNotEmpty() } }.orEmpty()
     }
 }

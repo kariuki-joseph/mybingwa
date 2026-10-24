@@ -1,11 +1,11 @@
 package com.onebingwa.app.transactions.infrastructure.adapters.inbound.websocket
 
 import android.util.Log
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.commands.infrastructure.commandNamespaceOrNull
-import com.onebingwa.app.commands.infrastructure.stringOrNull
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedCommandHandler
+import com.onebingwa.app.commandcentre.domain.model.CommandContext
+import com.onebingwa.app.commandcentre.domain.model.CommandName
+import com.onebingwa.app.commandcentre.infrastructure.commandNamespaceOrNull
+import com.onebingwa.app.commandcentre.infrastructure.stringOrNull
 import com.onebingwa.app.sms.domain.dispatcher.SmsDispatcher
 import com.onebingwa.app.sms.domain.fingerprinting.SmsFingerprintGenerator
 import com.onebingwa.app.sms.domain.model.SmsContext
@@ -14,7 +14,6 @@ import javax.inject.Inject
 
 private const val TAG = "Centrifugo.ProcessTransactionCommandHandler"
 
-/** Handles `process_transaction` — dispatches relayed M-Pesa text via [SmsDispatcher]. */
 class ProcessTransactionCommandHandler @Inject constructor(
     private val smsDispatcher: SmsDispatcher,
     private val smsFingerprintGenerator: SmsFingerprintGenerator,
@@ -23,23 +22,24 @@ class ProcessTransactionCommandHandler @Inject constructor(
     override val commandName: CommandName = CommandName.reconstitute(COMMAND)
 
     override suspend fun handle(context: CommandContext) {
-        val data = context.data
-        val message = data.stringOrNull(MESSAGE)
+        val payload = context.payload
+        val message = payload.stringOrNull(MESSAGE)
         if (message == null) {
-            Log.w(TAG, "Missing data.message")
+            Log.w(TAG, "Missing payload.message")
             return
         }
 
         val sender = SmsSender.HYBRID_CONNECT
         val fingerprint = smsFingerprintGenerator.forMessage(message = message, sender = sender)
-        val namespace = data.commandNamespaceOrNull()
+        val namespace = payload.commandNamespaceOrNull()
         val smsContext = SmsContext(
             message = message,
             sender = sender,
             simSlot = 1,
             fingerprint = fingerprint,
             namespace = namespace,
-            offerId = data.stringOrNull(OFFER_ID),
+            offerId = payload.stringOrNull(OFFER_ID),
+            commandId = context.id?.value,
         )
 
         try {

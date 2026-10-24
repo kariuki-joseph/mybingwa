@@ -22,7 +22,6 @@ class ExternalRetryHandler @Inject constructor(
         chain: HandlerChain
     ): TransactionContext {
         if (context.isDryRun) {
-            // Persist terminal status; BranchingHandler routes dry-run failures here as a safety net.
             return context
         }
 
@@ -37,7 +36,7 @@ class ExternalRetryHandler @Inject constructor(
             return context.copy(transaction = updated, stopPipeline = true)
         }
 
-        if (transaction.externalRetries >= offer.numberOfRetries) {
+        if (transaction.externalRetries >= offer.settings.numberOfRetries) {
             val failureReason = transaction.responseMessage.trim()
             val responseMessage = buildString {
                 append("Failed after ${transaction.externalRetries} retries.")
@@ -54,18 +53,11 @@ class ExternalRetryHandler @Inject constructor(
             return context.copy(transaction = updated, stopPipeline = true)
         }
 
-        if (!offer.autoRetry) {
-            val updated = transaction.copy(status = TransactionStatus.FAILED)
-            updateTransactionUseCase(updated)
-            return context.copy(transaction = updated, stopPipeline = true)
-        }
-
         val incrementedTransaction = transaction.copy(externalRetries = transaction.externalRetries + 1)
         val retryTime = getTimeAfterMinutes(1)
 
         return when {
             isConnectionProblemResponse(transaction.responseMessage) -> {
-                updateTransactionUseCase(transaction)
                 val reason = "Rescheduled. Initial request failed due to connection problems"
                 val rescheduled = rescheduleTransactionUseCase(
                     incrementedTransaction,
@@ -80,7 +72,6 @@ class ExternalRetryHandler @Inject constructor(
             }
 
             else -> {
-                updateTransactionUseCase(transaction)
                 val rescheduled = rescheduleTransactionUseCase(
                     incrementedTransaction,
                     time = retryTime,

@@ -1,33 +1,26 @@
 package com.onebingwa.app.successpatterns.infrastructure.adapters.inbound.websocket
 
 import android.util.Log
-import com.onebingwa.app.commands.domain.handler.PrioritizedCommandHandler
-import com.onebingwa.app.commands.domain.model.CommandContext
-import com.onebingwa.app.commands.domain.model.CommandName
-import com.onebingwa.app.commands.infrastructure.intOrNull
-import com.onebingwa.app.successpatterns.application.ports.inbound.RefreshSuccessPatternConfig
+import com.onebingwa.app.commandcentre.domain.handler.PrioritizedEventHandler
+import com.onebingwa.app.commandcentre.domain.model.DeviceEvent
+import com.onebingwa.app.commandcentre.domain.model.EventType
+import com.onebingwa.app.successpatterns.application.ports.inbound.ReconcileSuccessPatterns
 import javax.inject.Inject
 
-private const val TAG = "Centrifugo.SuccessPatternsSync"
+private const val TAG = "Centrifugo.SuccessPatternsChanged"
 
 class CentrifugoSuccessPatternsSyncHandler @Inject constructor(
-    private val refreshSuccessPatternConfig: RefreshSuccessPatternConfig,
-) : PrioritizedCommandHandler {
+    private val reconcileSuccessPatterns: ReconcileSuccessPatterns,
+) : PrioritizedEventHandler {
     override val priority: Int = 90
-    override val commandName: CommandName = CommandName.reconstitute(COMMAND)
+    override val eventType: EventType = EventType.create(EVENT)
 
-    override suspend fun handle(context: CommandContext) {
-        val hintedVersion = context.data.intOrNull(VERSION)
-        Log.i(TAG, "Syncing success patterns (hintedVersion=$hintedVersion)")
-        try {
-            refreshSuccessPatternConfig.execute()
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to sync success patterns", e)
-        }
+    override suspend fun handle(event: DeviceEvent) {
+        Log.i(TAG, "SuccessPatternsChanged id=${event.id}")
+        reconcileSuccessPatterns.execute()
     }
 
     companion object {
-        const val COMMAND = "success_patterns.sync"
-        private const val VERSION = "version"
+        const val EVENT = "SuccessPatternsChanged"
     }
 }

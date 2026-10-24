@@ -1,8 +1,8 @@
 package com.onebingwa.app.settings.infrastructure.di
 
-import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
+import com.onebingwa.app.settings.domain.repository.AccessibilitySettingsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
-import com.onebingwa.app.settings.infrastructure.repository.AccessibilityRepositoryImpl
+import com.onebingwa.app.settings.infrastructure.repository.AccessibilitySettingsRepositoryImpl
 import com.onebingwa.app.settings.infrastructure.repository.SettingsRepositoryImpl
 import dagger.Binds
 import dagger.Module
@@ -19,5 +19,5 @@ abstract class SettingsModule {
 
     @Singleton
     @Binds
-    abstract fun bindAccessibilityRepository(impl: AccessibilityRepositoryImpl): AccessibilityRepository
+    abstract fun bindAccessibilityRepository(impl: AccessibilitySettingsRepositoryImpl): AccessibilitySettingsRepository
 }

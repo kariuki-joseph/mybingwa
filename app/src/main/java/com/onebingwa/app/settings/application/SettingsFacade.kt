@@ -2,7 +2,7 @@ package com.onebingwa.app.settings.application
 
 import com.onebingwa.app.domain.enums.AppSetting
 import com.onebingwa.app.domain.enums.ProcessingMode
-import com.onebingwa.app.settings.domain.repository.AccessibilityRepository
+import com.onebingwa.app.settings.domain.repository.AccessibilitySettingsRepository
 import com.onebingwa.app.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
@@ -14,11 +14,11 @@ import javax.inject.Singleton
 @Singleton
 class SettingsFacade @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val accessibilityRepository: AccessibilityRepository,
+    private val accessibilitySettingsRepository: AccessibilitySettingsRepository,
 ) {
     val processingMode: StateFlow<ProcessingMode> = settingsRepository.processingMode
     val isAccessibilityServiceEnabled: StateFlow<Boolean> =
-        accessibilityRepository.isAccessibilityServiceEnabled
+        accessibilitySettingsRepository.isAccessibilityServiceEnabled
 
     suspend fun getSetting(setting: AppSetting): String {
         return settingsRepository.getSetting(setting)
@@ -29,10 +29,10 @@ class SettingsFacade @Inject constructor(
     }
 
     suspend fun refreshAccessibilityStatus() {
-        accessibilityRepository.requestAccessibilityStatus()
+        accessibilitySettingsRepository.requestAccessibilityStatus()
     }
 
     suspend fun requestOpenAccessibilitySettings() {
-        accessibilityRepository.requestOpenAccessibilitySettings()
+        accessibilitySettingsRepository.requestOpenAccessibilitySettings()
     }
 }

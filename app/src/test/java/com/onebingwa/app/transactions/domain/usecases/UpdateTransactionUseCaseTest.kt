@@ -74,6 +74,7 @@ class UpdateTransactionUseCaseTest : UseCaseHiltTest() {
         useCase(transaction)
 
         assertFalse(airtimeDiff.isInvalidated())
+        assertTrue(airtimeDiff.mayReportBalance())
     }
 
     @Test
@@ -84,6 +85,7 @@ class UpdateTransactionUseCaseTest : UseCaseHiltTest() {
         useCase(transaction)
 
         assertTrue(airtimeDiff.isInvalidated())
+        assertFalse(airtimeDiff.mayReportBalance())
     }
 
     @Test

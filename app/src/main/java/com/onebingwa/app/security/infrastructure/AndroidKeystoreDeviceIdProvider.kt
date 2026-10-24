@@ -1,20 +1,29 @@
 package com.onebingwa.app.security.infrastructure
 
+import com.onebingwa.app.data.local.preferences.SecurePreferencesManager
 import com.onebingwa.app.security.domain.DeviceIdProvider
-import com.onebingwa.app.security.domain.PublicKeyProvider
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class AndroidKeystoreDeviceIdProvider @Inject constructor(
-    private val publicKeyProvider: PublicKeyProvider
+    private val prefs: SecurePreferencesManager,
 ) : DeviceIdProvider {
 
-    override fun getDeviceId(): String {
-        val publicKeyBytes = publicKeyProvider.getLocalPublicKey()
-        val digest = MessageDigest.getInstance("SHA-256")
-        val hashBytes = digest.digest(publicKeyBytes)
-        return hashBytes.joinToString("") { "%02x".format(it) }
+    override fun getDeviceId(): String? =
+        prefs.getString(KEY_DEVICE_ID)?.trim()?.takeIf { it.isNotEmpty() }
+
+    override fun setDeviceId(deviceId: String) {
+        val normalized = deviceId.trim()
+        require(normalized.isNotEmpty()) { "deviceId must not be blank" }
+        prefs.putString(KEY_DEVICE_ID, normalized)
+    }
+
+    override fun clearDeviceId() {
+        prefs.remove(KEY_DEVICE_ID)
+    }
+
+    companion object {
+        private const val KEY_DEVICE_ID = "claimed_device_id"
     }
 }

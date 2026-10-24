@@ -7,6 +7,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import javax.inject.Inject
 
+/** Leftover local parser. Backend ingest owns M-Pesa personal-receive extraction. */
 class MpesaMessageExtractor @Inject constructor() : MessageExtractor {
     override fun extractDetails(message: String): SmsMessage {
         val mpesaCode = extractMpesaCode(message)

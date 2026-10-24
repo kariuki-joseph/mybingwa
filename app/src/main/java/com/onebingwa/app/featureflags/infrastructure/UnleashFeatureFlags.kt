@@ -1,7 +1,7 @@
 package com.onebingwa.app.featureflags.infrastructure
 
 import com.onebingwa.app.featureflags.domain.FeatureFlags
-import com.onebingwa.app.ports.outbound.WorkerCredentialPort
+import com.onebingwa.app.worker.application.ports.outbound.WorkerCredentialPort
 import io.getunleash.android.Unleash
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf

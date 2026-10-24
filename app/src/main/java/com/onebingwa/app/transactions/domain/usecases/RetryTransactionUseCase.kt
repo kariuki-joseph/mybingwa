@@ -7,7 +7,6 @@ import com.onebingwa.app.transactions.engine.DialUssdUseCase
 import com.onebingwa.app.domain.enums.TransactionStatus
 import com.onebingwa.app.transactions.domain.model.Transaction
 import com.onebingwa.app.transactions.domain.repository.OngoingTransactionsRepository
-import com.onebingwa.app.transactions.domain.repository.TransactionRepository
 import java.util.UUID
 import javax.inject.Inject
 
@@ -16,7 +15,6 @@ private const val TAG = "RetryTransactionUseCase"
 class RetryTransactionUseCase @Inject constructor(
     private val updateTransactionUseCase: UpdateTransactionUseCase,
     private val dialUssdUseCase: DialUssdUseCase,
-    private val transactionRepository: TransactionRepository,
     private val ongoingTransactionsRepository: OngoingTransactionsRepository,
     private val context: Context,
 ) {

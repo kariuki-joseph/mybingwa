@@ -1,9 +1,5 @@
 package com.onebingwa.app.devices.domain.model
 
-/**
- * Named device identity claimed or joined for this install.
- * [id] is the server UUID; [slug] is the stable public handle used online.
- */
 class Device private constructor(
     val id: String,
     val slug: String,
@@ -35,8 +31,6 @@ class Device private constructor(
         return result
     }
 
-    override fun toString(): String = "Device(id=$id, slug=$slug, displayName=$displayName)"
-
     companion object {
         fun create(id: String, slug: String, displayName: String): Device {
             val normalizedId = id.trim()
@@ -52,11 +46,10 @@ class Device private constructor(
             )
         }
 
-        fun reconstitute(id: String, slug: String, displayName: String): Device =
-            Device(
-                id = id,
-                slug = slug,
-                displayName = displayName,
-            )
+        fun reconstitute(id: String, slug: String, displayName: String): Device = Device(
+            id = id,
+            slug = slug,
+            displayName = displayName,
+        )
     }
 }

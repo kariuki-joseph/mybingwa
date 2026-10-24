@@ -8,4 +8,5 @@ data class SmsContext(
     val subscriptionId: Int? = null,
     val namespace: String? = null,
     val offerId: String? = null,
+    val commandId: String? = null,
 )
